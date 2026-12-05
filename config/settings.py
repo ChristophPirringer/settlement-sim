@@ -49,6 +49,8 @@ INSTALLED_APPS = [
     'django.contrib.messages',
     'django.contrib.staticfiles',
     "core",
+    "allauth",           # allauth's core machinery
+    "allauth.account",   # login, signup, email verification, password reset
 ]
 
 MIDDLEWARE = [
@@ -59,6 +61,7 @@ MIDDLEWARE = [
     'django.contrib.auth.middleware.AuthenticationMiddleware',
     'django.contrib.messages.middleware.MessageMiddleware',
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
+    "allauth.account.middleware.AccountMiddleware",
 ]
 
 ROOT_URLCONF = 'config.urls'
@@ -133,3 +136,30 @@ STATICFILES_DIRS = [BASE_DIR / "static"]
 # https://docs.djangoproject.com/en/5.2/ref/settings/#default-auto-field
 
 DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
+
+# --- Authentication (django-allauth) ---
+
+AUTHENTICATION_BACKENDS = [
+    # Django's default: lets the admin site log in with username + password.
+    "django.contrib.auth.backends.ModelBackend",
+    # allauth's backend: adds login by email address and the verification flow.
+    "allauth.account.auth_backends.AuthenticationBackend",
+]
+
+# People may log in with either their username or their email address.
+ACCOUNT_LOGIN_METHODS = {"username", "email"}
+
+# Fields on the signup form. A trailing * means "required".
+ACCOUNT_SIGNUP_FIELDS = ["email*", "username*", "password1*", "password2*"]
+
+# "mandatory": nobody can log in until they have clicked the link
+# in the verification email.
+ACCOUNT_EMAIL_VERIFICATION = "mandatory"
+
+# Where to send people after logging in or out (route names from allauth/our urls).
+LOGIN_REDIRECT_URL = "core:home"
+LOGOUT_REDIRECT_URL = "core:home"
+
+# Development only: print emails in the terminal instead of sending them.
+# For production we will replace this with a real mail service.
+EMAIL_BACKEND = "django.core.mail.backends.console.EmailBackend"

@@ -43,3 +43,47 @@ body {
   color: var(--muted);
   font-size: 0.85rem;
 }
+
+/* --- Forms (used by allauth pages and later by our own) --- */
+form p { margin: 1rem 0; }
+
+label { display: block; font-weight: bold; margin-bottom: 0.25rem; }
+
+input[type="text"],
+input[type="email"],
+input[type="password"] {
+  width: 100%;
+  max-width: 24rem;
+  padding: 0.5rem;
+  border: 1px solid var(--muted);
+  border-radius: 4px;
+  background: var(--bg);
+  color: var(--text);
+  font: inherit;
+}
+
+button,
+input[type="submit"] {
+  padding: 0.5rem 1.25rem;
+  border: none;
+  border-radius: 4px;
+  background: var(--accent);
+  color: var(--bg);
+  font: inherit;
+  cursor: pointer;
+}
+
+button:hover { opacity: 0.85; }
+
+/* Validation errors, e.g. "This password is too short". */
+.errorlist { color: #b3261e; padding-left: 1.2rem; }
+
+/* Notices from Django's messages framework. */
+.messages { list-style: none; padding: 0; }
+.message {
+  padding: 0.75rem 1rem;
+  margin-bottom: 0.5rem;
+  border-left: 4px solid var(--accent);
+  background: rgba(127, 127, 127, 0.12);
+}
+.message.error { border-left-color: #b3261e; }

@@ -1,0 +1,10 @@
+{# Overrides allauth's own page skeleton so that all of its pages #}
+{# (login, signup, logout, email verification...) use our base.html. #}
+{% extends "base.html" %}
+
+{# Allauth's pages fill a block called "head_title". Our base.html calls #}
+{# its title block "title", so we nest allauth's block inside ours. #}
+{% block title %}{% block head_title %}{% endblock head_title %} | Settlement Simulator{% endblock title %}
+
+{# We don't define "content" here. Allauth's pages fill a block with that #}
+{# name, and our base.html already has one, so they connect automatically. #}
