@@ -52,6 +52,7 @@ INSTALLED_APPS = [
     "allauth",           # allauth's core machinery
     "allauth.account",   # login, signup, email verification, password reset
     "accounts",
+    "rules",
 ]
 
 MIDDLEWARE = [

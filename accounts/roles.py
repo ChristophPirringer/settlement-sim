@@ -16,5 +16,9 @@ ROLE_PERMISSIONS = {
         ("accounts", "change_invite"),
         ("accounts", "view_invite"),
         # Moderators cannot delete invites or touch user accounts.
+        ("rules", "add_race"),
+        ("rules", "change_race"),
+        ("rules", "view_race"),
+        ("rules", "view_source"),
     ],
 }
