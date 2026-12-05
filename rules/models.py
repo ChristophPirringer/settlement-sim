@@ -1,5 +1,6 @@
 from django.db import models
 from django.utils.translation import gettext_lazy as _
+from django.core.validators import RegexValidator
 
 
 class Source(models.Model):
@@ -66,6 +67,11 @@ class Size(models.TextChoices):
     GARGANTUAN = "gargantuan", _("Gargantuan")
     COLOSSAL = "colossal", _("Colossal")
 
+# Dice are stored as text like "2d6" so admins can edit them in the admin.
+# The engine will parse them when it rolls ages. The validator rejects
+# anything that isn't <number>d<number>. It runs in forms and in full_clean(),
+# not as a database rule.
+dice_validator = RegexValidator(r"^\d+d\d+$", "Use dice notation such as 2d6.")
 
 class Race(RulesEntity):
     """A playable or populating race: human, elf, half-orc, ..."""
@@ -84,3 +90,23 @@ class Race(RulesEntity):
 
     # Level adjustment (LA): a race's strength as a character-level penalty.
     level_adjustment = models.SmallIntegerField(default=0)
+
+        # --- Age brackets (PHB aging tables) ---
+    # Starting age = adulthood_age + dice, where the dice depend on the
+    # character's class group (simple / moderate / complex).
+    adulthood_age = models.PositiveSmallIntegerField(default=15)
+    start_age_dice_simple = models.CharField(
+        max_length=10, default="1d4", validators=[dice_validator])
+    start_age_dice_moderate = models.CharField(
+        max_length=10, default="1d6", validators=[dice_validator])
+    start_age_dice_complex = models.CharField(
+        max_length=10, default="2d6", validators=[dice_validator])
+
+    # Ages at which aging penalties begin.
+    middle_age = models.PositiveSmallIntegerField(default=35)
+    old_age = models.PositiveSmallIntegerField(default=53)
+    venerable_age = models.PositiveSmallIntegerField(default=70)
+
+    # Maximum age = venerable_age + this roll.
+    max_age_dice = models.CharField(
+        max_length=10, default="2d20", validators=[dice_validator])

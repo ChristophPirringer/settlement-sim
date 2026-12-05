@@ -1,5 +1,6 @@
 import pytest
 from django.contrib.auth.models import Group
+from django.core.management import call_command   # <-- this one was missing
 from django.db import IntegrityError
 from django.urls import reverse
 
@@ -42,3 +43,26 @@ def test_moderator_can_open_race_admin(client, django_user_model):
     response = client.get(reverse("admin:rules_race_changelist"))
 
     assert response.status_code == 200
+
+
+def test_load_srd_creates_the_seven_srd_races():
+    call_command("load_srd")
+
+    assert Race.objects.count() == 7
+    half_orc = Race.objects.get(slug="half-orc")
+    assert (half_orc.str_mod, half_orc.int_mod, half_orc.cha_mod) == (2, -2, -2)
+
+
+def test_load_srd_is_idempotent():
+    call_command("load_srd")
+    call_command("load_srd")  # a second run must not duplicate anything
+
+    assert Race.objects.count() == 7
+
+
+def test_srd_races_are_valid_and_ages_are_ordered():
+    call_command("load_srd")
+
+    for race in Race.objects.all():
+        race.full_clean()  # runs every validator, including the dice format
+        assert race.adulthood_age < race.middle_age < race.old_age < race.venerable_age

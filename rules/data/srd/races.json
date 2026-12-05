@@ -1,0 +1,65 @@
+[
+  {
+    "name": "Human", "slug": "human",
+    "description": "Adaptable and ambitious, humans are the most numerous people in most lands.",
+    "size": "medium", "base_speed": 30,
+    "str_mod": 0, "dex_mod": 0, "con_mod": 0, "int_mod": 0, "wis_mod": 0, "cha_mod": 0,
+    "level_adjustment": 0,
+    "adulthood_age": 15, "start_age_dice_simple": "1d4", "start_age_dice_moderate": "1d6", "start_age_dice_complex": "2d6",
+    "middle_age": 35, "old_age": 53, "venerable_age": 70, "max_age_dice": "2d20"
+  },
+  {
+    "name": "Dwarf", "slug": "dwarf",
+    "description": "Stout, stubborn mountain folk known for craftsmanship and clan loyalty.",
+    "size": "medium", "base_speed": 20,
+    "str_mod": 0, "dex_mod": 0, "con_mod": 2, "int_mod": 0, "wis_mod": 0, "cha_mod": -2,
+    "level_adjustment": 0,
+    "adulthood_age": 40, "start_age_dice_simple": "3d6", "start_age_dice_moderate": "5d6", "start_age_dice_complex": "7d6",
+    "middle_age": 125, "old_age": 188, "venerable_age": 250, "max_age_dice": "2d100"
+  },
+  {
+    "name": "Elf", "slug": "elf",
+    "description": "Graceful, long-lived woodland people with a deep love of magic and beauty.",
+    "size": "medium", "base_speed": 30,
+    "str_mod": 0, "dex_mod": 2, "con_mod": -2, "int_mod": 0, "wis_mod": 0, "cha_mod": 0,
+    "level_adjustment": 0,
+    "adulthood_age": 110, "start_age_dice_simple": "4d6", "start_age_dice_moderate": "6d6", "start_age_dice_complex": "10d6",
+    "middle_age": 175, "old_age": 263, "venerable_age": 350, "max_age_dice": "4d100"
+  },
+  {
+    "name": "Gnome", "slug": "gnome",
+    "description": "Small, curious tinkerers and illusionists with a taste for jokes and gems.",
+    "size": "small", "base_speed": 20,
+    "str_mod": -2, "dex_mod": 0, "con_mod": 2, "int_mod": 0, "wis_mod": 0, "cha_mod": 0,
+    "level_adjustment": 0,
+    "adulthood_age": 40, "start_age_dice_simple": "4d6", "start_age_dice_moderate": "6d6", "start_age_dice_complex": "9d6",
+    "middle_age": 100, "old_age": 150, "venerable_age": 200, "max_age_dice": "3d100"
+  },
+  {
+    "name": "Half-Elf", "slug": "half-elf",
+    "description": "Children of human and elf, at home in both worlds and fully at home in neither.",
+    "size": "medium", "base_speed": 30,
+    "str_mod": 0, "dex_mod": 0, "con_mod": 0, "int_mod": 0, "wis_mod": 0, "cha_mod": 0,
+    "level_adjustment": 0,
+    "adulthood_age": 20, "start_age_dice_simple": "1d6", "start_age_dice_moderate": "2d6", "start_age_dice_complex": "3d6",
+    "middle_age": 62, "old_age": 93, "venerable_age": 125, "max_age_dice": "3d20"
+  },
+  {
+    "name": "Half-Orc", "slug": "half-orc",
+    "description": "Strong, short-lived people of orc and human blood, often wary of both kin.",
+    "size": "medium", "base_speed": 30,
+    "str_mod": 2, "dex_mod": 0, "con_mod": 0, "int_mod": -2, "wis_mod": 0, "cha_mod": -2,
+    "level_adjustment": 0,
+    "adulthood_age": 14, "start_age_dice_simple": "1d4", "start_age_dice_moderate": "1d6", "start_age_dice_complex": "2d6",
+    "middle_age": 30, "old_age": 45, "venerable_age": 60, "max_age_dice": "2d10"
+  },
+  {
+    "name": "Halfling", "slug": "halfling",
+    "description": "Small, nimble, home-loving folk who value comfort, family and a good meal.",
+    "size": "small", "base_speed": 20,
+    "str_mod": -2, "dex_mod": 2, "con_mod": 0, "int_mod": 0, "wis_mod": 0, "cha_mod": 0,
+    "level_adjustment": 0,
+    "adulthood_age": 20, "start_age_dice_simple": "2d4", "start_age_dice_moderate": "3d6", "start_age_dice_complex": "4d6",
+    "middle_age": 50, "old_age": 75, "venerable_age": 100, "max_age_dice": "5d20"
+  }
+]
