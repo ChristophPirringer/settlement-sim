@@ -1,0 +1,65 @@
+[
+  {"name": "Commoner", "slug": "commoner", "class_type": "npc", "hit_die": 4, "skill_points_per_level": 2,
+   "bab_progression": "poor", "fort_progression": "poor", "ref_progression": "poor", "will_progression": "poor",
+   "base_weight": 9100, "description": "An ordinary laborer, farmer or servant with no special training."},
+
+  {"name": "Warrior", "slug": "warrior", "class_type": "npc", "hit_die": 8, "skill_points_per_level": 2,
+   "bab_progression": "full", "fort_progression": "good", "ref_progression": "poor", "will_progression": "poor",
+   "base_weight": 500, "description": "A trained soldier, guard or fighter without a hero's special gifts."},
+
+  {"name": "Expert", "slug": "expert", "class_type": "npc", "hit_die": 6, "skill_points_per_level": 6,
+   "bab_progression": "medium", "fort_progression": "poor", "ref_progression": "poor", "will_progression": "good",
+   "base_weight": 300, "description": "A skilled craftsperson, merchant or professional."},
+
+  {"name": "Adept", "slug": "adept", "class_type": "npc", "hit_die": 6, "skill_points_per_level": 2,
+   "bab_progression": "poor", "fort_progression": "poor", "ref_progression": "poor", "will_progression": "good",
+   "base_weight": 50, "description": "A village spellcaster with minor divine magic, such as a hedge priest."},
+
+  {"name": "Aristocrat", "slug": "aristocrat", "class_type": "npc", "hit_die": 8, "skill_points_per_level": 4,
+   "bab_progression": "medium", "fort_progression": "poor", "ref_progression": "poor", "will_progression": "good",
+   "base_weight": 50, "description": "A noble or wealthy person trained in leadership and etiquette."},
+
+  {"name": "Barbarian", "slug": "barbarian", "class_type": "pc", "hit_die": 12, "skill_points_per_level": 4,
+   "bab_progression": "full", "fort_progression": "good", "ref_progression": "poor", "will_progression": "poor",
+   "base_weight": 5, "description": "A fierce warrior from a wild land, driven by rage and instinct."},
+
+  {"name": "Bard", "slug": "bard", "class_type": "pc", "hit_die": 6, "skill_points_per_level": 6,
+   "bab_progression": "medium", "fort_progression": "poor", "ref_progression": "good", "will_progression": "good",
+   "base_weight": 5, "description": "A performer and jack-of-all-trades who works minor magic through music."},
+
+  {"name": "Cleric", "slug": "cleric", "class_type": "pc", "hit_die": 8, "skill_points_per_level": 2,
+   "bab_progression": "medium", "fort_progression": "good", "ref_progression": "poor", "will_progression": "good",
+   "base_weight": 5, "description": "A priest who channels the power of a deity."},
+
+  {"name": "Druid", "slug": "druid", "class_type": "pc", "hit_die": 8, "skill_points_per_level": 4,
+   "bab_progression": "medium", "fort_progression": "good", "ref_progression": "poor", "will_progression": "good",
+   "base_weight": 3, "description": "A guardian of nature who wields primal magic."},
+
+  {"name": "Fighter", "slug": "fighter", "class_type": "pc", "hit_die": 10, "skill_points_per_level": 2,
+   "bab_progression": "full", "fort_progression": "good", "ref_progression": "poor", "will_progression": "poor",
+   "base_weight": 8, "description": "A master of weapons and armor, with unmatched combat training."},
+
+  {"name": "Monk", "slug": "monk", "class_type": "pc", "hit_die": 8, "skill_points_per_level": 4,
+   "bab_progression": "medium", "fort_progression": "good", "ref_progression": "good", "will_progression": "good",
+   "base_weight": 2, "description": "A disciplined martial artist who fights with fists and inner focus."},
+
+  {"name": "Paladin", "slug": "paladin", "class_type": "pc", "hit_die": 10, "skill_points_per_level": 2,
+   "bab_progression": "full", "fort_progression": "good", "ref_progression": "poor", "will_progression": "poor",
+   "base_weight": 2, "description": "A holy knight sworn to law and good."},
+
+  {"name": "Ranger", "slug": "ranger", "class_type": "pc", "hit_die": 8, "skill_points_per_level": 6,
+   "bab_progression": "full", "fort_progression": "good", "ref_progression": "good", "will_progression": "poor",
+   "base_weight": 4, "description": "A wilderness warrior, tracker and hunter."},
+
+  {"name": "Rogue", "slug": "rogue", "class_type": "pc", "hit_die": 6, "skill_points_per_level": 8,
+   "bab_progression": "medium", "fort_progression": "poor", "ref_progression": "good", "will_progression": "poor",
+   "base_weight": 6, "description": "A stealthy, skilled opportunist who strikes where it hurts."},
+
+  {"name": "Sorcerer", "slug": "sorcerer", "class_type": "pc", "hit_die": 4, "skill_points_per_level": 2,
+   "bab_progression": "poor", "fort_progression": "poor", "ref_progression": "poor", "will_progression": "good",
+   "base_weight": 2, "description": "A spellcaster whose magic comes from innate talent."},
+
+  {"name": "Wizard", "slug": "wizard", "class_type": "pc", "hit_die": 4, "skill_points_per_level": 2,
+   "bab_progression": "poor", "fort_progression": "poor", "ref_progression": "poor", "will_progression": "good",
+   "base_weight": 3, "description": "A scholar who learns magic through study and a spellbook."}
+]
