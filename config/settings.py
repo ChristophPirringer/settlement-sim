@@ -15,17 +15,28 @@ from pathlib import Path
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
 
+import environ
+
+# Create an Env reader. The tuple declares DEBUG as a boolean
+# that defaults to False (safe) if nothing is configured.
+env = environ.Env(DEBUG=(bool, False))
+
+# Load variables from the .env file in the project root, if it exists.
+environ.Env.read_env(BASE_DIR / ".env")
+
 
 # Quick-start development settings - unsuitable for production
 # See https://docs.djangoproject.com/en/5.2/howto/deployment/checklist/
 
-# SECURITY WARNING: keep the secret key used in production secret!
-SECRET_KEY = 'django-insecure-@f8ffm^l0xld^q*56q86*e(o^!)+y$e()u1m&ldqa!=+0v%(e*'
+# The key used for signing sessions, cookies and reset links.
+# Required: Django refuses to start if it is missing.
+SECRET_KEY = env("SECRET_KEY")
 
-# SECURITY WARNING: don't run with debug turned on in production!
-DEBUG = True
+# Detailed error pages. Must be False in production.
+DEBUG = env("DEBUG")
 
-ALLOWED_HOSTS = []
+# Hostnames this site may be served from, read as a comma-separated list.
+ALLOWED_HOSTS = env.list("ALLOWED_HOSTS", default=[])
 
 
 # Application definition
