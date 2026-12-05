@@ -39,3 +39,45 @@ def test_allauth_pages_use_our_layout(client):
 
     # "site-header" is a CSS class that only our base.html contains.
     assert 'class="site-header"' in html
+
+from accounts.models import Invite
+
+
+def _signup_data(code):
+    """Helper: the form data a visitor would submit."""
+    return {
+        "email": "invited@example.com",
+        "username": "invited",
+        "password1": "a-long-test-password-1",
+        "password2": "a-long-test-password-1",
+        "invite_code": code,
+    }
+
+
+def test_signup_without_valid_code_is_rejected(client, django_user_model):
+    client.post(reverse("account_signup"), _signup_data("not-a-real-code"))
+
+    # No account must have been created.
+    assert not django_user_model.objects.filter(username="invited").exists()
+
+
+def test_signup_with_valid_code_creates_user_and_uses_code(client, django_user_model):
+    invite = Invite.objects.create(note="test")
+
+    client.post(reverse("account_signup"), _signup_data(invite.code))
+
+    user = django_user_model.objects.get(username="invited")
+    invite.refresh_from_db()  # reload the row to see changes made by the view
+    assert invite.used_by == user
+
+
+def test_invite_code_cannot_be_reused(client, django_user_model):
+    invite = Invite.objects.create()
+    client.post(reverse("account_signup"), _signup_data(invite.code))
+
+    # A second person tries the same code.
+    second = _signup_data(invite.code)
+    second.update(email="other@example.com", username="other")
+    client.post(reverse("account_signup"), second)
+
+    assert not django_user_model.objects.filter(username="other").exists()

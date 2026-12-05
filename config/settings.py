@@ -51,6 +51,7 @@ INSTALLED_APPS = [
     "core",
     "allauth",           # allauth's core machinery
     "allauth.account",   # login, signup, email verification, password reset
+    "accounts",
 ]
 
 MIDDLEWARE = [
@@ -163,3 +164,6 @@ LOGOUT_REDIRECT_URL = "core:home"
 # Development only: print emails in the terminal instead of sending them.
 # For production we will replace this with a real mail service.
 EMAIL_BACKEND = "django.core.mail.backends.console.EmailBackend"
+
+# Adds our invite-code field to allauth's signup form (see accounts/forms.py).
+ACCOUNT_SIGNUP_FORM_CLASS = "accounts.forms.InviteSignupForm"
