@@ -31,10 +31,12 @@ Run these once, from the project folder (the one containing `manage.py`).
    ```powershell
    python -m pip install --upgrade pip
    pip install -r requirements.txt
+   Copy .env.example to .env and set a fresh SECRET_KEY. Generate one with python -c "import secrets; print(secrets.token_urlsafe(50))".
    ```
 4. **Create the database:**
    ```powershell
    python manage.py migrate
+   Create your admin account: python manage.py createsuperuser.
    ```
 5. **Start the server** (see section 3) and open http://127.0.0.1:8000.
    The Django welcome page means the setup worked.
@@ -104,3 +106,6 @@ uses a different server.
 | Activation script blocked by execution policy | PowerShell restricts scripts by default | `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned` |
 | Terminal shows `UCRT64` or `bash` in the prompt | Wrong shell (MSYS2/Git Bash) | Switch the terminal profile to PowerShell |
 | Project moved to another folder and the venv fails | A venv stores absolute paths | Delete `.venv` and repeat steps 1 to 3 of the first-time setup |
+
+## 7. Roles
+User is a normal account. Moderator is an account with Staff status ticked and the Moderator group. Superadmin is an account with Superuser status. Roles are defined in accounts/roles.py. To make a moderator, open /admin/, go to Users, then Staff status and the Moderator group.

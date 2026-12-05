@@ -16,6 +16,8 @@
       {# user is available in every template automatically (a "context processor") #}
       {% if user.is_authenticated %}
         <span>{{ user.username }}</span>
+        {# Staff (moderators and superadmins) get a shortcut to the admin site. #}
+        {% if user.is_staff %}<a href="{% url 'admin:index' %}">{% trans "Admin" %}</a>{% endif %}  
         <a href="{% url 'account_logout' %}">{% trans "Log out" %}</a>
       {% else %}
         <a href="{% url 'account_login' %}">{% trans "Log in" %}</a>
