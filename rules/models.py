@@ -110,3 +110,53 @@ class Race(RulesEntity):
     # Maximum age = venerable_age + this roll.
     max_age_dice = models.CharField(
         max_length=10, default="2d20", validators=[dice_validator])
+
+class ClassType(models.TextChoices):
+    NPC = "npc", _("NPC class")
+    PC = "pc", _("PC class")
+    PRESTIGE = "prestige", _("Prestige class")
+
+
+class HitDie(models.IntegerChoices):
+    """The die size, stored as a number (4 means d4)."""
+
+    D4 = 4, "d4"
+    D6 = 6, "d6"
+    D8 = 8, "d8"
+    D10 = 10, "d10"
+    D12 = 12, "d12"
+
+
+class BabProgression(models.TextChoices):
+    # The stored values must match engine/progression.py.
+    FULL = "full", _("Good (+1 per level)")
+    MEDIUM = "medium", _("Medium (3/4 per level)")
+    POOR = "poor", _("Poor (1/2 per level)")
+
+
+class SaveProgression(models.TextChoices):
+    GOOD = "good", _("Good")
+    POOR = "poor", _("Poor")
+
+
+class CharacterClass(RulesEntity):
+    """A class such as Commoner, Fighter or (later) a prestige class."""
+
+    class_type = models.CharField(max_length=10, choices=ClassType.choices)
+    hit_die = models.PositiveSmallIntegerField(choices=HitDie.choices)
+    # Skill points gained per level, before the Intelligence modifier.
+    skill_points_per_level = models.PositiveSmallIntegerField(default=2)
+
+    bab_progression = models.CharField(max_length=10, choices=BabProgression.choices)
+    fort_progression = models.CharField(max_length=10, choices=SaveProgression.choices)
+    ref_progression = models.CharField(max_length=10, choices=SaveProgression.choices)
+    will_progression = models.CharField(max_length=10, choices=SaveProgression.choices)
+
+    # How common this class is relative to other classes in an average
+    # settlement. Only the ratios matter: 1000 vs 10 means 100 times as common.
+    # Settlement parameters adjust this later through weight rules.
+    base_weight = models.PositiveIntegerField(default=10)
+
+    class Meta:
+        ordering = ["class_type", "name"]
+        verbose_name_plural = "character classes"  # how the admin spells the plural
