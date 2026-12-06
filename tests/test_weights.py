@@ -75,3 +75,10 @@ def test_boost_tag_multiplies_only_when_the_tag_is_present():
 def test_rule_strength_must_be_positive():
     with pytest.raises(ValueError):
         Rule(boost_tag="forest", strength=0)
+
+def test_boost_tag_below_one_reduces_the_weight():
+    # "Polluted settlements have fewer druids."
+    rules = [Rule(boost_tag="polluted", strength=0.3)]
+
+    assert effective_weight(100, rules, {}, {"polluted"}) == pytest.approx(30.0)
+    assert effective_weight(100, rules, {}, set()) == pytest.approx(100.0)

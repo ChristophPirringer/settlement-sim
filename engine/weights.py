@@ -15,7 +15,7 @@ class Rule:
 
     requires_tag: gate: the settlement must have this tag
     forbids_tag:  gate: the settlement must NOT have this tag
-    boost_tag:    soft: weight x strength if the settlement has this tag
+    boost_tag:    soft: weight x strength if the settlement has this tag. Strength above 1 boosts; below 1 reduces (but never to zero).
     parameter:    scale: name of a slider, e.g. "militarization"
     strength:     the multiplier for boost_tag, or the multiplier at slider
                   value 100 for parameter. Must be greater than zero.

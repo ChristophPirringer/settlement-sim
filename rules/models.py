@@ -241,13 +241,13 @@ class WeightRule(models.Model):
     forbids_tag = models.SlugField(
         blank=True, help_text="Settlement must NOT have this tag, or the weight is 0.")
     boost_tag = models.SlugField(
-        blank=True, help_text="Weight is multiplied by Strength if the settlement has this tag.")
+        blank=True, help_text="Weight is multiplied by Strength if the settlement has this tag. Strength above 1 boosts, below 1 reduces (0.3 = 30 percent as likely).")
     parameter = models.CharField(
         max_length=30, blank=True, choices=list(PARAMETERS.items()),
         help_text="Weight scales with this slider (50 = no effect, 100 = x Strength).")
     strength = models.FloatField(
         default=1.0, validators=[MinValueValidator(0.01)],
-        help_text="Multiplier for 'boost tag' and 'parameter' rules. 1 = no effect.")
+        help_text="Multiplier for 'boost tag' and 'parameter' rules. 1 = no effect. To rule something out completely use 'forbids tag' instead.")
     note = models.CharField(max_length=200, blank=True)
 
     class Meta:
@@ -277,8 +277,10 @@ class WeightRule(models.Model):
         if self.forbids_tag:
             return f"forbidden by tag '{self.forbids_tag}'"
         if self.boost_tag:
-            return f"x{self.strength:g} if tag '{self.boost_tag}'"
-        return f"scaled by {self.parameter} (strength {self.strength:g})"
+            effect = "reduced" if self.strength < 1 else "boosted"
+            return f"x{self.strength:g} if tag '{self.boost_tag}' ({effect})"
+        direction = " (inverse)" if self.strength < 1 else ""
+        return f"scaled by {self.parameter}, strength {self.strength:g}{direction}"
 
 
 class ClassWeightRule(WeightRule):

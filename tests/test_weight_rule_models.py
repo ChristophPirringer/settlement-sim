@@ -77,3 +77,10 @@ def test_moderators_can_edit_weight_rules():
         "add_deityweightrule", "change_deityweightrule",
         "delete_deityweightrule", "view_deityweightrule",
     } <= codenames
+
+def test_rule_description_says_whether_it_boosts_or_reduces(warrior):
+    boost = ClassWeightRule(character_class=warrior, boost_tag="coastal", strength=2)
+    reduce = ClassWeightRule(character_class=warrior, boost_tag="polluted", strength=0.3)
+
+    assert "boosted" in str(boost)
+    assert "reduced" in str(reduce)
