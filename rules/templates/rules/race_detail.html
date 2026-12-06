@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+{% load i18n %}
+
+{% block title %}{{ race.name }} | Settlement Simulator{% endblock %}
+
+{% block content %}
+  <p><a href="{% url 'rules:race_list' %}">&larr; {% trans "All races" %}</a></p>
+  <h1>{{ race.name }}</h1>
+  {# linebreaks turns blank lines in the text into paragraphs #}
+  {{ race.description|linebreaks }}
+
+  <h2>{% trans "Statistics" %}</h2>
+  <p>
+    {% trans "Size" %}: {{ race.get_size_display }} &middot;
+    {% trans "Speed" %}: {{ race.base_speed }} ft. &middot;
+    {% trans "Level adjustment" %}: {{ race.level_adjustment|stringformat:"+d" }}
+  </p>
+
+  <h2>{% trans "Ability adjustments" %}</h2>
+  {# stringformat:"+d" always shows a sign: +2, -2, +0 #}
+  <table>
+    <thead>
+      <tr><th>Str</th><th>Dex</th><th>Con</th><th>Int</th><th>Wis</th><th>Cha</th></tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td>{{ race.str_mod|stringformat:"+d" }}</td>
+        <td>{{ race.dex_mod|stringformat:"+d" }}</td>
+        <td>{{ race.con_mod|stringformat:"+d" }}</td>
+        <td>{{ race.int_mod|stringformat:"+d" }}</td>
+        <td>{{ race.wis_mod|stringformat:"+d" }}</td>
+        <td>{{ race.cha_mod|stringformat:"+d" }}</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <h2>{% trans "Age" %}</h2>
+  <table>
+    <thead>
+      <tr><th>{% trans "Adulthood" %}</th><th>{% trans "Middle age" %}</th>
+          <th>{% trans "Old" %}</th><th>{% trans "Venerable" %}</th><th>{% trans "Maximum" %}</th></tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td>{{ race.adulthood_age }}</td>
+        <td>{{ race.middle_age }}</td>
+        <td>{{ race.old_age }}</td>
+        <td>{{ race.venerable_age }}</td>
+        <td>{{ race.venerable_age }} + {{ race.max_age_dice }}</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <p class="muted">{% trans "Source" %}: {{ race.source.name }}</p>
+{% endblock %}

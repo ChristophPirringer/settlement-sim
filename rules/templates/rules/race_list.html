@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% load i18n %}
+
+{% block title %}{% trans "Races" %} | Settlement Simulator{% endblock %}
+
+{% block content %}
+  <h1>{% trans "Races" %}</h1>
+  <table>
+    <thead>
+      <tr><th>{% trans "Name" %}</th><th>{% trans "Size" %}</th><th>{% trans "Source" %}</th></tr>
+    </thead>
+    <tbody>
+      {% for race in races %}
+        <tr>
+          {# Links by route name, passing the slug the view will receive #}
+          <td><a href="{% url 'rules:race_detail' race.slug %}">{{ race.name }}</a></td>
+          {# get_size_display shows the readable label, e.g. "Medium" #}
+          <td>{{ race.get_size_display }}</td>
+          <td>{{ race.source }}</td>
+        </tr>
+      {% empty %}
+        <tr><td colspan="3">{% trans "No races have been loaded yet." %}</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+{% endblock %}

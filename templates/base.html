@@ -15,9 +15,12 @@
       <a href="{% url 'core:home' %}">{% trans "Home" %}</a>
       {# user is available in every template automatically (a "context processor") #}
       {% if user.is_authenticated %}
+        {# The catalog is for logged-in members only, so its links live inside this branch. #}
+        <a href="{% url 'rules:race_list' %}">{% trans "Races" %}</a>
+        <a href="{% url 'rules:class_list' %}">{% trans "Classes" %}</a>
         <span>{{ user.username }}</span>
         {# Staff (moderators and superadmins) get a shortcut to the admin site. #}
-        {% if user.is_staff %}<a href="{% url 'admin:index' %}">{% trans "Admin" %}</a>{% endif %}  
+        {% if user.is_staff %}<a href="{% url 'admin:index' %}">{% trans "Admin" %}</a>{% endif %}
         <a href="{% url 'account_logout' %}">{% trans "Log out" %}</a>
       {% else %}
         <a href="{% url 'account_login' %}">{% trans "Log in" %}</a>

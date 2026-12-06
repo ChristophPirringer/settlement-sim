@@ -160,6 +160,7 @@ ACCOUNT_EMAIL_VERIFICATION = "mandatory"
 
 # Where to send people after logging in or out (route names from allauth/our urls).
 LOGIN_REDIRECT_URL = "core:home"
+LOGIN_URL = "account_login"
 LOGOUT_REDIRECT_URL = "core:home"
 
 # Development only: print emails in the terminal instead of sending them.

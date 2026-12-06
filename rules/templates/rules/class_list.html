@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% load i18n %}
+
+{% block title %}{% trans "Classes" %} | Settlement Simulator{% endblock %}
+
+{% block content %}
+  <h1>{% trans "Classes" %}</h1>
+  {# "groups" is a list of (label, classes) pairs built in the view #}
+  {% for label, classes in groups %}
+    <h2>{{ label }}</h2>
+    <table>
+      <thead>
+        <tr><th>{% trans "Name" %}</th><th>{% trans "Hit die" %}</th>
+            <th>{% trans "Skill points" %}</th><th>{% trans "Source" %}</th></tr>
+      </thead>
+      <tbody>
+        {% for cls in classes %}
+          <tr>
+            <td><a href="{% url 'rules:class_detail' cls.slug %}">{{ cls.name }}</a></td>
+            <td>d{{ cls.hit_die }}</td>
+            <td>{{ cls.skill_points_per_level }}</td>
+            <td>{{ cls.source }}</td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  {% empty %}
+    <p>{% trans "No classes have been loaded yet." %}</p>
+  {% endfor %}
+{% endblock %}

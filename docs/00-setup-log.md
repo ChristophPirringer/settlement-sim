@@ -47,7 +47,7 @@ choose **Python: Select Interpreter**, and pick the one inside `.venv`.
 ## 3. Daily startup
 
 1. Open the project folder in VS Code.
-2. Open a PowerShell terminal (`` Ctrl+` ``).
+2. Open a PowerShell terminal (`` Ctrl+` `ö`).
 3. If the prompt does not start with `(.venv)`, activate the environment:
    ```powershell
    .venv\Scripts\Activate.ps1

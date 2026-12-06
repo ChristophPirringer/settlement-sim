@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% load i18n %}
+
+{% block title %}{{ cls.name }} | Settlement Simulator{% endblock %}
+
+{% block content %}
+  <p><a href="{% url 'rules:class_list' %}">&larr; {% trans "All classes" %}</a></p>
+  <h1>{{ cls.name }}</h1>
+  <p class="muted">{{ cls.get_class_type_display }}</p>
+  {{ cls.description|linebreaks }}
+
+  <p>
+    {% trans "Hit die" %}: d{{ cls.hit_die }} &middot;
+    {% trans "Skill points per level" %}: {{ cls.skill_points_per_level }} + Int
+  </p>
+
+  <h2>{% trans "Progression" %}</h2>
+  {# "rows" was calculated by the engine in the view: one dictionary per level #}
+  <table>
+    <thead>
+      <tr><th>{% trans "Level" %}</th><th>{% trans "Base attack" %}</th>
+          <th>Fort</th><th>Ref</th><th>Will</th></tr>
+    </thead>
+    <tbody>
+      {% for row in rows %}
+        <tr>
+          <td>{{ row.level }}</td>
+          <td>{{ row.bab|stringformat:"+d" }}</td>
+          <td>{{ row.fort|stringformat:"+d" }}</td>
+          <td>{{ row.ref|stringformat:"+d" }}</td>
+          <td>{{ row.will|stringformat:"+d" }}</td>
+        </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+
+  <p class="muted">{% trans "Source" %}: {{ cls.source.name }}</p>
+{% endblock %}

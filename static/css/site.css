@@ -87,3 +87,24 @@ button:hover { opacity: 0.85; }
   background: rgba(127, 127, 127, 0.12);
 }
 .message.error { border-left-color: #b3261e; }
+
+/* --- Tables and small text --- */
+table { 
+  border-collapse: collapse; 
+  margin: 1rem 0; 
+}
+th, td { 
+  padding: 0.4rem 0.9rem; 
+  border-bottom: 1px solid var(--muted); 
+  text-align: left; 
+}
+th { 
+  color: var(--accent); 
+}
+a { 
+  color: var(--accent); 
+}
+.muted { 
+  color: var(--muted); 
+  font-size: 0.9rem; 
+}
