@@ -6,6 +6,9 @@ names from here, so a slider or tag is added in exactly one place.
 
 NEUTRAL_VALUE = 50  # "typical"; rules that scale with a slider have no effect here
 MAX_VALUE = 100
+# Allowed population range: a small hamlet up to a huge metropolis.
+MIN_POPULATION = 10
+MAX_POPULATION = 2_000_000
 
 # Sliders: each 0 to 100. Internal name -> label shown to users.
 PARAMETERS = {

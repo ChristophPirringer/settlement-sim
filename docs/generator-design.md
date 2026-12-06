@@ -43,6 +43,14 @@ Inspect the effect of settings without a web page:
 `python manage.py show_weights --set militarization=100 --tags forest`
 (add `--deities` for deities).
 
+## The Settlement model
+`world.models.Settlement` stores the inputs: owner, name, seed, population
+(10 to 2,000,000), sliders (`parameters`, JSON, missing sliders = 50) and
+`tags` (JSON list). Slider names, tags and the population limits live in
+`engine/parameters.py`. `engine/demographics.py` holds population
+arithmetic, so far the DMG community size category.
+Everything else about a settlement is generated from these inputs and the seed.
+
 ## Planned
 - Race affinity rules (a deity or class depends on the settlement's races).
 - Building types with requirements (a basilica needs a large settlement).

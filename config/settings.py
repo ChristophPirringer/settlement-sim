@@ -53,6 +53,7 @@ INSTALLED_APPS = [
     "allauth.account",   # login, signup, email verification, password reset
     "accounts",
     "rules",
+    "world",
 ]
 
 MIDDLEWARE = [
