@@ -1,18 +1,49 @@
+/* ==========================================================================
+   Settlement Simulator: site stylesheet
+
+   Contents
+   1. Design tokens (colors)
+   2. Base elements
+   3. Layout (container, footer)
+   4. Header and navigation
+   5. Forms
+   6. Messages and errors
+   7. Tables
+   8. Utilities
+   ========================================================================== */
+
+
+/* ==========================================================================
+   1. Design tokens
+   Colors are defined once here and used everywhere through var(--name).
+   To restyle the whole site, change the values in this section only.
+   ========================================================================== */
+
 :root {
   --bg: #fbf8f1;
   --text: #2b2118;
   --accent: #7a3b1d;
   --muted: #6b5d4f;
+  --danger: #b3261e;
 }
 
+/* The same names with different values when the visitor's system is set to
+   dark mode. Nothing else in the file needs to know about it. */
 @media (prefers-color-scheme: dark) {
   :root {
     --bg: #1c1814;
     --text: #efe6d8;
     --accent: #d99a6c;
     --muted: #a89a8a;
+    --danger: #f2877f;
   }
 }
+
+
+/* ==========================================================================
+   2. Base elements
+   Rules for plain HTML tags. They apply everywhere unless overridden below.
+   ========================================================================== */
 
 body {
   margin: 0;
@@ -22,19 +53,20 @@ body {
   line-height: 1.6;
 }
 
-.site-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  padding: 1rem 2rem;
-  border-bottom: 2px solid var(--accent);
+a {
+  color: var(--accent);
 }
 
-.site-header a { color: var(--accent); text-decoration: none; }
-.brand { font-size: 1.4rem; font-weight: bold; }
-.site-header nav a { margin-left: 1.5rem; }
 
-.container { max-width: 60rem; margin: 2rem auto; padding: 0 1rem; }
+/* ==========================================================================
+   3. Layout
+   ========================================================================== */
+
+.container {
+  max-width: 60rem;
+  margin: 2rem auto;
+  padding: 0 1rem;
+}
 
 .site-footer {
   max-width: 60rem;
@@ -44,10 +76,69 @@ body {
   font-size: 0.85rem;
 }
 
-/* --- Forms (used by allauth pages and later by our own) --- */
-form p { margin: 1rem 0; }
 
-label { display: block; font-weight: bold; margin-bottom: 0.25rem; }
+/* ==========================================================================
+   4. Header and navigation
+   The header is a flex row: brand | main links | account links.
+   ========================================================================== */
+
+.site-header {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap; /* on narrow screens the groups wrap instead of overflowing */
+  gap: 0.5rem 2rem;
+  padding: 1rem 2rem;
+  border-bottom: 2px solid var(--accent);
+}
+
+.site-header a {
+  color: var(--accent);
+  text-decoration: none;
+}
+
+.site-header a:hover {
+  text-decoration: underline;
+}
+
+.brand {
+  font-size: 1.4rem;
+  font-weight: bold;
+}
+
+/* Left group (catalog links) and right group (account links). */
+.nav-main,
+.nav-user {
+  display: flex;
+  align-items: center;
+  gap: 1.25rem;
+}
+
+/* An automatic left margin absorbs all the free space, which pushes
+   this group to the far right edge of the header. */
+.nav-user {
+  margin-left: auto;
+}
+
+.user-name {
+  color: var(--muted);
+  font-style: italic;
+}
+
+
+/* ==========================================================================
+   5. Forms
+   Used by the allauth pages now and by our own forms later.
+   ========================================================================== */
+
+form p {
+  margin: 1rem 0;
+}
+
+label {
+  display: block;
+  font-weight: bold;
+  margin-bottom: 0.25rem;
+}
 
 input[type="text"],
 input[type="email"],
@@ -73,38 +164,67 @@ input[type="submit"] {
   cursor: pointer;
 }
 
-button:hover { opacity: 0.85; }
+button:hover {
+  opacity: 0.85;
+}
+
+
+/* ==========================================================================
+   6. Messages and errors
+   ========================================================================== */
 
 /* Validation errors, e.g. "This password is too short". */
-.errorlist { color: #b3261e; padding-left: 1.2rem; }
+.errorlist {
+  color: var(--danger);
+  padding-left: 1.2rem;
+}
 
-/* Notices from Django's messages framework. */
-.messages { list-style: none; padding: 0; }
+/* One-time notices from Django's messages framework. */
+.messages {
+  list-style: none;
+  padding: 0;
+}
+
 .message {
   padding: 0.75rem 1rem;
   margin-bottom: 0.5rem;
   border-left: 4px solid var(--accent);
+  /* Translucent grey: looks right in both light and dark mode. */
   background: rgba(127, 127, 127, 0.12);
 }
-.message.error { border-left-color: #b3261e; }
 
-/* --- Tables and small text --- */
-table { 
-  border-collapse: collapse; 
-  margin: 1rem 0; 
+.message.error {
+  border-left-color: var(--danger);
 }
-th, td { 
-  padding: 0.4rem 0.9rem; 
-  border-bottom: 1px solid var(--muted); 
-  text-align: left; 
+
+
+/* ==========================================================================
+   7. Tables
+   ========================================================================== */
+
+table {
+  border-collapse: collapse;
+  margin: 1rem 0;
 }
-th { 
-  color: var(--accent); 
+
+th,
+td {
+  padding: 0.4rem 0.9rem;
+  border-bottom: 1px solid var(--muted);
+  text-align: left;
 }
-a { 
-  color: var(--accent); 
+
+th {
+  color: var(--accent);
 }
-.muted { 
-  color: var(--muted); 
-  font-size: 0.9rem; 
+
+
+/* ==========================================================================
+   8. Utilities
+   Small single-purpose classes that can be added to any element.
+   ========================================================================== */
+
+.muted {
+  color: var(--muted);
+  font-size: 0.9rem;
 }
