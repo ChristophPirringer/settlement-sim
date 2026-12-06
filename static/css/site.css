@@ -218,6 +218,23 @@ th {
   color: var(--accent);
 }
 
+/* Definition lists: label and value pairs on a detail page. */
+.facts {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 0.4rem 1.5rem;
+  margin: 1rem 0;
+}
+
+.facts dt {
+  color: var(--accent);
+  font-weight: bold;
+}
+
+.facts dd {
+  margin: 0;
+}
+
 
 /* ==========================================================================
    8. Utilities

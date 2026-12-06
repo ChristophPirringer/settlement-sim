@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% load i18n %}
+
+{% block title %}{{ deity.name }} | Settlement Simulator{% endblock %}
+
+{% block content %}
+  <p><a href="{% url 'rules:deity_list' %}">&larr; {% trans "All deities" %}</a></p>
+  <h1>{{ deity.name }}</h1>
+  <p class="muted">{{ deity.get_rank_display }} &middot; {{ deity.get_alignment_display }}</p>
+  {{ deity.description|linebreaks }}
+
+  {# A definition list: pairs of term (dt) and value (dd) #}
+  <dl class="facts">
+    {# Empty fields are skipped, because some entries have no portfolio or weapon #}
+    {% if deity.portfolio %}
+      <dt>{% trans "Portfolio" %}</dt>
+      <dd>{{ deity.portfolio }}</dd>
+    {% endif %}
+    <dt>{% trans "Domains" %}</dt>
+    <dd>{{ deity.domains.all|join:", " }}</dd>
+    {% if deity.favored_weapon %}
+      <dt>{% trans "Favored weapon" %}</dt>
+      <dd>{{ deity.favored_weapon }}</dd>
+    {% endif %}
+    {% if deity.symbol %}
+      <dt>{% trans "Symbol" %}</dt>
+      <dd>{{ deity.symbol }}</dd>
+    {% endif %}
+    {% if deity.typical_worshipers %}
+      <dt>{% trans "Typical worshipers" %}</dt>
+      <dd>{{ deity.typical_worshipers }}</dd>
+    {% endif %}
+    <dt>{% trans "Worship" %}</dt>
+    <dd>{{ deity.get_worship_style_display }}</dd>
+  </dl>
+
+  <p class="muted">{% trans "Source" %}: {{ deity.source.name }}</p>
+{% endblock %}

@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% load i18n %}
+
+{% block title %}{% trans "Deities" %} | Settlement Simulator{% endblock %}
+
+{% block content %}
+  <h1>{% trans "Deities" %}</h1>
+  {# "groups" is a list of (rank label, deities) pairs built in the view #}
+  {% for label, deities in groups %}
+    <h2>{{ label }}</h2>
+    <table>
+      <thead>
+        <tr>
+          <th>{% trans "Name" %}</th>
+          <th>{% trans "Alignment" %}</th>
+          <th>{% trans "Domains" %}</th>
+          <th>{% trans "Source" %}</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for deity in deities %}
+          <tr>
+            <td><a href="{% url 'rules:deity_detail' deity.slug %}">{{ deity.name }}</a></td>
+            <td>{{ deity.get_alignment_display }}</td>
+            {# join glues the domain names together with commas #}
+            <td>{{ deity.domains.all|join:", " }}</td>
+            <td>{{ deity.source }}</td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  {% empty %}
+    <p>{% trans "No deities have been loaded yet." %}</p>
+  {% endfor %}
+{% endblock %}

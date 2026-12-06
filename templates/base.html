@@ -17,6 +17,7 @@
       {% if user.is_authenticated %}
         <a href="{% url 'rules:race_list' %}">{% trans "Races" %}</a>
         <a href="{% url 'rules:class_list' %}">{% trans "Classes" %}</a>
+        <a href="{% url 'rules:deity_list' %}">{% trans "Deities" %}</a>
       {% endif %}
     </nav>
 

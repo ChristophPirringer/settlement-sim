@@ -2,7 +2,7 @@ from django.contrib.auth.decorators import login_required
 from django.shortcuts import get_object_or_404, render
 
 from engine import progression
-from .models import CharacterClass, ClassType, Race
+from .models import CharacterClass, ClassType, Deity, DeityRank, Race
 
 
 @login_required
@@ -48,3 +48,30 @@ def class_detail(request, slug):
         for level in range(1, 21)
     ]
     return render(request, "rules/class_detail.html", {"cls": cls, "rows": rows})
+
+
+@login_required
+def deity_list(request):
+    # One group per rank (greater, intermediate, ...), skipping empty groups.
+    # prefetch_related loads all domain links in one extra query, instead
+    # of one query per deity when the template lists each deity's domains.
+    groups = []
+    for value, label in DeityRank.choices:
+        deities = (
+            Deity.objects.filter(rank=value, is_active=True)
+            .select_related("source")
+            .prefetch_related("domains")
+        )
+        if deities:
+            groups.append((label, deities))
+    return render(request, "rules/deity_list.html", {"groups": groups})
+
+
+@login_required
+def deity_detail(request, slug):
+    deity = get_object_or_404(
+        Deity.objects.select_related("source").prefetch_related("domains"),
+        slug=slug,
+        is_active=True,
+    )
+    return render(request, "rules/deity_detail.html", {"deity": deity})
