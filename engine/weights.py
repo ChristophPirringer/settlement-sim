@@ -1,7 +1,7 @@
 """Turning settlement parameters into probabilities (the weight rules).
 
-Pure Python: the database models for rules come later and only feed
-Rule objects into effective_weight().
+Pure Python: the database models for rules feed Rule objects into
+effective_weight() and nothing here depends on Django.
 """
 from dataclasses import dataclass
 
@@ -11,17 +11,30 @@ MAX_VALUE = 100
 
 @dataclass(frozen=True)  # frozen: a Rule cannot be changed after creation
 class Rule:
-    """One rule. Exactly one of the three fields must be filled in."""
+    """One rule. Exactly one of the first four fields must be filled in.
 
-    requires_tag: str = ""   # gate: the settlement must have this tag
-    forbids_tag: str = ""    # gate: the settlement must NOT have this tag
-    parameter: str = ""      # scale: name of a slider, e.g. "militarization"
-    strength: float = 1.0    # scale: multiplier at slider value 100 (see below)
+    requires_tag: gate: the settlement must have this tag
+    forbids_tag:  gate: the settlement must NOT have this tag
+    boost_tag:    soft: weight x strength if the settlement has this tag
+    parameter:    scale: name of a slider, e.g. "militarization"
+    strength:     the multiplier for boost_tag, or the multiplier at slider
+                  value 100 for parameter. Must be greater than zero.
+    """
+
+    requires_tag: str = ""
+    forbids_tag: str = ""
+    boost_tag: str = ""
+    parameter: str = ""
+    strength: float = 1.0
 
     def __post_init__(self):
-        filled = sum(bool(x) for x in (self.requires_tag, self.forbids_tag, self.parameter))
-        if filled != 1:
-            raise ValueError("A Rule needs exactly one of: requires_tag, forbids_tag, parameter.")
+        conditions = (self.requires_tag, self.forbids_tag, self.boost_tag, self.parameter)
+        if sum(bool(c) for c in conditions) != 1:
+            raise ValueError(
+                "A Rule needs exactly one of: requires_tag, forbids_tag, boost_tag, parameter."
+            )
+        if self.strength <= 0:
+            raise ValueError("Strength must be greater than zero.")
 
 
 def scale_multiplier(strength, value):
@@ -51,6 +64,9 @@ def effective_weight(base_weight, rules, parameters, tags):
             return 0.0
         if rule.forbids_tag and rule.forbids_tag in tags:
             return 0.0
+        # Boosts only ever help: a missing tag changes nothing.
+        if rule.boost_tag and rule.boost_tag in tags:
+            weight *= rule.strength
         if rule.parameter:
             if rule.parameter not in parameters:
                 # A typo in a rule must be loud, never silently ignored.

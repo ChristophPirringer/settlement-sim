@@ -1,6 +1,10 @@
+from django.core.exceptions import ValidationError
+from django.core.validators import MinValueValidator, RegexValidator
 from django.db import models
 from django.utils.translation import gettext_lazy as _
-from django.core.validators import RegexValidator
+
+from engine.parameters import PARAMETERS
+from engine.weights import Rule
 
 
 class Source(models.Model):
@@ -221,3 +225,89 @@ class Deity(RulesEntity):
     class Meta:
         ordering = ["name"]
         verbose_name_plural = "deities"  # Django would otherwise say "deitys"
+
+class WeightRule(models.Model):
+    """Base class for rules that change how likely something is to appear
+    in a settlement. abstract = True: no table of its own; each subclass
+    below gets one table containing these fields.
+
+    Exactly one of requires_tag, forbids_tag, boost_tag and parameter
+    must be filled in (see clean()). The meaning of each is documented
+    in engine/weights.py.
+    """
+
+    requires_tag = models.SlugField(
+        blank=True, help_text="Settlement must have this tag, or the weight is 0.")
+    forbids_tag = models.SlugField(
+        blank=True, help_text="Settlement must NOT have this tag, or the weight is 0.")
+    boost_tag = models.SlugField(
+        blank=True, help_text="Weight is multiplied by Strength if the settlement has this tag.")
+    parameter = models.CharField(
+        max_length=30, blank=True, choices=list(PARAMETERS.items()),
+        help_text="Weight scales with this slider (50 = no effect, 100 = x Strength).")
+    strength = models.FloatField(
+        default=1.0, validators=[MinValueValidator(0.01)],
+        help_text="Multiplier for 'boost tag' and 'parameter' rules. 1 = no effect.")
+    note = models.CharField(max_length=200, blank=True)
+
+    class Meta:
+        abstract = True
+
+    def clean(self):
+        """Django calls this during full_clean() and in admin forms."""
+        conditions = (self.requires_tag, self.forbids_tag, self.boost_tag, self.parameter)
+        if sum(bool(c) for c in conditions) != 1:
+            raise ValidationError(
+                "Fill in exactly one of: requires tag, forbids tag, boost tag, parameter."
+            )
+
+    def to_engine_rule(self):
+        """Convert this database row into the plain object the engine uses."""
+        return Rule(
+            requires_tag=self.requires_tag,
+            forbids_tag=self.forbids_tag,
+            boost_tag=self.boost_tag,
+            parameter=self.parameter,
+            strength=self.strength,
+        )
+
+    def __str__(self):
+        if self.requires_tag:
+            return f"requires tag '{self.requires_tag}'"
+        if self.forbids_tag:
+            return f"forbidden by tag '{self.forbids_tag}'"
+        if self.boost_tag:
+            return f"x{self.strength:g} if tag '{self.boost_tag}'"
+        return f"scaled by {self.parameter} (strength {self.strength:g})"
+
+
+class ClassWeightRule(WeightRule):
+    """A weight rule attached to one character class."""
+
+    # CASCADE: deleting a class deletes its rules, since a rule means nothing
+    # without its class. (Compare Source, where we used PROTECT instead.)
+    character_class = models.ForeignKey(
+        CharacterClass, on_delete=models.CASCADE, related_name="weight_rules")
+
+    class Meta:
+        # A class cannot have the same rule twice. The seed loader relies on this.
+        constraints = [
+            models.UniqueConstraint(
+                fields=["character_class", "requires_tag", "forbids_tag", "boost_tag", "parameter"],
+                name="unique_class_weight_rule",
+            )
+        ]
+
+
+class DeityWeightRule(WeightRule):
+    """A weight rule attached to one deity."""
+
+    deity = models.ForeignKey(Deity, on_delete=models.CASCADE, related_name="weight_rules")
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=["deity", "requires_tag", "forbids_tag", "boost_tag", "parameter"],
+                name="unique_deity_weight_rule",
+            )
+        ]

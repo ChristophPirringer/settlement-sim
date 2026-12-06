@@ -1,6 +1,26 @@
 from django.contrib import admin
 
-from .models import CharacterClass, Deity, Domain, Race, Source
+from .models import (
+    CharacterClass,
+    ClassWeightRule,
+    Deity,
+    DeityWeightRule,
+    Domain,
+    Race,
+    Source,
+)
+
+
+class ClassWeightRuleInline(admin.TabularInline):
+    """Shows a class's weight rules as rows on the class's own page."""
+
+    model = ClassWeightRule
+    extra = 1  # one empty row ready for a new rule
+
+
+class DeityWeightRuleInline(admin.TabularInline):
+    model = DeityWeightRule
+    extra = 1
 
 
 @admin.register(Source)
@@ -22,6 +42,7 @@ class CharacterClassAdmin(admin.ModelAdmin):
     list_filter = ("class_type", "source", "is_active")
     search_fields = ("name",)
     prepopulated_fields = {"slug": ("name",)}
+    inlines = [ClassWeightRuleInline]
 
 
 @admin.register(Domain)
@@ -40,3 +61,4 @@ class DeityAdmin(admin.ModelAdmin):
     prepopulated_fields = {"slug": ("name",)}
     # Shows the many-to-many choice as two side-by-side lists with a search box.
     filter_horizontal = ("domains",)
+    inlines = [DeityWeightRuleInline]

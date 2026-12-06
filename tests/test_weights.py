@@ -63,3 +63,15 @@ def test_a_rule_needs_exactly_one_condition():
         Rule()  # nothing filled in
     with pytest.raises(ValueError):
         Rule(requires_tag="water", forbids_tag="desert")  # two filled in
+
+def test_boost_tag_multiplies_only_when_the_tag_is_present():
+    rules = [Rule(boost_tag="forest", strength=3)]
+
+    assert effective_weight(10, rules, {}, {"forest"}) == pytest.approx(30.0)
+    # A boost is not a gate: without the tag the weight is unchanged, not zero.
+    assert effective_weight(10, rules, {}, {"desert"}) == pytest.approx(10.0)
+
+
+def test_rule_strength_must_be_positive():
+    with pytest.raises(ValueError):
+        Rule(boost_tag="forest", strength=0)

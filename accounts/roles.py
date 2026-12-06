@@ -30,5 +30,16 @@ ROLE_PERMISSIONS = {
         ("rules", "change_deity"),
         ("rules", "view_deity"),
         # Moderators cannot delete anything or touch user accounts.
+        # Weight rules are edited inline on class and deity pages. Removing a
+        # rule in an inline needs delete permission; rules are easy to re-create,
+        # so moderators may delete these (and nothing else).
+        ("rules", "add_classweightrule"),
+        ("rules", "change_classweightrule"),
+        ("rules", "delete_classweightrule"),
+        ("rules", "view_classweightrule"),
+        ("rules", "add_deityweightrule"),
+        ("rules", "change_deityweightrule"),
+        ("rules", "delete_deityweightrule"),
+        ("rules", "view_deityweightrule"),
     ],
 }
