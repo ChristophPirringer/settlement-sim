@@ -15,6 +15,7 @@
     {# Left group: where can I go? Only members see the catalog links. #}
     <nav class="nav-main" aria-label="{% trans 'Main' %}">
       {% if user.is_authenticated %}
+        <a href="{% url 'world:settlement_list' %}">{% trans "Settlements" %}</a>
         <a href="{% url 'rules:race_list' %}">{% trans "Races" %}</a>
         <a href="{% url 'rules:class_list' %}">{% trans "Classes" %}</a>
         <a href="{% url 'rules:deity_list' %}">{% trans "Deities" %}</a>

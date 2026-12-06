@@ -27,3 +27,16 @@ def community_size(population):
         if population <= limit:
             return name
     return LARGEST_COMMUNITY
+
+# PROVISIONAL RULE (my own assumption, not from the DMG): the share of
+# inhabitants who follow a deity rises linearly from 20% at religiosity 0
+# to 100% at religiosity 100 (60% at the neutral 50). Change it here.
+DEVOUT_AT_ZERO = 0.2
+
+
+def devout_population(population, religiosity):
+    """How many inhabitants follow a deity, given the religiosity slider (0 to 100)."""
+    if not 0 <= religiosity <= 100:
+        raise ValueError("Religiosity must be between 0 and 100.")
+    share = DEVOUT_AT_ZERO + (1 - DEVOUT_AT_ZERO) * religiosity / 100
+    return round(population * share)

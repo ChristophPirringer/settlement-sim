@@ -1,0 +1,14 @@
+from django.urls import path
+
+from . import views
+
+app_name = "world"
+
+urlpatterns = [
+    path("", views.settlement_list, name="settlement_list"),
+    path("new/", views.settlement_create, name="settlement_create"),
+    # <int:pk> accepts only whole numbers, e.g. /settlements/5/
+    path("<int:pk>/", views.settlement_detail, name="settlement_detail"),
+    path("<int:pk>/edit/", views.settlement_edit, name="settlement_edit"),
+    path("<int:pk>/delete/", views.settlement_delete, name="settlement_delete"),
+]

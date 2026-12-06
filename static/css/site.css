@@ -142,7 +142,8 @@ label {
 
 input[type="text"],
 input[type="email"],
-input[type="password"] {
+input[type="password"],
+input[type="number"] {
   width: 100%;
   max-width: 24rem;
   padding: 0.5rem;
@@ -154,6 +155,7 @@ input[type="password"] {
 }
 
 button,
+.button,
 input[type="submit"] {
   padding: 0.5rem 1.25rem;
   border: none;
@@ -166,6 +168,65 @@ input[type="submit"] {
 
 button:hover {
   opacity: 0.85;
+}
+/* Links styled like buttons, e.g. "New settlement". */
+a.button {
+  display: inline-block;
+  color: var(--bg);
+  text-decoration: none;
+}
+
+.button-danger {
+  background: var(--danger);
+}
+
+/* One form field: label, help text, errors and input. */
+.field {
+  margin: 1rem 0;
+}
+
+/* Sliders show their current value in an <output> element (see the form template). */
+input[type="range"] {
+  width: 100%;
+  max-width: 24rem;
+  vertical-align: middle;
+  accent-color: var(--accent);
+}
+
+output {
+  display: inline-block;
+  min-width: 2.5rem;
+  margin-left: 0.75rem;
+  font-weight: bold;
+}
+
+/* Help text under form fields. */
+.helptext {
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+/* Checkbox groups are rendered inside a fieldset. */
+fieldset {
+  border: none;
+  margin: 0;
+  padding: 0;
+}
+
+legend {
+  padding: 0;
+  font-weight: bold;
+}
+
+fieldset label {
+  font-weight: normal;
+}
+
+/* Rows of buttons and links at the end of a form. */
+.actions {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
 }
 
 
@@ -233,6 +294,18 @@ th {
 
 .facts dd {
   margin: 0;
+}
+
+/* Numeric columns: right-aligned so digits line up. */
+th.number,
+td.number {
+  text-align: right;
+}
+
+/* Total rows at the bottom of a table. */
+tfoot td {
+  font-weight: bold;
+  border-top: 2px solid var(--accent);
 }
 
 

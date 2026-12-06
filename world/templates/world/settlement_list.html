@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% load i18n %}
+
+{% block title %}{% trans "My settlements" %} | Settlement Simulator{% endblock %}
+
+{% block content %}
+  <h1>{% trans "My settlements" %}</h1>
+  <p><a class="button" href="{% url 'world:settlement_create' %}">{% trans "New settlement" %}</a></p>
+
+  {% if settlements %}
+    <table>
+      <thead>
+        <tr>
+          <th>{% trans "Name" %}</th>
+          <th>{% trans "Size" %}</th>
+          <th>{% trans "Population" %}</th>
+          <th>{% trans "Last changed" %}</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for settlement in settlements %}
+          <tr>
+            {# {{ ... }} escapes the name automatically, so HTML typed into it is shown as text #}
+            <td><a href="{% url 'world:settlement_detail' settlement.pk %}">{{ settlement.name }}</a></td>
+            <td>{{ settlement.size_class }}</td>
+            <td>{{ settlement.population }}</td>
+            <td>{{ settlement.updated_at|date:"d M Y" }}</td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  {% else %}
+    <p>{% trans "You have no settlements yet." %}</p>
+  {% endif %}
+{% endblock %}

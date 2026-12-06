@@ -1,6 +1,6 @@
 import pytest
 
-from engine.demographics import community_size
+from engine.demographics import community_size, devout_population
 
 
 @pytest.mark.parametrize("population, expected", [
@@ -20,3 +20,16 @@ def test_community_size_boundaries(population, expected):
 def test_community_size_rejects_nonsense():
     with pytest.raises(ValueError):
         community_size(0)
+
+@pytest.mark.parametrize("religiosity, expected", [
+    (0, 200),     # 20% follow a deity
+    (50, 600),    # 60%
+    (100, 1000),  # everybody
+])
+def test_devout_population_rises_with_religiosity(religiosity, expected):
+    assert devout_population(1000, religiosity) == expected
+
+
+def test_devout_population_rejects_out_of_range_religiosity():
+    with pytest.raises(ValueError):
+        devout_population(1000, 101)

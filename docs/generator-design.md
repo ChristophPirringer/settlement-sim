@@ -51,6 +51,21 @@ Inspect the effect of settings without a web page:
 arithmetic, so far the DMG community size category.
 Everything else about a settlement is generated from these inputs and the seed.
 
+## Counts instead of percentages
+`engine/apportion.py` splits a whole number of people between classes (or
+deities) by weight, using the largest remainder method: the counts always
+add up to the population exactly. Ties are broken by key, not by dict order.
+
+Limitation: at small sizes, rare classes round to zero. The real generator
+will use seeded randomized rounding so that rare classes can appear by
+chance (the "20% of an inn" idea from Medieval Demographics).
+
+## Followers of deities (provisional)
+`engine/demographics.devout_population`: 20% of inhabitants follow a deity
+at religiosity 0, rising linearly to 100% at religiosity 100. This is an
+assumption, not a rule from the DMG; change `DEVOUT_AT_ZERO` or the formula
+there if it feels wrong.
+
 ## Planned
 - Race affinity rules (a deity or class depends on the settlement's races).
 - Building types with requirements (a basilica needs a large settlement).

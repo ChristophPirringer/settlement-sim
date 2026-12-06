@@ -1,0 +1,103 @@
+{% extends "base.html" %}
+{% load i18n %}
+
+{% block title %}{{ settlement.name }} | Settlement Simulator{% endblock %}
+
+{% block content %}
+  <p><a href="{% url 'world:settlement_list' %}">&larr; {% trans "My settlements" %}</a></p>
+  <h1>{{ settlement.name }}</h1>
+  <p class="muted">{{ settlement.size_class }} &middot; {{ settlement.population }} {% trans "inhabitants" %}</p>
+
+  <p class="actions">
+    <a class="button" href="{% url 'world:settlement_edit' settlement.pk %}">{% trans "Edit" %}</a>
+    <a class="button button-danger" href="{% url 'world:settlement_delete' settlement.pk %}">{% trans "Delete" %}</a>
+  </p>
+
+  <dl class="facts">
+    <dt>{% trans "Seed" %}</dt>
+    <dd>{{ settlement.seed }}</dd>
+    <dt>{% trans "Terrain and conditions" %}</dt>
+    <dd>{% if settlement.tags %}{{ settlement.tags|join:", " }}{% else %}{% trans "None" %}{% endif %}</dd>
+  </dl>
+
+  <h2>{% trans "Character" %}</h2>
+  <table>
+    <tbody>
+      {% for label, value in sliders %}
+        <tr><td>{{ label }}</td><td>{{ value }}</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+
+  <h2>{% trans "Preview: inhabitants by class" %}</h2>
+  <p class="muted">
+    {% trans "Calculated from the weight rules. Every inhabitant has exactly one class, so the numbers add up to the population. Classes too rare for this size do not appear. Actual people are generated in a later phase." %}
+  </p>
+  <table>
+    <thead>
+      <tr>
+        <th>{% trans "Class" %}</th>
+        <th class="number">{% trans "Inhabitants" %}</th>
+        <th class="number">{% trans "Share" %}</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for row in class_rows %}
+        <tr>
+          <td>{{ row.name }}</td>
+          <td class="number">{{ row.count }}</td>
+          <td class="number">{{ row.share|floatformat:1 }}%</td>
+        </tr>
+      {% empty %}
+        <tr><td colspan="3">{% trans "No classes have been loaded yet." %}</td></tr>
+      {% endfor %}
+    </tbody>
+    <tfoot>
+      <tr>
+        <td>{% trans "Total" %}</td>
+        <td class="number">{{ settlement.population }}</td>
+        <td></td>
+      </tr>
+    </tfoot>
+  </table>
+
+  <h2>{% trans "Preview: followers of the deities" %}</h2>
+  <p class="muted">
+    {% blocktrans with devout=deity_total population=settlement.population %}{{ devout }} of {{ population }} inhabitants follow a deity; the number rises with religiosity ({{ religiosity }} here). This rule is provisional.{% endblocktrans %}
+  </p>
+  <table>
+    <thead>
+      <tr>
+        <th>{% trans "Deity" %}</th>
+        <th class="number">{% trans "Followers" %}</th>
+        <th class="number">{% trans "Share of followers" %}</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for row in deity_rows %}
+        <tr>
+          <td>{{ row.name }}</td>
+          <td class="number">{{ row.count }}</td>
+          <td class="number">{{ row.share|floatformat:1 }}%</td>
+        </tr>
+      {% empty %}
+        <tr><td colspan="3">{% trans "Nobody follows a deity here." %}</td></tr>
+      {% endfor %}
+    </tbody>
+    <tfoot>
+      <tr>
+        <td>{% trans "Total followers" %}</td>
+        <td class="number">{{ deity_total }}</td>
+        <td></td>
+      </tr>
+    </tfoot>
+  </table>
+  <p>{% trans "Inhabitants without a particular deity" %}: {{ unaffiliated }}</p>
+
+  {% if excluded_deities %}
+    <p class="muted">{{ excluded_deities }} {% trans "deities are ruled out in this settlement." %}</p>
+  {% endif %}
+  {% if deities_without_followers %}
+    <p class="muted">{{ deities_without_followers }} {% trans "more deities are possible here but have no followers at this size." %}</p>
+  {% endif %}
+{% endblock %}

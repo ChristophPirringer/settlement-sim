@@ -8,10 +8,12 @@ from django.db import models
 from engine.demographics import community_size
 from engine.parameters import MAX_POPULATION, MIN_POPULATION, TAGS, with_defaults
 
+# The largest seed we accept: it must fit in a PositiveIntegerField on every database.
+MAX_SEED = 2**31 - 1
 
 def generate_seed():
     """A random seed in the range a PositiveIntegerField can store."""
-    return secrets.randbelow(2**31)
+    return secrets.randbelow(MAX_SEED + 1)
 
 
 class Settlement(models.Model):
