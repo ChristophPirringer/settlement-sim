@@ -160,3 +160,64 @@ class CharacterClass(RulesEntity):
     class Meta:
         ordering = ["class_type", "name"]
         verbose_name_plural = "character classes"  # how the admin spells the plural
+
+class Alignment(models.TextChoices):
+    """The nine D&D alignments. Used by deities now and by characters."""
+
+    LAWFUL_GOOD = "LG", _("Lawful Good")
+    NEUTRAL_GOOD = "NG", _("Neutral Good")
+    CHAOTIC_GOOD = "CG", _("Chaotic Good")
+    LAWFUL_NEUTRAL = "LN", _("Lawful Neutral")
+    TRUE_NEUTRAL = "N", _("True Neutral")
+    CHAOTIC_NEUTRAL = "CN", _("Chaotic Neutral")
+    LAWFUL_EVIL = "LE", _("Lawful Evil")
+    NEUTRAL_EVIL = "NE", _("Neutral Evil")
+    CHAOTIC_EVIL = "CE", _("Chaotic Evil")
+
+
+class DeityRank(models.TextChoices):
+    GREATER = "greater", _("Greater deity")
+    INTERMEDIATE = "intermediate", _("Intermediate deity")
+    LESSER = "lesser", _("Lesser deity")
+    DEMIGOD = "demigod", _("Demigod")
+    DEMON_LORD = "demon_lord", _("Demon lord")
+
+
+class WorshipStyle(models.TextChoices):
+    """How openly a faith is practiced. Later this decides whether a
+    settlement can have a public temple of this deity."""
+
+    OPEN = "open", _("Open temples")
+    HIDDEN = "hidden", _("Hidden or cult worship")
+    UNDERGROUND = "underground", _("Underground only")
+
+
+class Domain(RulesEntity):
+    """A cleric domain such as War or Trickery, granted by deities."""
+
+    # The special power a cleric gets from the domain. Filled in later,
+    # in text form first (like racial traits).
+    granted_power = models.TextField(blank=True)
+
+
+class Deity(RulesEntity):
+    """A god, demigod or demon lord that people in a settlement can worship."""
+
+    rank = models.CharField(max_length=12, choices=DeityRank.choices)
+    alignment = models.CharField(max_length=2, choices=Alignment.choices)
+    portfolio = models.CharField(max_length=200, blank=True)
+    favored_weapon = models.CharField(max_length=100, blank=True)
+    symbol = models.CharField(max_length=200, blank=True)
+    typical_worshipers = models.CharField(max_length=300, blank=True)
+    worship_style = models.CharField(
+        max_length=12, choices=WorshipStyle.choices, default=WorshipStyle.OPEN
+    )
+
+    # Many-to-many: a deity has several domains, and a domain belongs to
+    # several deities. related_name lets us ask a domain for its deities:
+    # domain.deities.all()
+    domains = models.ManyToManyField(Domain, blank=True, related_name="deities")
+
+    class Meta:
+        ordering = ["name"]
+        verbose_name_plural = "deities"  # Django would otherwise say "deitys"

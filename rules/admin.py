@@ -1,6 +1,6 @@
 from django.contrib import admin
 
-from .models import CharacterClass, Race, Source
+from .models import CharacterClass, Deity, Domain, Race, Source
 
 
 @admin.register(Source)
@@ -11,11 +11,10 @@ class SourceAdmin(admin.ModelAdmin):
 @admin.register(Race)
 class RaceAdmin(admin.ModelAdmin):
     list_display = ("name", "source", "size", "level_adjustment", "is_active")
-    # Filter sidebar on the right of the list.
     list_filter = ("source", "size", "is_active")
     search_fields = ("name",)
-    # While typing the name, the slug field fills itself in.
     prepopulated_fields = {"slug": ("name",)}
+
 
 @admin.register(CharacterClass)
 class CharacterClassAdmin(admin.ModelAdmin):
@@ -23,3 +22,21 @@ class CharacterClassAdmin(admin.ModelAdmin):
     list_filter = ("class_type", "source", "is_active")
     search_fields = ("name",)
     prepopulated_fields = {"slug": ("name",)}
+
+
+@admin.register(Domain)
+class DomainAdmin(admin.ModelAdmin):
+    list_display = ("name", "source", "is_active")
+    list_filter = ("source", "is_active")
+    search_fields = ("name",)
+    prepopulated_fields = {"slug": ("name",)}
+
+
+@admin.register(Deity)
+class DeityAdmin(admin.ModelAdmin):
+    list_display = ("name", "rank", "alignment", "worship_style", "source", "is_active")
+    list_filter = ("rank", "alignment", "worship_style", "source", "domains", "is_active")
+    search_fields = ("name", "portfolio")
+    prepopulated_fields = {"slug": ("name",)}
+    # Shows the many-to-many choice as two side-by-side lists with a search box.
+    filter_horizontal = ("domains",)
