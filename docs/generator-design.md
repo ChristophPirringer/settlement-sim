@@ -66,6 +66,31 @@ at religiosity 0, rising linearly to 100% at religiosity 100. This is an
 assumption, not a rule from the DMG; change `DEVOUT_AT_ZERO` or the formula
 there if it feels wrong.
 
+## Businesses
+`engine/businesses.py` implements the support values of "Medieval
+Demographics Made Easy": one business of a kind per SV inhabitants.
+
+- Each settlement varies every SV by (4d4 - 6) x 10 percent, rolled once per
+  settlement and business type from the seed (`sv_factor`).
+- Weight rules multiply the count: a requires/forbids tag rule gives 0 when it
+  fails (fishmongers need water), a scale or boost rule raises or lowers it.
+- The fractional part is a chance of one more, decided by a seeded roll, so a
+  settlement too small for a business of a kind often has none.
+- Counts never go down as the population grows, for a fixed seed.
+- Business types and their rules are data: edit them in the admin or in
+  `rules/data/srd/businesses.json` and `business_rules.json`, then run
+  `python manage.py load_srd`.
+
+Staff sizes and owners come when the people are generated.
+
+## Characters and levels (plan)
+Every inhabitant gets a race, an age, a class and a level. Children (under
+their race's adulthood age) have no class. Level distribution: about half as
+many characters at each level as at the one below (my recollection of the
+DMG, to be checked), capped by community size, and shifted by the settlement's
+sliders and tags through the weight rules. The current class preview counts
+children as having a class; it becomes adults-only when age structure exists.
+
 ## Planned
 - Race affinity rules (a deity or class depends on the settlement's races).
 - Building types with requirements (a basilica needs a large settlement).

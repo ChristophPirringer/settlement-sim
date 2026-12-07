@@ -2,12 +2,13 @@
 
 Safe to run repeatedly: existing entries are updated, never duplicated.
 NOTE: this overwrites manual edits to loaded entries. To customize a race,
-class or deity, create a new entry instead of editing the loaded one.
-Weight rules are created or updated, never deleted: rules added by hand
-in the admin survive a reload.
+class, deity or business type, create a new entry instead of editing the
+loaded one. Weight rules are created or updated, never deleted: rules added
+by hand in the admin survive a reload.
 
-The command name is historical: it also loads the "EXT" content (the
-extended deity list), which is not SRD. Each entry names its own source.
+The command name is historical: it also loads content that is not SRD
+(the extended deity list and the business table from "Medieval Demographics
+Made Easy"). Each entry names its own source.
 """
 import json
 from pathlib import Path
@@ -17,6 +18,8 @@ from django.core.management.base import BaseCommand, CommandError
 from django.db import transaction
 
 from rules.models import (
+    BusinessType,
+    BusinessWeightRule,
     CharacterClass,
     ClassWeightRule,
     Deity,
@@ -33,13 +36,15 @@ DATA_DIR = Path(__file__).resolve().parents[2] / "data" / "srd"
 SOURCES = {
     "SRD": ("System Reference Document 3.5", True),
     "EXT": ("Extended deity list (not SRD)", False),
+    "MDME": ("Medieval Demographics Made Easy (S. John Ross)", False),
 }
 
-# For weight_rules.json: (key in the file, target model, rule model,
+# For the weight rule files: (key in the file, target model, rule model,
 # name of the rule model's link field).
 RULE_TARGETS = [
     ("classes", CharacterClass, ClassWeightRule, "character_class"),
     ("deities", Deity, DeityWeightRule, "deity"),
+    ("businesses", BusinessType, BusinessWeightRule, "business_type"),
 ]
 
 # The fields that together identify one rule, with their "empty" values.
@@ -48,7 +53,7 @@ RULE_OTHER_FIELDS = ("strength", "note")
 
 
 class Command(BaseCommand):
-    help = "Load rules content (races, classes, domains, deities, weight rules)."
+    help = "Load rules content (races, classes, domains, deities, businesses, weight rules)."
 
     # atomic: if anything fails halfway, nothing is saved. The database is
     # never left with half-loaded data.
@@ -62,12 +67,14 @@ class Command(BaseCommand):
             )
 
         # Order matters: deities link to domains, and rules link to
-        # classes and deities, so the targets must exist first.
+        # classes, deities and business types, so the targets must exist first.
         self._load("races.json", Race, sources)
         self._load("classes.json", CharacterClass, sources)
         self._load("domains.json", Domain, sources)
         self._load("deities.json", Deity, sources)
+        self._load("businesses.json", BusinessType, sources)
         self._load_rules("weight_rules.json")
+        self._load_rules("business_rules.json")
 
     def _load(self, filename, model, sources):
         """Read one JSON file and create or update one row per entry."""
@@ -104,10 +111,16 @@ class Command(BaseCommand):
         deity.domains.set(domains)  # replaces the links, so reruns stay correct
 
     def _load_rules(self, filename):
-        """Create or update the weight rules listed in the file."""
+        """Create or update the weight rules listed in the file.
+
+        A file only needs the keys it has rules for.
+        """
         data = json.loads((DATA_DIR / filename).read_text(encoding="utf-8"))
 
         for key, model, rule_model, link in RULE_TARGETS:
+            if key not in data:
+                continue
+
             count = 0
             for slug, rules in data[key].items():
                 target = model.objects.filter(slug=slug).first()

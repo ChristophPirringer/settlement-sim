@@ -1,6 +1,8 @@
 from django.contrib import admin
 
 from .models import (
+    BusinessType,
+    BusinessWeightRule,
     CharacterClass,
     ClassWeightRule,
     Deity,
@@ -20,6 +22,11 @@ class ClassWeightRuleInline(admin.TabularInline):
 
 class DeityWeightRuleInline(admin.TabularInline):
     model = DeityWeightRule
+    extra = 1
+
+
+class BusinessWeightRuleInline(admin.TabularInline):
+    model = BusinessWeightRule
     extra = 1
 
 
@@ -62,3 +69,12 @@ class DeityAdmin(admin.ModelAdmin):
     # Shows the many-to-many choice as two side-by-side lists with a search box.
     filter_horizontal = ("domains",)
     inlines = [DeityWeightRuleInline]
+
+
+@admin.register(BusinessType)
+class BusinessTypeAdmin(admin.ModelAdmin):
+    list_display = ("name", "support_value", "source", "is_active")
+    list_filter = ("source", "is_active")
+    search_fields = ("name",)
+    prepopulated_fields = {"slug": ("name",)}
+    inlines = [BusinessWeightRuleInline]

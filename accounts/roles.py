@@ -41,5 +41,13 @@ ROLE_PERMISSIONS = {
         ("rules", "change_deityweightrule"),
         ("rules", "delete_deityweightrule"),
         ("rules", "view_deityweightrule"),
+        # Business types and their weight rules.
+        ("rules", "add_businesstype"),
+        ("rules", "change_businesstype"),
+        ("rules", "view_businesstype"),
+        ("rules", "add_businessweightrule"),
+        ("rules", "change_businessweightrule"),
+        ("rules", "delete_businessweightrule"),
+        ("rules", "view_businessweightrule"),
     ],
 }

@@ -1,0 +1,28 @@
+{
+  "businesses": {
+    "fishmongers":     [{"requires_tag": "water"},
+                        {"boost_tag": "coastal", "strength": 2.0}],
+    "ropemakers":      [{"boost_tag": "coastal", "strength": 2.0}],
+    "blacksmiths":     [{"parameter": "militarization", "strength": 1.5}],
+    "scabbardmakers":  [{"parameter": "militarization", "strength": 3.0}],
+    "saddlers":        [{"parameter": "militarization", "strength": 1.5}],
+    "cutlers":         [{"parameter": "militarization", "strength": 1.5}],
+    "magic-shops":     [{"parameter": "magic", "strength": 3.0},
+                        {"parameter": "development", "strength": 1.5}],
+    "bookbinders":     [{"parameter": "development", "strength": 2.0}],
+    "booksellers":     [{"parameter": "development", "strength": 2.0}],
+    "copyists":        [{"parameter": "development", "strength": 1.5}],
+    "illuminators":    [{"parameter": "development", "strength": 2.0},
+                        {"parameter": "religiosity", "strength": 1.5}],
+    "jewelers":        [{"parameter": "wealth", "strength": 2.0}],
+    "furriers":        [{"boost_tag": "forest", "strength": 2.0}],
+    "spice-merchants": [{"parameter": "trade_access", "strength": 2.0}],
+    "mercers":         [{"parameter": "trade_access", "strength": 1.5}],
+    "wine-sellers":    [{"parameter": "wealth", "strength": 1.5},
+                        {"parameter": "trade_access", "strength": 1.5}],
+    "maidservants":    [{"parameter": "wealth", "strength": 2.0}],
+    "bathers":         [{"parameter": "development", "strength": 1.5}],
+    "painters":        [{"parameter": "wealth", "strength": 1.5}],
+    "sculptors":       [{"parameter": "wealth", "strength": 1.5}]
+  }
+}

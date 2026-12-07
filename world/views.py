@@ -13,6 +13,7 @@ from rules.weighting import class_weights, deity_weights, race_base_weights
 
 from .forms import SettlementForm
 from .models import Settlement
+from .previews import business_rows
 
 
 def _rows(counts, names):
@@ -105,10 +106,16 @@ def settlement_detail(request, pk):
     # Settlements created before races existed have no dominant race, so they
     # keep the empty list and 0.
 
+    # Businesses: how many of each kind the population supports (engine/businesses.py).
+    businesses, businesses_ruled_out = business_rows(settlement)
+
     context = {
         "settlement": settlement,
         "sliders": [(PARAMETERS[name], value) for name, value in parameters.items()],
         "race_rows": race_rows,
+        "business_rows": businesses,
+        "business_total": sum(row["count"] for row in businesses),
+        "businesses_ruled_out": businesses_ruled_out,
         "dominant_names": [race.name for race in dominant],
         "races_absent": races_absent,
         "class_rows": _rows(class_counts, class_names),

@@ -410,3 +410,39 @@ def test_small_settlements_do_not_worship_every_deity(owner_client, owner, srd_l
 
     # 32 deities are possible on the surface; a village of 100 hosts only a few.
     assert max(deity_counts) < 20
+
+def test_business_preview_for_a_town(owner_client, owner, srd_loaded):
+    town = Settlement.objects.create(owner=owner, name="Bigtown", population=20_000)
+
+    response = owner_client.get(reverse("world:settlement_detail", args=[town.pk]))
+    counts = {row["slug"]: row["count"] for row in response.context["business_rows"]}
+
+    # 20,000 people and an SV of 150, even at the largest random factor (2.0), give 66.
+    assert counts["shoemakers"] >= 60
+    assert response.context["business_total"] == sum(counts.values())
+
+
+def test_fishmongers_need_water(owner_client, owner, srd_loaded):
+    dry = Settlement.objects.create(
+        owner=owner, name="Dust", population=50_000, tags=["desert"])
+    wet = Settlement.objects.create(
+        owner=owner, name="Spring", population=50_000, tags=["desert", "water"],
+        seed=dry.seed)
+
+    def kinds(settlement):
+        response = owner_client.get(reverse("world:settlement_detail", args=[settlement.pk]))
+        return {row["slug"] for row in response.context["business_rows"]}
+
+    assert "fishmongers" not in kinds(dry)
+    assert "fishmongers" in kinds(wet)
+
+
+def test_tiny_settlements_have_few_businesses(owner_client, owner, srd_loaded):
+    for seed in range(10):
+        town = Settlement.objects.create(
+            owner=owner, name=f"Thorp {seed}", population=30, seed=seed)
+
+        response = owner_client.get(reverse("world:settlement_detail", args=[town.pk]))
+
+        # About 1.4 businesses are expected at this size.
+        assert response.context["business_total"] < 8

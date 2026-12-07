@@ -1,0 +1,32 @@
+{% load i18n %}
+<h2>{% trans "Preview: businesses" %}</h2>
+<p class="muted">
+  {% trans "One business per support value of inhabitants, adjusted for this settlement by the seed and the weight rules. Fractions become a chance of one more, so very small settlements may have none of a kind. Based on Medieval Demographics Made Easy. Owners and employees come later." %}
+</p>
+<table>
+  <thead>
+    <tr>
+      <th>{% trans "Business" %}</th>
+      <th class="number">{% trans "Number" %}</th>
+    </tr>
+  </thead>
+  <tbody>
+    {% for row in business_rows %}
+      <tr>
+        <td>{{ row.name }}</td>
+        <td class="number">{{ row.count }}</td>
+      </tr>
+    {% empty %}
+      <tr><td colspan="2">{% trans "No businesses: none have been loaded yet, or this settlement is too small to support any." %}</td></tr>
+    {% endfor %}
+  </tbody>
+  <tfoot>
+    <tr>
+      <td>{% trans "Total" %}</td>
+      <td class="number">{{ business_total }}</td>
+    </tr>
+  </tfoot>
+</table>
+{% if businesses_ruled_out %}
+  <p class="muted">{{ businesses_ruled_out }} {% trans "kinds of business are ruled out here (for example, fishmongers without water)." %}</p>
+{% endif %}

@@ -363,3 +363,33 @@ class DeityWeightRule(WeightRule):
                 name="unique_deity_weight_rule",
             )
         ]
+
+class BusinessType(RulesEntity):
+    """A kind of business: shoemaker, inn, blacksmith, ..."""
+
+    # One business of this kind per this many inhabitants, before the
+    # per-settlement variation and the weight rules.
+    support_value = models.PositiveIntegerField(
+        validators=[MinValueValidator(1)],
+        help_text="One business of this kind per this many inhabitants.",
+    )
+
+    class Meta:
+        ordering = ["name"]
+        verbose_name_plural = "business types"
+
+
+class BusinessWeightRule(WeightRule):
+    """A weight rule attached to one business type. Its strength multiplies
+    the number of businesses of that type (see engine/businesses.py)."""
+
+    business_type = models.ForeignKey(
+        BusinessType, on_delete=models.CASCADE, related_name="weight_rules")
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=["business_type", "requires_tag", "forbids_tag", "boost_tag", "parameter"],
+                name="unique_business_weight_rule",
+            )
+        ]

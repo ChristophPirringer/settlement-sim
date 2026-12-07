@@ -67,6 +67,8 @@
     <p class="muted">{% trans "No dominant race has been chosen. Edit the settlement to choose one." %}</p>
   {% endif %}
 
+  {% include "world/_business_preview.html" %}
+
   <h2>{% trans "Preview: inhabitants by class" %}</h2>
   <p class="muted">
     {% trans "Calculated from the weight rules. Every inhabitant has exactly one class, so the numbers add up to the population. Classes too rare for this size do not appear. Actual people are generated in a later phase." %}
