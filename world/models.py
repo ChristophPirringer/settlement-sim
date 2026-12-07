@@ -11,6 +11,7 @@ from engine.parameters import MAX_POPULATION, MIN_POPULATION, TAGS, with_default
 # The largest seed we accept: it must fit in a PositiveIntegerField on every database.
 MAX_SEED = 2**31 - 1
 
+
 def generate_seed():
     """A random seed in the range a PositiveIntegerField can store."""
     return secrets.randbelow(MAX_SEED + 1)
@@ -43,6 +44,14 @@ class Settlement(models.Model):
 
     # Yes/no facts, e.g. ["coastal", "water"]. Allowed values: engine.parameters.TAGS.
     tags = models.JSONField(default=list, blank=True)
+
+    # The race(s) that dominate the settlement; several are allowed and they
+    # share the dominant share equally. The form requires at least one. It is
+    # optional here so that settlements created before this field existed
+    # stay valid.
+    dominant_races = models.ManyToManyField(
+        "rules.Race", blank=True, related_name="dominated_settlements"
+    )
 
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)

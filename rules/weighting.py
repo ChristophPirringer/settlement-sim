@@ -1,12 +1,12 @@
-"""Compute class and deity weights for a settlement.
+"""Compute class, deity and race weights for a settlement.
 
 This is the bridge between the database (rows with weight rules) and the
-pure-Python engine (effective_weight). Later, the generator calls these to
-decide which classes and deities appear.
+pure-Python engine (effective_weight). The generator calls these to decide
+which classes and deities appear.
 """
 from engine.weights import effective_weight
 
-from .models import CharacterClass, Deity
+from .models import CharacterClass, Deity, Race
 
 
 def _weights(candidates, parameters, tags):
@@ -36,3 +36,8 @@ def deity_weights(parameters, tags):
     """The same for deities, which all start from an equal base weight."""
     deities = Deity.objects.filter(is_active=True).prefetch_related("weight_rules")
     return _weights(deities, parameters, tags)
+
+
+def race_base_weights():
+    """{slug: base_weight} for every active race."""
+    return dict(Race.objects.filter(is_active=True).values_list("slug", "base_weight"))

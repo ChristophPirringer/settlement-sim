@@ -1,6 +1,6 @@
 [
   {
-    "name": "Human", "slug": "human",
+    "name": "Human", "slug": "human", "base_weight": 79,
     "description": "Adaptable and ambitious, humans are the most numerous people in most lands.",
     "size": "medium", "base_speed": 30,
     "str_mod": 0, "dex_mod": 0, "con_mod": 0, "int_mod": 0, "wis_mod": 0, "cha_mod": 0,
@@ -9,7 +9,7 @@
     "middle_age": 35, "old_age": 53, "venerable_age": 70, "max_age_dice": "2d20"
   },
   {
-    "name": "Dwarf", "slug": "dwarf",
+    "name": "Dwarf", "slug": "dwarf", "base_weight": 3,
     "description": "Stout, stubborn mountain folk known for craftsmanship and clan loyalty.",
     "size": "medium", "base_speed": 20,
     "str_mod": 0, "dex_mod": 0, "con_mod": 2, "int_mod": 0, "wis_mod": 0, "cha_mod": -2,
@@ -18,7 +18,7 @@
     "middle_age": 125, "old_age": 188, "venerable_age": 250, "max_age_dice": "2d100"
   },
   {
-    "name": "Elf", "slug": "elf",
+    "name": "Elf", "slug": "elf", "base_weight": 5,
     "description": "Graceful, long-lived woodland people with a deep love of magic and beauty.",
     "size": "medium", "base_speed": 30,
     "str_mod": 0, "dex_mod": 2, "con_mod": -2, "int_mod": 0, "wis_mod": 0, "cha_mod": 0,
@@ -27,7 +27,7 @@
     "middle_age": 175, "old_age": 263, "venerable_age": 350, "max_age_dice": "4d100"
   },
   {
-    "name": "Gnome", "slug": "gnome",
+    "name": "Gnome", "slug": "gnome", "base_weight": 2,
     "description": "Small, curious tinkerers and illusionists with a taste for jokes and gems.",
     "size": "small", "base_speed": 20,
     "str_mod": -2, "dex_mod": 0, "con_mod": 2, "int_mod": 0, "wis_mod": 0, "cha_mod": 0,
@@ -36,7 +36,7 @@
     "middle_age": 100, "old_age": 150, "venerable_age": 200, "max_age_dice": "3d100"
   },
   {
-    "name": "Half-Elf", "slug": "half-elf",
+    "name": "Half-Elf", "slug": "half-elf", "base_weight": 1,
     "description": "Children of human and elf, at home in both worlds and fully at home in neither.",
     "size": "medium", "base_speed": 30,
     "str_mod": 0, "dex_mod": 0, "con_mod": 0, "int_mod": 0, "wis_mod": 0, "cha_mod": 0,
@@ -45,7 +45,7 @@
     "middle_age": 62, "old_age": 93, "venerable_age": 125, "max_age_dice": "3d20"
   },
   {
-    "name": "Half-Orc", "slug": "half-orc",
+    "name": "Half-Orc", "slug": "half-orc", "base_weight": 1,
     "description": "Strong, short-lived people of orc and human blood, often wary of both kin.",
     "size": "medium", "base_speed": 30,
     "str_mod": 2, "dex_mod": 0, "con_mod": 0, "int_mod": -2, "wis_mod": 0, "cha_mod": -2,
@@ -54,7 +54,7 @@
     "middle_age": 30, "old_age": 45, "venerable_age": 60, "max_age_dice": "2d10"
   },
   {
-    "name": "Halfling", "slug": "halfling",
+    "name": "Halfling", "slug": "halfling", "base_weight": 9,
     "description": "Small, nimble, home-loving folk who value comfort, family and a good meal.",
     "size": "small", "base_speed": 20,
     "str_mod": -2, "dex_mod": 2, "con_mod": 0, "int_mod": 0, "wis_mod": 0, "cha_mod": 0,

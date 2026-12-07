@@ -44,3 +44,17 @@ def apportion(total, weights):
         result[key] += 1
 
     return result
+
+
+def apportion_at_least_one(total, weights):
+    """Like apportion(), but every key with a positive weight gets at least one unit.
+
+    The units are first handed out one each, and the rest are split by weight.
+    Raises ValueError if there are fewer units than keys that need one.
+    """
+    needs_one = {key for key, w in weights.items() if w > 0}
+    if total < len(needs_one):
+        raise ValueError("Total is smaller than the number of candidates that need one.")
+
+    extra = apportion(total - len(needs_one), weights)
+    return {key: extra[key] + (1 if key in needs_one else 0) for key in weights}

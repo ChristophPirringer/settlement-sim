@@ -95,6 +95,56 @@ class Race(RulesEntity):
     # Level adjustment (LA): a race's strength as a character-level penalty.
     level_adjustment = models.SmallIntegerField(default=0)
 
+    # How common this race is as a MINORITY in a settlement dominated by
+    # another race. Only the ratios matter. Dominant races ignore this.
+    base_weight = models.PositiveIntegerField(
+        default=10,
+        help_text="How common this race is as a minority elsewhere. Only ratios matter.",
+    )
+
+    # --- Age brackets (PHB aging tables) ---
+    # Starting age = adulthood_age + dice, where the dice depend on the
+    # character's class group (simple / moderate / complex).
+    adulthood_age = models.PositiveSmallIntegerField(default=15)
+    start_age_dice_simple = models.CharField(
+        max_length=10, default="1d4", validators=[dice_validator])
+    start_age_dice_moderate = models.CharField(
+        max_length=10, default="1d6", validators=[dice_validator])
+    start_age_dice_complex = models.CharField(
+        max_length=10, default="2d6", validators=[dice_validator])
+
+    # Ages at which aging penalties begin.
+    middle_age = models.PositiveSmallIntegerField(default=35)
+    old_age = models.PositiveSmallIntegerField(default=53)
+    venerable_age = models.PositiveSmallIntegerField(default=70)
+
+    # Maximum age = venerable_age + this roll.
+    max_age_dice = models.CharField(
+        max_length=10, default="2d20", validators=[dice_validator])
+    """A playable or populating race: human, elf, half-orc, ..."""
+
+    size = models.CharField(max_length=12, choices=Size.choices, default=Size.MEDIUM)
+    # Base land speed in feet per round.
+    base_speed = models.PositiveSmallIntegerField(default=30)
+
+    # Racial ability adjustments, e.g. half-orc: +2 Str, -2 Int, -2 Cha.
+    str_mod = models.SmallIntegerField(default=0)
+    dex_mod = models.SmallIntegerField(default=0)
+    con_mod = models.SmallIntegerField(default=0)
+    int_mod = models.SmallIntegerField(default=0)
+    wis_mod = models.SmallIntegerField(default=0)
+    cha_mod = models.SmallIntegerField(default=0)
+
+    # Level adjustment (LA): a race's strength as a character-level penalty.
+    level_adjustment = models.SmallIntegerField(default=0)
+
+    # How common this race is as a MINORITY in a settlement dominated by
+    # another race. Only the ratios matter. Dominant races ignore this.
+    base_weight = models.PositiveIntegerField(
+        default=10,
+        help_text="How common this race is as a minority elsewhere. Only ratios matter.",
+    )
+
         # --- Age brackets (PHB aging tables) ---
     # Starting age = adulthood_age + dice, where the dice depend on the
     # character's class group (simple / moderate / complex).

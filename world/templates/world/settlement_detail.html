@@ -29,6 +29,44 @@
     </tbody>
   </table>
 
+  <h2>{% trans "Preview: inhabitants by race" %}</h2>
+  {% if race_rows %}
+    <p class="muted">
+      {% trans "Dominant race(s)" %}: {{ dominant_names|join:", " }}.
+      {% trans "Their share follows the homogeneity slider; the other races share the rest by how common they are. Races that would make up under 5% may not exist here at all: the seed decides. Every inhabitant has one race, so the numbers add up to the population." %}
+    </p>
+    <table>
+      <thead>
+        <tr>
+          <th>{% trans "Race" %}</th>
+          <th class="number">{% trans "Inhabitants" %}</th>
+          <th class="number">{% trans "Share" %}</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for row in race_rows %}
+          <tr>
+            <td>{{ row.name }}{% if row.dominant %} <span class="muted">({% trans "dominant" %})</span>{% endif %}</td>
+            <td class="number">{{ row.count }}</td>
+            <td class="number">{{ row.share|floatformat:1 }}%</td>
+          </tr>
+        {% endfor %}
+      </tbody>
+      <tfoot>
+        <tr>
+          <td>{% trans "Total" %}</td>
+          <td class="number">{{ settlement.population }}</td>
+          <td></td>
+        </tr>
+      </tfoot>
+    </table>
+    {% if races_absent %}
+      <p class="muted">{{ races_absent }} {% trans "more races are possible here, but none of them lives in this settlement." %}</p>
+    {% endif %}
+  {% else %}
+    <p class="muted">{% trans "No dominant race has been chosen. Edit the settlement to choose one." %}</p>
+  {% endif %}
+
   <h2>{% trans "Preview: inhabitants by class" %}</h2>
   <p class="muted">
     {% trans "Calculated from the weight rules. Every inhabitant has exactly one class, so the numbers add up to the population. Classes too rare for this size do not appear. Actual people are generated in a later phase." %}
@@ -38,7 +76,7 @@
       <tr>
         <th>{% trans "Class" %}</th>
         <th class="number">{% trans "Inhabitants" %}</th>
-        <th class="number">{% trans "Share" %}</th>
+        <th class="number">{% trans "Share of Inhabitants" %}</th>
       </tr>
     </thead>
     <tbody>
@@ -98,6 +136,6 @@
     <p class="muted">{{ excluded_deities }} {% trans "deities are ruled out in this settlement." %}</p>
   {% endif %}
   {% if deities_without_followers %}
-    <p class="muted">{{ deities_without_followers }} {% trans "more deities are possible here but have no followers at this size." %}</p>
+    <p class="muted">{{ deities_without_followers }} {% trans "more deities are possible here, but none of them has any followers. Rare faiths often do not exist in a given settlement." %}</p>
   {% endif %}
 {% endblock %}

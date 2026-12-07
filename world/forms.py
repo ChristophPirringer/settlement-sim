@@ -5,6 +5,7 @@ from django import forms
 from django.utils.translation import gettext_lazy as _
 
 from engine.parameters import MAX_VALUE, MAX_POPULATION, MIN_POPULATION, PARAMETERS, TAGS
+from rules.models import Race
 from .models import MAX_SEED, Settlement
 
 
@@ -28,11 +29,12 @@ class SettlementForm(forms.ModelForm):
         model = Settlement
         # An explicit list: only these fields can ever be set from a form.
         # "owner" is deliberately absent; the server sets it.
-        fields = ["name", "population", "seed", "tags"]
+        fields = ["name", "population", "seed", "dominant_races", "tags"]
         labels = {
             "name": _("Name"),
             "population": _("Population"),
             "seed": _("Seed"),
+            "dominant_races": _("Dominant race(s)"),
         }
         help_texts = {
             "population": _("Between %(low)s and %(high)s inhabitants.") % {
@@ -40,6 +42,12 @@ class SettlementForm(forms.ModelForm):
             },
             "seed": _("The same inputs and the same seed always give the same "
                       "settlement. Keep the suggested number or enter your own."),
+            "dominant_races": _("Choose one or more. Together they make up the share "
+                                "set by the homogeneity slider; several split it equally."),
+        }
+        widgets = {"dominant_races": forms.CheckboxSelectMultiple}
+        error_messages = {
+            "dominant_races": {"required": _("Choose at least one dominant race.")},
         }
 
     def __init__(self, *args, owner, **kwargs):
@@ -59,6 +67,17 @@ class SettlementForm(forms.ModelForm):
                 initial=current[name],
                 widget=RangeInput,
             )
+
+        # Only active races can be chosen. Anything else, such as a tampered
+        # id, is rejected as an invalid choice.
+        races = self.fields["dominant_races"]
+        races.queryset = Race.objects.filter(is_active=True)
+        races.required = True  # optional on the model, required in the form
+        # Pre-tick Human for a new settlement. For an existing one, the saved
+        # choice takes priority over this initial value.
+        races.initial = list(
+            Race.objects.filter(slug="human", is_active=True).values_list("pk", flat=True)
+        )
 
     def sliders(self):
         """The slider fields in order, for the template to loop over."""

@@ -6,8 +6,10 @@ from django.utils.translation import gettext as _
 from engine.apportion import apportion
 from engine.demographics import devout_population
 from engine.parameters import PARAMETERS
-from rules.models import CharacterClass, Deity
-from rules.weighting import class_weights, deity_weights
+from engine.presence import distribute
+from engine.races import race_weights
+from rules.models import CharacterClass, Deity, Race
+from rules.weighting import class_weights, deity_weights, race_base_weights
 
 from .forms import SettlementForm
 from .models import Settlement
@@ -62,36 +64,60 @@ def settlement_detail(request, pk):
     tags = settlement.tag_set
     population = settlement.population
 
-    # Every inhabitant has exactly one class, so the class counts add up
-    # to the population.
+    # Classes: every inhabitant has exactly one class, so the counts add up
+    # to the population. With no classes loaded (or every class ruled out)
+    # there is nobody to split the population between, so the preview is empty.
     class_names = dict(CharacterClass.objects.values_list("slug", "name"))
     class_weight_map = class_weights(parameters, tags)
-    # With no classes loaded (or every class ruled out) there is nobody to
-    # split the population between, so the preview is simply empty.
     if any(weight > 0 for weight in class_weight_map.values()):
         class_counts = apportion(population, class_weight_map)
     else:
         class_counts = {}
 
-    # Only some inhabitants follow a deity. If every deity were ruled out
-    # (possible only with unusual rules), nobody follows one.
+    # Deities: only some inhabitants follow one. Rare faiths (under 5%) may
+    # not exist at all; engine/presence.py decides, using the seed.
     deity_names = dict(Deity.objects.values_list("slug", "name"))
     deity_weight_map = deity_weights(parameters, tags)
     possible = [slug for slug, weight in deity_weight_map.items() if weight > 0]
     devout = devout_population(population, parameters["religiosity"]) if possible else 0
-    deity_counts = apportion(devout, deity_weight_map) if devout else {}
+    deity_counts = (
+        distribute(settlement.seed, "deities", devout, deity_weight_map) if devout else {}
+    )
     deity_rows = _rows(deity_counts, deity_names)
+
+    # Races: the dominant race(s) take a share set by the homogeneity slider;
+    # the other races share the rest by their base weights (engine/races.py).
+    # Rare races (under 5%) may not exist at all; dominant races always do.
+    race_names = dict(Race.objects.filter(is_active=True).values_list("slug", "name"))
+    dominant = list(settlement.dominant_races.filter(is_active=True))
+    dominant_slugs = [race.slug for race in dominant]
+    race_rows = []
+    races_absent = 0
+    if dominant_slugs:
+        weights = race_weights(parameters["homogeneity"], dominant_slugs, race_base_weights())
+        counts = distribute(
+            settlement.seed, "races", population, weights, always=dominant_slugs
+        )
+        race_rows = _rows(counts, race_names)
+        for row in race_rows:
+            row["dominant"] = row["slug"] in dominant_slugs
+        races_absent = len(race_names) - len(race_rows)
+    # Settlements created before races existed have no dominant race, so they
+    # keep the empty list and 0.
 
     context = {
         "settlement": settlement,
         "sliders": [(PARAMETERS[name], value) for name, value in parameters.items()],
+        "race_rows": race_rows,
+        "dominant_names": [race.name for race in dominant],
+        "races_absent": races_absent,
         "class_rows": _rows(class_counts, class_names),
         "religiosity": parameters["religiosity"],
         "deity_rows": deity_rows,
         "deity_total": devout,
         "unaffiliated": population - devout,
         "excluded_deities": len(deity_weight_map) - len(possible),
-        # Deities that are possible here but got no follower at this size.
+        # Deities that are possible here but have no follower in this settlement.
         "deities_without_followers": len(possible) - len(deity_rows),
     }
     return render(request, "world/settlement_detail.html", context)

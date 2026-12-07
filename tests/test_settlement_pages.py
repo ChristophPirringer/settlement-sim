@@ -3,14 +3,32 @@ from django.test import Client
 from django.urls import reverse
 
 from engine.parameters import PARAMETERS
+from rules.models import Race, Source
 from world.models import Settlement
 
 pytestmark = pytest.mark.django_db
 
 
+@pytest.fixture(autouse=True)
+def human(db):
+    """autouse: every test in this file starts with a Human race, because a
+    settlement form now requires at least one dominant race."""
+    source = Source.objects.create(
+        name="System Reference Document 3.5", abbreviation="SRD", is_srd=True
+    )
+    return Race.objects.create(name="Human", slug="human", source=source)
+
+
 def valid_data(**overrides):
     """The form data a browser would send for a valid settlement."""
-    data = {"name": "Oakford", "population": 1500, "seed": 12345, "tags": ["forest"]}
+    human = Race.objects.get(slug="human")
+    data = {
+        "name": "Oakford",
+        "population": 1500,
+        "seed": 12345,
+        "dominant_races": [human.pk],
+        "tags": ["forest"],
+    }
     data.update({f"param_{name}": 50 for name in PARAMETERS})
     data.update(overrides)
     return data
@@ -245,6 +263,7 @@ def test_detail_preview_rules_out_underground_gods_on_the_surface(owner_client, 
     assert excluded(surface) == 6
     assert excluded(cave) == 0
 
+
 def test_detail_counts_add_up_to_the_population(owner_client, owner, srd_loaded):
     town = Settlement.objects.create(
         owner=owner, name="Oakford", population=423, parameters={"religiosity": 80}
@@ -272,6 +291,7 @@ def test_more_religious_settlements_have_more_followers(owner_client, owner, srd
     assert followers(devout) == 1000
     assert followers(secular) == 200
 
+
 def test_detail_page_works_before_any_rules_are_loaded(owner_client, owner):
     """A fresh install has no classes or deities until load_srd runs.
     The page must show its 'nothing loaded' messages instead of crashing."""
@@ -282,3 +302,111 @@ def test_detail_page_works_before_any_rules_are_loaded(owner_client, owner):
     assert response.status_code == 200
     assert response.context["class_rows"] == []
     assert response.context["deity_rows"] == []
+
+
+def test_create_saves_the_dominant_races(owner_client, human):
+    owner_client.post(reverse("world:settlement_create"), valid_data())
+
+    assert list(Settlement.objects.get().dominant_races.all()) == [human]
+
+
+def test_at_least_one_dominant_race_is_required(owner_client):
+    response = owner_client.post(
+        reverse("world:settlement_create"), valid_data(dominant_races=[])
+    )
+
+    assert response.status_code == 200
+    assert "dominant_races" in response.context["form"].errors
+    assert Settlement.objects.count() == 0
+
+
+def test_unknown_or_inactive_races_cannot_be_chosen(owner_client, human):
+    ghost = Race.objects.create(
+        name="Ghost", slug="ghost", source=human.source, is_active=False
+    )
+
+    for bad_choice in ([ghost.pk], [999_999]):
+        response = owner_client.post(
+            reverse("world:settlement_create"), valid_data(dominant_races=bad_choice)
+        )
+
+        assert response.status_code == 200
+        assert "dominant_races" in response.context["form"].errors
+    assert Settlement.objects.count() == 0
+
+
+def test_race_preview_adds_up_and_follows_homogeneity(owner_client, owner, srd_loaded):
+    elf = Race.objects.get(slug="elf")
+
+    def elves(homogeneity):
+        town = Settlement.objects.create(
+            owner=owner, name=f"Town {homogeneity}", population=1000,
+            parameters={"homogeneity": homogeneity},
+        )
+        town.dominant_races.add(elf)
+        response = owner_client.get(reverse("world:settlement_detail", args=[town.pk]))
+        rows = response.context["race_rows"]
+        assert sum(row["count"] for row in rows) == 1000  # everybody has a race
+        return next(row["count"] for row in rows if row["slug"] == "elf")
+
+    assert elves(100) > elves(50) > elves(0)
+
+
+def test_detail_page_without_a_dominant_race_has_no_race_rows(owner_client, owner, srd_loaded):
+    town = Settlement.objects.create(owner=owner, name="Old Town", population=500)
+
+    response = owner_client.get(reverse("world:settlement_detail", args=[town.pk]))
+
+    assert response.status_code == 200
+    assert response.context["race_rows"] == []
+
+
+def test_small_settlements_do_not_contain_every_race(owner_client, owner, srd_loaded):
+    human = Race.objects.get(slug="human")
+    race_counts = []
+
+    for seed in range(20):
+        town = Settlement.objects.create(
+            owner=owner, name=f"Hamlet {seed}", population=30, seed=seed
+        )
+        town.dominant_races.add(human)
+        response = owner_client.get(reverse("world:settlement_detail", args=[town.pk]))
+        rows = response.context["race_rows"]
+
+        assert sum(row["count"] for row in rows) == 30
+        assert any(row["slug"] == "human" for row in rows)
+        race_counts.append(len(rows))
+
+    # Human, halfling and elf are over the 5% line and always exist; the
+    # four rarer races almost never exist in a settlement of 30.
+    assert min(race_counts) >= 3
+    assert max(race_counts) < 7
+
+
+def test_the_same_seed_always_gives_the_same_races(owner_client, owner, srd_loaded):
+    town = Settlement.objects.create(owner=owner, name="Hamlet", population=30, seed=7)
+    town.dominant_races.add(Race.objects.get(slug="human"))
+    url = reverse("world:settlement_detail", args=[town.pk])
+
+    first = owner_client.get(url).context["race_rows"]
+    second = owner_client.get(url).context["race_rows"]
+
+    assert [(r["slug"], r["count"]) for r in first] == [(r["slug"], r["count"]) for r in second]
+
+
+def test_small_settlements_do_not_worship_every_deity(owner_client, owner, srd_loaded):
+    deity_counts = []
+
+    for seed in range(10):
+        town = Settlement.objects.create(
+            owner=owner, name=f"Village {seed}", population=100, seed=seed
+        )
+        response = owner_client.get(reverse("world:settlement_detail", args=[town.pk]))
+        context = response.context
+
+        # Whoever follows a deity belongs to exactly one.
+        assert sum(row["count"] for row in context["deity_rows"]) == context["deity_total"]
+        deity_counts.append(len(context["deity_rows"]))
+
+    # 32 deities are possible on the surface; a village of 100 hosts only a few.
+    assert max(deity_counts) < 20

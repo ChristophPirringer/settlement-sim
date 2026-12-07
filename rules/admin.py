@@ -30,7 +30,7 @@ class SourceAdmin(admin.ModelAdmin):
 
 @admin.register(Race)
 class RaceAdmin(admin.ModelAdmin):
-    list_display = ("name", "source", "size", "level_adjustment", "is_active")
+    list_display = ("name", "source", "size", "base_weight", "level_adjustment", "is_active")
     list_filter = ("source", "size", "is_active")
     search_fields = ("name",)
     prepopulated_fields = {"slug": ("name",)}
