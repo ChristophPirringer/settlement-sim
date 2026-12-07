@@ -62,7 +62,7 @@ class DomainAdmin(admin.ModelAdmin):
 
 @admin.register(Deity)
 class DeityAdmin(admin.ModelAdmin):
-    list_display = ("name", "rank", "alignment", "worship_style", "source", "is_active")
+    list_display = ("name", "rank", "alignment", "worship_style", "base_weight", "source", "is_active")
     list_filter = ("rank", "alignment", "worship_style", "source", "domains", "is_active")
     search_fields = ("name", "portfolio")
     prepopulated_fields = {"slug": ("name",)}

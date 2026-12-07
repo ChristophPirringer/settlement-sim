@@ -1,0 +1,22 @@
+{
+  "corellon-larethian": ["elf", "half-elf"],
+  "moradin": ["dwarf"],
+  "garl-glittergold": ["gnome"],
+  "yondalla": ["halfling"],
+  "gruumsh": ["orc", "half-orc"],
+  "kurtulmak": ["kobold"],
+  "lolth": ["drow"],
+  "ilsensine": ["mind-flayer"],
+  "doresain": ["ghoul"],
+  "aasterinian": ["dragon"],
+  "astilabor": ["dragon"],
+  "bahamut": ["dragon"],
+  "chronepsis": ["dragon"],
+  "falazure": ["dragon"],
+  "garyx": ["dragon"],
+  "hlal": ["dragon"],
+  "io": ["dragon"],
+  "lendys": ["dragon"],
+  "tamara": ["dragon"],
+  "tiamat": ["dragon"]
+}

@@ -91,6 +91,36 @@ DMG, to be checked), capped by community size, and shifted by the settlement's
 sliders and tags through the weight rules. The current class preview counts
 children as having a class; it becomes adults-only when age structure exists.
 
+## Faiths
+A settlement does not host every deity. `engine/faiths.py`: the number of
+established faiths grows slowly with the number of devout inhabitants,
+`round(3 x log10(followers) - 2)` between 1 and 12 (about 4 for 100 followers,
+7 for 1,000, 10 for 10,000). The gods are chosen by seeded weighted draws
+without replacement, and the followers are split between the chosen gods by
+weight; every established faith has at least one follower. Secret cults and
+lone worshippers of other gods come when individual people are generated.
+
+A deity's weight is its base weight, times its weight rules, times its race
+affinity.
+
+- Base weight: by rank (greater 100, intermediate 60, lesser 15, demigod 5,
+  demon lord 3), times 0.2 for hidden worship. Set by `load_srd` unless the
+  deity entry gives its own `base_weight`. Provisional.
+- Race affinity (`engine/affinity.py`, `Deity.racial_affinity`): a deity tied
+  to races has full weight when those races make up 25% of the population
+  and 5% of its weight when none live there. Universal deities (empty
+  affinity) are unaffected. Race slugs that do not exist in the database
+  (orc, kobold, dragon, drow) count as absent. Affinities are listed in
+  `rules/data/srd/deity_affinities.json`; edit others in the admin.
+
+The "rare minority" rule (`engine/presence.py`, under 5%) still applies to races.
+
+## Children (plan)
+Population means adult, fully formed characters. Children (under their
+race's adulthood age) are stubs: name, race, sex, age and parent links, no
+class or profession. They appear in family trees and can be upgraded to a
+full character on demand from their own sub-seed.
+
 ## Planned
 - Race affinity rules (a deity or class depends on the settlement's races).
 - Building types with requirements (a basilica needs a large settlement).

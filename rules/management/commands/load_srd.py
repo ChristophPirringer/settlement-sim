@@ -51,6 +51,26 @@ RULE_TARGETS = [
 RULE_IDENTITY_FIELDS = ("requires_tag", "forbids_tag", "boost_tag", "parameter")
 RULE_OTHER_FIELDS = ("strength", "note")
 
+# PROVISIONAL base weights for deities (my assumptions): by rank, reduced for
+# faiths practiced in hiding. A deity entry can override this by giving its
+# own "base_weight" in deities.json.
+DEITY_RANK_WEIGHT = {
+    "greater": 100,
+    "intermediate": 60,
+    "lesser": 15,
+    "demigod": 5,
+    "demon_lord": 3,
+}
+HIDDEN_WORSHIP_FACTOR = 0.2
+
+
+def default_deity_weight(entry):
+    """Base weight of a deity entry that does not give one: rank and worship style."""
+    weight = DEITY_RANK_WEIGHT[entry["rank"]]
+    if entry.get("worship_style") == "hidden":
+        weight *= HIDDEN_WORSHIP_FACTOR
+    return max(1, round(weight))  # at least 1: a weight of 0 would mean "ruled out"
+
 
 class Command(BaseCommand):
     help = "Load rules content (races, classes, domains, deities, businesses, weight rules)."
@@ -72,6 +92,7 @@ class Command(BaseCommand):
         self._load("classes.json", CharacterClass, sources)
         self._load("domains.json", Domain, sources)
         self._load("deities.json", Deity, sources)
+        self._load_deity_affinities("deity_affinities.json")
         self._load("businesses.json", BusinessType, sources)
         self._load_rules("weight_rules.json")
         self._load_rules("business_rules.json")
@@ -86,6 +107,10 @@ class Command(BaseCommand):
                 k: v for k, v in entry.items()
                 if k not in ("slug", "source", "domains")
             }
+            # Deities without an explicit base weight get one from rank and style.
+            if model is Deity and "base_weight" not in fields:
+                fields["base_weight"] = default_deity_weight(entry)
+
             # Entries without a "source" key (races, classes) default to SRD.
             source = sources[entry.get("source", "SRD")]
             obj, created = model.objects.update_or_create(
@@ -109,6 +134,24 @@ class Command(BaseCommand):
             # Fail loudly: a typo in the data file should never pass silently.
             raise CommandError(f"{deity.name}: unknown domain slug(s) {sorted(missing)}")
         deity.domains.set(domains)  # replaces the links, so reruns stay correct
+
+    def _load_deity_affinities(self, filename):
+        """Set the racial affinity of each deity listed in the file.
+
+        Deities not listed keep whatever they have, so affinities entered by
+        hand in the admin survive a reload, unless the file lists that deity.
+        """
+        data = json.loads((DATA_DIR / filename).read_text(encoding="utf-8"))
+        for slug, races in data.items():
+            deity = Deity.objects.filter(slug=slug).first()
+            if deity is None:
+                raise CommandError(f"Affinity file names an unknown deity slug: {slug!r}")
+            if not isinstance(races, list) or not all(isinstance(r, str) for r in races):
+                raise CommandError(f"{slug}: affinity must be a list of race slugs.")
+            deity.racial_affinity = races
+            deity.save(update_fields=["racial_affinity", "updated_at"])
+
+        self.stdout.write(self.style.SUCCESS(f"Loaded {len(data)} deity affinities."))
 
     def _load_rules(self, filename):
         """Create or update the weight rules listed in the file.

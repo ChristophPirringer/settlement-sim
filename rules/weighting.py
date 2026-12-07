@@ -4,6 +4,7 @@ This is the bridge between the database (rows with weight rules) and the
 pure-Python engine (effective_weight). The generator calls these to decide
 which classes, deities and businesses appear.
 """
+from engine.affinity import affinity_multiplier
 from engine.weights import effective_weight
 
 from .models import BusinessType, CharacterClass, Deity, Race
@@ -31,14 +32,27 @@ def class_weights(parameters, tags):
     parameters: dict of slider values (use engine.parameters.with_defaults)
     tags:       set of settlement tags
     """
-    classes = CharacterClass.objects.filter(is_active=True).prefetch_related("weight_rules")
+    classes = CharacterClass.objects.filter(class_type__isnull=False, is_active=True)
+    classes = classes.prefetch_related("weight_rules")
     return _weights(classes, parameters, tags)
 
 
-def deity_weights(parameters, tags):
-    """The same for deities, which all start from an equal base weight."""
-    deities = Deity.objects.filter(is_active=True).prefetch_related("weight_rules")
-    return _weights(deities, parameters, tags)
+def deity_weights(parameters, tags, race_shares=None):
+    """How likely each active deity is in a settlement.
+
+    Starts from the deity's base weight, applies its weight rules, then its
+    race affinity.
+
+    race_shares: dict of race slug -> share of the population (0 to 1), or
+                 None if the settlement's races are not known, in which case
+                 race affinity is ignored.
+    """
+    deities = list(Deity.objects.filter(is_active=True).prefetch_related("weight_rules"))
+    weights = _weights(deities, parameters, tags)
+    return {
+        deity.slug: weights[deity.slug] * affinity_multiplier(deity.racial_affinity, race_shares)
+        for deity in deities
+    }
 
 
 def race_base_weights():

@@ -267,6 +267,22 @@ class Deity(RulesEntity):
         max_length=12, choices=WorshipStyle.choices, default=WorshipStyle.OPEN
     )
 
+    # How common this deity is, before weight rules and race affinity.
+    # Only the ratios between deities matter.
+    base_weight = models.PositiveIntegerField(
+        default=100,
+        help_text="How common this deity is. Only ratios between deities matter.",
+    )
+
+    # Slugs of the races this deity is tied to, e.g. ["dwarf"] for Moradin.
+    # Empty means a universal deity. The slugs may name races that are not in
+    # the database yet (orc, kobold, dragon).
+    racial_affinity = models.JSONField(
+        default=list,
+        blank=True,
+        help_text="Race slugs this deity is tied to. Empty = universal.",
+    )
+
     # Many-to-many: a deity has several domains, and a domain belongs to
     # several deities. related_name lets us ask a domain for its deities:
     # domain.deities.all()
@@ -275,6 +291,13 @@ class Deity(RulesEntity):
     class Meta:
         ordering = ["name"]
         verbose_name_plural = "deities"  # Django would otherwise say "deitys"
+
+    def clean(self):
+        """JSON fields accept anything, so check the shape here."""
+        if not isinstance(self.racial_affinity, list) or not all(
+            isinstance(slug, str) for slug in self.racial_affinity
+        ):
+            raise ValidationError("Racial affinity must be a list of race slugs.")
 
 class WeightRule(models.Model):
     """Base class for rules that change how likely something is to appear

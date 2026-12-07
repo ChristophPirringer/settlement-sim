@@ -446,3 +446,30 @@ def test_tiny_settlements_have_few_businesses(owner_client, owner, srd_loaded):
 
         # About 1.4 businesses are expected at this size.
         assert response.context["business_total"] < 8
+
+def test_a_big_city_has_ten_established_faiths(owner_client, owner, srd_loaded):
+    human = Race.objects.get(slug="human")
+
+    for seed in range(5):
+        town = Settlement.objects.create(
+            owner=owner, name=f"City {seed}", population=20_000, seed=seed)
+        town.dominant_races.add(human)
+
+        context = owner_client.get(reverse("world:settlement_detail", args=[town.pk])).context
+
+        assert len(context["deity_rows"]) == 10
+        assert sum(row["count"] for row in context["deity_rows"]) == context["deity_total"]
+
+
+def test_a_village_has_four_established_faiths(owner_client, owner, srd_loaded):
+    human = Race.objects.get(slug="human")
+
+    for seed in range(5):
+        town = Settlement.objects.create(
+            owner=owner, name=f"Village {seed}", population=200, seed=seed)
+        town.dominant_races.add(human)
+
+        context = owner_client.get(reverse("world:settlement_detail", args=[town.pk])).context
+
+        assert len(context["deity_rows"]) == 4
+        assert sum(row["count"] for row in context["deity_rows"]) == context["deity_total"]

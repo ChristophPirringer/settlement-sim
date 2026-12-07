@@ -5,6 +5,7 @@ from django.utils.translation import gettext as _
 
 from engine.apportion import apportion
 from engine.demographics import devout_population
+from engine.faiths import distribute_faiths
 from engine.parameters import PARAMETERS
 from engine.presence import distribute
 from engine.races import race_weights
@@ -75,17 +76,6 @@ def settlement_detail(request, pk):
     else:
         class_counts = {}
 
-    # Deities: only some inhabitants follow one. Rare faiths (under 5%) may
-    # not exist at all; engine/presence.py decides, using the seed.
-    deity_names = dict(Deity.objects.values_list("slug", "name"))
-    deity_weight_map = deity_weights(parameters, tags)
-    possible = [slug for slug, weight in deity_weight_map.items() if weight > 0]
-    devout = devout_population(population, parameters["religiosity"]) if possible else 0
-    deity_counts = (
-        distribute(settlement.seed, "deities", devout, deity_weight_map) if devout else {}
-    )
-    deity_rows = _rows(deity_counts, deity_names)
-
     # Races: the dominant race(s) take a share set by the homogeneity slider;
     # the other races share the rest by their base weights (engine/races.py).
     # Rare races (under 5%) may not exist at all; dominant races always do.
@@ -94,6 +84,8 @@ def settlement_detail(request, pk):
     dominant_slugs = [race.slug for race in dominant]
     race_rows = []
     races_absent = 0
+    # None means "races unknown": deity race affinity is then ignored.
+    race_shares = None
     if dominant_slugs:
         weights = race_weights(parameters["homogeneity"], dominant_slugs, race_base_weights())
         counts = distribute(
@@ -103,8 +95,24 @@ def settlement_detail(request, pk):
         for row in race_rows:
             row["dominant"] = row["slug"] in dominant_slugs
         races_absent = len(race_names) - len(race_rows)
+        race_shares = {slug: count / population for slug, count in counts.items()}
     # Settlements created before races existed have no dominant race, so they
     # keep the empty list and 0.
+
+    # Deities: only some inhabitants follow one. A settlement has a handful of
+    # established faiths (engine/faiths.py), chosen by weight, and everyone
+    # who is devout follows one of them. The weights depend on the deity's
+    # rank, the weight rules and how common its tied races are here.
+    deity_names = dict(Deity.objects.values_list("slug", "name"))
+    deity_weight_map = deity_weights(parameters, tags, race_shares)
+    possible = [slug for slug, weight in deity_weight_map.items() if weight > 0]
+    devout = devout_population(population, parameters["religiosity"]) if possible else 0
+    deity_counts = (
+        distribute_faiths(settlement.seed, "deities", devout, deity_weight_map)
+        if devout
+        else {}
+    )
+    deity_rows = _rows(deity_counts, deity_names)
 
     # Businesses: how many of each kind the population supports (engine/businesses.py).
     businesses, businesses_ruled_out = business_rows(settlement)
@@ -124,7 +132,7 @@ def settlement_detail(request, pk):
         "deity_total": devout,
         "unaffiliated": population - devout,
         "excluded_deities": len(deity_weight_map) - len(possible),
-        # Deities that are possible here but have no follower in this settlement.
+        # Deities that are possible here but have no established following.
         "deities_without_followers": len(possible) - len(deity_rows),
     }
     return render(request, "world/settlement_detail.html", context)
