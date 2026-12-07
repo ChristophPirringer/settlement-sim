@@ -88,8 +88,7 @@ Every inhabitant gets a race, an age, a class and a level. Children (under
 their race's adulthood age) have no class. Level distribution: about half as
 many characters at each level as at the one below (my recollection of the
 DMG, to be checked), capped by community size, and shifted by the settlement's
-sliders and tags through the weight rules. The current class preview counts
-children as having a class; it becomes adults-only when age structure exists.
+sliders and tags through the weight rules.
 
 ## Faiths
 A settlement does not host every deity. `engine/faiths.py`: the number of
@@ -111,15 +110,20 @@ affinity.
   and 5% of its weight when none live there. Universal deities (empty
   affinity) are unaffected. Race slugs that do not exist in the database
   (orc, kobold, dragon, drow) count as absent. Affinities are listed in
-  `rules/data/srd/deity_affinities.json`; edit others in the admin.
+  the `racial_affinity` key of each entry in `rules/data/srd/deities.json`
+(or the deity's page in the admin). An entry without the key keeps whatever the
+database has, so deities added by hand are never touched by `load_srd`.
 
 The "rare minority" rule (`engine/presence.py`, under 5%) still applies to races.
 
 ## Children (plan)
-Population means adult, fully formed characters. Children (under their
-race's adulthood age) are stubs: name, race, sex, age and parent links, no
-class or profession. They appear in family trees and can be upgraded to a
-full character on demand from their own sub-seed.
+The settlement's population is the number of adult, fully formed characters.
+Business support values, class and faith counts all use that number.
+Children (under their race's adulthood age) are stubs added on top: name,
+race, sex, age and parent links, no class or profession. They appear in
+family trees and can be upgraded to a full character on demand from their
+own sub-seed. How many children a settlement has follows from the age
+brackets of its races.
 
 ## Planned
 - Race affinity rules (a deity or class depends on the settlement's races).

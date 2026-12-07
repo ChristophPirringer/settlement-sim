@@ -2,7 +2,7 @@ import pytest
 from django.core.management import call_command
 
 from engine.parameters import with_defaults
-from rules.models import Deity
+from rules.models import Deity, Source
 from rules.weighting import deity_weights
 
 pytestmark = pytest.mark.django_db
@@ -87,3 +87,14 @@ def test_affinities_are_loaded_and_reloading_keeps_them():
 def test_every_loaded_deity_passes_validation():
     for deity in Deity.objects.all():
         deity.full_clean()
+
+def test_reloading_does_not_touch_deities_added_by_hand():
+    custom = Deity.objects.create(
+        name="Custom", slug="custom", source=Source.objects.get(abbreviation="EXT"),
+        rank="lesser", alignment="N", racial_affinity=["orc"],
+    )
+
+    call_command("load_srd")
+
+    custom.refresh_from_db()
+    assert custom.racial_affinity == ["orc"]

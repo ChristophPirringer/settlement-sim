@@ -92,7 +92,6 @@ class Command(BaseCommand):
         self._load("classes.json", CharacterClass, sources)
         self._load("domains.json", Domain, sources)
         self._load("deities.json", Deity, sources)
-        self._load_deity_affinities("deity_affinities.json")
         self._load("businesses.json", BusinessType, sources)
         self._load_rules("weight_rules.json")
         self._load_rules("business_rules.json")
@@ -134,24 +133,6 @@ class Command(BaseCommand):
             # Fail loudly: a typo in the data file should never pass silently.
             raise CommandError(f"{deity.name}: unknown domain slug(s) {sorted(missing)}")
         deity.domains.set(domains)  # replaces the links, so reruns stay correct
-
-    def _load_deity_affinities(self, filename):
-        """Set the racial affinity of each deity listed in the file.
-
-        Deities not listed keep whatever they have, so affinities entered by
-        hand in the admin survive a reload, unless the file lists that deity.
-        """
-        data = json.loads((DATA_DIR / filename).read_text(encoding="utf-8"))
-        for slug, races in data.items():
-            deity = Deity.objects.filter(slug=slug).first()
-            if deity is None:
-                raise CommandError(f"Affinity file names an unknown deity slug: {slug!r}")
-            if not isinstance(races, list) or not all(isinstance(r, str) for r in races):
-                raise CommandError(f"{slug}: affinity must be a list of race slugs.")
-            deity.racial_affinity = races
-            deity.save(update_fields=["racial_affinity", "updated_at"])
-
-        self.stdout.write(self.style.SUCCESS(f"Loaded {len(data)} deity affinities."))
 
     def _load_rules(self, filename):
         """Create or update the weight rules listed in the file.
