@@ -1,0 +1,130 @@
+from collections import Counter
+
+import pytest
+
+from engine.people import ADULT, MIDDLE, OLD, SEXES, VENERABLE, age_ranges
+from rules.models import Race
+from world.generation import (
+    GENERATION_LIMIT,
+    GenerationError,
+    generate_people,
+    people_status,
+)
+from world.models import AgeGroup, Person, Settlement, Sex
+from world.previews import race_counts
+
+pytestmark = pytest.mark.django_db
+
+
+@pytest.fixture
+def town(django_user_model, srd_loaded):
+    owner = django_user_model.objects.create_user(
+        username="mapmaker", password="a-long-test-password-1")
+    settlement = Settlement.objects.create(
+        owner=owner, name="Oakford", population=120, seed=5)
+    settlement.dominant_races.add(Race.objects.get(slug="human"))
+    return settlement
+
+
+def snapshot(settlement):
+    """Everything about the stored people, as a comparable list."""
+    return [
+        (p.index, p.race.slug, p.sex, p.age_group, p.age)
+        for p in settlement.people.select_related("race")
+    ]
+
+
+def test_one_person_is_generated_per_inhabitant(town):
+    assert generate_people(town) == 120
+
+    assert list(town.people.values_list("index", flat=True)) == list(range(120))
+
+
+def test_race_counts_match_the_race_preview(town):
+    generate_people(town)
+
+    expected, _ = race_counts(town)
+    generated = Counter(p.race.slug for p in town.people.select_related("race"))
+    assert generated == Counter({slug: count for slug, count in expected.items() if count})
+
+
+def test_every_age_is_inside_the_range_of_its_group(town):
+    generate_people(town)
+
+    for person in town.people.select_related("race"):
+        race = person.race
+        ranges = age_ranges(
+            race.adulthood_age, race.middle_age, race.old_age, race.venerable_age)
+        low, high = ranges[person.age_group]
+        assert low <= person.age <= high
+
+
+def test_generation_is_repeatable(town):
+    generate_people(town)
+    first = snapshot(town)
+
+    generate_people(town)
+
+    assert snapshot(town) == first
+
+
+def test_generating_again_replaces_the_people(town):
+    generate_people(town)
+    generate_people(town)
+
+    assert town.people.count() == 120
+
+
+def test_settlements_above_the_limit_are_refused(town):
+    town.population = GENERATION_LIMIT + 1
+    town.save()
+
+    with pytest.raises(GenerationError):
+        generate_people(town)
+
+    assert town.people.count() == 0
+
+
+def test_a_dominant_race_is_required(town):
+    town.dominant_races.clear()
+
+    with pytest.raises(GenerationError):
+        generate_people(town)
+
+    assert town.people.count() == 0
+
+
+def test_status_follows_the_inputs(town):
+    assert people_status(town, town.people.count()) == "none"
+
+    generate_people(town)
+    assert people_status(town, town.people.count()) == "current"
+
+    town.seed += 1
+    town.save()
+    assert people_status(town, town.people.count()) == "outdated"
+
+    generate_people(town)
+    assert people_status(town, town.people.count()) == "current"
+
+
+def test_renaming_does_not_make_the_people_outdated(town):
+    generate_people(town)
+
+    town.name = "Oakford Reborn"
+    town.save()
+
+    assert people_status(town, town.people.count()) == "current"
+
+
+def test_model_choices_match_the_engine():
+    assert set(AgeGroup.values) == {ADULT, MIDDLE, OLD, VENERABLE}
+    assert set(Sex.values) == set(SEXES)
+
+
+def test_deleting_a_settlement_deletes_its_people(town):
+    generate_people(town)
+
+    town.delete()
+
+    assert Person.objects.count() == 0

@@ -125,6 +125,27 @@ family trees and can be upgraded to a full character on demand from their
 own sub-seed. How many children a settlement has follows from the age
 brackets of its races.
 
+## People (first step)
+`engine/people.py` and `world/generation.py` create one `Person` row per
+adult inhabitant: race, sex, age group and age. More fields follow (names,
+class, level, abilities, skills, equipment).
+
+- Race: `race_counts` (the same numbers as the race preview) become a
+  shuffled list, one slot per person (`race_order`).
+- Each person has their own sub-seed `make_rng(seed, "person", index)`, so
+  changing one person never changes the others. The order of the random
+  draws in `person_traits` must not change, or existing seeds would give
+  different people.
+- Age groups (provisional): adult 60%, middle age 28%, old 10%, venerable 2%
+  of the adults; ages are spread evenly within a group. The group boundaries
+  are the race's adulthood, middle, old and venerable ages.
+- Generating replaces all people of the settlement. The settlement stores a
+  fingerprint of the inputs (seed, population, sliders, tags, dominant races).
+  If they change afterwards, the page marks the people as outdated; renaming
+  does not. Race data and engine changes are not part of the fingerprint.
+- Settlements above `GENERATION_LIMIT` (10,000) cannot be generated yet.
+  Larger ones need lazy generation.
+
 ## Planned
 - Race affinity rules (a deity or class depends on the settlement's races).
 - Building types with requirements (a basilica needs a large settlement).

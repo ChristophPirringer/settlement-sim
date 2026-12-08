@@ -1,0 +1,76 @@
+{% extends "base.html" %}
+{% load i18n %}
+
+{% block title %}{% trans "People" %} | {{ settlement.name }} | Settlement Simulator{% endblock %}
+
+{% block content %}
+  <p><a href="{% url 'world:settlement_detail' settlement.pk %}">&larr; {{ settlement.name }}</a></p>
+  <h1>{% trans "People of" %} {{ settlement.name }}</h1>
+
+  {% if page.paginator.count %}
+    <p class="muted">{% trans "Names, classes and the rest of the character sheets come in later pieces." %}</p>
+
+    <h2>{% trans "Summary" %}</h2>
+    <table>
+      <thead><tr><th>{% trans "Race" %}</th><th class="number">{% trans "People" %}</th></tr></thead>
+      <tbody>
+        {% for name, count in race_summary %}
+          <tr><td>{{ name }}</td><td class="number">{{ count }}</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    <table>
+      <thead><tr><th>{% trans "Age group" %}</th><th class="number">{% trans "People" %}</th></tr></thead>
+      <tbody>
+        {% for label, count in age_summary %}
+          <tr><td>{{ label }}</td><td class="number">{{ count }}</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    <table>
+      <thead><tr><th>{% trans "Sex" %}</th><th class="number">{% trans "People" %}</th></tr></thead>
+      <tbody>
+        {% for label, count in sex_summary %}
+          <tr><td>{{ label }}</td><td class="number">{{ count }}</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+
+    <h2>{% trans "Everyone" %}</h2>
+    <table>
+      <thead>
+        <tr>
+          <th class="number">#</th>
+          <th>{% trans "Race" %}</th>
+          <th>{% trans "Sex" %}</th>
+          <th>{% trans "Age group" %}</th>
+          <th class="number">{% trans "Age" %}</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for person in page %}
+          <tr>
+            <td class="number">{{ person.number }}</td>
+            <td>{{ person.race.name }}</td>
+            <td>{{ person.get_sex_display }}</td>
+            <td>{{ person.get_age_group_display }}</td>
+            <td class="number">{{ person.age }}</td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+
+    <p class="actions">
+      {% if page.has_previous %}
+        <a href="?page={{ page.previous_page_number }}">&larr; {% trans "Previous" %}</a>
+      {% endif %}
+      <span class="muted">{% blocktrans with number=page.number total=page.paginator.num_pages %}Page {{ number }} of {{ total }}{% endblocktrans %}</span>
+      {% if page.has_next %}
+        <a href="?page={{ page.next_page_number }}">{% trans "Next" %} &rarr;</a>
+      {% endif %}
+    </p>
+  {% else %}
+    <p>{% trans "No people have been generated yet." %}</p>
+    <p><a href="{% url 'world:settlement_detail' settlement.pk %}">{% trans "Back to the settlement to generate them." %}</a></p>
+  {% endif %}
+{% endblock %}

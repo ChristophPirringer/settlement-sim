@@ -1,0 +1,32 @@
+{% load i18n %}
+<h2>{% trans "People" %}</h2>
+{% if people_count %}
+  <p>
+    {{ people_count }} {% trans "people have been generated." %}
+    {% if people_status == "outdated" %}
+      <strong>{% trans "The settlement has changed since then, so they are outdated. Generate them again to update them." %}</strong>
+    {% endif %}
+  </p>
+  <p class="actions">
+    <a class="button" href="{% url 'world:person_list' settlement.pk %}">{% trans "View people" %}</a>
+  </p>
+{% else %}
+  <p class="muted">{% trans "No people have been generated yet." %}</p>
+{% endif %}
+
+{% if can_generate %}
+  {# A form with a POST button: generating changes data, so it is never a plain link. #}
+  <form method="post" action="{% url 'world:people_generate' settlement.pk %}">
+    {% csrf_token %}
+    <button type="submit">
+      {% if people_count %}{% trans "Generate again" %}{% else %}{% trans "Generate people" %}{% endif %}
+    </button>
+  </form>
+  {% if people_count %}
+    <p class="muted">{% trans "Generating again replaces all people." %}</p>
+  {% endif %}
+{% elif not dominant_names %}
+  <p class="muted">{% trans "Choose a dominant race (edit the settlement) before generating people." %}</p>
+{% else %}
+  <p class="muted">{% blocktrans with limit=generation_limit %}Settlements above {{ limit }} inhabitants cannot be generated yet.{% endblocktrans %}</p>
+{% endif %}

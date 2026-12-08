@@ -19,7 +19,9 @@
     <dt>{% trans "Terrain and conditions" %}</dt>
     <dd>{% if settlement.tags %}{{ settlement.tags|join:", " }}{% else %}{% trans "None" %}{% endif %}</dd>
   </dl>
-
+  
+  {% include "world/_people_panel.html" %}
+  
   <h2>{% trans "Character" %}</h2>
   <table>
     <tbody>

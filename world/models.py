@@ -53,6 +53,10 @@ class Settlement(models.Model):
         "rules.Race", blank=True, related_name="dominated_settlements"
     )
 
+    # A fingerprint of the inputs the stored people were generated from.
+    # If the inputs change, the people are outdated (see world/generation.py).
+    people_fingerprint = models.CharField(max_length=64, blank=True)
+
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
@@ -90,3 +94,51 @@ class Settlement(models.Model):
     def size_class(self):
         """The DMG community size, e.g. "Large town"."""
         return community_size(self.population)
+
+
+
+class Sex(models.TextChoices):
+    # The stored values must match engine/people.py.
+    FEMALE = "female", "Female"
+    MALE = "male", "Male"
+
+
+class AgeGroup(models.TextChoices):
+    # The stored values must match engine/people.py.
+    ADULT = "adult", "Adult"
+    MIDDLE = "middle", "Middle age"
+    OLD = "old", "Old"
+    VENERABLE = "venerable", "Venerable"
+
+
+class Person(models.Model):
+    """One adult inhabitant. More of the character sheet follows in later pieces."""
+
+    settlement = models.ForeignKey(
+        Settlement, on_delete=models.CASCADE, related_name="people")
+
+    # Position in the settlement, starting at 0. It is also the number in
+    # the person's random seed, so it must never change.
+    index = models.PositiveIntegerField()
+
+    # PROTECT: a race that still has inhabitants cannot be deleted.
+    race = models.ForeignKey("rules.Race", on_delete=models.PROTECT, related_name="people")
+
+    sex = models.CharField(max_length=6, choices=Sex.choices)
+    age_group = models.CharField(max_length=10, choices=AgeGroup.choices)
+    age = models.PositiveSmallIntegerField()
+
+    class Meta:
+        ordering = ["index"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["settlement", "index"], name="unique_person_index"),
+        ]
+
+    @property
+    def number(self):
+        """The number shown to users: 1, 2, 3, ..."""
+        return self.index + 1
+
+    def __str__(self):
+        return f"{self.settlement} #{self.number}"
