@@ -126,3 +126,12 @@ def test_a_settlement_without_a_dominant_race_cannot_be_generated(owner_client, 
 
     assert response["Location"] == reverse("world:settlement_detail", args=[town.pk])
     assert Person.objects.count() == 0
+
+def test_the_people_list_shows_names(owner_client, town):
+    owner_client.post(reverse("world:people_generate", args=[town.pk]))
+    first = town.people.first()
+
+    html = owner_client.get(reverse("world:person_list", args=[town.pk])).content.decode()
+
+    assert first.given_name in html
+    assert first.family_name in html

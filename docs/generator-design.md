@@ -146,6 +146,29 @@ class, level, abilities, skills, equipment).
 - Settlements above `GENERATION_LIMIT` (10,000) cannot be generated yet.
   Larger ones need lazy generation.
 
+## Names
+`engine/names.py` builds names from a per-race phonetic profile stored in
+`Race.naming` (JSON, validated on save, editable in the admin). A part
+("given" or "family") has weighted pieces: syllable counts, onsets, vowels,
+codas and suffixes (by sex). Suffixes give a race its signature (elves end in
+-iel or -dir, dwarf clans in -hammer or -forge). A mixed race can use
+`{"blend": {"human": 1, "elf": 1}}`: each person then uses one parent's
+profile. Races without a profile use `DEFAULT_PROFILE`.
+
+- Each person's name uses its own stream `make_rng(seed, "name", index)`, so
+  names never change the other traits of a person. The order of the random
+  draws in `_build` and `person_name` must not change.
+- A name is redrawn (25 attempts) if it is shorter than 3 or longer than 16
+  letters or has too many consonants in a row (`max_consonants`, default 3).
+  Runs of three identical letters are shortened to two.
+- Family names are provisional: each person has their own for now. When
+  households exist, a household's family name replaces its members' ones.
+- Try a profile: `python manage.py show_names elf --count 10 --seed 3`.
+  Tune it in `rules/data/srd/races.json` (then `load_srd`) or in the admin.
+- `GENERATION_VERSION` in `world/generation.py` is part of the fingerprint:
+  raise it when an engine change alters the people of existing seeds, so
+  their settlements are marked outdated.
+
 ## Planned
 - Race affinity rules (a deity or class depends on the settlement's races).
 - Building types with requirements (a basilica needs a large settlement).

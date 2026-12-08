@@ -8,7 +8,7 @@
   <h1>{% trans "People of" %} {{ settlement.name }}</h1>
 
   {% if page.paginator.count %}
-    <p class="muted">{% trans "Names, classes and the rest of the character sheets come in later pieces." %}</p>
+    <p class="muted">{% trans "Classes, levels and the rest of the character sheets come in later pieces." %}</p>
 
     <h2>{% trans "Summary" %}</h2>
     <table>
@@ -41,6 +41,7 @@
       <thead>
         <tr>
           <th class="number">#</th>
+          <th>{% trans "Name" %}</th>
           <th>{% trans "Race" %}</th>
           <th>{% trans "Sex" %}</th>
           <th>{% trans "Age group" %}</th>
@@ -51,6 +52,7 @@
         {% for person in page %}
           <tr>
             <td class="number">{{ person.number }}</td>
+            <td>{{ person.full_name }}</td>
             <td>{{ person.race.name }}</td>
             <td>{{ person.get_sex_display }}</td>
             <td>{{ person.get_age_group_display }}</td>

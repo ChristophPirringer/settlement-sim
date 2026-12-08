@@ -3,6 +3,7 @@ from django.core.validators import MinValueValidator, RegexValidator
 from django.db import models
 from django.utils.translation import gettext_lazy as _
 
+from engine.names import validate_profile
 from engine.parameters import PARAMETERS
 from engine.weights import Rule
 
@@ -102,6 +103,14 @@ class Race(RulesEntity):
         help_text="How common this race is as a minority elsewhere. Only ratios matter.",
     )
 
+    # How names of this race sound: a phonetic profile, see engine/names.py.
+    # Empty means "use the default profile".
+    naming = models.JSONField(
+        default=dict,
+        blank=True,
+        help_text="Naming profile (JSON), see engine/names.py. Empty = default profile.",
+    )
+
     # --- Age brackets (PHB aging tables) ---
     # Starting age = adulthood_age + dice, where the dice depend on the
     # character's class group (simple / moderate / complex).
@@ -164,6 +173,14 @@ class Race(RulesEntity):
     # Maximum age = venerable_age + this roll.
     max_age_dice = models.CharField(
         max_length=10, default="2d20", validators=[dice_validator])
+
+    def clean(self):
+        """Django calls this from full_clean() and in admin forms."""
+        if self.naming:
+            try:
+                validate_profile(self.naming)
+            except ValueError as error:
+                raise ValidationError({"naming": str(error)})
 
 class ClassType(models.TextChoices):
     NPC = "npc", _("NPC class")

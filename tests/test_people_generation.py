@@ -128,3 +128,41 @@ def test_deleting_a_settlement_deletes_its_people(town):
     town.delete()
 
     assert Person.objects.count() == 0
+
+def test_every_person_gets_a_name(town):
+    generate_people(town)
+
+    for person in town.people.all():
+        assert person.given_name
+        assert person.family_name
+        assert person.full_name == f"{person.given_name} {person.family_name}"
+
+
+def test_names_are_repeatable(town):
+    generate_people(town)
+    first = list(town.people.values_list("given_name", "family_name"))
+
+    generate_people(town)
+
+    assert list(town.people.values_list("given_name", "family_name")) == first
+
+
+def test_a_new_generation_version_marks_people_as_outdated(town, monkeypatch):
+    generate_people(town)
+    assert people_status(town, town.people.count()) == "current"
+
+    monkeypatch.setattr("world.generation.GENERATION_VERSION", 99)
+
+    assert people_status(town, town.people.count()) == "outdated"
+
+
+def test_a_broken_blend_is_reported_instead_of_crashing(town):
+    half_elf = Race.objects.get(slug="half-elf")
+    half_elf.naming = {"blend": {"nobody": 1}}
+    half_elf.save()
+    town.dominant_races.set([half_elf])
+
+    with pytest.raises(GenerationError):
+        generate_people(town)
+
+    assert town.people.count() == 0

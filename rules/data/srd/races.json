@@ -6,7 +6,28 @@
     "str_mod": 0, "dex_mod": 0, "con_mod": 0, "int_mod": 0, "wis_mod": 0, "cha_mod": 0,
     "level_adjustment": 0,
     "adulthood_age": 15, "start_age_dice_simple": "1d4", "start_age_dice_moderate": "1d6", "start_age_dice_complex": "2d6",
-    "middle_age": 35, "old_age": 53, "venerable_age": 70, "max_age_dice": "2d20"
+    "middle_age": 35, "old_age": 53, "venerable_age": 70, "max_age_dice": "2d20",
+    "naming": {
+      "given": {
+        "syllables": {"1": 3, "2": 4, "3": 1},
+        "onsets": {"b": 2, "br": 1, "c": 2, "d": 3, "dr": 1, "f": 2, "g": 2, "h": 3, "l": 3, "m": 3, "n": 2, "r": 3, "s": 3, "t": 3, "th": 1, "w": 2, "": 1},
+        "vowels": {"a": 4, "e": 4, "i": 2, "o": 3, "u": 1},
+        "codas": {"": 6, "n": 2, "r": 2, "l": 1, "d": 1, "th": 1},
+        "suffixes": {
+          "female": {"a": 3, "wen": 2, "ia": 2, "ith": 1, "na": 2},
+          "male": {"on": 2, "ric": 2, "mund": 1, "red": 2, "an": 2, "ard": 1, "win": 1}
+        }
+      },
+      "family": {
+        "syllables": {"1": 2, "2": 3},
+        "onsets": {"b": 2, "br": 1, "c": 2, "d": 3, "dr": 1, "f": 2, "g": 2, "h": 3, "l": 3, "m": 3, "n": 2, "r": 3, "s": 3, "t": 3, "th": 1, "w": 2, "": 1},
+        "vowels": {"a": 4, "e": 4, "i": 2, "o": 3, "u": 1},
+        "codas": {"r": 3, "l": 2, "n": 2, "d": 1, "s": 1, "m": 1, "": 1},
+        "suffixes": {
+          "any": {"ford": 3, "wick": 2, "ham": 2, "ton": 2, "wood": 2, "field": 2, "stead": 1, "brook": 1, "worth": 1}
+        }
+      }
+    }
   },
   {
     "name": "Dwarf", "slug": "dwarf", "base_weight": 3,
@@ -15,7 +36,28 @@
     "str_mod": 0, "dex_mod": 0, "con_mod": 2, "int_mod": 0, "wis_mod": 0, "cha_mod": -2,
     "level_adjustment": 0,
     "adulthood_age": 40, "start_age_dice_simple": "3d6", "start_age_dice_moderate": "5d6", "start_age_dice_complex": "7d6",
-    "middle_age": 125, "old_age": 188, "venerable_age": 250, "max_age_dice": "2d100"
+    "middle_age": 125, "old_age": 188, "venerable_age": 250, "max_age_dice": "2d100",
+    "naming": {
+      "given": {
+        "syllables": {"1": 4, "2": 3},
+        "onsets": {"b": 3, "d": 4, "dw": 1, "f": 1, "g": 2, "gl": 1, "gr": 2, "h": 1, "k": 1, "m": 2, "n": 1, "r": 2, "t": 2, "th": 3, "thr": 1, "": 1},
+        "vowels": {"a": 4, "i": 3, "o": 4, "u": 2, "e": 1},
+        "codas": {"": 3, "r": 3, "n": 3, "l": 2, "m": 2, "d": 2, "k": 1, "rn": 1, "rg": 1, "ld": 1},
+        "suffixes": {
+          "female": {"a": 3, "dis": 2, "la": 2, "ra": 2, "hild": 1},
+          "male": {"in": 3, "ur": 2, "im": 2, "or": 2, "li": 2, "dun": 1, "grim": 1, "bold": 1}
+        }
+      },
+      "family": {
+        "syllables": {"1": 4, "2": 1},
+        "onsets": {"b": 3, "d": 4, "dw": 1, "f": 1, "g": 2, "gl": 1, "gr": 2, "h": 1, "k": 1, "m": 2, "n": 1, "r": 2, "t": 2, "th": 3, "thr": 1, "": 1},
+        "vowels": {"a": 4, "i": 3, "o": 4, "u": 2, "e": 1},
+        "codas": {"": 2, "r": 3, "n": 2, "l": 2, "d": 1, "rn": 1},
+        "suffixes": {
+          "any": {"hammer": 3, "forge": 2, "beard": 2, "helm": 2, "shield": 1, "axe": 2, "fist": 2, "anvil": 1, "stone": 2, "delve": 1}
+        }
+      }
+    }
   },
   {
     "name": "Elf", "slug": "elf", "base_weight": 5,
@@ -24,7 +66,28 @@
     "str_mod": 0, "dex_mod": 2, "con_mod": -2, "int_mod": 0, "wis_mod": 0, "cha_mod": 0,
     "level_adjustment": 0,
     "adulthood_age": 110, "start_age_dice_simple": "4d6", "start_age_dice_moderate": "6d6", "start_age_dice_complex": "10d6",
-    "middle_age": 175, "old_age": 263, "venerable_age": 350, "max_age_dice": "4d100"
+    "middle_age": 175, "old_age": 263, "venerable_age": 350, "max_age_dice": "4d100",
+    "naming": {
+      "given": {
+        "syllables": {"2": 3, "3": 4, "4": 1},
+        "onsets": {"l": 4, "n": 3, "r": 3, "s": 2, "th": 2, "f": 1, "v": 2, "m": 3, "d": 2, "t": 2, "y": 1, "h": 1, "": 2},
+        "vowels": {"a": 4, "e": 5, "i": 4, "o": 2, "u": 1, "ae": 2, "ia": 2, "ie": 1, "ea": 1, "io": 1},
+        "codas": {"": 9, "l": 2, "n": 2, "r": 2, "s": 1, "th": 1},
+        "suffixes": {
+          "female": {"iel": 3, "wen": 2, "ia": 3, "el": 2, "eth": 1, "ith": 1},
+          "male": {"ion": 2, "dir": 2, "il": 3, "or": 2, "as": 1, "ir": 2, "an": 1}
+        }
+      },
+      "family": {
+        "syllables": {"2": 3, "3": 2},
+        "onsets": {"l": 4, "n": 3, "r": 3, "s": 2, "th": 2, "f": 1, "v": 2, "m": 3, "d": 2, "t": 2, "y": 1, "h": 1, "": 2},
+        "vowels": {"a": 4, "e": 5, "i": 4, "o": 2, "u": 1, "ae": 2, "ia": 2, "ie": 1, "ea": 1, "io": 1},
+        "codas": {"": 9, "l": 2, "n": 2, "r": 2, "s": 1, "th": 1},
+        "suffixes": {
+          "any": {"nodel": 2, "ion": 2, "thil": 2, "alis": 1, "rian": 2, "ael": 1, "dalen": 1}
+        }
+      }
+    }
   },
   {
     "name": "Gnome", "slug": "gnome", "base_weight": 2,
@@ -33,7 +96,28 @@
     "str_mod": -2, "dex_mod": 0, "con_mod": 2, "int_mod": 0, "wis_mod": 0, "cha_mod": 0,
     "level_adjustment": 0,
     "adulthood_age": 40, "start_age_dice_simple": "4d6", "start_age_dice_moderate": "6d6", "start_age_dice_complex": "9d6",
-    "middle_age": 100, "old_age": 150, "venerable_age": 200, "max_age_dice": "3d100"
+    "middle_age": 100, "old_age": 150, "venerable_age": 200, "max_age_dice": "3d100",
+    "naming": {
+      "given": {
+        "syllables": {"1": 3, "2": 4},
+        "onsets": {"b": 2, "d": 1, "f": 2, "g": 2, "j": 1, "k": 1, "l": 1, "m": 2, "n": 3, "p": 2, "r": 1, "t": 2, "w": 2, "z": 1, "": 1},
+        "vowels": {"a": 3, "e": 3, "i": 4, "o": 3, "u": 2},
+        "codas": {"": 5, "n": 2, "k": 2, "l": 1, "m": 1, "b": 1, "p": 1},
+        "suffixes": {
+          "female": {"ie": 2, "a": 2, "elle": 1, "ibble": 1, "ina": 1},
+          "male": {"ik": 2, "in": 2, "kin": 2, "bock": 1, "nim": 1, "o": 1}
+        }
+      },
+      "family": {
+        "syllables": {"1": 2, "2": 3},
+        "onsets": {"b": 2, "d": 1, "f": 2, "g": 2, "j": 1, "k": 1, "l": 1, "m": 2, "n": 3, "p": 2, "r": 1, "t": 2, "w": 2, "z": 1, "": 1},
+        "vowels": {"a": 3, "e": 3, "i": 4, "o": 3, "u": 2},
+        "codas": {"": 2, "r": 2, "n": 2, "l": 1, "k": 1},
+        "suffixes": {
+          "any": {"spark": 2, "fizzle": 1, "cog": 2, "gem": 2, "whistle": 1, "wick": 1, "nackle": 1}
+        }
+      }
+    }
   },
   {
     "name": "Half-Elf", "slug": "half-elf", "base_weight": 1,
@@ -42,7 +126,8 @@
     "str_mod": 0, "dex_mod": 0, "con_mod": 0, "int_mod": 0, "wis_mod": 0, "cha_mod": 0,
     "level_adjustment": 0,
     "adulthood_age": 20, "start_age_dice_simple": "1d6", "start_age_dice_moderate": "2d6", "start_age_dice_complex": "3d6",
-    "middle_age": 62, "old_age": 93, "venerable_age": 125, "max_age_dice": "3d20"
+    "middle_age": 62, "old_age": 93, "venerable_age": 125, "max_age_dice": "3d20",
+    "naming": {"blend": {"human": 1, "elf": 1}}
   },
   {
     "name": "Half-Orc", "slug": "half-orc", "base_weight": 1,
@@ -51,7 +136,28 @@
     "str_mod": 2, "dex_mod": 0, "con_mod": 0, "int_mod": -2, "wis_mod": 0, "cha_mod": -2,
     "level_adjustment": 0,
     "adulthood_age": 14, "start_age_dice_simple": "1d4", "start_age_dice_moderate": "1d6", "start_age_dice_complex": "2d6",
-    "middle_age": 30, "old_age": 45, "venerable_age": 60, "max_age_dice": "2d10"
+    "middle_age": 30, "old_age": 45, "venerable_age": 60, "max_age_dice": "2d10",
+    "naming": {
+      "given": {
+        "syllables": {"1": 3, "2": 4},
+        "onsets": {"g": 4, "gr": 4, "k": 4, "kr": 3, "z": 2, "b": 3, "br": 2, "d": 2, "m": 2, "r": 1, "th": 1, "sh": 1, "": 1},
+        "vowels": {"a": 4, "o": 4, "u": 4, "e": 1},
+        "codas": {"": 2, "k": 3, "g": 3, "r": 2, "z": 1, "sh": 1, "rk": 1, "rg": 1, "th": 1},
+        "suffixes": {
+          "female": {"a": 3, "ka": 2, "ga": 2, "ra": 2, "ush": 1},
+          "male": {"ak": 2, "ug": 2, "og": 2, "ash": 1, "uk": 2, "or": 1}
+        }
+      },
+      "family": {
+        "syllables": {"1": 2, "2": 3},
+        "onsets": {"g": 4, "gr": 4, "k": 4, "kr": 3, "z": 2, "b": 3, "br": 2, "d": 2, "m": 2, "r": 1, "th": 1, "sh": 1, "": 1},
+        "vowels": {"a": 4, "o": 4, "u": 4, "e": 1},
+        "codas": {"": 2, "k": 2, "g": 2, "r": 2, "z": 1},
+        "suffixes": {
+          "any": {"skull": 1, "blood": 1, "fang": 2, "hide": 1, "rend": 1, "gash": 2, "maw": 1}
+        }
+      }
+    }
   },
   {
     "name": "Halfling", "slug": "halfling", "base_weight": 9,
@@ -60,6 +166,27 @@
     "str_mod": -2, "dex_mod": 2, "con_mod": 0, "int_mod": 0, "wis_mod": 0, "cha_mod": 0,
     "level_adjustment": 0,
     "adulthood_age": 20, "start_age_dice_simple": "2d4", "start_age_dice_moderate": "3d6", "start_age_dice_complex": "4d6",
-    "middle_age": 50, "old_age": 75, "venerable_age": 100, "max_age_dice": "5d20"
+    "middle_age": 50, "old_age": 75, "venerable_age": 100, "max_age_dice": "5d20",
+    "naming": {
+      "given": {
+        "syllables": {"1": 4, "2": 3},
+        "onsets": {"b": 3, "d": 2, "f": 2, "h": 2, "l": 2, "m": 3, "n": 1, "p": 3, "r": 3, "s": 2, "t": 2, "w": 1, "": 1},
+        "vowels": {"a": 3, "e": 3, "i": 4, "o": 4, "u": 2},
+        "codas": {"": 6, "n": 1, "l": 1, "m": 1, "b": 1, "d": 1, "p": 1},
+        "suffixes": {
+          "female": {"ie": 3, "a": 3, "ia": 2, "ly": 1, "ella": 1},
+          "male": {"bo": 2, "o": 3, "in": 2, "ard": 1, "wise": 1}
+        }
+      },
+      "family": {
+        "syllables": {"1": 3, "2": 2},
+        "onsets": {"b": 3, "d": 2, "f": 2, "h": 2, "l": 2, "m": 3, "n": 1, "p": 3, "r": 3, "s": 2, "t": 2, "w": 1, "": 1},
+        "vowels": {"a": 3, "e": 3, "i": 4, "o": 4, "u": 2},
+        "codas": {"": 3, "r": 2, "n": 1, "l": 1, "d": 1, "m": 1},
+        "suffixes": {
+          "any": {"foot": 3, "hill": 3, "barrel": 2, "brook": 1, "burrow": 2, "bottom": 2, "buck": 1, "hollow": 2, "wick": 1}
+        }
+      }
+    }
   }
 ]

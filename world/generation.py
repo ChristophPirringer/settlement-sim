@@ -5,6 +5,7 @@ import json
 from django.db import transaction
 from django.utils.translation import gettext as _
 
+from engine.names import person_name
 from engine.people import person_traits, race_order
 from rules.models import Race
 
@@ -15,6 +16,11 @@ from .previews import race_counts
 # lazy generation, which comes later.
 GENERATION_LIMIT = 10_000
 
+# Raise this number whenever a change to the engine makes the people of
+# existing settlements different. Their stored fingerprints then no longer
+# match, and the page marks them as outdated.
+GENERATION_VERSION = 2
+
 
 class GenerationError(Exception):
     """People cannot be generated; the message is shown to the user."""
@@ -23,10 +29,11 @@ class GenerationError(Exception):
 def settlement_fingerprint(settlement):
     """A hash of every input that changes the people (not of the name).
 
-    Race data (such as age brackets) and engine changes are not included:
+    Race data (such as age brackets or naming profiles) is not included:
     after editing those, generate the people again by hand.
     """
     data = {
+        "version": GENERATION_VERSION,
         "seed": settlement.seed,
         "population": settlement.population,
         "parameters": settlement.effective_parameters,
@@ -67,13 +74,24 @@ def generate_people(settlement):
         slug: (race.adulthood_age, race.middle_age, race.old_age, race.venerable_age)
         for slug, race in races.items()
     }
+    # The naming profiles of ALL races: a blended race (the half-elf) needs
+    # the profiles of its parents, even if no parent lives in this settlement.
+    profiles = {race.slug: race.naming for race in Race.objects.all() if race.naming}
 
     people = []
     for index, slug in enumerate(race_order(settlement.seed, counts)):
         sex, age_group, age = person_traits(settlement.seed, index, ages[slug])
+        try:
+            given, family = person_name(settlement.seed, index, slug, sex, profiles)
+        except ValueError as error:
+            raise GenerationError(
+                _("The naming profile of %(race)s is broken: %(error)s")
+                % {"race": races[slug].name, "error": error}
+            )
         people.append(Person(
             settlement=settlement, index=index, race=races[slug],
             sex=sex, age_group=age_group, age=age,
+            given_name=given, family_name=family,
         ))
 
     fingerprint = settlement_fingerprint(settlement)
