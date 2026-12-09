@@ -2,6 +2,7 @@ from django.contrib.auth.decorators import login_required
 from django.shortcuts import get_object_or_404, render
 
 from engine import progression
+from engine.effects import describe_effect, summarize, target_label
 from .models import CharacterClass, ClassType, Deity, DeityRank, Race
 
 
@@ -16,8 +17,30 @@ def race_list(request):
 @login_required
 def race_detail(request, slug):
     # get_object_or_404 returns the row, or shows a 404 page if there is none.
-    race = get_object_or_404(Race, slug=slug, is_active=True)
-    return render(request, "rules/race_detail.html", {"race": race})
+    # prefetch_related loads all traits in one extra query.
+    race = get_object_or_404(
+        Race.objects.prefetch_related("traits"), slug=slug, is_active=True
+    )
+    traits = list(race.traits.all())
+    effects = [effect for trait in traits for effect in trait.effects]
+
+    context = {
+        "race": race,
+        # Each trait with its effects as readable text.
+        "trait_rows": [
+            {"trait": trait, "effects": [describe_effect(e) for e in trait.effects]}
+            for trait in traits
+        ],
+        # The combined bonuses: what always applies, and what applies extra in
+        # some situations. Computed with the stacking rule (engine/effects.py).
+        "bonus_rows": [
+            {"label": target_label(target), "total": total, "extras": sorted(extras.items())}
+            for target, (total, extras) in sorted(
+                summarize(effects).items(), key=lambda item: target_label(item[0])
+            )
+        ],
+    }
+    return render(request, "rules/race_detail.html", context)
 
 
 @login_required

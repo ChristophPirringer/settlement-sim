@@ -9,6 +9,7 @@ from .models import (
     DeityWeightRule,
     Domain,
     Race,
+    RacialTrait,
     Source,
 )
 
@@ -39,6 +40,7 @@ class SourceAdmin(admin.ModelAdmin):
 class RaceAdmin(admin.ModelAdmin):
     list_display = ("name", "source", "size", "base_weight", "level_adjustment", "is_active")
     list_filter = ("source", "size", "is_active")
+    filter_horizontal = ("traits",)
     search_fields = ("name",)
     prepopulated_fields = {"slug": ("name",)}
 
@@ -78,3 +80,11 @@ class BusinessTypeAdmin(admin.ModelAdmin):
     search_fields = ("name",)
     prepopulated_fields = {"slug": ("name",)}
     inlines = [BusinessWeightRuleInline]
+
+
+@admin.register(RacialTrait)
+class RacialTraitAdmin(admin.ModelAdmin):
+    list_display = ("name", "kind", "source", "is_active")
+    list_filter = ("kind", "source", "is_active")
+    search_fields = ("name",)
+    prepopulated_fields = {"slug": ("name",)}

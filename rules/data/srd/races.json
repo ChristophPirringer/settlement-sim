@@ -1,6 +1,7 @@
 [
   {
     "name": "Human", "slug": "human", "base_weight": 79,
+    "traits": ["human-extra-feat", "human-extra-skill-points"],
     "description": "Adaptable and ambitious, humans are the most numerous people in most lands.",
     "size": "medium", "base_speed": 30,
     "str_mod": 0, "dex_mod": 0, "con_mod": 0, "int_mod": 0, "wis_mod": 0, "cha_mod": 0,
@@ -31,6 +32,7 @@
   },
   {
     "name": "Dwarf", "slug": "dwarf", "base_weight": 3,
+    "traits": ["darkvision-60", "dwarf-stonecunning", "dwarf-poison-resistance", "dwarf-spell-resistance", "dwarf-orc-hatred", "giant-defense", "dwarf-appraise", "dwarf-craft", "dwarf-stability", "dwarf-weapon-familiarity", "dwarf-armor-speed"],
     "description": "Stout, stubborn mountain folk known for craftsmanship and clan loyalty.",
     "size": "medium", "base_speed": 20,
     "str_mod": 0, "dex_mod": 0, "con_mod": 2, "int_mod": 0, "wis_mod": 0, "cha_mod": -2,
@@ -62,6 +64,7 @@
   },
   {
     "name": "Elf", "slug": "elf", "base_weight": 5,
+    "traits": ["sleep-immunity", "enchantment-resistance", "low-light-vision", "elf-weapon-proficiency", "elf-keen-senses", "elf-secret-doors"],
     "description": "Graceful, long-lived woodland people with a deep love of magic and beauty.",
     "size": "medium", "base_speed": 30,
     "str_mod": 0, "dex_mod": 2, "con_mod": -2, "int_mod": 0, "wis_mod": 0, "cha_mod": 0,
@@ -93,6 +96,7 @@
   },
   {
     "name": "Gnome", "slug": "gnome", "base_weight": 2,
+    "traits": ["low-light-vision", "gnome-illusion-resistance", "gnome-illusion-focus", "gnome-kobold-hatred", "giant-defense", "gnome-listen", "gnome-alchemy", "gnome-spell-like", "gnome-weapon-familiarity"],
     "description": "Small, curious tinkerers and illusionists with a taste for jokes and gems.",
     "size": "small", "base_speed": 20,
     "str_mod": -2, "dex_mod": 0, "con_mod": 2, "int_mod": 0, "wis_mod": 0, "cha_mod": 0,
@@ -124,6 +128,7 @@
   },
   {
     "name": "Half-Elf", "slug": "half-elf", "base_weight": 1,
+    "traits": ["low-light-vision", "sleep-immunity", "enchantment-resistance", "half-elf-keen-senses", "half-elf-social", "half-elf-elven-blood"],
     "description": "Children of human and elf, at home in both worlds and fully at home in neither.",
     "size": "medium", "base_speed": 30,
     "str_mod": 0, "dex_mod": 0, "con_mod": 0, "int_mod": 0, "wis_mod": 0, "cha_mod": 0,
@@ -134,6 +139,7 @@
   },
   {
     "name": "Half-Orc", "slug": "half-orc", "base_weight": 1,
+    "traits": ["darkvision-60", "half-orc-orc-blood"],
     "description": "Strong, short-lived people of orc and human blood, often wary of both kin.",
     "size": "medium", "base_speed": 30,
     "str_mod": 2, "dex_mod": 0, "con_mod": 0, "int_mod": -2, "wis_mod": 0, "cha_mod": -2,
@@ -165,6 +171,7 @@
   },
   {
     "name": "Halfling", "slug": "halfling", "base_weight": 9,
+    "traits": ["halfling-agility", "halfling-luck", "halfling-fearless", "halfling-throwing", "halfling-listen"],
     "description": "Small, nimble, home-loving folk who value comfort, family and a good meal.",
     "size": "small", "base_speed": 20,
     "str_mod": -2, "dex_mod": 2, "con_mod": 0, "int_mod": 0, "wis_mod": 0, "cha_mod": 0,

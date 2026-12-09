@@ -51,5 +51,39 @@
     </tbody>
   </table>
 
+  {% if trait_rows %}
+    <h2>{% trans "Racial traits" %}</h2>
+    <dl class="facts">
+      {% for row in trait_rows %}
+        <dt>{{ row.trait.name }}</dt>
+        <dd>
+          {{ row.trait.description }}
+          {% for text in row.effects %}<br><span class="muted">{{ text }}</span>{% endfor %}
+        </dd>
+      {% endfor %}
+    </dl>
+
+    <h2>{% trans "Racial bonuses at a glance" %}</h2>
+    <p class="muted">{% trans "Bonuses of the same type do not stack (only the highest counts); different types do. The last column shows what is added in particular situations." %}</p>
+    <table>
+      <thead>
+        <tr>
+          <th>{% trans "Applies to" %}</th>
+          <th class="number">{% trans "Always" %}</th>
+          <th>{% trans "Extra in some situations" %}</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for row in bonus_rows %}
+          <tr>
+            <td>{{ row.label }}</td>
+            <td class="number">{{ row.total|stringformat:"+d" }}</td>
+            <td>{% for condition, extra in row.extras %}{{ extra|stringformat:"+d" }} ({{ condition }}){% if not forloop.last %}, {% endif %}{% endfor %}</td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  {% endif %}
+
   <p class="muted">{% trans "Source" %}: {{ race.source.name }}</p>
 {% endblock %}

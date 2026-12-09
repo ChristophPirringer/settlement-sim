@@ -238,6 +238,27 @@ A sizeable race has its own god among the established faiths
 - Provisional. Later, individual worship (people choosing their own deity)
   will refine this, and the settlement's faiths become a summary of it.
 
+  ## Effects and racial traits
+`engine/effects.py` defines one format for "this changes a number":
+`{"target": "save.fort", "bonus": 2, "type": "racial", "condition": "poison"}`.
+
+- Targets: `save.fort|ref|will` (`save.all` means all three), `ac`, `attack`,
+  `skill.<name>`, `skill_points`, `bonus_feats`. More are added when something
+  needs them (speed, hit points, initiative, damage).
+- Stacking (the 3.5 rule): bonuses of the same type do not stack, only the
+  highest counts; dodge, circumstance, untyped and synergy bonuses stack;
+  penalties always add up (a simplification). So a halfling's +1 racial and
+  +2 morale bonus against fear make +3.
+- A bonus with a condition is shown next to the number, not inside it:
+  `conditional_extras` computes how much the total grows in each situation.
+- Racial traits (`RacialTrait`, loaded from `racial_traits.json`, linked from
+  `races.json` by slug) are text first; numeric ones also carry effects.
+  Shared traits (low-light vision) are one row linked to several races.
+- Size modifiers (Small: +1 AC and attack, +4 Hide) are not traits: they will
+  come from `Race.size` through a size table, so that they are not counted twice.
+- The trait data is from my memory of the SRD; please check it. Feats, class
+  features and magic items will use the same effect format later.
+
 ## Planned
 - Race affinity rules (a deity or class depends on the settlement's races).
 - Building types with requirements (a basilica needs a large settlement).

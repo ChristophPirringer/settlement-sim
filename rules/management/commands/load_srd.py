@@ -30,6 +30,7 @@ from rules.models import (
     DeityWeightRule,
     Domain,
     Race,
+    RacialTrait,
     Source,
 )
 
@@ -96,6 +97,7 @@ class Command(BaseCommand):
 
         # Order matters: deities link to domains, and rules link to
         # classes, deities and business types, so the targets must exist first.
+        self._load("racial_traits.json", RacialTrait, sources)
         self._load("races.json", Race, sources)
         self._load("classes.json", CharacterClass, sources)
         self._load("domains.json", Domain, sources)
@@ -112,7 +114,7 @@ class Command(BaseCommand):
             # special handling; everything else is plain data to write.
             fields = {
                 k: v for k, v in entry.items()
-                if k not in ("slug", "source", "domains", "rules")
+                if k not in ("slug", "source", "domains", "rules", "traits")
             }
             # Deities without an explicit base weight get one from rank and style.
             if model is Deity and "base_weight" not in fields:
@@ -127,6 +129,8 @@ class Command(BaseCommand):
             # Many-to-many links and rules can only be set once the row exists.
             if "domains" in entry:
                 self._link_domains(obj, entry["domains"])
+            if "traits" in entry:
+                self._link_traits(obj, entry["traits"])
             if "rules" in entry:
                 rule_count += self._save_rules(obj, entry["rules"])
 
@@ -146,6 +150,14 @@ class Command(BaseCommand):
             # Fail loudly: a typo in the data file should never pass silently.
             raise CommandError(f"{deity.name}: unknown domain slug(s) {sorted(missing)}")
         deity.domains.set(domains)  # replaces the links, so reruns stay correct
+
+    def _link_traits(self, race, slugs):
+        traits = RacialTrait.objects.filter(slug__in=slugs)
+        missing = set(slugs) - {t.slug for t in traits}
+        if missing:
+            # Fail loudly: a typo in the data file should never pass silently.
+            raise CommandError(f"{race.name}: unknown trait slug(s) {sorted(missing)}")
+        race.traits.set(traits)  # replaces the links, so reruns stay correct
 
     def _load_rules(self, filename):
         """Create or update the weight rules listed in the file.

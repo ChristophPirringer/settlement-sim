@@ -3,7 +3,8 @@ from django.core.validators import MaxValueValidator, MinValueValidator, RegexVa
 from django.db import models
 from django.utils.translation import gettext_lazy as _
 
-from engine.names import validate_profile
+from engine.classes import validate_class_affinity
+from engine.effects import validate_effects
 from engine.classes import validate_class_affinity
 from engine.parameters import PARAMETERS
 from engine.weights import Rule
@@ -102,6 +103,13 @@ class Race(RulesEntity):
     base_weight = models.PositiveIntegerField(
         default=10,
         help_text="How common this race is as a minority elsewhere. Only ratios matter.",
+    )
+
+    # The special traits of this race (darkvision, save bonuses, ...). A shared
+    # trait (low-light vision) belongs to several races.
+    traits = models.ManyToManyField(
+        "RacialTrait", blank=True, related_name="races",
+        help_text="Special traits of this race. Their effects feed the character sheet.",
     )
 
     # How names of this race sound: a phonetic profile, see engine/names.py.
@@ -460,3 +468,40 @@ class BusinessWeightRule(WeightRule):
                 name="unique_business_weight_rule",
             )
         ]
+
+
+
+class TraitKind(models.TextChoices):
+    BONUS = "bonus", _("Numeric bonus")
+    SENSE = "sense", _("Sense")
+    IMMUNITY = "immunity", _("Immunity")
+    PROFICIENCY = "proficiency", _("Weapon or armor proficiency")
+    EXTRAORDINARY = "extraordinary", _("Extraordinary ability")
+    SPELL_LIKE = "spell_like", _("Spell-like ability")
+    OTHER = "other", _("Other")
+
+
+class RacialTrait(RulesEntity):
+    """A special trait of a race: darkvision, a save bonus, a weapon proficiency.
+
+    The description is always readable text. Numeric traits also carry
+    effects (engine/effects.py), which the character sheet will apply.
+    """
+
+    kind = models.CharField(
+        max_length=14, choices=TraitKind.choices, default=TraitKind.OTHER)
+    effects = models.JSONField(
+        default=list,
+        blank=True,
+        help_text='List of effects, e.g. [{"target": "skill.listen", "bonus": 2, "type": "racial"}].',
+    )
+
+    class Meta:
+        ordering = ["name"]
+
+    def clean(self):
+        """JSON fields accept anything, so check the shape here."""
+        try:
+            validate_effects(self.effects)
+        except ValueError as error:
+            raise ValidationError({"effects": str(error)})
