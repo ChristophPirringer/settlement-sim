@@ -8,7 +8,7 @@
   <h1>{% trans "People of" %} {{ settlement.name }}</h1>
 
   {% if page.paginator.count %}
-    <p class="muted">{% trans "Classes, levels and the rest of the character sheets come in later pieces." %}</p>
+    <p class="muted">{% trans "Abilities, skills, equipment and the rest of the character sheets come in later pieces." %}</p>
 
     <h2>{% trans "Summary" %}</h2>
     <table>
@@ -16,6 +16,22 @@
       <tbody>
         {% for name, count in race_summary %}
           <tr><td>{{ name }}</td><td class="number">{{ count }}</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    <table>
+      <thead><tr><th>{% trans "Class" %}</th><th class="number">{% trans "People" %}</th></tr></thead>
+      <tbody>
+        {% for name, count in class_summary %}
+          <tr><td>{{ name }}</td><td class="number">{{ count }}</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    <table>
+      <thead><tr><th>{% trans "Level" %}</th><th class="number">{% trans "People" %}</th></tr></thead>
+      <tbody>
+        {% for level, count in level_summary %}
+          <tr><td>{{ level }}</td><td class="number">{{ count }}</td></tr>
         {% endfor %}
       </tbody>
     </table>
@@ -43,6 +59,8 @@
           <th class="number">#</th>
           <th>{% trans "Name" %}</th>
           <th>{% trans "Race" %}</th>
+          <th>{% trans "Class" %}</th>
+          <th class="number">{% trans "Level" %}</th>
           <th>{% trans "Sex" %}</th>
           <th>{% trans "Age group" %}</th>
           <th class="number">{% trans "Age" %}</th>
@@ -54,6 +72,8 @@
             <td class="number">{{ person.number }}</td>
             <td>{{ person.full_name }}</td>
             <td>{{ person.race.name }}</td>
+            <td>{{ person.character_class.name|default:"—" }}</td>
+            <td class="number">{% if person.character_class %}{{ person.level }}{% else %}—{% endif %}</td>
             <td>{{ person.get_sex_display }}</td>
             <td>{{ person.get_age_group_display }}</td>
             <td class="number">{{ person.age }}</td>

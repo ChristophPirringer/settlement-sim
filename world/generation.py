@@ -5,12 +5,20 @@ import json
 from django.db import transaction
 from django.utils.translation import gettext as _
 
+from engine.classes import (
+    assign_classes,
+    career_score,
+    level_cap,
+    level_counts,
+    match_levels,
+    relative_age,
+)
 from engine.names import person_name
-from engine.people import person_traits, race_order
-from rules.models import Race
+from engine.people import age_group_counts, age_group_order, person_traits, race_order
+from rules.models import CharacterClass, Race
 
 from .models import Person, Settlement
-from .previews import race_counts
+from .previews import class_counts, race_counts
 
 # Settlements with more inhabitants cannot be generated yet. Larger ones need
 # lazy generation, which comes later.
@@ -19,7 +27,7 @@ GENERATION_LIMIT = 10_000
 # Raise this number whenever a change to the engine makes the people of
 # existing settlements different. Their stored fingerprints then no longer
 # match, and the page marks them as outdated.
-GENERATION_VERSION = 2
+GENERATION_VERSION = 4
 
 
 class GenerationError(Exception):
@@ -29,8 +37,9 @@ class GenerationError(Exception):
 def settlement_fingerprint(settlement):
     """A hash of every input that changes the people (not of the name).
 
-    Race data (such as age brackets or naming profiles) is not included:
-    after editing those, generate the people again by hand.
+    Race and class data (such as age brackets, naming profiles or level
+    ratios) is not included: after editing those, generate the people again
+    by hand.
     """
     data = {
         "version": GENERATION_VERSION,
@@ -69,30 +78,75 @@ def generate_people(settlement):
     if not counts:
         raise GenerationError(_("Choose at least one dominant race first."))
 
+    quotas = class_counts(settlement)
+    if not quotas:
+        raise GenerationError(_("No classes are available. Load the rules data first."))
+
+    seed = settlement.seed
     races = {race.slug: race for race in Race.objects.filter(slug__in=counts)}
     ages = {
         slug: (race.adulthood_age, race.middle_age, race.old_age, race.venerable_age)
         for slug, race in races.items()
     }
+    affinities = {slug: race.class_affinity for slug, race in races.items()}
     # The naming profiles of ALL races: a blended race (the half-elf) needs
     # the profiles of its parents, even if no parent lives in this settlement.
     profiles = {race.slug: race.naming for race in Race.objects.all() if race.naming}
+    classes = {c.slug: c for c in CharacterClass.objects.filter(is_active=True)}
 
-    people = []
-    for index, slug in enumerate(race_order(settlement.seed, counts)):
-        sex, age_group, age = person_traits(settlement.seed, index, ages[slug])
+    # Step 1: one race and one age group per person. Both lists have exactly
+    # the right numbers, shuffled independently of each other.
+    race_slots = race_order(seed, counts)
+    group_slots = age_group_order(seed, age_group_counts(seed, len(race_slots)))
+
+    # Step 2: sex, age and name of every person.
+    traits = []  # one tuple per person, in index order
+    for index, slug in enumerate(race_slots):
+        group = group_slots[index]
+        sex, age = person_traits(seed, index, ages[slug], group)
         try:
-            given, family = person_name(settlement.seed, index, slug, sex, profiles)
+            given, family = person_name(seed, index, slug, sex, profiles)
         except ValueError as error:
             raise GenerationError(
                 _("The naming profile of %(race)s is broken: %(error)s")
                 % {"race": races[slug].name, "error": error}
             )
-        people.append(Person(
+        traits.append((slug, sex, group, age, given, family))
+
+    # Step 3: classes. Every class gets exactly its quota.
+    class_of = assign_classes(
+        seed, [(index, t[0]) for index, t in enumerate(traits)], quotas, affinities
+    )
+
+    # Step 4: levels. Within each class the level counts are exact; the older
+    # a person is (relative to their race), the higher the level they tend to
+    # get, with prodigies and stalled careers as exceptions.
+    cap = level_cap(settlement.size_class)
+    members_of = {}
+    for index, class_slug in class_of.items():
+        members_of.setdefault(class_slug, []).append(index)
+
+    level_of = {}
+    for class_slug, members in members_of.items():
+        counts_by_level = level_counts(
+            seed, class_slug, classes[class_slug].level_ratio, cap, len(members)
+        )
+        scores = {}
+        for index in members:
+            slug, age = traits[index][0], traits[index][3]
+            adulthood, venerable = ages[slug][0], ages[slug][3]
+            scores[index] = career_score(seed, index, relative_age(age, adulthood, venerable))
+        level_of.update(match_levels(scores, counts_by_level))
+
+    people = [
+        Person(
             settlement=settlement, index=index, race=races[slug],
-            sex=sex, age_group=age_group, age=age,
+            sex=sex, age_group=group, age=age,
             given_name=given, family_name=family,
-        ))
+            character_class=classes[class_of[index]], level=level_of[index],
+        )
+        for index, (slug, sex, group, age, given, family) in enumerate(traits)
+    ]
 
     fingerprint = settlement_fingerprint(settlement)
     # atomic: if anything fails halfway, the old people are still there.

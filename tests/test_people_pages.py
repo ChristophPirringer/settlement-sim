@@ -135,3 +135,20 @@ def test_the_people_list_shows_names(owner_client, town):
 
     assert first.given_name in html
     assert first.family_name in html
+
+def test_the_class_and_level_summaries_add_up(owner_client, town):
+    owner_client.post(reverse("world:people_generate", args=[town.pk]))
+
+    context = owner_client.get(reverse("world:person_list", args=[town.pk])).context
+
+    assert sum(count for _, count in context["class_summary"]) == 120
+    assert sum(count for _, count in context["level_summary"]) == 120
+
+
+def test_the_people_list_shows_classes_and_levels(owner_client, town):
+    owner_client.post(reverse("world:people_generate", args=[town.pk]))
+    first = town.people.select_related("character_class").first()
+
+    html = owner_client.get(reverse("world:person_list", args=[town.pk])).content.decode()
+
+    assert first.character_class.name in html

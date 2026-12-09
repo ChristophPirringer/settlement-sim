@@ -1,9 +1,10 @@
 from django.core.exceptions import ValidationError
-from django.core.validators import MinValueValidator, RegexValidator
+from django.core.validators import MaxValueValidator, MinValueValidator, RegexValidator
 from django.db import models
 from django.utils.translation import gettext_lazy as _
 
 from engine.names import validate_profile
+from engine.classes import validate_class_affinity
 from engine.parameters import PARAMETERS
 from engine.weights import Rule
 
@@ -111,6 +112,14 @@ class Race(RulesEntity):
         help_text="Naming profile (JSON), see engine/names.py. Empty = default profile.",
     )
 
+    # How much more or less likely each class is for this race: class slug ->
+    # multiplier, e.g. {"fighter": 2.0} for dwarves. Empty = no preference.
+    class_affinity = models.JSONField(
+        default=dict,
+        blank=True,
+        help_text="Class slug -> multiplier, e.g. {\"fighter\": 2.0}. Empty = none.",
+    )
+
     # --- Age brackets (PHB aging tables) ---
     # Starting age = adulthood_age + dice, where the dice depend on the
     # character's class group (simple / moderate / complex).
@@ -181,6 +190,16 @@ class Race(RulesEntity):
                 validate_profile(self.naming)
             except ValueError as error:
                 raise ValidationError({"naming": str(error)})
+        try:
+            validate_class_affinity(self.class_affinity)
+        except ValueError as error:
+            raise ValidationError({"class_affinity": str(error)})
+        """Django calls this from full_clean() and in admin forms."""
+        if self.naming:
+            try:
+                validate_profile(self.naming)
+            except ValueError as error:
+                raise ValidationError({"naming": str(error)})
 
 class ClassType(models.TextChoices):
     NPC = "npc", _("NPC class")
@@ -227,6 +246,14 @@ class CharacterClass(RulesEntity):
     # settlement. Only the ratios matter: 1000 vs 10 means 100 times as common.
     # Settlement parameters adjust this later through weight rules.
     base_weight = models.PositiveIntegerField(default=10)
+
+    # How much rarer each level is than the one below: 0.5 means half as many
+    # at level 2 as at level 1. Commoners stay low (0.1), PC classes halve.
+    level_ratio = models.FloatField(
+        default=0.5,
+        validators=[MinValueValidator(0.05), MaxValueValidator(0.9)],
+        help_text="Each level is this much as common as the one below (0.05 to 0.9).",
+    )
 
     class Meta:
         ordering = ["class_type", "name"]

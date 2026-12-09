@@ -2,6 +2,8 @@
 
 PROVISIONAL numbers (my assumptions): change them here.
 """
+from .apportion import apportion
+from .noise import NOISE, jitter_weights
 from .rng import make_rng
 
 # The four age groups, named after the PHB aging categories.
@@ -10,7 +12,8 @@ MIDDLE = "middle"        # middle age up to old
 OLD = "old"              # old up to venerable
 VENERABLE = "venerable"  # venerable and beyond
 
-# Share of the adult population in each group. Must add up to 1.
+# Share of the adult population in each group. Must add up to 1. Each
+# settlement varies them a little (NOISE["age_groups"]).
 AGE_GROUP_SHARES = ((ADULT, 0.60), (MIDDLE, 0.28), (OLD, 0.10), (VENERABLE, 0.02))
 
 SEXES = ("female", "male")
@@ -32,45 +35,46 @@ def age_ranges(adulthood, middle, old, venerable):
     }
 
 
-def random_age(rng, ages):
-    """Draw an age group by its share, then an age inside it.
+def age_group_counts(seed, total):
+    """How many of `total` adults are in each age group, exactly.
 
-    ages: the tuple (adulthood, middle, old, venerable) of one race.
-    Returns (group, age).
+    The shares are varied a little per settlement, so one settlement can come
+    out young and another old. The counts add up to `total`.
     """
-    ranges = age_ranges(*ages)
-    roll = rng.random()
-    running = 0.0
-    for group, share in AGE_GROUP_SHARES:
-        running += share
-        if roll < running:
-            break
-    # If rounding left the roll just above the total, the loop ends with the
-    # last group, which is the right answer anyway.
-    low, high = ranges[group]
-    return group, rng.randint(low, high)
+    weights = jitter_weights(seed, "age-groups", dict(AGE_GROUP_SHARES), NOISE["age_groups"])
+    return apportion(total, weights)
 
 
-def person_traits(seed, index, ages):
-    """Sex, age group and age of the person with this index.
+def person_traits(seed, index, ages, group):
+    """Sex and age of the person with this index, who is in this age group.
 
+    ages: the tuple (adulthood, middle, old, venerable) of the person's race.
     Each person has their own random stream, so a person never changes when
-    another one does. The order of the draws below must not change, or
-    existing seeds would give different people.
+    another one does. The order of the draws below must not change.
     """
     rng = make_rng(seed, "person", index)
     sex = rng.choice(SEXES)
-    group, age = random_age(rng, ages)
-    return sex, group, age
+    low, high = age_ranges(*ages)[group]
+    return sex, rng.randint(low, high)
+
+
+def shuffled_slots(seed, label, counts):
+    """A shuffled list with one key per person.
+
+    counts: dict of key -> number of people. Person number i gets the key at
+    position i. The result is the same for the same seed, label and counts,
+    whatever the order of the dict.
+    """
+    slots = [key for key in sorted(counts) for _ in range(counts[key])]
+    make_rng(seed, label).shuffle(slots)
+    return slots
 
 
 def race_order(seed, counts):
-    """A shuffled list with one race slug per inhabitant.
+    """One race slug per inhabitant, shuffled."""
+    return shuffled_slots(seed, "race-order", counts)
 
-    counts: dict of race slug -> number of inhabitants. Person number i gets
-    the race at position i. The result is the same for the same seed and
-    counts, whatever the order of the dict.
-    """
-    slots = [slug for slug in sorted(counts) for _ in range(counts[slug])]
-    make_rng(seed, "race-order").shuffle(slots)
-    return slots
+
+def age_group_order(seed, counts):
+    """One age group per inhabitant, shuffled."""
+    return shuffled_slots(seed, "age-order", counts)

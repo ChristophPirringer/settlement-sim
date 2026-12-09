@@ -37,6 +37,7 @@
     "level_adjustment": 0,
     "adulthood_age": 40, "start_age_dice_simple": "3d6", "start_age_dice_moderate": "5d6", "start_age_dice_complex": "7d6",
     "middle_age": 125, "old_age": 188, "venerable_age": 250, "max_age_dice": "2d100",
+    "class_affinity": {"fighter": 2.0},
     "naming": {
       "given": {
         "syllables": {"1": 4, "2": 3},
@@ -67,6 +68,7 @@
     "level_adjustment": 0,
     "adulthood_age": 110, "start_age_dice_simple": "4d6", "start_age_dice_moderate": "6d6", "start_age_dice_complex": "10d6",
     "middle_age": 175, "old_age": 263, "venerable_age": 350, "max_age_dice": "4d100",
+    "class_affinity": {"wizard": 2.0},
     "naming": {
       "given": {
         "syllables": {"2": 3, "3": 4, "4": 1},
@@ -97,6 +99,7 @@
     "level_adjustment": 0,
     "adulthood_age": 40, "start_age_dice_simple": "4d6", "start_age_dice_moderate": "6d6", "start_age_dice_complex": "9d6",
     "middle_age": 100, "old_age": 150, "venerable_age": 200, "max_age_dice": "3d100",
+    "class_affinity": {"bard": 2.0},
     "naming": {
       "given": {
         "syllables": {"1": 3, "2": 4},
@@ -137,6 +140,7 @@
     "level_adjustment": 0,
     "adulthood_age": 14, "start_age_dice_simple": "1d4", "start_age_dice_moderate": "1d6", "start_age_dice_complex": "2d6",
     "middle_age": 30, "old_age": 45, "venerable_age": 60, "max_age_dice": "2d10",
+    "class_affinity": {"barbarian": 2.0},
     "naming": {
       "given": {
         "syllables": {"1": 3, "2": 4},
@@ -167,6 +171,7 @@
     "level_adjustment": 0,
     "adulthood_age": 20, "start_age_dice_simple": "2d4", "start_age_dice_moderate": "3d6", "start_age_dice_complex": "4d6",
     "middle_age": 50, "old_age": 75, "venerable_age": 100, "max_age_dice": "5d20",
+    "class_affinity": {"rogue": 2.0},
     "naming": {
       "given": {
         "syllables": {"1": 4, "2": 3},

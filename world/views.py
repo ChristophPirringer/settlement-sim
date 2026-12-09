@@ -6,17 +6,17 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.utils.translation import gettext as _
 from django.views.decorators.http import require_POST
 
-from engine.apportion import apportion
 from engine.demographics import devout_population
 from engine.faiths import distribute_faiths
+from engine.noise import NOISE, jitter_weights
 from engine.parameters import PARAMETERS
 from rules.models import CharacterClass, Deity, Race
-from rules.weighting import class_weights, deity_weights
+from rules.weighting import deity_weights
 
 from .forms import SettlementForm
 from .generation import GENERATION_LIMIT, GenerationError, generate_people, people_status
 from .models import AgeGroup, Settlement, Sex
-from .previews import business_rows, race_counts
+from .previews import business_rows, class_counts, race_counts
 
 PEOPLE_PER_PAGE = 50
 
@@ -70,15 +70,11 @@ def settlement_detail(request, pk):
     tags = settlement.tag_set
     population = settlement.population
 
-    # Classes: every inhabitant has exactly one class, so the counts add up
-    # to the population. With no classes loaded (or every class ruled out)
-    # there is nobody to split the population between, so the preview is empty.
+    # Classes: the exact numbers for this settlement's seed (world/previews.py).
+    # The generated people follow them exactly. With no classes loaded the
+    # result is empty.
     class_names = dict(CharacterClass.objects.values_list("slug", "name"))
-    class_weight_map = class_weights(parameters, tags)
-    if any(weight > 0 for weight in class_weight_map.values()):
-        class_counts = apportion(population, class_weight_map)
-    else:
-        class_counts = {}
+    class_rows = _rows(class_counts(settlement), class_names)
 
     # Races: the dominant race(s) take a share set by the homogeneity slider;
     # the other races share the rest (world/previews.py, engine/races.py).
@@ -102,9 +98,13 @@ def settlement_detail(request, pk):
     # Deities: only some inhabitants follow one. A settlement has a handful of
     # established faiths (engine/faiths.py), chosen by weight, and everyone
     # who is devout follows one of them. The weights depend on the deity's
-    # rank, the weight rules and how common its tied races are here.
+    # rank, the weight rules, how common its tied races are here, and a
+    # little seeded noise.
     deity_names = dict(Deity.objects.values_list("slug", "name"))
-    deity_weight_map = deity_weights(parameters, tags, race_shares)
+    deity_weight_map = jitter_weights(
+        settlement.seed, "faiths",
+        deity_weights(parameters, tags, race_shares), NOISE["faiths"],
+    )
     possible = [slug for slug, weight in deity_weight_map.items() if weight > 0]
     devout = devout_population(population, parameters["religiosity"]) if possible else 0
     deity_counts = (
@@ -129,7 +129,7 @@ def settlement_detail(request, pk):
         "businesses_ruled_out": businesses_ruled_out,
         "dominant_names": [race.name for race in dominant],
         "races_absent": races_absent,
-        "class_rows": _rows(class_counts, class_names),
+        "class_rows": class_rows,
         "religiosity": parameters["religiosity"],
         "deity_rows": deity_rows,
         "deity_total": devout,
@@ -151,20 +151,30 @@ def person_list(request, pk):
 
     # Fifty people per page. get_page never crashes: a bad or too large
     # page number gives the first or last page.
-    people = settlement.people.select_related("race")
+    people = settlement.people.select_related("race", "character_class")
     page = Paginator(people, PEOPLE_PER_PAGE).get_page(request.GET.get("page"))
 
-    # Summaries. order_by() clears the default ordering, so the database
-    # groups the rows cleanly.
-    race_counts_db = settlement.people.order_by().values_list("race__name").annotate(n=Count("id"))
-    race_summary = sorted(race_counts_db, key=lambda pair: (-pair[1], pair[0]))
-    age_counts = dict(settlement.people.order_by().values_list("age_group").annotate(n=Count("id")))
-    sex_counts = dict(settlement.people.order_by().values_list("sex").annotate(n=Count("id")))
+    def counted(field):
+        """(value, number of people) pairs. order_by() clears the default
+        ordering, so the database groups the rows cleanly."""
+        return settlement.people.order_by().values_list(field).annotate(n=Count("id"))
+
+    race_summary = sorted(counted("race__name"), key=lambda pair: (-pair[1], pair[0]))
+    # People generated before classes existed have no class: shown as a dash.
+    class_summary = sorted(
+        ((name or "—", n) for name, n in counted("character_class__name")),
+        key=lambda pair: (-pair[1], pair[0]),
+    )
+    level_summary = sorted(counted("level"))
+    age_counts = dict(counted("age_group"))
+    sex_counts = dict(counted("sex"))
 
     context = {
         "settlement": settlement,
         "page": page,
         "race_summary": race_summary,
+        "class_summary": class_summary,
+        "level_summary": level_summary,
         "age_summary": [(label, age_counts.get(value, 0)) for value, label in AgeGroup.choices],
         "sex_summary": [(label, sex_counts.get(value, 0)) for value, label in Sex.choices],
     }

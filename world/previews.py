@@ -1,9 +1,12 @@
 """Calculations shared by the settlement detail page and the generator."""
 from engine.businesses import business_count
+from engine.classes import class_expectations
+from engine.noise import NOISE, jitter_weights
 from engine.presence import distribute
+from engine.quotas import seeded_quotas
 from engine.races import race_weights
-from rules.models import BusinessType
-from rules.weighting import business_multipliers, race_base_weights
+from rules.models import BusinessType, Race
+from rules.weighting import business_multipliers, class_weights, race_base_weights
 
 
 def race_counts(settlement):
@@ -11,6 +14,8 @@ def race_counts(settlement):
 
     Returns (counts, dominant_slugs). counts is a dict of race slug -> number,
     adding up to the population; it is empty if no dominant race is chosen.
+    The minority races are varied a little against each other (by the seed);
+    the dominant race(s) keep the share that the homogeneity slider sets.
     """
     dominant_slugs = [race.slug for race in settlement.dominant_races.filter(is_active=True)]
     if not dominant_slugs:
@@ -19,10 +24,45 @@ def race_counts(settlement):
     weights = race_weights(
         settlement.effective_parameters["homogeneity"], dominant_slugs, race_base_weights()
     )
+    weights = jitter_weights(
+        settlement.seed, "races", weights, NOISE["races"],
+        skip=dominant_slugs, keep_total=True,
+    )
     counts = distribute(
         settlement.seed, "races", settlement.population, weights, always=dominant_slugs
     )
     return counts, dominant_slugs
+
+
+def class_counts(settlement):
+    """How many inhabitants of each class the settlement has, exactly.
+
+    The settlement page and the generator both use this, so they always agree.
+    Returns an empty dict if no class is available. Zero counts are included.
+    """
+    base = class_weights(settlement.effective_parameters, settlement.tag_set)
+    if not any(weight > 0 for weight in base.values()):
+        return {}
+
+    # The most common class is not varied: after the other classes are, it
+    # simply takes up whatever is left.
+    commonest = max(base, key=lambda slug: (base[slug], slug))
+    weights = jitter_weights(
+        settlement.seed, "classes", base, NOISE["classes"], skip=[commonest]
+    )
+
+    sizes, _ = race_counts(settlement)
+    if sizes:
+        affinities = {
+            race.slug: race.class_affinity
+            for race in Race.objects.filter(slug__in=list(sizes))
+        }
+    else:
+        # Settlements without a dominant race: nobody has a race preference.
+        sizes, affinities = {None: settlement.population}, {}
+
+    expected = class_expectations(sizes, weights, affinities)
+    return seeded_quotas(settlement.seed, ("classes",), expected, settlement.population)
 
 
 def business_rows(settlement):

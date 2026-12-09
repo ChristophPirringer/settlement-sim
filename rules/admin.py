@@ -45,7 +45,7 @@ class RaceAdmin(admin.ModelAdmin):
 
 @admin.register(CharacterClass)
 class CharacterClassAdmin(admin.ModelAdmin):
-    list_display = ("name", "class_type", "hit_die", "bab_progression", "base_weight", "source")
+    list_display = ("name", "class_type", "hit_die", "bab_progression", "base_weight", "level_ratio", "source")
     list_filter = ("class_type", "source", "is_active")
     search_fields = ("name",)
     prepopulated_fields = {"slug": ("name",)}

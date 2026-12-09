@@ -2,6 +2,8 @@ from collections import Counter
 
 import pytest
 
+from engine.classes import level_cap
+from rules.models import CharacterClass
 from engine.people import ADULT, MIDDLE, OLD, SEXES, VENERABLE, age_ranges
 from rules.models import Race
 from world.generation import (
@@ -161,6 +163,80 @@ def test_a_broken_blend_is_reported_instead_of_crashing(town):
     half_elf.naming = {"blend": {"nobody": 1}}
     half_elf.save()
     town.dominant_races.set([half_elf])
+
+    with pytest.raises(GenerationError):
+        generate_people(town)
+
+    assert town.people.count() == 0
+
+def test_every_person_gets_a_class_and_a_valid_level(town):
+    generate_people(town)
+    cap = level_cap(town.size_class)
+
+    for person in town.people.select_related("character_class"):
+        assert person.character_class is not None
+        assert 1 <= person.level <= cap
+
+
+def test_classes_and_levels_are_repeatable(town):
+    generate_people(town)
+    first = list(town.people.values_list("character_class__slug", "level"))
+
+    generate_people(town)
+
+    assert list(town.people.values_list("character_class__slug", "level")) == first
+
+
+def test_most_people_are_commoners(town):
+    generate_people(town)
+
+    commoners = town.people.filter(character_class__slug="commoner").count()
+
+    assert commoners / town.people.count() > 0.8
+
+
+def test_militarized_settlements_have_more_warriors(town):
+    def warriors(militarization):
+        settlement = Settlement.objects.create(
+            owner=town.owner, name=f"Fort {militarization}", population=2000, seed=5,
+            parameters={"militarization": militarization})
+        settlement.dominant_races.set(town.dominant_races.all())
+        generate_people(settlement)
+        return settlement.people.filter(character_class__slug="warrior").count()
+
+    assert warriors(100) > warriors(0)
+
+
+def test_levels_stay_within_the_cap_in_a_large_town(town):
+    town.population = 3000  # a large town: the cap is 8
+    town.save()
+
+    generate_people(town)
+
+    levels = list(town.people.values_list("level", flat=True))
+    assert max(levels) <= level_cap("Large town")
+    assert max(levels) >= 2  # commoners do advance now and then
+
+
+def test_a_race_with_a_class_affinity_produces_more_of_that_class(town):
+    fightkin = Race.objects.create(
+        name="Fightkin", slug="fightkin",
+        source=Race.objects.get(slug="human").source,
+        class_affinity={"fighter": 1000},
+    )
+    town.population = 200
+    town.parameters = {"homogeneity": 100}
+    town.save()
+    town.dominant_races.set([fightkin])
+
+    generate_people(town)
+
+    fighters = town.people.filter(character_class__slug="fighter").count()
+    assert fighters > 60  # about 45% of 196 people, against well under 1% otherwise
+
+
+def test_generation_needs_classes(town):
+    CharacterClass.objects.all().delete()
 
     with pytest.raises(GenerationError):
         generate_people(town)
