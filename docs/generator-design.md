@@ -217,6 +217,27 @@ Businesses already vary through the per-seed support value factor.
 Default for humans: patrilineal (a wife takes her husband's name). Other
 conventions will be data on `Race` (see the notes on lineages above).
 
+## Racial patrons
+A sizeable race has its own god among the established faiths
+(`engine/faiths.py`, `racial_patrons`).
+
+- Which races: every dominant race, and every race that makes up at least 15%
+  of the population (`PATRON_SHARE`).
+- Which god: the deity tied to that race (`Deity.racial_affinity`) with the
+  highest weight in this settlement. Gods with a weight of 0 are never
+  patrons, so an underground god stays out of a surface town. Races that
+  share a patron (elf and half-elf: Corellon) give only one patron. Races
+  with no tied god (humans) get none.
+- Patrons are always established, and raise the number of faiths if there are
+  more patrons than the size formula allows (never above the number of
+  followers; if there are too many, the strongest are kept).
+- The affinity curve now keeps rising (`engine/affinity.py`; this replaces the
+  numbers in "Faiths" above): 5% of the weight when none of the tied races
+  live here, the normal weight at 25% of the population, and 3 times the
+  weight at 75% or more.
+- Provisional. Later, individual worship (people choosing their own deity)
+  will refine this, and the settlement's faiths become a summary of it.
+
 ## Planned
 - Race affinity rules (a deity or class depends on the settlement's races).
 - Building types with requirements (a basilica needs a large settlement).

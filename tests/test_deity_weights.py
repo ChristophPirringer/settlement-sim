@@ -51,7 +51,8 @@ def test_racial_deities_follow_the_races_of_the_settlement():
     dwarven = dict(HUMAN_TOWN, dwarf=0.5, human=0.32)
 
     assert weights(dwarven)["moradin"] > weights(HUMAN_TOWN)["moradin"]
-    assert weights(dwarven)["moradin"] == pytest.approx(100.0)  # fully saturated
+    # Half the town is dwarves: halfway up the curve, twice the normal weight.
+    assert weights(dwarven)["moradin"] == pytest.approx(200.0)
 
 
 def test_universal_deities_ignore_race():
@@ -98,3 +99,18 @@ def test_reloading_does_not_touch_deities_added_by_hand():
 
     custom.refresh_from_db()
     assert custom.racial_affinity == ["orc"]
+
+def test_a_racial_deity_in_a_town_of_its_race_beats_the_universal_gods():
+    orcish = {"half-orc": 0.8, "human": 0.2}
+
+    w = weights(orcish)
+
+    assert w["gruumsh"] == pytest.approx(300.0)
+    assert w["gruumsh"] > w["pelor"]
+
+
+def test_the_racial_boost_has_a_ceiling():
+    mostly = weights({"half-orc": 0.8, "human": 0.2})["gruumsh"]
+    entirely = weights({"half-orc": 1.0})["gruumsh"]
+
+    assert mostly == pytest.approx(entirely)

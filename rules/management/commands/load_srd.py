@@ -6,6 +6,10 @@ class, deity or business type, create a new entry instead of editing the
 loaded one. Weight rules are created or updated, never deleted: rules added
 by hand in the admin survive a reload.
 
+An entry of a kind that can have weight rules (business types today; classes
+and deities too) may list them under "rules". Classes and deities still have
+theirs in weight_rules.json; both ways work.
+
 The command name is historical: it also loads content that is not SRD
 (the extended deity list and the business table from "Medieval Demographics
 Made Easy"). Each entry names its own source.
@@ -39,13 +43,17 @@ SOURCES = {
     "MDME": ("Medieval Demographics Made Easy (S. John Ross)", False),
 }
 
-# For the weight rule files: (key in the file, target model, rule model,
-# name of the rule model's link field).
-RULE_TARGETS = [
-    ("classes", CharacterClass, ClassWeightRule, "character_class"),
-    ("deities", Deity, DeityWeightRule, "deity"),
-    ("businesses", BusinessType, BusinessWeightRule, "business_type"),
-]
+# Kinds of entry that can have weight rules: the rule model and the name of
+# its link field.
+RULE_MODELS = {
+    CharacterClass: (ClassWeightRule, "character_class"),
+    Deity: (DeityWeightRule, "deity"),
+    BusinessType: (BusinessWeightRule, "business_type"),
+}
+
+# For weight_rules.json, which still holds the rules of classes and deities:
+# (key in the file, target model).
+RULE_FILE_KEYS = [("classes", CharacterClass), ("deities", Deity)]
 
 # The fields that together identify one rule, with their "empty" values.
 RULE_IDENTITY_FIELDS = ("requires_tag", "forbids_tag", "boost_tag", "parameter")
@@ -94,17 +102,17 @@ class Command(BaseCommand):
         self._load("deities.json", Deity, sources)
         self._load("businesses.json", BusinessType, sources)
         self._load_rules("weight_rules.json")
-        self._load_rules("business_rules.json")
 
     def _load(self, filename, model, sources):
         """Read one JSON file and create or update one row per entry."""
         entries = json.loads((DATA_DIR / filename).read_text(encoding="utf-8"))
+        rule_count = 0
         for entry in entries:
-            # "slug" identifies the entry; "source" and "domains" need special
-            # handling; everything else is plain data to write.
+            # "slug" identifies the entry; "source", "domains" and "rules" need
+            # special handling; everything else is plain data to write.
             fields = {
                 k: v for k, v in entry.items()
-                if k not in ("slug", "source", "domains")
+                if k not in ("slug", "source", "domains", "rules")
             }
             # Deities without an explicit base weight get one from rank and style.
             if model is Deity and "base_weight" not in fields:
@@ -116,15 +124,20 @@ class Command(BaseCommand):
                 slug=entry["slug"], defaults={**fields, "source": source}
             )
 
-            # Many-to-many links can only be set once the row exists.
+            # Many-to-many links and rules can only be set once the row exists.
             if "domains" in entry:
                 self._link_domains(obj, entry["domains"])
+            if "rules" in entry:
+                rule_count += self._save_rules(obj, entry["rules"])
 
             verb = "Created" if created else "Updated"
             self.stdout.write(f"{verb} {model._meta.verbose_name}: {obj.name}")
 
         self.stdout.write(self.style.SUCCESS(
             f"Loaded {len(entries)} {model._meta.verbose_name_plural}."))
+        if rule_count:
+            self.stdout.write(self.style.SUCCESS(
+                f"Loaded {rule_count} weight rules for {model._meta.verbose_name_plural}."))
 
     def _link_domains(self, deity, slugs):
         domains = Domain.objects.filter(slug__in=slugs)
@@ -141,7 +154,7 @@ class Command(BaseCommand):
         """
         data = json.loads((DATA_DIR / filename).read_text(encoding="utf-8"))
 
-        for key, model, rule_model, link in RULE_TARGETS:
+        for key, model in RULE_FILE_KEYS:
             if key not in data:
                 continue
 
@@ -150,31 +163,44 @@ class Command(BaseCommand):
                 target = model.objects.filter(slug=slug).first()
                 if target is None:
                     raise CommandError(f"Rule file names an unknown {key} slug: {slug!r}")
-
-                for rule in rules:
-                    unknown = set(rule) - set(RULE_IDENTITY_FIELDS) - set(RULE_OTHER_FIELDS)
-                    if unknown:
-                        # e.g. "strenght": a typo must never be silently ignored.
-                        raise CommandError(f"{slug}: unknown rule field(s) {sorted(unknown)}")
-
-                    # The fields that identify the rule; unused ones stay empty.
-                    identity = {name: rule.get(name, "") for name in RULE_IDENTITY_FIELDS}
-                    other = {
-                        "strength": rule.get("strength", 1.0),
-                        "note": rule.get("note", ""),
-                    }
-
-                    # Validate before saving: exactly one condition, a known
-                    # slider name, a positive strength.
-                    candidate = rule_model(**{link: target}, **identity, **other)
-                    try:
-                        candidate.full_clean(validate_unique=False, validate_constraints=False)
-                    except ValidationError as error:
-                        raise CommandError(f"Invalid rule for {slug}: {error}")
-
-                    rule_model.objects.update_or_create(
-                        **{link: target}, **identity, defaults=other
-                    )
-                    count += 1
+                count += self._save_rules(target, rules)
 
             self.stdout.write(self.style.SUCCESS(f"Loaded {count} {key} weight rules."))
+
+    def _save_rules(self, target, rules):
+        """Create or update the weight rules of one entry. Returns how many.
+
+        Every rule is checked first: exactly one condition, a known slider
+        name, a positive strength, no unknown fields.
+        """
+        if type(target) not in RULE_MODELS:
+            raise CommandError(f"{target.slug}: this kind of entry cannot have weight rules.")
+        rule_model, link = RULE_MODELS[type(target)]
+
+        if not isinstance(rules, list):
+            raise CommandError(f"{target.slug}: 'rules' must be a list.")
+
+        for rule in rules:
+            if not isinstance(rule, dict):
+                raise CommandError(f"{target.slug}: every rule must be a dictionary.")
+            unknown = set(rule) - set(RULE_IDENTITY_FIELDS) - set(RULE_OTHER_FIELDS)
+            if unknown:
+                # e.g. "strenght": a typo must never be silently ignored.
+                raise CommandError(f"{target.slug}: unknown rule field(s) {sorted(unknown)}")
+
+            # The fields that identify the rule; unused ones stay empty.
+            identity = {name: rule.get(name, "") for name in RULE_IDENTITY_FIELDS}
+            other = {
+                "strength": rule.get("strength", 1.0),
+                "note": rule.get("note", ""),
+            }
+
+            candidate = rule_model(**{link: target}, **identity, **other)
+            try:
+                candidate.full_clean(validate_unique=False, validate_constraints=False)
+            except ValidationError as error:
+                raise CommandError(f"Invalid rule for {target.slug}: {error}")
+
+            rule_model.objects.update_or_create(**{link: target}, **identity, defaults=other)
+
+        return len(rules)

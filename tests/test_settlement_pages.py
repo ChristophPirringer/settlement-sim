@@ -361,49 +361,6 @@ def test_detail_page_without_a_dominant_race_has_no_race_rows(owner_client, owne
     assert response.context["race_rows"] == []
 
 
-def test_small_settlements_do_not_contain_every_race(owner_client, owner, srd_loaded):
-    human = Race.objects.get(slug="human")
-    race_counts = []
-
-    for seed in range(20):
-        town = Settlement.objects.create(
-            owner=owner, name=f"Hamlet {seed}", population=30, seed=seed
-        )
-        town.dominant_races.add(human)
-        response = owner_client.get(reverse("world:settlement_detail", args=[town.pk]))
-        rows = response.context["race_rows"]
-
-        assert sum(row["count"] for row in rows) == 30
-        assert any(row["slug"] == "human" for row in rows)
-        race_counts.append(len(rows))
-
-    # Human always exists. Of the minorities only those near or above the 5%
-    # line usually exist in a settlement of 30: never all seven races, and on
-    # average only a few.
-    assert min(race_counts) >= 1
-    assert max(race_counts) < 7
-    assert sum(race_counts) / len(race_counts) < 5
-    human = Race.objects.get(slug="human")
-    race_counts = []
-
-    for seed in range(20):
-        town = Settlement.objects.create(
-            owner=owner, name=f"Hamlet {seed}", population=30, seed=seed
-        )
-        town.dominant_races.add(human)
-        response = owner_client.get(reverse("world:settlement_detail", args=[town.pk]))
-        rows = response.context["race_rows"]
-
-        assert sum(row["count"] for row in rows) == 30
-        assert any(row["slug"] == "human" for row in rows)
-        race_counts.append(len(rows))
-
-    # Human, halfling and elf are over the 5% line and always exist; the
-    # four rarer races almost never exist in a settlement of 30.
-    assert min(race_counts) >= 3
-    assert max(race_counts) < 7
-
-
 def test_the_same_seed_always_gives_the_same_races(owner_client, owner, srd_loaded):
     town = Settlement.objects.create(owner=owner, name="Hamlet", population=30, seed=7)
     town.dominant_races.add(Race.objects.get(slug="human"))
@@ -494,3 +451,27 @@ def test_a_village_has_four_established_faiths(owner_client, owner, srd_loaded):
 
         assert len(context["deity_rows"]) == 4
         assert sum(row["count"] for row in context["deity_rows"]) == context["deity_total"]
+
+
+def test_small_settlements_hold_only_some_of_the_races(owner_client, owner, srd_loaded):
+    human = Race.objects.get(slug="human")
+    race_counts = []
+
+    for seed in range(20):
+        town = Settlement.objects.create(
+            owner=owner, name=f"Hamlet {seed}", population=30, seed=seed
+        )
+        town.dominant_races.add(human)
+        response = owner_client.get(reverse("world:settlement_detail", args=[town.pk]))
+        rows = response.context["race_rows"]
+
+        assert sum(row["count"] for row in rows) == 30
+        assert any(row["slug"] == "human" for row in rows)
+        race_counts.append(len(rows))
+
+    # Human always exists. Of the minorities only those near or above the 5%
+    # line usually exist in a settlement of 30: never all seven races, and on
+    # average only a few.
+    assert min(race_counts) >= 1, race_counts
+    assert max(race_counts) < 7, race_counts
+    assert sum(race_counts) / len(race_counts) < 5, race_counts

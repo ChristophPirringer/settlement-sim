@@ -7,7 +7,7 @@ from django.utils.translation import gettext as _
 from django.views.decorators.http import require_POST
 
 from engine.demographics import devout_population
-from engine.faiths import distribute_faiths
+from engine.faiths import distribute_faiths, racial_patrons
 from engine.noise import NOISE, jitter_weights
 from engine.parameters import PARAMETERS
 from rules.models import CharacterClass, Deity, Race
@@ -107,12 +107,26 @@ def settlement_detail(request, pk):
     )
     possible = [slug for slug, weight in deity_weight_map.items() if weight > 0]
     devout = devout_population(population, parameters["religiosity"]) if possible else 0
+        # Every sizeable race (and every dominant race) has its racial patron
+    # among the established faiths (engine/faiths.py).
+    deity_affinities = dict(
+        Deity.objects.filter(is_active=True).values_list("slug", "racial_affinity")
+    )
+    patrons = (
+        racial_patrons(race_shares, deity_affinities, deity_weight_map, always=dominant_slugs)
+        if race_shares
+        else []
+    )
     deity_counts = (
-        distribute_faiths(settlement.seed, "deities", devout, deity_weight_map)
+        distribute_faiths(
+            settlement.seed, "deities", devout, deity_weight_map, patrons=patrons
+        )
         if devout
         else {}
     )
     deity_rows = _rows(deity_counts, deity_names)
+    for row in deity_rows:
+        row["patron"] = row["slug"] in patrons
 
     # Businesses: how many of each kind the population supports (engine/businesses.py).
     businesses, businesses_ruled_out = business_rows(settlement)

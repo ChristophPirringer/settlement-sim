@@ -118,7 +118,7 @@
     <tbody>
       {% for row in deity_rows %}
         <tr>
-          <td>{{ row.name }}</td>
+          <td>{{ row.name }}{% if row.patron %} <span class="muted">({% trans "racial patron" %})</span>{% endif %}</td>
           <td class="number">{{ row.count }}</td>
           <td class="number">{{ row.share|floatformat:1 }}%</td>
         </tr>
