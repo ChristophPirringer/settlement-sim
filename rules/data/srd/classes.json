@@ -1,65 +1,81 @@
 [
   {"name": "Commoner", "slug": "commoner", "class_type": "npc", "hit_die": 4, "skill_points_per_level": 2,
    "bab_progression": "poor", "fort_progression": "poor", "ref_progression": "poor", "will_progression": "poor",
-   "base_weight": 9100, "level_ratio": 0.1, "description": "An ordinary laborer, farmer or servant with no special training."},
+   "base_weight": 9100, "level_ratio": 0.1, "ability_priority": ["str", "con", "dex", "wis", "cha", "int"],
+   "description": "An ordinary laborer, farmer or servant with no special training."},
 
   {"name": "Warrior", "slug": "warrior", "class_type": "npc", "hit_die": 8, "skill_points_per_level": 2,
    "bab_progression": "full", "fort_progression": "good", "ref_progression": "poor", "will_progression": "poor",
-   "base_weight": 500, "level_ratio": 0.4, "description": "A trained soldier, guard or fighter without a hero's special gifts."},
+   "base_weight": 500, "level_ratio": 0.4, "ability_priority": ["str", "con", "dex", "wis", "cha", "int"],
+   "description": "A trained soldier, guard or fighter without a hero's special gifts."},
 
   {"name": "Expert", "slug": "expert", "class_type": "npc", "hit_die": 6, "skill_points_per_level": 6,
    "bab_progression": "medium", "fort_progression": "poor", "ref_progression": "poor", "will_progression": "good",
-   "base_weight": 300, "level_ratio": 0.4, "description": "A skilled craftsperson, merchant or professional."},
+   "base_weight": 300, "level_ratio": 0.4, "ability_priority": ["int", "dex", "wis", "con", "cha", "str"],
+   "description": "A skilled craftsperson, merchant or professional."},
 
   {"name": "Adept", "slug": "adept", "class_type": "npc", "hit_die": 6, "skill_points_per_level": 2,
    "bab_progression": "poor", "fort_progression": "poor", "ref_progression": "poor", "will_progression": "good",
-   "base_weight": 50, "level_ratio": 0.5, "description": "A village spellcaster with minor divine magic, such as a hedge priest."},
+   "base_weight": 50, "level_ratio": 0.5, "ability_priority": ["wis", "con", "int", "dex", "cha", "str"],
+   "description": "A village spellcaster with minor divine magic, such as a hedge priest."},
 
   {"name": "Aristocrat", "slug": "aristocrat", "class_type": "npc", "hit_die": 8, "skill_points_per_level": 4,
    "bab_progression": "medium", "fort_progression": "poor", "ref_progression": "poor", "will_progression": "good",
-   "base_weight": 50, "level_ratio": 0.4, "description": "A noble or wealthy person trained in leadership and etiquette."},
+   "base_weight": 50, "level_ratio": 0.4, "ability_priority": ["cha", "int", "wis", "dex", "con", "str"],
+   "description": "A noble or wealthy person trained in leadership and etiquette."},
 
   {"name": "Barbarian", "slug": "barbarian", "class_type": "pc", "hit_die": 12, "skill_points_per_level": 4,
    "bab_progression": "full", "fort_progression": "good", "ref_progression": "poor", "will_progression": "poor",
-   "base_weight": 5, "level_ratio": 0.5, "description": "A fierce warrior from a wild land, driven by rage and instinct."},
+   "base_weight": 5, "level_ratio": 0.5, "ability_priority": ["str", "con", "dex", "wis", "cha", "int"],
+   "description": "A fierce warrior from a wild land, driven by rage and instinct."},
 
   {"name": "Bard", "slug": "bard", "class_type": "pc", "hit_die": 6, "skill_points_per_level": 6,
    "bab_progression": "medium", "fort_progression": "poor", "ref_progression": "good", "will_progression": "good",
-   "base_weight": 5, "level_ratio": 0.5, "description": "A performer and jack-of-all-trades who works minor magic through music."},
+   "base_weight": 5, "level_ratio": 0.5, "ability_priority": ["cha", "dex", "int", "con", "wis", "str"],
+   "description": "A performer and jack-of-all-trades who works minor magic through music."},
 
   {"name": "Cleric", "slug": "cleric", "class_type": "pc", "hit_die": 8, "skill_points_per_level": 2,
    "bab_progression": "medium", "fort_progression": "good", "ref_progression": "poor", "will_progression": "good",
-   "base_weight": 5, "level_ratio": 0.5, "description": "A priest who channels the power of a deity."},
+   "base_weight": 5, "level_ratio": 0.5, "ability_priority": ["wis", "con", "str", "cha", "dex", "int"],
+   "description": "A priest who channels the power of a deity."},
 
   {"name": "Druid", "slug": "druid", "class_type": "pc", "hit_die": 8, "skill_points_per_level": 4,
    "bab_progression": "medium", "fort_progression": "good", "ref_progression": "poor", "will_progression": "good",
-   "base_weight": 3, "level_ratio": 0.5, "description": "A guardian of nature who wields primal magic."},
+   "base_weight": 3, "level_ratio": 0.5, "ability_priority": ["wis", "con", "dex", "int", "cha", "str"],
+   "description": "A guardian of nature who wields primal magic."},
 
   {"name": "Fighter", "slug": "fighter", "class_type": "pc", "hit_die": 10, "skill_points_per_level": 2,
    "bab_progression": "full", "fort_progression": "good", "ref_progression": "poor", "will_progression": "poor",
-   "base_weight": 8, "level_ratio": 0.5, "description": "A master of weapons and armor, with unmatched combat training."},
+   "base_weight": 8, "level_ratio": 0.5, "ability_priority": ["str", "con", "dex", "wis", "cha", "int"],
+   "description": "A master of weapons and armor, with unmatched combat training."},
 
   {"name": "Monk", "slug": "monk", "class_type": "pc", "hit_die": 8, "skill_points_per_level": 4,
    "bab_progression": "medium", "fort_progression": "good", "ref_progression": "good", "will_progression": "good",
-   "base_weight": 2, "level_ratio": 0.5, "description": "A disciplined martial artist who fights with fists and inner focus."},
+   "base_weight": 2, "level_ratio": 0.5, "ability_priority": ["wis", "dex", "str", "con", "int", "cha"],
+   "description": "A disciplined martial artist who fights with fists and inner focus."},
 
   {"name": "Paladin", "slug": "paladin", "class_type": "pc", "hit_die": 10, "skill_points_per_level": 2,
    "bab_progression": "full", "fort_progression": "good", "ref_progression": "poor", "will_progression": "poor",
-   "base_weight": 2, "level_ratio": 0.5, "description": "A holy knight sworn to law and good."},
+   "base_weight": 2, "level_ratio": 0.5, "ability_priority": ["cha", "str", "con", "wis", "dex", "int"],
+   "description": "A holy knight sworn to law and good."},
 
   {"name": "Ranger", "slug": "ranger", "class_type": "pc", "hit_die": 8, "skill_points_per_level": 6,
    "bab_progression": "full", "fort_progression": "good", "ref_progression": "good", "will_progression": "poor",
-   "base_weight": 4, "level_ratio": 0.5, "description": "A wilderness warrior, tracker and hunter."},
+   "base_weight": 4, "level_ratio": 0.5, "ability_priority": ["dex", "str", "wis", "con", "int", "cha"],
+   "description": "A wilderness warrior, tracker and hunter."},
 
   {"name": "Rogue", "slug": "rogue", "class_type": "pc", "hit_die": 6, "skill_points_per_level": 8,
    "bab_progression": "medium", "fort_progression": "poor", "ref_progression": "good", "will_progression": "poor",
-   "base_weight": 6, "level_ratio": 0.5, "description": "A stealthy, skilled opportunist who strikes where it hurts."},
+   "base_weight": 6, "level_ratio": 0.5, "ability_priority": ["dex", "int", "con", "wis", "cha", "str"],
+   "description": "A stealthy, skilled opportunist who strikes where it hurts."},
 
   {"name": "Sorcerer", "slug": "sorcerer", "class_type": "pc", "hit_die": 4, "skill_points_per_level": 2,
    "bab_progression": "poor", "fort_progression": "poor", "ref_progression": "poor", "will_progression": "good",
-   "base_weight": 2, "level_ratio": 0.5, "description": "A spellcaster whose magic comes from innate talent."},
+   "base_weight": 2, "level_ratio": 0.5, "ability_priority": ["cha", "con", "dex", "wis", "int", "str"],
+   "description": "A spellcaster whose magic comes from innate talent."},
 
   {"name": "Wizard", "slug": "wizard", "class_type": "pc", "hit_die": 4, "skill_points_per_level": 2,
    "bab_progression": "poor", "fort_progression": "poor", "ref_progression": "poor", "will_progression": "good",
-   "base_weight": 3, "level_ratio": 0.5, "description": "A scholar who learns magic through study and a spellbook."}
+   "base_weight": 3, "level_ratio": 0.5, "ability_priority": ["int", "con", "dex", "wis", "cha", "str"],
+   "description": "A scholar who learns magic through study and a spellbook."}
 ]

@@ -2,7 +2,8 @@ import pytest
 from django.test import Client
 from django.urls import reverse
 
-from rules.models import Race
+from engine.faiths import PATRON_SHARE
+from rules.models import Deity, Race
 from world.models import Settlement
 
 pytestmark = pytest.mark.django_db
@@ -59,11 +60,25 @@ def test_two_dominant_races_each_get_their_patron(owner_client, owner, srd_loade
         assert {"gruumsh", "moradin"} <= {row["slug"] for row in rows}
 
 
-def test_a_human_settlement_has_no_racial_patron(owner_client, owner, srd_loaded):
+def test_humans_bring_no_racial_patron(owner_client, owner, srd_loaded):
+    # Humans have no racial patron of their own. A human town can still have
+    # patrons, but only those of minority races at the patron share or more
+    # (the seed varies the dominant share, so a minority can reach it).
+    affinities = dict(Deity.objects.values_list("slug", "racial_affinity"))
     for seed in range(10):
-        rows, _ = deity_rows(owner_client, make_town(owner, seed, ["human"]))
+        town = make_town(owner, seed, ["human"])
+        context = owner_client.get(reverse("world:settlement_detail", args=[town.pk])).context
+        population = town.population
+        sizeable = {
+            row["slug"] for row in context["race_rows"]
+            if row["count"] / population >= PATRON_SHARE
+        }
 
-        assert not any(row["patron"] for row in rows)
+        for row in context["deity_rows"]:
+            if row["patron"]:
+                tied = set(affinities[row["slug"]])
+                assert "human" not in tied
+                assert tied & (sizeable - {"human"})
 
 
 def test_patrons_do_not_break_the_follower_totals(owner_client, owner, srd_loaded):

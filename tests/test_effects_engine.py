@@ -173,3 +173,9 @@ def test_describing_a_conditional_bonus():
 
 def test_describing_a_penalty():
     assert describe_effect(effect("attack", -2)) == "-2 racial penalty to attack rolls"
+
+def test_initiative_is_a_valid_target():
+    validate_effect(effect("initiative", 4, "untyped"))
+
+    assert target_label("initiative") == "initiative"
+    assert describe_effect(effect("initiative", 4, "untyped")) == "+4 untyped bonus to initiative"

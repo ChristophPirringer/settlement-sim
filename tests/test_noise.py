@@ -74,6 +74,9 @@ def test_the_order_of_the_dict_does_not_matter():
         jitter_weights(1, "x", {"b": 2, "a": 1}, 0.3)
 
 
-def test_the_noise_settings_are_sensible():
-    assert set(NOISE) == {"races", "faiths", "classes", "level_ratio", "age_groups"}
+def test_the_noise_settings_cover_every_use():
+    assert set(NOISE) == {
+        "races", "faiths", "classes", "level_ratio", "age_groups",
+        "dominant_share", "dominant_split",
+    }
     assert all(0 <= spread <= 1 for spread in NOISE.values())

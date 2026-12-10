@@ -46,3 +46,17 @@ def test_an_invalid_class_affinity_is_rejected(srd_loaded):
 
     with pytest.raises(ValidationError):
         race.full_clean()
+
+def test_every_srd_class_has_a_valid_ability_priority(srd_loaded):
+    from engine.abilities import validate_priority
+
+    for cls in CharacterClass.objects.all():
+        validate_priority(cls.ability_priority)
+
+
+def test_an_invalid_ability_priority_is_rejected(srd_loaded):
+    fighter = CharacterClass.objects.get(slug="fighter")
+    fighter.ability_priority = ["str"]
+
+    with pytest.raises(ValidationError):
+        fighter.full_clean()

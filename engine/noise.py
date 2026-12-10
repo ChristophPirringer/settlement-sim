@@ -19,6 +19,8 @@ NOISE = {
     "classes": 0.15,
     "level_ratio": 0.10,
     "age_groups": 0.10,
+    "dominant_share": 0.25,
+    "dominant_split": 0.30,
 }
 
 

@@ -259,6 +259,58 @@ A sizeable race has its own god among the established faiths
 - The trait data is from my memory of the SRD; please check it. Feats, class
   features and magic items will use the same effect format later.
 
+## Ability scores
+`engine/abilities.py` gives every adult six ability scores.
+
+- Method: a per-user choice on the Settings page (`accounts.UserSettings`),
+  not a settlement setting: the DMG arrays (NPC classes 13, 12, 11, 10, 9, 8;
+  PC and prestige classes 15, 14, 13, 12, 10, 8), 3d6 six times, or 4d6 drop
+  the lowest six times. Rolled methods apply to everyone, commoners included.
+  The method is part of the people fingerprint: changing it marks existing
+  people as outdated.
+- Assignment: the six scores, best first, go to the person's abilities in
+  order of importance. A class lists that order in `ability_priority`; each
+  person's order is shuffled a little (spread 1.0) so not every fighter has
+  the same best ability.
+- Then: racial modifiers (`Race.str_mod` and the others), the aging table
+  (cumulative: middle age -1 physical, +1 mental; old -3 / +2; venerable
+  -6 / +3), and +1 to an ability every 4 levels, given in turn to the
+  person's top two abilities. No score goes below 1.
+- Arrays, aging table and increases are from my memory of the DMG and PHB:
+  please check them. `GENERATION_VERSION` is now 5.
+- The ability modifier is `(score - 10) // 2` (`engine.abilities.modifier`).
+  Hit points, saves, attack bonus, initiative and AC come in the next piece,
+  using these modifiers, the effects of `engine/effects.py` and the size
+  modifiers of the race.
+
+  ## More noise: the racial distribution
+`engine/races.py` and `world/previews.py`: the combined share of the dominant
+race(s) is varied per settlement (`noisy_dominant_share`): the log-odds of the
+slider's share get a seeded normal variation (spread 0.25), so the share stays
+between 0 and 1. At slider 50 it is usually 75-83% instead of exactly 79%. For
+the same seed a higher slider always gives a higher share. Several dominant
+races split the share unevenly (spread 0.30), and the minorities vary against
+each other as before. `GENERATION_VERSION` is now 6.
+
+## Combat numbers
+`engine/combat.py`:
+
+- Hit points are rolled per person (stored): the first level is the full hit
+  die, each further level is a roll, plus the Constitution modifier every
+  level, with a minimum of 1 per level.
+- Everything else is computed when shown (`derived_stats`), not stored, so
+  it cannot go stale when armor, feats and items arrive: saves are the class
+  progression plus the ability modifier (Fort Con, Ref Dex, Will Wis) plus the
+  racial effects that always apply; melee and ranged attack are the base
+  attack bonus plus Str or Dex, the size modifier and always-on effects; AC is
+  10 plus Dex, the size modifier and always-on effects; initiative is Dex plus
+  effects. Effects follow the stacking rule of `engine/effects.py`.
+- Size modifier to AC and attack (from my memory of the SRD, please check):
+  fine +8, diminutive +4, tiny +2, small +1, medium 0, large -1, huge -2,
+  gargantuan -4, colossal -8.
+- Not yet: situational bonuses (they will be shown next to the numbers),
+  armor and shields, touch and flat-footed AC, the Hide size modifier.
+
 ## Planned
 - Race affinity rules (a deity or class depends on the settlement's races).
 - Building types with requirements (a basilica needs a large settlement).

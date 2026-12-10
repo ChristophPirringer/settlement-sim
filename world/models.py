@@ -143,6 +143,71 @@ class Person(models.Model):
     )
     level = models.PositiveSmallIntegerField(default=1)
 
+    # Final ability scores (engine/abilities.py): method, class, race, age and
+    # level included. 10 for people generated before abilities existed;
+    # generate them again.
+    str_score = models.PositiveSmallIntegerField(default=10)
+    dex_score = models.PositiveSmallIntegerField(default=10)
+    con_score = models.PositiveSmallIntegerField(default=10)
+    int_score = models.PositiveSmallIntegerField(default=10)
+    wis_score = models.PositiveSmallIntegerField(default=10)
+    cha_score = models.PositiveSmallIntegerField(default=10)
+
+    # Hit points (engine/combat.py): the first level is the maximum of the
+    # hit die, every further level is rolled. 0 for people generated before
+    # hit points existed; generate them again.
+    hit_points = models.PositiveSmallIntegerField(default=0)
+
+    class Meta:
+        ordering = ["index"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["settlement", "index"], name="unique_person_index"),
+        ]
+
+    @property
+    def number(self):
+        """The number shown to users: 1, 2, 3, ..."""
+        return self.index + 1
+
+    @property
+    def full_name(self):
+        """Given name and family name, e.g. "Elowen Thilion"."""
+        return f"{self.given_name} {self.family_name}".strip()
+
+    def __str__(self):
+        return f"{self.settlement} #{self.number}"
+    """One adult inhabitant. More of the character sheet follows in later pieces."""
+
+    settlement = models.ForeignKey(
+        Settlement, on_delete=models.CASCADE, related_name="people")
+
+    # Position in the settlement, starting at 0. It is also the number in
+    # the person's random seed, so it must never change.
+    index = models.PositiveIntegerField()
+
+    # PROTECT: a race that still has inhabitants cannot be deleted.
+    race = models.ForeignKey("rules.Race", on_delete=models.PROTECT, related_name="people")
+
+    sex = models.CharField(max_length=6, choices=Sex.choices)
+    age_group = models.CharField(max_length=10, choices=AgeGroup.choices)
+    age = models.PositiveSmallIntegerField()
+
+    # Names come from the race's naming profile (engine/names.py). The family
+    # name is provisional: when households exist, a household's family name
+    # will replace its members' individual ones.
+    given_name = models.CharField(max_length=40, blank=True, default="")
+    family_name = models.CharField(max_length=40, blank=True, default="")
+
+    # Class and level (engine/classes.py). Empty for people generated before
+    # classes existed: generate them again. PROTECT: a class that still has
+    # people cannot be deleted.
+    character_class = models.ForeignKey(
+        "rules.CharacterClass", on_delete=models.PROTECT, null=True, blank=True,
+        related_name="people",
+    )
+    level = models.PositiveSmallIntegerField(default=1)
+
     class Meta:
         ordering = ["index"]
         constraints = [

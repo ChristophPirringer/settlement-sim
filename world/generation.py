@@ -5,6 +5,8 @@ import json
 from django.db import transaction
 from django.utils.translation import gettext as _
 
+from accounts.models import ability_method_for
+from engine.abilities import ABILITIES, modifier, person_abilities
 from engine.classes import (
     assign_classes,
     career_score,
@@ -13,6 +15,7 @@ from engine.classes import (
     match_levels,
     relative_age,
 )
+from engine.combat import roll_hit_points
 from engine.names import person_name
 from engine.people import age_group_counts, age_group_order, person_traits, race_order
 from rules.models import CharacterClass, Race
@@ -27,7 +30,7 @@ GENERATION_LIMIT = 10_000
 # Raise this number whenever a change to the engine makes the people of
 # existing settlements different. Their stored fingerprints then no longer
 # match, and the page marks them as outdated.
-GENERATION_VERSION = 4
+GENERATION_VERSION = 6
 
 
 class GenerationError(Exception):
@@ -37,9 +40,9 @@ class GenerationError(Exception):
 def settlement_fingerprint(settlement):
     """A hash of every input that changes the people (not of the name).
 
-    Race and class data (such as age brackets, naming profiles or level
-    ratios) is not included: after editing those, generate the people again
-    by hand.
+    This includes the owner's ability method. Race and class data (such as age
+    brackets, naming profiles, level ratios or ability priorities) is not
+    included: after editing those, generate the people again by hand.
     """
     data = {
         "version": GENERATION_VERSION,
@@ -48,6 +51,7 @@ def settlement_fingerprint(settlement):
         "parameters": settlement.effective_parameters,
         "tags": sorted(settlement.tags),
         "dominant": sorted(settlement.dominant_races.values_list("slug", flat=True)),
+        "ability_method": ability_method_for(settlement.owner),
     }
     text = json.dumps(data, sort_keys=True)
     return hashlib.sha256(text.encode("utf-8")).hexdigest()
@@ -89,6 +93,11 @@ def generate_people(settlement):
         for slug, race in races.items()
     }
     affinities = {slug: race.class_affinity for slug, race in races.items()}
+    # The racial ability modifiers of each race: {"str": 2, "int": -2, ...}.
+    racial = {
+        slug: {ability: getattr(race, f"{ability}_mod") for ability in ABILITIES}
+        for slug, race in races.items()
+    }
     # The naming profiles of ALL races: a blended race (the half-elf) needs
     # the profiles of its parents, even if no parent lives in this settlement.
     profiles = {race.slug: race.naming for race in Race.objects.all() if race.naming}
@@ -138,12 +147,34 @@ def generate_people(settlement):
             scores[index] = career_score(seed, index, relative_age(age, adulthood, venerable))
         level_of.update(match_levels(scores, counts_by_level))
 
+    # Step 5: ability scores, from the method the owner chose on the settings
+    # page, the class, race, age and level.
+    method = ability_method_for(settlement.owner)
+    ability_scores = {}
+    for index, (slug, sex, group, age, given, family) in enumerate(traits):
+        character_class = classes[class_of[index]]
+        ability_scores[index] = person_abilities(
+            seed, index, method, character_class.class_type,
+            character_class.ability_priority, racial[slug], group, level_of[index],
+        )
+
+    # Step 6: hit points, from the hit die, the level and the Constitution.
+    hit_points = {
+        index: roll_hit_points(
+            seed, index, classes[class_of[index]].hit_die, level_of[index],
+            modifier(ability_scores[index]["con"]),
+        )
+        for index in range(len(traits))
+    }
+
     people = [
         Person(
             settlement=settlement, index=index, race=races[slug],
             sex=sex, age_group=group, age=age,
             given_name=given, family_name=family,
             character_class=classes[class_of[index]], level=level_of[index],
+            hit_points=hit_points[index],
+            **{f"{ability}_score": ability_scores[index][ability] for ability in ABILITIES},
         )
         for index, (slug, sex, group, age, given, family) in enumerate(traits)
     ]

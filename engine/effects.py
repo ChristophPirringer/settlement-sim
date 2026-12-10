@@ -30,7 +30,7 @@ SAVES = ("save.fort", "save.ref", "save.will")
 
 # Targets that are not skills. "save.all" stands for all three saves.
 FIXED_TARGETS = frozenset({
-    *SAVES, "save.all", "ac", "attack", "skill_points", "bonus_feats",
+    *SAVES, "save.all", "ac", "attack", "initiative", "skill_points", "bonus_feats",
 })
 
 _SKILL_TARGET = re.compile(r"skill\.[a-z0-9]+(-[a-z0-9]+)*")
@@ -46,6 +46,7 @@ _LABELS = {
     "attack": "attack rolls",
     "skill_points": "skill points per level",
     "bonus_feats": "bonus feats",
+    "initiative": "initiative",
 }
 
 

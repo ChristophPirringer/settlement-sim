@@ -4,7 +4,7 @@ from engine.classes import class_expectations
 from engine.noise import NOISE, jitter_weights
 from engine.presence import distribute
 from engine.quotas import seeded_quotas
-from engine.races import race_weights
+from engine.races import noisy_dominant_share, race_weights
 from rules.models import BusinessType, Race
 from rules.weighting import business_multipliers, class_weights, race_base_weights
 
@@ -14,23 +14,29 @@ def race_counts(settlement):
 
     Returns (counts, dominant_slugs). counts is a dict of race slug -> number,
     adding up to the population; it is empty if no dominant race is chosen.
-    The minority races are varied a little against each other (by the seed);
-    the dominant race(s) keep the share that the homogeneity slider sets.
+
+    The seed varies the result in three ways: the combined share of the
+    dominant race(s) around the slider's value, the split between several
+    dominant races, and the minority races against each other.
     """
     dominant_slugs = [race.slug for race in settlement.dominant_races.filter(is_active=True)]
     if not dominant_slugs:
         return {}, []
 
+    seed = settlement.seed
+    homogeneity = settlement.effective_parameters["homogeneity"]
+
+    share = noisy_dominant_share(seed, homogeneity, NOISE["dominant_share"])
+    split = jitter_weights(
+        seed, "dominant-split", {slug: 1.0 for slug in dominant_slugs}, NOISE["dominant_split"]
+    )
     weights = race_weights(
-        settlement.effective_parameters["homogeneity"], dominant_slugs, race_base_weights()
+        homogeneity, dominant_slugs, race_base_weights(), share=share, split=split
     )
     weights = jitter_weights(
-        settlement.seed, "races", weights, NOISE["races"],
-        skip=dominant_slugs, keep_total=True,
+        seed, "races", weights, NOISE["races"], skip=dominant_slugs, keep_total=True,
     )
-    counts = distribute(
-        settlement.seed, "races", settlement.population, weights, always=dominant_slugs
-    )
+    counts = distribute(seed, "races", settlement.population, weights, always=dominant_slugs)
     return counts, dominant_slugs
 
 

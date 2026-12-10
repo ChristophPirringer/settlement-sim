@@ -2,6 +2,7 @@ import secrets
 
 from django.conf import settings
 from django.db import models
+from django.utils.translation import gettext_lazy as _
 
 
 def generate_invite_code():
@@ -42,3 +43,35 @@ class Invite(models.Model):
     def __str__(self):
         # How an invite is shown in the admin lists.
         return f"{self.code} ({self.note or 'no note'})"
+
+
+class AbilityMethod(models.TextChoices):
+    # The stored values must match engine/abilities.py.
+    NPC_ARRAY = "npc_array", _(
+        "Fixed arrays from the DMG (NPC classes 13, 12, 11, 10, 9, 8; PC classes 15, 14, 13, 12, 10, 8)"
+    )
+    ROLL_3D6 = "3d6", _("Roll 3d6 six times (harsh: most people are average)")
+    ROLL_4D6 = "4d6", _("Roll 4d6 six times and drop the lowest die (heroic)")
+
+
+class UserSettings(models.Model):
+    """A user's own generator settings, separate from any settlement."""
+
+    user = models.OneToOneField(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name="generator_settings",
+    )
+    ability_method = models.CharField(
+        max_length=12, choices=AbilityMethod.choices, default=AbilityMethod.NPC_ARRAY
+    )
+
+    def __str__(self):
+        return f"Settings of {self.user}"
+
+
+def ability_method_for(user):
+    """The ability method a user has chosen; the default if they never visited
+    the settings page. Does not create anything."""
+    chosen = UserSettings.objects.filter(user=user).values_list("ability_method", flat=True).first()
+    return chosen or AbilityMethod.NPC_ARRAY.value

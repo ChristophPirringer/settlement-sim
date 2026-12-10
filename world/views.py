@@ -1,11 +1,13 @@
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.paginator import Paginator
-from django.db.models import Count
+from django.db.models import Avg, Count
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils.translation import gettext as _
 from django.views.decorators.http import require_POST
 
+from engine.abilities import ABILITIES
+from engine.combat import derived_stats
 from engine.demographics import devout_population
 from engine.faiths import distribute_faiths, racial_patrons
 from engine.noise import NOISE, jitter_weights
@@ -107,7 +109,8 @@ def settlement_detail(request, pk):
     )
     possible = [slug for slug, weight in deity_weight_map.items() if weight > 0]
     devout = devout_population(population, parameters["religiosity"]) if possible else 0
-        # Every sizeable race (and every dominant race) has its racial patron
+
+    # Every sizeable race (and every dominant race) has its racial patron
     # among the established faiths (engine/faiths.py).
     deity_affinities = dict(
         Deity.objects.filter(is_active=True).values_list("slug", "racial_affinity")
@@ -168,6 +171,35 @@ def person_list(request, pk):
     people = settlement.people.select_related("race", "character_class")
     page = Paginator(people, PEOPLE_PER_PAGE).get_page(request.GET.get("page"))
 
+    # The always-on effects of each race's traits (engine/effects.py), loaded
+    # once for all races instead of once per person.
+    race_effects = {
+        race.pk: [effect for trait in race.traits.all() for effect in trait.effects]
+        for race in Race.objects.prefetch_related("traits")
+    }
+
+    # The numbers that follow from class, abilities, size and racial effects
+    # (engine/combat.py) are computed here and not stored, so they never go
+    # stale. People generated before classes existed have no class: no numbers.
+    rows = []
+    for person in page.object_list:
+        stats = None
+        character_class = person.character_class
+        if character_class is not None:
+            stats = derived_stats(
+                person.level,
+                character_class.bab_progression,
+                (
+                    character_class.fort_progression,
+                    character_class.ref_progression,
+                    character_class.will_progression,
+                ),
+                {ability: getattr(person, f"{ability}_score") for ability in ABILITIES},
+                person.race.size,
+                race_effects[person.race_id],
+            )
+        rows.append((person, stats))
+
     def counted(field):
         """(value, number of people) pairs. order_by() clears the default
         ordering, so the database groups the rows cleanly."""
@@ -183,6 +215,70 @@ def person_list(request, pk):
     age_counts = dict(counted("age_group"))
     sex_counts = dict(counted("sex"))
 
+    # The average of each ability score per age group, which shows the effect
+    # of aging. The aliases avg_str, avg_dex, ... avoid clashing with the
+    # model's own field names.
+    averages = {
+        row["age_group"]: row
+        for row in settlement.people.order_by().values("age_group").annotate(
+            **{f"avg_{ability}": Avg(f"{ability}_score") for ability in ABILITIES}
+        )
+    }
+    ability_averages = [
+        (label, [round(averages[value][f"avg_{ability}"], 1) for ability in ABILITIES])
+        for value, label in AgeGroup.choices
+        if value in averages
+    ]
+
+    context = {
+        "settlement": settlement,
+        "page": page,
+        "rows": rows,
+        "race_summary": race_summary,
+        "class_summary": class_summary,
+        "level_summary": level_summary,
+        "age_summary": [(label, age_counts.get(value, 0)) for value, label in AgeGroup.choices],
+        "sex_summary": [(label, sex_counts.get(value, 0)) for value, label in Sex.choices],
+        "ability_averages": ability_averages,
+    }
+    return render(request, "world/person_list.html", context)
+    settlement = get_object_or_404(Settlement, pk=pk, owner=request.user)
+
+    # Fifty people per page. get_page never crashes: a bad or too large
+    # page number gives the first or last page.
+    people = settlement.people.select_related("race", "character_class")
+    page = Paginator(people, PEOPLE_PER_PAGE).get_page(request.GET.get("page"))
+
+    def counted(field):
+        """(value, number of people) pairs. order_by() clears the default
+        ordering, so the database groups the rows cleanly."""
+        return settlement.people.order_by().values_list(field).annotate(n=Count("id"))
+
+    race_summary = sorted(counted("race__name"), key=lambda pair: (-pair[1], pair[0]))
+    # People generated before classes existed have no class: shown as a dash.
+    class_summary = sorted(
+        ((name or "—", n) for name, n in counted("character_class__name")),
+        key=lambda pair: (-pair[1], pair[0]),
+    )
+    level_summary = sorted(counted("level"))
+    age_counts = dict(counted("age_group"))
+    sex_counts = dict(counted("sex"))
+
+    # The average of each ability score per age group, which shows the effect
+    # of aging. The aliases avg_str, avg_dex, ... avoid clashing with the
+    # model's own field names.
+    averages = {
+        row["age_group"]: row
+        for row in settlement.people.order_by().values("age_group").annotate(
+            **{f"avg_{ability}": Avg(f"{ability}_score") for ability in ABILITIES}
+        )
+    }
+    ability_averages = [
+        (label, [round(averages[value][f"avg_{ability}"], 1) for ability in ABILITIES])
+        for value, label in AgeGroup.choices
+        if value in averages
+    ]
+
     context = {
         "settlement": settlement,
         "page": page,
@@ -191,6 +287,7 @@ def person_list(request, pk):
         "level_summary": level_summary,
         "age_summary": [(label, age_counts.get(value, 0)) for value, label in AgeGroup.choices],
         "sex_summary": [(label, sex_counts.get(value, 0)) for value, label in Sex.choices],
+        "ability_averages": ability_averages,
     }
     return render(request, "world/person_list.html", context)
 

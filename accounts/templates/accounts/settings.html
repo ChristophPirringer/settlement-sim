@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% load i18n %}
+
+{% block title %}{% trans "Settings" %} | Settlement Simulator{% endblock %}
+
+{% block content %}
+  <h1>{% trans "Settings" %}</h1>
+  <p class="muted">
+    {% trans "These settings belong to you, not to a settlement. They apply to every settlement whose people you generate. Changing them marks the people of existing settlements as outdated, until you generate them again." %}
+  </p>
+
+  <form method="post">
+    {% csrf_token %}
+    {{ form.non_field_errors }}
+    <div class="field">{{ form.ability_method.as_field_group }}</div>
+    <p class="actions">
+      <button type="submit">{% trans "Save" %}</button>
+    </p>
+  </form>
+{% endblock %}

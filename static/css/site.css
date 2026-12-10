@@ -308,6 +308,11 @@ tfoot td {
   border-top: 2px solid var(--accent);
 }
 
+/* Wide tables scroll sideways inside their own box instead of the page. */
+.table-scroll {
+  overflow-x: auto;
+}
+
 
 /* ==========================================================================
    8. Utilities

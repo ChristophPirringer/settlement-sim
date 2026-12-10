@@ -22,5 +22,6 @@ urlpatterns = [
     path("accounts/", include("allauth.urls")),   # all allauth pages live under /accounts/
     path("rules/", include("rules.urls")),   # the catalog pages live under /rules/
     path("settlements/", include("world.urls")),
+    path("settings/", include("accounts.urls")),
     path("", include("core.urls")),
 ]

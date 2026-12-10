@@ -3,9 +3,10 @@ from django.core.validators import MaxValueValidator, MinValueValidator, RegexVa
 from django.db import models
 from django.utils.translation import gettext_lazy as _
 
+from engine.abilities import validate_priority
 from engine.classes import validate_class_affinity
 from engine.effects import validate_effects
-from engine.classes import validate_class_affinity
+from engine.names import validate_profile
 from engine.parameters import PARAMETERS
 from engine.weights import Rule
 
@@ -263,9 +264,26 @@ class CharacterClass(RulesEntity):
         help_text="Each level is this much as common as the one below (0.05 to 0.9).",
     )
 
+    
+    # The abilities this class needs most, most important first: all six
+    # abilities exactly once. Empty = the default order (str, dex, con, int, wis, cha).
+    ability_priority = models.JSONField(
+        default=list,
+        blank=True,
+        help_text='All six abilities, most important first, e.g. ["str", "con", "dex", "wis", "cha", "int"]. Empty = default order.',
+    )
+
     class Meta:
         ordering = ["class_type", "name"]
         verbose_name_plural = "character classes"  # how the admin spells the plural
+
+    def clean(self):
+        """JSON fields accept anything, so check the shape here."""
+        if self.ability_priority:
+            try:
+                validate_priority(self.ability_priority)
+            except ValueError as error:
+                raise ValidationError({"ability_priority": str(error)})
 
 class Alignment(models.TextChoices):
     """The nine D&D alignments. Used by deities now and by characters."""
