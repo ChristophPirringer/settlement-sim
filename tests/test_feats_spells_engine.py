@@ -64,7 +64,9 @@ def test_fighters_get_bonus_feats_and_humans_an_extra_one():
                        lambda lvl: character(level=lvl, bab=lvl), {}, extra_first_level=1)
     sources = [feat["source"] for feat in feats]
     assert sources.count("fighter bonus") == 3
-    assert sources.count("level") == 3  # 1st (two for a human) and 3rd
+    assert sources.count("level") == 2  # 1st and 3rd
+    assert sources.count("race") == 1   # the human's extra one at 1st
+    assert [f["level"] for f in feats if f["source"] == "level"] == [1, 3]
     assert all(FEATS[f["slug"]].get("fighter_bonus")
                for f in feats if f["source"] == "fighter bonus")
 
@@ -72,7 +74,7 @@ def test_fighters_get_bonus_feats_and_humans_an_extra_one():
 def test_granted_feats_are_given_without_a_draw():
     feats = plan_feats(random.Random(2), "wizard", 1, FEATS, {"granted": {"1": ["scribe-scroll"]}},
                        lambda lvl: character(level=lvl, caster=lvl, class_slug="wizard"), {})
-    assert feats[0] == {"slug": "scribe-scroll", "choice": None, "source": "class"}
+    assert feats[0] == {"slug": "scribe-scroll", "choice": None, "source": "class", "level": 1}
 
 
 def test_people_without_spells_never_take_spell_feats():

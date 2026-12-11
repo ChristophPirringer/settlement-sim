@@ -1,0 +1,72 @@
+{% extends "base.html" %}
+{% load i18n %}
+
+{% block container_class %} container-wide{% endblock %}
+
+{% block title %}{% trans "Equipment" %} | Settlement Simulator{% endblock %}
+
+{% block content %}
+  <h1>{% trans "Equipment" %}</h1>
+  <p class="muted">{% trans "Weapons, armor, goods and services, special materials and poisons from the SRD, with prices as the rules give them. Characters will get their equipment from this list." %}</p>
+  <p>
+    <a href="{% url 'rules:item_list' %}">{% trans "All" %}</a>
+    {% for value, label in categories %} &middot; {% if value == chosen %}<strong>{{ label }}</strong>{% else %}<a href="?category={{ value }}">{{ label }}</a>{% endif %}{% endfor %}
+  </p>
+
+  {% for category, label, items in sections %}
+    <h2 id="{{ category }}">{{ label }} <span class="muted">({{ items|length }})</span></h2>
+    <div class="table-scroll">
+      <table>
+        <thead>
+          <tr>
+            <th>{% trans "Item" %}</th>
+            <th class="number">{% trans "Cost" %}</th>
+            {% if category == "weapon" %}
+              <th>{% trans "Kind" %}</th><th>{% trans "Dmg (S)" %}</th><th>{% trans "Dmg (M)" %}</th><th>{% trans "Critical" %}</th><th class="number">{% trans "Range" %}</th><th>{% trans "Type" %}</th>
+            {% elif category == "armor" or category == "shield" %}
+              <th class="number">{% trans "Bonus" %}</th><th class="number">{% trans "Max Dex" %}</th><th class="number">{% trans "Check penalty" %}</th><th class="number">{% trans "Spell failure" %}</th><th class="number">{% trans "Speed (30 ft.)" %}</th>
+            {% elif category == "poison" %}
+              <th>{% trans "Type" %}</th><th class="number">{% trans "DC" %}</th><th>{% trans "Initial" %}</th><th>{% trans "Secondary" %}</th>
+            {% else %}
+              <th>{% trans "Group" %}</th>
+            {% endif %}
+            {% if category != "poison" and category != "service" %}<th class="number">{% trans "Weight" %}</th>{% endif %}
+          </tr>
+        </thead>
+        <tbody>
+          {% for item in items %}
+            <tr>
+              <td><a href="{% url 'rules:item_detail' item.slug %}">{{ item.name }}</a></td>
+              <td class="number">{{ item.cost_display }}</td>
+              {% if category == "weapon" %}
+                <td>{{ item.stats.proficiency|capfirst }} {{ item.stats.use }}{% if item.stats.reach %} · {% trans "reach" %}{% endif %}{% if item.stats.double %} · {% trans "double" %}{% endif %}</td>
+                <td>{{ item.stats.damage_small|default:"—" }}</td>
+                <td>{{ item.stats.damage_medium|default:"—" }}</td>
+                <td>{{ item.stats.critical|default:"—" }}</td>
+                <td class="number">{% if item.stats.range_increment %}{{ item.stats.range_increment }} ft.{% else %}—{% endif %}</td>
+                <td>{{ item.stats.damage_type|default:"—" }}{% if item.stats.nonlethal %} ({% trans "nonlethal" %}){% endif %}</td>
+              {% elif category == "armor" or category == "shield" %}
+                <td class="number">{% if item.stats.armor_bonus is not None %}+{{ item.stats.armor_bonus }}{% else %}—{% endif %}</td>
+                <td class="number">{% if item.stats.max_dex is not None %}+{{ item.stats.max_dex }}{% else %}—{% endif %}</td>
+                <td class="number">{{ item.stats.check_penalty|default:"0" }}</td>
+                <td class="number">{% if item.stats.spell_failure is not None %}{{ item.stats.spell_failure }}%{% else %}—{% endif %}</td>
+                <td class="number">{% if item.stats.speed_30 %}{{ item.stats.speed_30 }} ft.{% else %}—{% endif %}</td>
+              {% elif category == "poison" %}
+                <td>{{ item.stats.delivery|capfirst }}</td>
+                <td class="number">{{ item.stats.save_dc }}</td>
+                <td>{{ item.stats.initial_damage }}</td>
+                <td>{{ item.stats.secondary_damage }}{% if item.stats.permanent_drain %} <span title="{% trans 'Permanent drain, not temporary damage' %}">*</span>{% endif %}</td>
+              {% else %}
+                <td>{{ item.group|capfirst }}</td>
+              {% endif %}
+              {% if category != "poison" and category != "service" %}<td class="number">{{ item.weight_display }}</td>{% endif %}
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% empty %}
+    <p>{% trans "No equipment yet." %}</p>
+  {% endfor %}
+  <p class="muted">{% trans "Weights are for Medium characters." %} &middot; <a href="{% url 'rules:license' %}">{% trans "Open Game License" %}</a></p>
+{% endblock %}

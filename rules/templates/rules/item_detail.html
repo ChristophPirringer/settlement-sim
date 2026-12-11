@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+{% load i18n srd %}
+
+{% block title %}{{ item.name }} | Settlement Simulator{% endblock %}
+
+{% block content %}
+  <p><a href="{% url 'rules:item_list' %}?category={{ item.category }}">&larr; {{ item.get_category_display }}</a></p>
+  <h1>{{ item.name }}</h1>
+  {% if user.is_superuser %}<p><a href="{% url 'rules:editor_edit' 'items' item.pk %}">{% trans "Edit" %}</a></p>{% endif %}
+  <p class="muted">{{ item.get_category_display }}{% if item.group %} &middot; {{ item.group|capfirst }}{% endif %}</p>
+
+  <dl class="facts">
+    <dt>{% trans "Cost" %}</dt><dd>{{ item.cost_display }}</dd>
+    {% if item.category != "poison" and item.category != "service" %}
+      <dt>{% trans "Weight" %}</dt><dd>{{ item.weight_display }}{% if item.stats.small_weighs_quarter %} <span class="muted">({% trans "a quarter of this when made for Small characters" %})</span>{% endif %}</dd>
+    {% endif %}
+    {% if item.category == "weapon" %}
+      <dt>{% trans "Proficiency" %}</dt><dd>{{ item.stats.proficiency|capfirst }}</dd>
+      <dt>{% trans "Use" %}</dt><dd>{{ item.stats.use|capfirst }}{% if item.stats.reach %} &middot; {% trans "reach weapon" %}{% endif %}{% if item.stats.double %} &middot; {% trans "double weapon" %}{% endif %}</dd>
+      <dt>{% trans "Damage" %}</dt><dd>{{ item.stats.damage_small|default:"—" }} {% trans "(Small)" %}, {{ item.stats.damage_medium|default:"—" }} {% trans "(Medium)" %}{% if item.stats.nonlethal %} &middot; {% trans "nonlethal" %}{% endif %}</dd>
+      <dt>{% trans "Critical" %}</dt><dd>{{ item.stats.critical|default:"—" }}</dd>
+      {% if item.stats.range_increment %}<dt>{% trans "Range increment" %}</dt><dd>{{ item.stats.range_increment }} ft.</dd>{% endif %}
+      <dt>{% trans "Type" %}</dt><dd>{{ item.stats.damage_type|capfirst|default:"—" }}</dd>
+      {% if ammunition %}<dt>{% trans "Ammunition" %}</dt><dd>{% for other in ammunition %}<a href="{% url 'rules:item_detail' other.slug %}">{{ other.name }}</a>{% if not forloop.last %}, {% endif %}{% endfor %}</dd>{% endif %}
+    {% elif item.category == "ammunition" %}
+      <dt>{% trans "For" %}</dt><dd>{% for other in used_with %}<a href="{% url 'rules:item_detail' other.slug %}">{{ other.name }}</a>{% if not forloop.last %}, {% endif %}{% endfor %}</dd>
+    {% elif item.category == "armor" or item.category == "shield" %}
+      <dt>{% trans "Armor or shield bonus" %}</dt><dd>{% if item.stats.armor_bonus is not None %}+{{ item.stats.armor_bonus }}{% else %}—{% endif %}</dd>
+      <dt>{% trans "Maximum Dex bonus" %}</dt><dd>{% if item.stats.max_dex is not None %}+{{ item.stats.max_dex }}{% else %}—{% endif %}</dd>
+      <dt>{% trans "Armor check penalty" %}</dt><dd>{{ item.stats.check_penalty|default:"0" }}</dd>
+      <dt>{% trans "Arcane spell failure" %}</dt><dd>{% if item.stats.spell_failure is not None %}{{ item.stats.spell_failure }}%{% else %}—{% endif %}</dd>
+      {% if item.stats.speed_30 %}<dt>{% trans "Speed" %}</dt><dd>{{ item.stats.speed_30 }} ft. ({% trans "base 30 ft." %}), {{ item.stats.speed_20 }} ft. ({% trans "base 20 ft." %}){% if item.stats.run_triple %} &middot; {% trans "runs at only triple speed" %}{% endif %}</dd>{% endif %}
+    {% elif item.category == "poison" %}
+      <dt>{% trans "Delivery" %}</dt><dd>{{ item.stats.delivery|capfirst }}</dd>
+      <dt>{% trans "Fortitude DC" %}</dt><dd>{{ item.stats.save_dc }}</dd>
+      <dt>{% trans "Initial damage" %}</dt><dd>{{ item.stats.initial_damage }}</dd>
+      <dt>{% trans "Secondary damage" %}</dt><dd>{{ item.stats.secondary_damage }}</dd>
+      {% if item.stats.permanent_drain %}<dt>{% trans "Note" %}</dt><dd>{% trans "Permanent drain, not temporary damage." %}</dd>{% endif %}
+    {% elif item.category == "material" and item.stats.cost_modifiers %}
+      <dt>{% trans "Cost modifiers" %}</dt>
+      <dd>{% for what, cost in item.stats.cost_modifiers.items %}{{ what|capfirst }}: {{ cost }}{% if not forloop.last %}<br>{% endif %}{% endfor %}</dd>
+    {% endif %}
+    {% if item.stats.note %}<dt>{% trans "Note" %}</dt><dd>{{ item.stats.note }}</dd>{% endif %}
+  </dl>
+
+  {% if item.description %}{% srd item.description %}{% endif %}
+
+  <p class="muted">{% trans "Source" %}: {{ item.source.name }} &middot;
+    <a href="{% url 'rules:license' %}">{% trans "Open Game License" %}</a></p>
+{% endblock %}

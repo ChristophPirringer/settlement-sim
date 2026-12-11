@@ -47,7 +47,8 @@ def person_edit(request, pk, number):
                 if row and not row.get("DELETE") and row.get("name", "").strip()
             }
             person.feats = [
-                {"slug": row["feat"], "choice": row.get("choice") or None, "source": row["source"]}
+                {"slug": row["feat"], "choice": row.get("choice") or None, "source": row["source"],
+                 "level": row.get("level")}
                 for row in feats.cleaned_data
                 if row and not row.get("DELETE") and row.get("feat")
             ]
@@ -68,7 +69,8 @@ def person_edit(request, pk, number):
             {"name": name, "ranks": ranks}
             for name, ranks in sorted((person.skills or {}).items())])
         feats = FeatFormSet(prefix="feats", initial=[
-            {"feat": f["slug"], "choice": f.get("choice") or "", "source": f.get("source", "manual")}
+            {"feat": f["slug"], "choice": f.get("choice") or "", "source": f.get("source", "manual"),
+             "level": f.get("level")}
             for f in person.feats or ()])
         spells = MagicForm(magic=magic, domain_count=domain_count, prefix="magic")
     return render(request, "world/person_edit.html", {
@@ -107,6 +109,34 @@ def business_edit(request, pk, business_id):
             return redirect("world:business_list", pk=settlement.pk)
     else:
         form = BusinessForm(instance=business)
+    chosen, available = staff_lists(form, business)
     return render(request, "world/business_edit.html", {
         "settlement": settlement, "business": business, "form": form,
+        "staff_chosen": chosen, "staff_available": available,
     })
+
+
+def staff_lists(form, business):
+    """The two tables of the staff picker: (chosen, available), each a list of
+    rows (dicts) in the order of the people's numbers. The chosen ones are those
+    the form holds (after a failed save: what was sent). "workplace" is where the
+    person works now, as saved."""
+    selected = {str(pk) for pk in (form["staff"].value() or ())}
+    people = form.fields["staff"].queryset.select_related(
+        "race", "character_class", "profession",
+        "workplace__business_type", "workplace__deity")
+    chosen, available = [], []
+    for person in people:
+        row = {
+            "pk": person.pk,
+            "number": person.number,
+            "name": person.full_name,
+            "race": person.race.name,
+            "age": person.age,
+            "character_class": person.character_class.name if person.character_class_id else "",
+            "level": person.level if person.character_class_id else "",
+            "profession": person.profession.name if person.profession_id else "",
+            "workplace": str(person.workplace) if person.workplace_id else "",
+        }
+        (chosen if str(person.pk) in selected else available).append(row)
+    return chosen, available

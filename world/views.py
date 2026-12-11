@@ -1,7 +1,9 @@
+import math
+
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.paginator import Paginator
-from django.db.models import Avg, Count, Q
+from django.db.models import Count, F, Q
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils.translation import gettext as _
 from django.utils.translation import gettext_lazy
@@ -17,7 +19,7 @@ from rules.models import CharacterClass, Deity, Domain, Feat, Race, Spell
 from .forms import SettlementForm
 from .generation import GENERATION_LIMIT, GenerationError, generate_people, people_status
 from .models import AgeGroup, MaritalStatus, Person, Presence, Settlement, Sex
-from .sheet import sheet_warnings
+from .sheet import sheet_warnings, skill_budget
 from .couples import couple_stats
 from .previews import (
     business_rows, class_counts, faith_counts, highest_levels, holy_site_rows, race_counts,
@@ -141,45 +143,41 @@ def settlement_detail(request, pk):
     return render(request, "world/settlement_detail.html", context)
 
 
+# The sortable columns of the people list: the fields each one sorts by.
+# Empty values (no class, no profession) come last either way.
+PEOPLE_SORTS = {
+    "name": ("given_name", "family_name"),
+    "race": ("race__name",),
+    "class": ("character_class__name", "level"),
+    "level": ("level", "character_class__name"),
+    "age": ("age",),
+    "profession": ("profession__name",),
+}
+
+
+def sort_link(key, current):
+    """The ?sort= value a column heading links to: ascending first, then the
+    reverse when the column is already sorted ascending."""
+    return f"-{key}" if current == key else key
+
+
 @login_required
 def person_list(request, pk):
     settlement = get_object_or_404(Settlement, pk=pk, owner=request.user)
 
-    # Fifty people per page. get_page never crashes: a bad or too large
-    # page number gives the first or last page.
-    people = settlement.people.select_related(
-        "race", "character_class", "partner", "profession", "deity",
-        "workplace__business_type", "workplace__deity")
+    # Fifty people per page, sorted by a column of the table (?sort=age,
+    # ?sort=-age for the reverse). get_page never crashes: a bad or too large
+    # page number gives the first or last page; an unknown sort is ignored.
+    sort = request.GET.get("sort", "")
+    if sort.lstrip("-") not in PEOPLE_SORTS:
+        sort = ""
+    people = settlement.people.select_related("race", "character_class", "profession")
+    if sort:
+        descending = sort.startswith("-")
+        order = [F(field).desc(nulls_last=True) if descending else F(field).asc(nulls_last=True)
+                 for field in PEOPLE_SORTS[sort.lstrip("-")]]
+        people = people.order_by(*order, "index")
     page = Paginator(people, PEOPLE_PER_PAGE).get_page(request.GET.get("page"))
-
-    # The always-on effects of each race's traits (engine/effects.py), loaded
-    # once for all races instead of once per person.
-    race_effects = {
-        race.pk: [effect for trait in race.traits.all() for effect in trait.effects]
-        for race in Race.objects.prefetch_related("traits")
-    }
-
-    # The numbers that follow from class, abilities, size and racial effects
-    # (engine/combat.py) are computed here and not stored, so they never go
-    # stale. People generated before classes existed have no class: no numbers.
-    rows = []
-    for person in page.object_list:
-        stats = None
-        character_class = person.character_class
-        if character_class is not None:
-            stats = derived_stats(
-                person.level,
-                character_class.bab_progression,
-                (
-                    character_class.fort_progression,
-                    character_class.ref_progression,
-                    character_class.will_progression,
-                ),
-                {ability: getattr(person, f"{ability}_score") for ability in ABILITIES},
-                person.race.size,
-                race_effects[person.race_id] + feat_effects(person.feats or []),
-            )
-        rows.append((person, stats))
 
     def counted(field):
         """(value, number of people) pairs. order_by() clears the default
@@ -197,32 +195,19 @@ def person_list(request, pk):
     sex_counts = dict(counted("sex"))
     marital_counts = dict(counted("marital_status"))
 
-    # The average of each ability score per age group, which shows the effect
-    # of aging. The aliases avg_str, avg_dex, ... avoid clashing with the
-    # model's own field names.
-    averages = {
-        row["age_group"]: row
-        for row in settlement.people.order_by().values("age_group").annotate(
-            **{f"avg_{ability}": Avg(f"{ability}_score") for ability in ABILITIES}
-        )
-    }
-    ability_averages = [
-        (label, [round(averages[value][f"avg_{ability}"], 1) for ability in ABILITIES])
-        for value, label in AgeGroup.choices
-        if value in averages
-    ]
-
     context = {
         "settlement": settlement,
         "page": page,
-        "rows": rows,
+        "sort": sort,
+        "columns": [(key, label, sort_link(key, sort)) for key, label in (
+            ("name", _("Name")), ("race", _("Race")), ("class", _("Class")),
+            ("level", _("Level")), ("age", _("Age")), ("profession", _("Profession")))],
         "race_summary": race_summary,
         "class_summary": class_summary,
         "level_summary": level_summary,
         "age_summary": [(label, age_counts.get(value, 0)) for value, label in AgeGroup.choices
                         if value != AgeGroup.CHILD],
         "sex_summary": [(label, sex_counts.get(value, 0)) for value, label in Sex.choices],
-        "ability_averages": ability_averages,
         "marital_summary": [
             (label, marital_counts.get(value, 0)) for value, label in MaritalStatus.choices
         ],
@@ -328,6 +313,7 @@ def person_detail(request, pk, number):
 
     stats = None
     skills = []
+    budget = None
     if person.character_class:
         scores = {ability: getattr(person, f"{ability}_score") for ability in ABILITIES}
         # Racial traits and feats (Alertness, Iron Will, Skill Focus, ...).
@@ -340,16 +326,21 @@ def person_detail(request, pk, number):
              character_class.will_progression),
             scores, person.race.size, effects,
         )
+        budget = skill_budget(person)
         for name, ranks in sorted(person.skills.items(), key=lambda item: (-item[1], item[0])):
             ability = SKILL_ABILITIES.get(base_skill(name))
             bonus = modifier(scores[ability]) if ability else 0
             other = skill_bonus(effects, name)
+            # A half rank (cross-class) adds nothing to a check: whole ranks only.
             skills.append({"name": name, "ranks": ranks, "ability": ability or "",
-                           "modifier": bonus, "other": other, "total": ranks + bonus + other})
+                           "modifier": bonus, "other": other,
+                           "class_skill": budget["class_skill"][name],
+                           "cost": budget["cost"][name],
+                           "total": math.floor(ranks) + bonus + other})
 
     return render(request, "world/person_detail.html", {
         "settlement": settlement, "person": person, "family": family,
-        "stats": stats, "skills": skills,
+        "stats": stats, "skills": skills, "skill_budget": budget,
         "status": life_status(person),
         "abilities": [(ability.capitalize(), getattr(person, f"{ability}_score"))
                       for ability in ABILITIES],
@@ -360,24 +351,31 @@ def person_detail(request, pk, number):
 
 
 # How a feat was gained, as shown on the person page.
+# Where a feat came from, as the sheet says it.
 FEAT_SOURCES = {
-    "level": gettext_lazy("level"),
-    "race": gettext_lazy("race"),
-    "class": gettext_lazy("class"),
-    "class bonus": gettext_lazy("class bonus"),
+    "level": gettext_lazy("general feat"),
+    "race": gettext_lazy("racial bonus feat"),
+    "class": gettext_lazy("granted by the class"),
+    "class bonus": gettext_lazy("class bonus feat"),
     "combat style": gettext_lazy("combat style"),
-    "fighter bonus": gettext_lazy("fighter bonus"),
-    "wizard bonus": gettext_lazy("wizard bonus"),
+    "fighter bonus": gettext_lazy("fighter bonus feat"),
+    "wizard bonus": gettext_lazy("wizard bonus feat"),
+    "manual": gettext_lazy("added by hand"),
 }
 
 
 def feat_rows(feats):
-    """A person's feats with their rules entry: [{"feat", "slug", "choice", "source"}]."""
+    """A person's feats with their rules entry: [{"feat", "slug", "choice",
+    "source", "level"}], by the level they were gained at. "choice" is what a
+    feat is taken for (Weapon Focus: a weapon; Skill Focus: a skill; Spell
+    Focus: a school); most feats have none. People generated before levels
+    were stored have no level."""
     known = {feat.slug: feat for feat in Feat.objects.filter(slug__in={f["slug"] for f in feats})}
     return [
         {"feat": known.get(f["slug"]), "slug": f["slug"], "choice": f.get("choice") or "",
-         "source": FEAT_SOURCES.get(f.get("source"), f.get("source", ""))}
-        for f in feats
+         "source": FEAT_SOURCES.get(f.get("source"), f.get("source", "")),
+         "level": f.get("level")}
+        for f in sorted(feats, key=lambda f: f.get("level") or 0)
     ]
 
 

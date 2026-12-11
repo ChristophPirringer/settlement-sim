@@ -8,9 +8,10 @@ from .models import Business, Person
 
 # How a feat was gained; "manual" for feats added on the sheet.
 FEAT_SOURCE_CHOICES = [
-    ("level", _("level")), ("class", _("class")), ("class bonus", _("class bonus")),
-    ("combat style", _("combat style")), ("fighter bonus", _("fighter bonus")),
-    ("wizard bonus", _("wizard bonus")), ("manual", _("added by hand")),
+    ("level", _("general feat")), ("race", _("racial bonus feat")),
+    ("class", _("granted by the class")), ("class bonus", _("class bonus feat")),
+    ("combat style", _("combat style")), ("fighter bonus", _("fighter bonus feat")),
+    ("wizard bonus", _("wizard bonus feat")), ("manual", _("added by hand")),
 ]
 
 
@@ -20,6 +21,7 @@ class PersonForm(forms.ModelForm):
         fields = [
             "given_name", "family_name", "sex", "age", "race", "character_class", "level",
             "alignment", "deity", "profession", "workplace", "marital_status", "hit_points",
+            "wealth_gp",
             "str_score", "dex_score", "con_score", "int_score", "wis_score", "cha_score",
         ]
 
@@ -48,6 +50,8 @@ class FeatRow(forms.Form):
     choice = forms.CharField(label=_("Choice"), required=False, max_length=60,
                              help_text=_("Weapon, skill or school, for feats that need one."))
     source = forms.ChoiceField(label=_("From"), choices=FEAT_SOURCE_CHOICES, initial="manual")
+    level = forms.IntegerField(label=_("At level"), required=False, min_value=1,
+                               help_text=_("The character level the feat was gained at."))
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)

@@ -31,13 +31,11 @@ def town(owner, srd_loaded):
     return settlement
 
 
-def test_the_list_shows_status_and_partner_and_couple_statistics(owner_client, town):
+def test_the_list_shows_couple_statistics(owner_client, town):
     response = owner_client.get(reverse("world:person_list", args=[town.pk]))
     html = response.content.decode()
     stats = response.context["couple_stats"]
 
-    assert ">Status<" in html
-    assert ">Partner<" in html
     assert stats["couples"] == stats["married"] + stats["courting"] > 0
     assert stats["with_children"] <= stats["married"]
     assert ">Can have children<" in html
@@ -50,12 +48,11 @@ def test_the_marital_summary_adds_up_to_the_population(owner_client, town):
     assert sum(count for _, count in context["marital_summary"]) == 400
 
 
-def test_a_partner_is_shown_by_name(owner_client, town):
+def test_a_partner_is_shown_by_name_on_the_sheet(owner_client, town):
     person = town.people.filter(partner__isnull=False).select_related("partner").first()
-    page = person.index // 50 + 1  # fifty people per page, ordered by index
 
     html = owner_client.get(
-        reverse("world:person_list", args=[town.pk]) + f"?page={page}"
-    ).content.decode()
+        reverse("world:person_detail", args=[town.pk, person.number])).content.decode()
 
+    assert ">Marital status<" in html
     assert person.partner.full_name in html

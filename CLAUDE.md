@@ -1,0 +1,40 @@
+# Settlement Simulator: notes for Claude
+
+A Django 5.2 web app that generates D&D 3.5 settlements from a seed: people
+(race, class, level, abilities, skills, feats, spells, alignment, faith,
+families, couples), businesses, professions, garrisons and holy sites.
+Owners can hand-edit character sheets and businesses; the superadmin edits the
+global rules data (and can reset it to the SRD).
+
+## Layout
+- `engine/`: pure Python rules and generation maths, no Django. Seeded
+  randomness only (`make_rng`, `weighted_choice`); never the global `random`.
+- `rules/`: the rules data (models, `rules/data/srd/*.json`, `load_srd`),
+  reference pages, the superadmin rules editor, the SRD reset.
+- `world/`: Settlement, Person, Business; `generation.py` (people),
+  `character_build.py` (feats, spells, features), `sheet*.py` (hand edits and
+  the rules warnings on them), `previews.py` (class and level quotas).
+- `accounts/`, `core/`, `config/` (settings), `templates/` (base), `static/`.
+- `docs/generator-design.md`: how every part of generation works and why. Keep
+  it up to date with each change to generation or rules data.
+
+## Commands (Windows; Git Bash or PowerShell)
+- Tests: `.venv/Scripts/python -m pytest -q -p no:cacheprovider` (about 1:40;
+  keep it under 5 minutes).
+- Server: `.venv/Scripts/python manage.py runserver`
+- After changing `rules/data/srd/*.json`: `.venv/Scripts/python manage.py load_srd`
+
+## Conventions
+- Anything that changes generated output raises `GENERATION_VERSION` in
+  `world/generation.py` (settlements then show as outdated).
+- Tests: the SRD is loaded once per session (`tests/conftest.py`); shared towns
+  are built once per module with `make_town`; each test runs in a rolled-back
+  transaction.
+- Downloaded data (SRD sources) goes in its own new directory, and scripts
+  that read it run with `python -I`. Conversion scripts stay out of the
+  project; the JSON files they produce are what the project keeps.
+- Rules numbers follow the 3.5 SRD/DMG; deviations are project decisions and
+  are written down in `docs/generator-design.md`.
+- User-facing text goes through Django's translation functions.
+- Commit and push only when the user asks. Commit messages end with
+  `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`.

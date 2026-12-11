@@ -390,7 +390,9 @@ def plan_feats(rng, class_slug, level, feats, feat_grants, state_at, options,
     options:      see choose_feat.
     category:     the profession's category (CATEGORY_FEATS), or None.
     extra_first_level: extra general feats at 1st level (humans: 1).
-    Returns [{"slug", "choice", "source"}] in the order they were gained.
+    Returns [{"slug", "choice", "source", "level"}] in the order they were
+    gained; level is the character level each one came at. The human's extra
+    feat at 1st level has the source "race".
     """
     weights = dict(CLASS_FEATS.get(class_slug, {}))
     for slug, weight in CATEGORY_FEATS.get(category, {}).items():
@@ -416,7 +418,7 @@ def plan_feats(rng, class_slug, level, feats, feat_grants, state_at, options,
 
         def add(feat, source):
             if feat:
-                feat = dict(feat, source=source)
+                feat = dict(feat, source=source, level=current)
                 taken.append(feat)
                 character.feats.append(feat)
 
@@ -437,7 +439,8 @@ def plan_feats(rng, class_slug, level, feats, feat_grants, state_at, options,
             elif grant.get("from") == "wizard":
                 add(choose_feat(rng, character, feats, wizard, weights, options), "wizard bonus")
         if current in general_levels:
-            count = 1 + (extra_first_level if current == 1 else 0)
-            for _ in range(count):
-                add(choose_feat(rng, character, feats, general, weights, options), "level")
+            add(choose_feat(rng, character, feats, general, weights, options), "level")
+            if current == 1:
+                for _ in range(extra_first_level):
+                    add(choose_feat(rng, character, feats, general, weights, options), "race")
     return taken

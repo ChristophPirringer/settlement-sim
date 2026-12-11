@@ -307,6 +307,12 @@ class CharacterClass(RulesEntity):
 
     # D&D 3.5 class skills. "Craft", "Profession", "Perform" and "Knowledge"
     # without a subject mean every subject; "Knowledge (arcana)" only that one.
+    # The share of the DMG NPC gear value by level that people of this class
+    # own (engine/wealth.py): 1 for the adventuring classes, less for the NPC
+    # classes (a commoner 0.1).
+    wealth_factor = models.FloatField(
+        default=1.0, validators=[MinValueValidator(0)],
+        help_text="Share of the DMG NPC gear value by level (engine/wealth.py).")
     class_skills = models.JSONField(
         default=list, blank=True,
         help_text='Class skills, e.g. ["Climb", "Craft", "Knowledge (religion)"]. '
@@ -724,3 +730,75 @@ class RacialTrait(RulesEntity):
             validate_effects(self.effects)
         except ValueError as error:
             raise ValidationError({"effects": str(error)})
+
+
+class ItemCategory(models.TextChoices):
+    WEAPON = "weapon", _("Weapon")
+    AMMUNITION = "ammunition", _("Ammunition")
+    ARMOR = "armor", _("Armor")
+    SHIELD = "shield", _("Shield")
+    ARMOR_EXTRA = "armor_extra", _("Armor extra")
+    GEAR = "gear", _("Adventuring gear")
+    SUBSTANCE = "substance", _("Special substance (alchemical)")
+    TOOL = "tool", _("Tool or skill kit")
+    CLOTHING = "clothing", _("Clothing")
+    FOOD = "food", _("Food, drink and lodging")
+    MOUNT = "mount", _("Mount or animal")
+    MOUNT_GEAR = "mount_gear", _("Mount gear")
+    TRANSPORT = "transport", _("Transport")
+    SERVICE = "service", _("Service or spellcasting")
+    POISON = "poison", _("Poison")
+    TRADE_GOOD = "trade_good", _("Trade good")
+    MATERIAL = "material", _("Special material or masterwork")
+
+
+class Item(RulesEntity):
+    """A piece of equipment, a service or a trade good (SRD equipment
+    chapter, special materials and poisons). Kept for character equipment.
+
+    The price is in copper pieces (1 gp = 100 cp) so that cheap things
+    (a candle, 1 cp) are exact; where the SRD gives no plain price ("x2" for
+    barding, "Caster level x 30 gp", "3 cp per mile", "special" for a shield
+    used as a weapon), cost_cp is empty and cost_text says it. Weight works
+    the same way (weight_lb, or weight_text such as "+10 lb.").
+    """
+
+    category = models.CharField(max_length=20, choices=ItemCategory.choices)
+    # A finer grouping within the category, e.g. "martial one-handed" for a
+    # weapon or "heavy" for armor.
+    group = models.CharField(max_length=60, blank=True)
+    cost_cp = models.PositiveBigIntegerField(null=True, blank=True)
+    cost_text = models.CharField(max_length=60, blank=True)
+    weight_lb = models.DecimalField(max_digits=8, decimal_places=2, null=True, blank=True)
+    weight_text = models.CharField(max_length=40, blank=True)
+    # What the category needs, e.g. a weapon: proficiency, use, damage_small,
+    # damage_medium, critical, range_increment, damage_type, reach, double,
+    # nonlethal; armor: armor_type, armor_bonus, max_dex, check_penalty,
+    # spell_failure, speed_30, speed_20; a poison: delivery, save_dc,
+    # initial_damage, secondary_damage; ammunition: used_with (weapon slugs);
+    # a material: cost_modifiers. small_weighs_quarter: the SRD footnote for
+    # gear made for Small characters.
+    stats = models.JSONField(default=dict, blank=True)
+
+    class Meta:
+        ordering = ["category", "name"]
+
+    @property
+    def cost_display(self):
+        """"15 gp", "5 sp", "1 cp", "1 gp 5 sp", or the cost text."""
+        if self.cost_cp is None:
+            return self.cost_text
+        if self.cost_cp == 0:
+            return "—"
+        gp, rest = divmod(self.cost_cp, 100)
+        sp, cp = divmod(rest, 10)
+        parts = [f"{gp:,} gp" if gp else "", f"{sp} sp" if sp else "", f"{cp} cp" if cp else ""]
+        return " ".join(part for part in parts if part)
+
+    @property
+    def weight_display(self):
+        if self.weight_lb is None:
+            return self.weight_text
+        if not self.weight_lb:
+            return "—"
+        return f"{self.weight_lb.normalize():f} lb."

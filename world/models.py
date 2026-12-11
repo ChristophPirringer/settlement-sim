@@ -201,6 +201,8 @@ class Person(models.Model):
     # hit die, every further level is rolled. 0 for people generated before
     # hit points existed; generate them again.
     hit_points = models.PositiveSmallIntegerField(default=0)
+    # What the person owns, in gp: gear, goods and savings (engine/wealth.py).
+    wealth_gp = models.PositiveIntegerField("wealth (gp)", default=0)
 
     # Marital status and partner (engine/marriage.py). A married or courting
     # person has a partner with the same status, and the link goes both ways.

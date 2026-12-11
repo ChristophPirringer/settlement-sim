@@ -7,7 +7,9 @@ from django.utils.translation import gettext as _
 from engine import progression
 from engine.class_features import feature_key, link_feature
 from engine.effects import describe_effect, summarize, target_label
-from .models import CharacterClass, ClassType, Deity, DeityRank, Domain, Feat, Race, Spell
+from .models import (
+    CharacterClass, ClassType, Deity, DeityRank, Domain, Feat, Item, ItemCategory, Race, Spell,
+)
 from .srd_text import default_linker
 
 
@@ -257,6 +259,37 @@ def feat_list(request):
         "srd_linker": default_linker(),
     }
     return render(request, "rules/feat_list.html", context)
+
+
+@login_required
+def item_list(request):
+    """All equipment, one table per category; ?category= shows one."""
+    items = Item.objects.filter(is_active=True)
+    chosen = request.GET.get("category", "")
+    if chosen in ItemCategory.values:
+        items = items.filter(category=chosen)
+    else:
+        chosen = ""
+    by_category = {}
+    for item in items:
+        by_category.setdefault(item.category, []).append(item)
+    sections = [(value, label, by_category[value])
+                for value, label in ItemCategory.choices if value in by_category]
+    return render(request, "rules/item_list.html", {
+        "sections": sections, "categories": ItemCategory.choices, "chosen": chosen,
+    })
+
+
+@login_required
+def item_detail(request, slug):
+    item = get_object_or_404(Item, slug=slug, is_active=True)
+    used_with = Item.objects.filter(slug__in=item.stats.get("used_with") or ())
+    ammunition = [other for other in Item.objects.filter(category="ammunition", is_active=True)
+                  if item.slug in (other.stats.get("used_with") or ())]
+    return render(request, "rules/item_detail.html", {
+        "item": item, "used_with": used_with, "ammunition": ammunition,
+        "srd_linker": default_linker().for_page(request.path),
+    })
 
 
 @login_required

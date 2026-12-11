@@ -24,10 +24,11 @@ def owner(town):
 
 def test_everyone_gets_the_feats_of_their_level(town):
     for person in town.people.select_related("character_class", "race"):
-        general = [f for f in person.feats if f["source"] == "level"]
+        general = [f for f in person.feats if f["source"] in ("level", "race")]
         expected = len(general_feat_levels(person.level))
         if person.race.slug == "human":
             expected += 1
+        assert all(1 <= f["level"] <= person.level for f in person.feats)
         # A draw can come up empty when nothing fits; never more than the rules allow.
         assert len(general) <= expected
         assert len(general) >= expected - 1, person.number
@@ -41,7 +42,7 @@ def test_feats_meet_their_prerequisites(town):
         for slug in set(slugs) - REPEATABLE:
             assert slugs.count(slug) == 1, (person.number, slug)
         for feat in person.feats:
-            if feat["source"] in ("level", "fighter bonus", "wizard bonus"):
+            if feat["source"] in ("level", "race", "fighter bonus", "wizard bonus"):
                 for need in feats[feat["slug"]].prerequisites:
                     if "feat" in need and not need.get("same_choice"):
                         assert need["feat"] in slugs, (person.number, feat["slug"])

@@ -68,6 +68,30 @@ def _expected_feats(person, race_effects):
     return count
 
 
+def skill_budget(person, race_effects=None):
+    """What a person's skill ranks cost (3.5): a class skill 1 point per rank,
+    a cross-class skill 1 point per half rank; at most level + 3 ranks, half
+    that cross-class. Classes that pick their class skills (the expert) count
+    every skill as a class skill. Returns a dict:
+    class_skill and cost and limits ({skill: ...}), spent, available."""
+    cls = person.character_class
+    if race_effects is None:
+        race_effects = [e for trait in person.race.traits.all() for e in trait.effects]
+    experts_choose = bool(cls.free_class_skills)
+    cap = person.level + 3
+    class_skill, cost, limits = {}, {}, {}
+    for name, ranks in (person.skills or {}).items():
+        own = experts_choose or is_class_skill(name, cls.class_skills)
+        class_skill[name] = own
+        cost[name] = ranks if own else ranks * 2
+        limits[name] = cap if own else cap / 2
+    available = sum(skill_points_by_level(
+        cls.skill_points_per_level, modifier(scores_of(person)["int"]), max(1, person.level),
+        total_bonus(race_effects, "skill_points")))
+    return {"class_skill": class_skill, "cost": cost, "limits": limits,
+            "spent": sum(cost.values()), "available": available}
+
+
 def sheet_warnings(person):
     """Rules problems on a sheet, as readable sentences (empty: all fine)."""
     cls = person.character_class
@@ -95,22 +119,14 @@ def sheet_warnings(person):
 
     # Skills: ranks per skill and points spent.
     if person.skills:
-        experts_choose = bool(cls.free_class_skills)
-        cap = person.level + 3
-        spent = 0
+        budget = skill_budget(person, race_effects)
         for name, ranks in person.skills.items():
-            own = experts_choose or is_class_skill(name, cls.class_skills)
-            limit = cap if own else cap / 2
-            if ranks > limit:
+            if ranks > budget["limits"][name]:
                 warnings.append(_("%(skill)s: %(ranks)s ranks, at most %(limit)s at this level.")
-                                % {"skill": name, "ranks": ranks, "limit": limit})
-            spent += ranks if own else ranks * 2
-        available = sum(skill_points_by_level(
-            cls.skill_points_per_level, modifier(scores["int"]), max(1, person.level),
-            total_bonus(race_effects, "skill_points")))
-        if spent > available:
+                                % {"skill": name, "ranks": ranks, "limit": budget["limits"][name]})
+        if budget["spent"] > budget["available"]:
             warnings.append(_("Skills: %(spent)s skill points spent, %(available)s available.")
-                            % {"spent": spent, "available": available})
+                            % {"spent": budget["spent"], "available": budget["available"]})
 
     # Feats: known, prerequisites, repeats, number.
     feats = {feat.slug: feat for feat in Feat.objects.filter(

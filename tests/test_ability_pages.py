@@ -2,7 +2,6 @@ import pytest
 from django.test import Client
 from django.urls import reverse
 
-from engine.abilities import ABILITIES
 from rules.models import Race
 from world.generation import generate_people
 from world.models import Settlement
@@ -32,25 +31,12 @@ def town(owner, srd_loaded):
     return settlement
 
 
-def test_the_people_list_shows_the_ability_columns(owner_client, town):
-    response = owner_client.get(reverse("world:person_list", args=[town.pk]))
+def test_the_sheet_shows_the_ability_columns(owner_client, town):
+    person = town.people.first()
+    response = owner_client.get(reverse("world:person_detail", args=[town.pk, person.number]))
     html = response.content.decode()
 
     assert response.status_code == 200
     for label in ("Str", "Dex", "Con", "Int", "Wis", "Cha"):
         assert f">{label}<" in html
-    first = response.context["page"].object_list[0]
-    assert first.str_score >= 1
-
-
-def test_the_age_averages_match_the_stored_scores(owner_client, town):
-    context = owner_client.get(reverse("world:person_list", args=[town.pk])).context
-
-    rows = {label: values for label, values in context["ability_averages"]}
-    adults = list(town.people.filter(age_group="adult"))
-    expected = [
-        sum(getattr(p, f"{ability}_score") for p in adults) / len(adults)
-        for ability in ABILITIES
-    ]
-    assert rows["Adult"] == pytest.approx(expected, abs=0.06)
-    assert all(len(values) == 6 for values in rows.values())
+    assert person.str_score >= 1

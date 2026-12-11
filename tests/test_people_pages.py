@@ -152,3 +152,69 @@ def test_the_people_list_shows_classes_and_levels(owner_client, town):
     html = owner_client.get(reverse("world:person_list", args=[town.pk])).content.decode()
 
     assert first.character_class.name in html
+
+def test_the_people_list_has_only_the_short_columns(owner_client, town):
+    owner_client.post(reverse("world:people_generate", args=[town.pk]))
+
+    response = owner_client.get(reverse("world:person_list", args=[town.pk]))
+
+    assert [key for key, _label, _link in response.context["columns"]] == [
+        "name", "race", "class", "level", "age", "profession"]
+    assert ">Inhabitants<" in response.content.decode()
+    assert ">AC<" not in response.content.decode()
+
+
+@pytest.mark.parametrize("sort, key", [
+    ("age", lambda p: p.age),
+    ("-age", lambda p: -p.age),
+    ("race", lambda p: p.race.name),
+    ("name", lambda p: (p.given_name, p.family_name)),
+    ("level", lambda p: (p.level, p.character_class.name)),
+])
+def test_the_people_list_sorts_across_all_pages(owner_client, town, sort, key):
+    owner_client.post(reverse("world:people_generate", args=[town.pk]))
+    url = reverse("world:person_list", args=[town.pk])
+
+    people = []
+    for page in (1, 2, 3):
+        people += owner_client.get(f"{url}?sort={sort}&page={page}").context["page"].object_list
+
+    assert len(people) == 120
+    assert [key(p) for p in people] == sorted(key(p) for p in people)
+
+
+def test_a_sorted_heading_links_to_the_reverse_and_pages_keep_the_sort(owner_client, town):
+    owner_client.post(reverse("world:people_generate", args=[town.pk]))
+    url = reverse("world:person_list", args=[town.pk])
+
+    response = owner_client.get(f"{url}?sort=age")
+    html = response.content.decode()
+
+    assert dict((key, link) for key, _label, link in response.context["columns"])["age"] == "-age"
+    assert 'aria-sort="ascending"' in html
+    assert "page=2&amp;sort=age" in html
+
+
+def test_people_without_a_class_or_profession_sort_last(owner_client, town):
+    owner_client.post(reverse("world:people_generate", args=[town.pk]))
+    town.people.filter(index=0).update(character_class=None, profession=None)
+    url = reverse("world:person_list", args=[town.pk])
+
+    for sort, field in (("class", "character_class_id"), ("-class", "character_class_id"),
+                        ("profession", "profession_id"), ("-profession", "profession_id")):
+        people = []
+        for page in (1, 2, 3):
+            people += owner_client.get(f"{url}?sort={sort}&page={page}").context["page"].object_list
+        empty = [getattr(p, field) is None for p in people]
+        # All the empty ones at the end, whichever way it sorts.
+        assert empty == sorted(empty) and empty[-1]
+
+
+def test_an_unknown_sort_is_ignored(owner_client, town):
+    owner_client.post(reverse("world:people_generate", args=[town.pk]))
+
+    response = owner_client.get(reverse("world:person_list", args=[town.pk]) + "?sort=password")
+
+    assert response.status_code == 200
+    assert response.context["sort"] == ""
+    assert response.context["page"].object_list[0].index == 0

@@ -35,6 +35,7 @@ from engine.marriage import assign_marriages, life_position, mixed_marriage_weig
 from engine.names import person_name
 from engine.people import age_group_counts, age_group_order, person_traits, race_order
 from engine.rng import make_rng
+from engine.wealth import roll_wealth
 from engine.skills import allocate_skills, skill_points_by_level
 from rules.models import BusinessType, CharacterClass, Deity, Profession, Race
 
@@ -51,7 +52,7 @@ GENERATION_LIMIT = 10_000
 # Raise this number whenever a change to the engine makes the people of
 # existing settlements different. Their stored fingerprints then no longer
 # match, and the page marks them as outdated.
-GENERATION_VERSION = 14
+GENERATION_VERSION = 16
 
 
 class GenerationError(Exception):
@@ -329,6 +330,16 @@ def generate_people(settlement):
             alignment_of[index],
         )
 
+    # Step 13: wealth (engine/wealth.py): the DMG NPC gear value of the
+    # level, times the class's share, more for business owners, with
+    # personal variation. Its own random stream per person.
+    owner_indexes = set(owners.values())
+    wealth_of = {
+        index: roll_wealth(make_rng(seed, "wealth", index), level_of[index],
+                           classes[class_of[index]].wealth_factor, index in owner_indexes)
+        for index in range(len(traits))
+    }
+
     deities = {deity.slug: deity for deity in Deity.objects.filter(
         slug__in={d for d in deity_of.values() if d} | {deity for _t, deity in businesses.values() if deity})}
 
@@ -343,6 +354,7 @@ def generate_people(settlement):
             birth_family_name=birth_names[index],
             character_class=classes[class_of[index]], level=level_of[index],
             hit_points=hit_points[index] + built[index][3],
+            wealth_gp=wealth_of[index],
             marital_status=marital[index][0],
             deity=deities.get(deity_of[index]), alignment=alignment_of[index],
             skills=skills_of[index],

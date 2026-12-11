@@ -246,6 +246,14 @@ profile. Races without a profile use `DEFAULT_PROFILE`.
  ## Classes and levels
 Classes and levels are exact for each settlement's seed.
 
+- Base weights (`base_weight` in `classes.json`), together 20,001: the NPC
+  classes 19,400 (97%) split as the DMG's remainder rule (commoner 91%,
+  warrior 5%, expert 3%, aristocrat and adept 0.5% each); the PC classes 601
+  (3%, a decision of the project, not the DMG): fighter 107, rogue 80,
+  barbarian, bard and cleric 67, ranger 53, druid and wizard 40, monk,
+  paladin and sorcerer 27. At typical sliders a small town or larger has
+  about 3% PC classes (2.7-3.5% by seed); thorps and hamlets fewer, because
+  classes whose DMG highest-level roll is 0 or less have no members there.
 - Quotas: the settlement's class weights (sliders and tags) get a little noise,
   each race splits its people by those weights times its `class_affinity`
   (`class_expectations`), and the total per class becomes a whole number
@@ -625,8 +633,14 @@ Content under the Open Game License 1.0a (`rules/data/srd/ogl.md`, shown at
   table up to the person's level; an entry that improves an earlier one
   replaces it (rage 1/day -> 2/day, sneak attack +1d6 -> +2d6), each linked
   to the feature's text on the class page.
-- Feats (`Person.feats`, `[{"slug", "choice", "source"}]`), level by level:
-  one at 1st level and every 3rd level, humans one more at 1st; fighter bonus
+- Feats (`Person.feats`, `[{"slug", "choice", "source", "level"}]`), level by
+  level (`level`: the character level each was gained at; sources: `level`
+  general feat, `race` the human's extra feat at 1st, `class` granted,
+  `class bonus`, `combat style`, `fighter bonus`, `wizard bonus`, `manual`
+  added by hand). `choice` is what a feat is taken for (Weapon Focus: a
+  weapon, Skill Focus: a skill, Spell Focus: a school); the sheet shows it in
+  brackets after the feat. One at 1st level and every 3rd level, humans one
+  more at 1st; fighter bonus
   feats (1st and every even level), wizard bonus feats (5th, 10th, ...;
   metamagic, item creation, Spell Mastery), the monk's choices (no
   prerequisites needed), ranger combat style (a seeded choice of archery or
@@ -702,11 +716,57 @@ data refers to it.
   its links and its weight rules; deleted standard entries come back; hand-
   added sources go. One transaction. Existing settlements keep their people.
 
+## Wealth
+Every inhabitant has a wealth in gp (`Person.wealth_gp`): the value of their
+gear, goods and savings, to be spent on equipment later (`engine/wealth.py`).
+- Base: the NPC gear value by level of the 3.5 Dungeon Master's Guide
+  (Table 4-23: 900 gp at 1st level, 4,300 gp at 5th, 16,000 gp at 10th,
+  220,000 gp at 20th). The table is not in the SRD; the values were entered
+  from the book and could not be checked online.
+- That table is for NPCs with adventuring classes. Each class has a share of
+  it (`CharacterClass.wealth_factor`, `classes.json`, editable): PC classes
+  1, aristocrat 1, expert and adept 0.35, warrior 0.25, commoner 0.1. These
+  shares are a project decision (the DMG gives NPC classes no table of their
+  own): a 1st-level commoner owns about 90 gp, a 3rd-level expert about
+  875 gp, a 5th-level fighter about 4,300 gp.
+- Business owners have 1.5 times as much (stock, tools, savings).
+- Personal variation: x exp(gauss(0, 0.35)), from the person's own random
+  stream (`make_rng(seed, "wealth", index)`), so it changes nothing else.
+  Rounded to whole gp, two significant digits from 100 gp up.
+- Light records (children, relatives elsewhere, the dead) own nothing.
+
+## Equipment (rules data, for later)
+`rules/data/srd/items.json` (`rules.Item`, 327 entries): the SRD equipment
+chapter (trade goods, weapons with ammunition, armor and shields, adventuring
+gear, special substances and items, tools and skill kits, clothing, food,
+drink and lodging, mounts and their gear, transport, spellcasting and
+services), the special materials with masterwork weapons and armor, and the
+poisons.
+- Source: the Markdown SRD (github.com/olimot/srd-v3.5-md), converted once
+  by a script outside the project; the file is edited by hand from then on.
+- Price in copper pieces (`cost_cp`); where the SRD gives no plain price
+  (barding "x2", "Caster level x 30 gp", "3 cp per mile", "special" for a
+  shield used as a weapon, material surcharges) `cost_text` holds it. The
+  same for weight (`weight_lb`, `weight_text`). Weights are for Medium
+  characters; `small_weighs_quarter` marks the SRD's footnote for gear.
+- `stats` by category: weapons (proficiency, use, damage Small and Medium,
+  critical, range increment, damage type, reach, double, nonlethal),
+  ammunition (`used_with`: the weapons' slugs), armor and shields (bonus,
+  maximum Dex, check penalty, arcane spell failure, speeds, running in heavy
+  armor, tower shield cover), poisons (delivery, Fortitude DC, initial and
+  secondary damage, permanent drain), materials (cost modifiers).
+- Three rows of the source's weapon table have shifted cells (the bolts of
+  the repeating crossbows, the net); they were set by hand.
+- Pages: `/rules/equipment/` (one table per category, filter by category)
+  and one page per item. Editable in the rules editor; part of the SRD reset.
+- Not included yet: magic items, the barding speed table and the armor
+  table for unusual creatures (rules text, not items).
+
 ## Hand edits: character sheets and businesses
 The owner of a settlement can edit every inhabitant's sheet
 (`/settlements/<id>/people/<number>/edit/`): names, sex, age, race, class,
 level, alignment, deity, profession, workplace, marital status, hit points,
-abilities, skills, feats (with choice and source), spells known or
+wealth, abilities, skills, feats (with choice, source and level), spells known or
 spellbook, and domains; and every business (type, owner, staff, deity).
 - Saved even when against the rules. What follows from the rules is worked
   out again (`world/sheet.recompute`): class features, spells per day,

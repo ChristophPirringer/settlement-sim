@@ -41,19 +41,20 @@
     {{ feats.management_form }}
     {{ feats.non_form_errors }}
     <table>
-      <thead><tr><th>{% trans "Feat" %}</th><th>{% trans "Choice" %}</th><th>{% trans "From" %}</th><th>{% trans "Remove" %}</th></tr></thead>
+      <thead><tr><th>{% trans "Feat" %}</th><th>{% trans "Choice" %}</th><th>{% trans "From" %}</th><th>{% trans "At level" %}</th><th>{% trans "Remove" %}</th></tr></thead>
       <tbody>
         {% for row in feats %}
           <tr>
             <td>{{ row.feat.errors }}{{ row.feat }}</td>
             <td>{{ row.choice.errors }}{{ row.choice }}</td>
             <td>{{ row.source }}</td>
+            <td>{{ row.level.errors }}{{ row.level }}</td>
             <td>{{ row.DELETE }}</td>
           </tr>
         {% endfor %}
       </tbody>
     </table>
-    <p class="muted">{% trans "Save to get more empty rows." %}</p>
+    <p class="muted">{% trans "Choice: what the feat is taken for, for feats that need one (Weapon Focus: a weapon, Skill Focus: a skill, Spell Focus: a school); leave it empty for the others. Save to get more empty rows." %}</p>
 
     {% if spells.fields %}
       <h2>{% trans "Spells" %}</h2>

@@ -22,6 +22,7 @@
         <a href="{% url 'rules:domain_list' %}">{% trans "Domains" %}</a>
         <a href="{% url 'rules:spell_list' %}">{% trans "Spells" %}</a>
         <a href="{% url 'rules:feat_list' %}">{% trans "Feats" %}</a>
+        <a href="{% url 'rules:item_list' %}">{% trans "Equipment" %}</a>
       {% endif %}
     </nav>
 
@@ -40,7 +41,7 @@
     </nav>
   </header>
 
-  <main class="container">
+  <main class="container{% block container_class %}{% endblock %}">
     {# Django's "messages" framework: one-time notices set by views. #}
     {% if messages %}
       <ul class="messages">

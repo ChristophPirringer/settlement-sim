@@ -68,6 +68,31 @@ a {
   padding: 0 1rem;
 }
 
+/* Pages with many tables (the people of a settlement) use more of a wide screen. */
+.container-wide {
+  max-width: 90rem;
+}
+
+/* Small summary tables side by side, as many as fit in a row. */
+.summary-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr));
+  gap: 0 1.5rem;
+  align-items: start;
+}
+
+.summary-grid table {
+  width: 100%;
+}
+
+/* Two related sections next to each other where there is room. */
+.side-by-side {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(22rem, 1fr));
+  gap: 0 2.5rem;
+  align-items: start;
+}
+
 .site-footer {
   max-width: 60rem;
   margin: 3rem auto 1rem;
@@ -280,6 +305,83 @@ fieldset label {
   border-left-color: var(--danger);
 }
 
+/* Two-table picker (static/js/dual_list.js): the chosen people on top, the
+   move buttons, everyone else below. Each table scrolls in its own box and
+   keeps its header row in view. */
+.dual-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.dual-column {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  min-width: 0;
+}
+
+.dual-column h3 {
+  margin: 0;
+}
+
+.dual-scroll {
+  max-height: 22rem;
+  overflow: auto;
+  border: 1px solid var(--muted);
+  border-radius: 4px;
+}
+
+.dual-table {
+  width: 100%;
+  margin: 0;
+  font-size: 0.9rem;
+}
+
+.dual-table th,
+.dual-table td {
+  padding: 0.25rem 0.6rem;
+  white-space: nowrap;
+}
+
+.dual-table thead th {
+  position: sticky;
+  top: 0;
+  background: var(--bg);
+  z-index: 1;
+}
+
+/* Column headings are buttons that sort the table. */
+.dual-table th button {
+  padding: 0;
+  background: none;
+  color: var(--accent);
+  font-weight: bold;
+}
+
+.dual-table th[aria-sort="ascending"] button::after {
+  content: " \25B2";
+}
+
+.dual-table th[aria-sort="descending"] button::after {
+  content: " \25BC";
+}
+
+.dual-table tbody tr {
+  cursor: pointer;
+}
+
+.dual-table tbody tr:hover,
+.dual-table tbody tr.picked {
+  background: color-mix(in srgb, var(--accent) 15%, transparent);
+}
+
+.dual-buttons {
+  display: flex;
+  gap: 0.75rem;
+  justify-content: center;
+}
+
 /* The character sheet: fields side by side where there is room. */
 .sheet-grid {
   display: grid;
@@ -314,6 +416,24 @@ td {
 
 th {
   color: var(--accent);
+}
+
+/* Sortable tables: the headings are links; the sorted one shows its direction. */
+.sortable th a {
+  color: inherit;
+  text-decoration: none;
+}
+
+.sortable th a:hover {
+  text-decoration: underline;
+}
+
+.sortable th[aria-sort="ascending"] a::after {
+  content: " \25B2";
+}
+
+.sortable th[aria-sort="descending"] a::after {
+  content: " \25BC";
 }
 
 /* Definition lists: label and value pairs on a detail page. */
@@ -372,4 +492,14 @@ tfoot td {
 .muted {
   color: var(--muted);
   font-size: 0.9rem;
+}
+
+/* Hidden on screen, still read by screen readers. */
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }

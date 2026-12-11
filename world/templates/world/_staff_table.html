@@ -1,0 +1,37 @@
+{% load i18n %}{# One side of the staff picker (static/js/dual_list.js). role: chosen or available. #}
+<div class="dual-column">
+  <h3 id="staff-{{ role }}-title">{{ title }} (<span data-count="{{ role }}">{{ rows|length }}</span>)</h3>
+  <input type="search" class="dual-filter" data-for="{{ role }}" placeholder="{% trans 'Filter' %}" aria-label="{% trans 'Filter' %}: {{ title }}">
+  <div class="dual-scroll">
+    <table class="dual-table" data-role="{{ role }}" aria-labelledby="staff-{{ role }}-title">
+      <thead>
+        <tr>
+          <th scope="col"><span class="visually-hidden">{% trans "Select" %}</span></th>
+          <th scope="col" aria-sort="ascending"><button type="button" data-sort-key="number" data-sort-type="number">{% trans "No." %}</button></th>
+          <th scope="col"><button type="button" data-sort-key="name">{% trans "Name" %}</button></th>
+          <th scope="col"><button type="button" data-sort-key="race">{% trans "Race" %}</button></th>
+          <th scope="col"><button type="button" data-sort-key="age" data-sort-type="number">{% trans "Age" %}</button></th>
+          <th scope="col"><button type="button" data-sort-key="class">{% trans "Class" %}</button></th>
+          <th scope="col"><button type="button" data-sort-key="level" data-sort-type="number">{% trans "Level" %}</button></th>
+          <th scope="col"><button type="button" data-sort-key="profession">{% trans "Profession" %}</button></th>
+          <th scope="col"><button type="button" data-sort-key="workplace">{% trans "Works at" %}</button></th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for row in rows %}
+          <tr data-number="{{ row.number }}" data-name="{{ row.name }}" data-race="{{ row.race }}" data-age="{{ row.age }}" data-class="{{ row.character_class }}" data-level="{{ row.level }}" data-profession="{{ row.profession }}" data-workplace="{{ row.workplace }}">
+            <td><input type="checkbox" class="dual-pick" aria-label="{% trans 'Select' %} {{ row.name }}"><input type="hidden" name="{{ field_name }}" value="{{ row.pk }}"{% if role != "chosen" %} disabled{% endif %}></td>
+            <td class="number">{{ row.number }}</td>
+            <td>{{ row.name }}</td>
+            <td>{{ row.race }}</td>
+            <td class="number">{{ row.age }}</td>
+            <td>{{ row.character_class }}</td>
+            <td class="number">{{ row.level }}</td>
+            <td>{{ row.profession }}</td>
+            <td>{{ row.workplace|default:"—" }}</td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>

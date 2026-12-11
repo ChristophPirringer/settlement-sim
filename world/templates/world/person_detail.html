@@ -25,6 +25,7 @@
       <dt>{% trans "Marital status" %}</dt><dd>{{ person.get_marital_status_display }}</dd>
       <dt>{% trans "Profession" %}</dt><dd>{{ person.profession.name|default:"—" }}</dd>
       <dt>{% trans "Workplace" %}</dt><dd>{% if person.workplace %}{{ person.workplace }}{% else %}—{% endif %}</dd>
+      <dt>{% trans "Wealth" %}</dt><dd>{{ person.wealth_gp|floatformat:"0g" }} gp <span class="muted">({% trans "gear, goods and savings" %})</span></dd>
       <dt>{% trans "Deity" %}</dt><dd>{% if person.deity %}<a href="{% url 'rules:deity_detail' person.deity.slug %}">{{ person.deity.name }}</a>{% else %}{% trans "none" %}{% endif %}</dd>
     {% endif %}
   </dl>
@@ -58,18 +59,20 @@
     </div>
 
     <h2>{% trans "Skills" %}</h2>
-    <p class="muted">{% trans "Ranks from the class's skill points (plus Intelligence), spent mostly on the profession's skills, then on personal interests. The total adds the key ability modifier and the always-on racial and feat bonuses; situational bonuses are left out." %}</p>
+    <p class="muted">{% trans "Ranks from the class's skill points (plus Intelligence), spent mostly on the profession's skills, then on personal interests. A class skill costs 1 point per rank; any other skill (cross-class, marked *) 1 point per half rank, and half ranks add nothing to a check. The total adds the key ability modifier and the always-on racial and feat bonuses; situational bonuses are left out." %}</p>
+    {% if skill_budget %}<p>{% blocktrans with spent=skill_budget.spent available=skill_budget.available %}Skill points: {{ spent }} spent of {{ available }}.{% endblocktrans %}</p>{% endif %}
     {% if skills %}
       <table>
-        <thead><tr><th>{% trans "Skill" %}</th><th class="number">{% trans "Ranks" %}</th><th>{% trans "Ability" %}</th><th class="number">{% trans "Other" %}</th><th class="number">{% trans "Total" %}</th></tr></thead>
+        <thead><tr><th>{% trans "Skill" %}</th><th class="number">{% trans "Ranks" %}</th><th class="number">{% trans "Points" %}</th><th>{% trans "Ability" %}</th><th class="number">{% trans "Other" %}</th><th class="number">{% trans "Total" %}</th></tr></thead>
         <tbody>
           {% for skill in skills %}
             <tr>
-              <td>{{ skill.name }}</td>
+              <td>{{ skill.name }}{% if not skill.class_skill %} <span title="{% trans 'Cross-class skill' %}">*</span>{% endif %}</td>
               <td class="number">{{ skill.ranks }}</td>
+              <td class="number">{{ skill.cost|stringformat:"g" }}</td>
               <td>{{ skill.ability|capfirst }} {{ skill.modifier|stringformat:"+d" }}</td>
               <td class="number">{% if skill.other %}{{ skill.other|stringformat:"+d" }}{% endif %}</td>
-              <td class="number">{{ skill.total|stringformat:"+g" }}</td>
+              <td class="number">{{ skill.total|stringformat:"+d" }}</td>
             </tr>
           {% endfor %}
         </tbody>
@@ -93,12 +96,12 @@
     <h2>{% trans "Feats" %}</h2>
     {% if feats %}
       <table>
-        <thead><tr><th>{% trans "Feat" %}</th><th>{% trans "Choice" %}</th><th>{% trans "From" %}</th></tr></thead>
+        <thead><tr><th class="number">{% trans "Level" %}</th><th>{% trans "Feat" %}</th><th>{% trans "From" %}</th></tr></thead>
         <tbody>
           {% for row in feats %}
             <tr>
-              <td>{% if row.feat %}<a href="{% url 'rules:feat_detail' row.slug %}">{{ row.feat.name }}</a>{% else %}{{ row.slug }}{% endif %}</td>
-              <td>{{ row.choice }}</td>
+              <td class="number">{{ row.level|default:"—" }}</td>
+              <td>{% if row.feat %}<a href="{% url 'rules:feat_detail' row.slug %}">{{ row.feat.name }}</a>{% else %}{{ row.slug }}{% endif %}{% if row.choice %} ({{ row.choice }}){% endif %}</td>
               <td>{{ row.source }}</td>
             </tr>
           {% endfor %}

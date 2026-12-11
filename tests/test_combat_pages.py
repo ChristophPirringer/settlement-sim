@@ -35,15 +35,17 @@ def make_town(owner, race, seed=3):
     return town
 
 
-def first_page(client, town):
-    return client.get(reverse("world:person_list", args=[town.pk])).context["rows"]
+def sheets(client, town, race, count=25):
+    """(person, stats) from the character sheets of the first people of a race."""
+    people = town.people.filter(race__slug=race).order_by("index")[:count]
+    return [(person, client.get(reverse("world:person_detail", args=[town.pk, person.number])
+                                ).context["stats"]) for person in people]
 
 
 def test_human_numbers_follow_class_and_abilities(owner_client, owner, srd_loaded):
-    rows = first_page(owner_client, make_town(owner, "human"))
-    humans = [(person, stats) for person, stats in rows if person.race.slug == "human"]
+    humans = sheets(owner_client, make_town(owner, "human"), "human")
 
-    assert len(humans) > 20
+    assert len(humans) == 25
     for person, stats in humans:
         cls = person.character_class
         assert stats["ac"] == 10 + modifier(person.dex_score)
@@ -54,10 +56,9 @@ def test_human_numbers_follow_class_and_abilities(owner_client, owner, srd_loade
 
 
 def test_halfling_numbers_include_size_and_racial_effects(owner_client, owner, srd_loaded):
-    rows = first_page(owner_client, make_town(owner, "halfling"))
-    halflings = [(person, stats) for person, stats in rows if person.race.slug == "halfling"]
+    halflings = sheets(owner_client, make_town(owner, "halfling"), "halfling")
 
-    assert len(halflings) > 20
+    assert len(halflings) == 25
     for person, stats in halflings:
         cls = person.character_class
         bab = base_attack_bonus(person.level, cls.bab_progression)
@@ -69,10 +70,12 @@ def test_halfling_numbers_include_size_and_racial_effects(owner_client, owner, s
         assert stats["ranged"] == bab + modifier(person.dex_score) + 1   # small; the thrown-weapon bonus is conditional
 
 
-def test_the_list_shows_the_combat_columns(owner_client, owner, srd_loaded):
+def test_the_sheet_shows_the_combat_columns(owner_client, owner, srd_loaded):
     town = make_town(owner, "human")
+    person = town.people.first()
 
-    html = owner_client.get(reverse("world:person_list", args=[town.pk])).content.decode()
+    html = owner_client.get(
+        reverse("world:person_detail", args=[town.pk, person.number])).content.decode()
 
     for label in ("HP", "AC", "Init", "Melee", "Ranged", "Fort", "Ref", "Will"):
         assert f">{label}<" in html
@@ -82,9 +85,8 @@ def test_people_without_a_class_show_no_numbers(owner_client, owner, srd_loaded)
     town = make_town(owner, "human")
     town.people.filter(index=0).update(character_class=None)
 
-    response = owner_client.get(reverse("world:person_list", args=[town.pk]))
+    response = owner_client.get(reverse("world:person_detail", args=[town.pk, 1]))
 
     assert response.status_code == 200
-    person, stats = response.context["rows"][0]
-    assert person.character_class is None
-    assert stats is None
+    assert response.context["person"].character_class is None
+    assert response.context["stats"] is None
