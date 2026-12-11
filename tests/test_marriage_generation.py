@@ -23,31 +23,62 @@ def make_town(owner, name, population, seed, races=("human",), parameters=None):
 
 
 def couples_of(town):
-    """A list of (husband, wife) pairs."""
-    husbands = town.people.filter(sex="male", spouse__isnull=False).select_related(
-        "race", "spouse__race")
-    return [(husband, husband.spouse) for husband in husbands]
+    """A list of (man, woman) pairs: the mixed-sex couples, married or courting."""
+    men = town.people.filter(sex="male", partner__sex="female").select_related(
+        "race", "partner__race")
+    return [(man, man.partner) for man in men]
+
+
+def all_couples(town):
+    """Every couple once, as (person, partner)."""
+    people = town.people.filter(partner__isnull=False).select_related("partner")
+    return [(p, p.partner) for p in people if p.index < p.partner.index]
 
 
 def position(person):
     return life_position(person.age, person.race.adulthood_age, person.race.venerable_age)
 
 
-def test_spouse_links_are_consistent(owner, srd_loaded):
+def test_partner_links_are_consistent(owner, srd_loaded):
     town = make_town(owner, "Oakford", 600, 5)
 
     generate_people(town)
 
     by_id = {person.id: person for person in town.people.all()}
-    assert any(person.spouse_id for person in by_id.values())
+    assert any(person.partner_id for person in by_id.values())
     for person in by_id.values():
-        if person.spouse_id:
-            spouse = by_id[person.spouse_id]
-            assert spouse.spouse_id == person.id
-            assert spouse.sex != person.sex
-            assert person.marital_status == "married"
+        if person.partner_id:
+            partner = by_id[person.partner_id]
+            assert partner.partner_id == person.id
+            assert partner.marital_status == person.marital_status
+            assert person.marital_status in ("married", "courting")
         else:
-            assert person.marital_status != "married"
+            assert person.marital_status in ("single", "widowed")
+
+
+def test_a_town_has_courting_and_same_sex_couples(owner, srd_loaded):
+    town = make_town(owner, "Greenhaven", 3000, 5)
+    generate_people(town)
+
+    couples = all_couples(town)
+    courting = [c for c in couples if c[0].marital_status == "courting"]
+    same_sex = [c for c in couples if c[0].sex == c[1].sex]
+    assert len(courting) > 30
+    assert len(same_sex) > 5
+    assert len(same_sex) < 0.1 * len(couples)
+
+
+def test_only_married_mixed_sex_couples_can_have_children(owner, srd_loaded):
+    town = make_town(owner, "Greenhaven", 1500, 5)
+    generate_people(town)
+
+    for person in town.people.select_related("partner"):
+        expected = (
+            person.marital_status == "married"
+            and person.partner is not None
+            and person.partner.sex != person.sex
+        )
+        assert person.can_have_children == expected
 
 
 def test_couples_are_close_in_age_even_across_races(owner, srd_loaded):
@@ -95,8 +126,8 @@ def test_couples_are_repeatable(owner, srd_loaded):
 
     def snapshot():
         return [
-            (p.index, p.marital_status, p.spouse.index if p.spouse_id else None)
-            for p in town.people.select_related("spouse")
+            (p.index, p.marital_status, p.partner.index if p.partner_id else None)
+            for p in town.people.select_related("partner")
         ]
 
     first = snapshot()

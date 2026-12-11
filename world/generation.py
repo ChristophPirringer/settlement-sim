@@ -31,7 +31,7 @@ GENERATION_LIMIT = 10_000
 # Raise this number whenever a change to the engine makes the people of
 # existing settlements different. Their stored fingerprints then no longer
 # match, and the page marks them as outdated.
-GENERATION_VERSION = 7
+GENERATION_VERSION = 8
 
 
 class GenerationError(Exception):
@@ -169,10 +169,10 @@ def generate_people(settlement):
         for index in range(len(traits))
     }
 
-    # Step 7: marital status and couples (engine/marriage.py). Ages are
-    # compared in human-equivalent years, so an elf and a human of about the
-    # same stage of life can marry. The intermarriage slider decides how
-    # often people marry across races.
+    # Step 7: marital status and couples, married or courting, of mixed or the
+    # same sex (engine/marriage.py). Ages are compared in human-equivalent
+    # years, so an elf and a human of about the same stage of life can marry.
+    # The intermarriage slider decides how often couples cross races.
     marital = assign_marriages(
         seed,
         [
@@ -201,21 +201,21 @@ def generate_people(settlement):
         settlement.people.all().delete()
         Person.objects.bulk_create(people, batch_size=1000)
 
-        # The spouse links need the database ids, which exist only now. So
+        # The partner links need the database ids, which exist only now. So
         # the couples are linked in a second pass (both directions).
         pairs = [
-            (index, spouse_index)
-            for index, (status, spouse_index) in marital.items()
-            if spouse_index is not None
+            (index, partner_index)
+            for index, (status, partner_index) in marital.items()
+            if partner_index is not None
         ]
         if pairs:
             by_index = {person.index: person for person in settlement.people.only("index")}
             linked = []
-            for index, spouse_index in pairs:
+            for index, partner_index in pairs:
                 person = by_index[index]
-                person.spouse = by_index[spouse_index]
+                person.partner = by_index[partner_index]
                 linked.append(person)
-            Person.objects.bulk_update(linked, ["spouse"], batch_size=1000)
+            Person.objects.bulk_update(linked, ["partner"], batch_size=1000)
 
         # update() instead of save(), so "last changed" does not move.
         Settlement.objects.filter(pk=settlement.pk).update(people_fingerprint=fingerprint)

@@ -169,7 +169,7 @@ def person_list(request, pk):
 
     # Fifty people per page. get_page never crashes: a bad or too large
     # page number gives the first or last page.
-    people = settlement.people.select_related("race", "character_class", "spouse")
+    people = settlement.people.select_related("race", "character_class", "partner")
     page = Paginator(people, PEOPLE_PER_PAGE).get_page(request.GET.get("page"))
 
     # The always-on effects of each race's traits (engine/effects.py), loaded

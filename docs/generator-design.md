@@ -312,15 +312,27 @@ each other as before. `GENERATION_VERSION` is now 6.
   armor and shields, touch and flat-footed AC, the Hide size modifier.
 
 ## Marriage and couples
-`engine/marriage.py` gives every adult a marital status and, if married, a
-spouse (`Person.spouse`, a one-to-one link set in both directions; it needs
-database ids, so `generate_people` links the couples in a second pass).
+`engine/marriage.py` gives every adult a marital status and, if married or
+courting, a partner (`Person.partner`, a one-to-one link set in both
+directions; it needs database ids, so `generate_people` links the couples in a
+second pass). Both partners have the same status.
 
-- Status: each person aims for single, married or widowed by age group
-  (adult 38/60/2%, middle age 10/75/15%, old 7/55/38%, venerable 5/35/60%).
-  Nobody under human-equivalent 18 aims to marry. The married share varies per
-  settlement (`RATE_NOISE` 0.15). People who aim to marry but find nobody are
-  single (adults) or widowed (older people).
+- Status: each person aims for single, courting, married or widowed by age
+  group (adult 26/14/58/2%, middle age 8/4/73/15%, old 6/2/54/38%, venerable
+  4/1/35/60%). Nobody under human-equivalent 16 has a partner; between 16 and
+  18, those who would marry court instead and nobody is widowed. The married
+  share varies per settlement (`RATE_NOISE` 0.15). People who aim to marry but
+  find nobody are single (adults) or widowed (older people); people who aim to
+  court but find nobody are single.
+- Married and courting people look for partners separately: a married person's
+  partner is married, a courting person's partner is courting.
+- Same-sex couples: `SAME_SEX_SHARE` (5%) of the people looking for a partner
+  look for one of their own sex (own stream per person, `"orientation"`). They
+  are paired with each other (`match_within`) with no typical age gap. In
+  practice about 4% of couples are same-sex.
+- Children: only married couples of mixed sex can have children
+  (`may_have_children`, `Person.can_have_children`). Courting and same-sex
+  couples have none.
 - Age: ages are compared in human-equivalent years (`life_position`: how far
   through the race's adult life, scaled to a human's 55 adult years). An elf
   of 175 is about as far along as a human of 30. Husbands are on average 2
@@ -335,9 +347,9 @@ database ids, so `generate_people` links the couples in a second pass).
 - The intermarriage slider sets the factor for a candidate of another race:
   0 gives none, 50 about 3 mixed couples per 100 marriages, 100 about one in
   three. Specific race pairs are not modelled yet.
-- Not yet: same-sex couples, remarriage, a late spouse stored for widowed
-  people, children and households (next).
-- All numbers are provisional (mine). `GENERATION_VERSION` is now 7.
+- Not yet: remarriage or courting by widowed people, a late spouse stored for
+  widowed people, adoption, children and households (next).
+- All numbers are provisional (mine). `GENERATION_VERSION` is now 8.
 
 ## Planned
 - Race affinity rules (a deity or class depends on the settlement's races).

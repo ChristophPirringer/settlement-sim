@@ -4,11 +4,15 @@ import pytest
 
 from engine.marriage import (
     AGE_SPREAD,
+    COURTING,
+    COURTING_MINIMUM,
     EXPECTED_GAP,
     FEMALE,
     MALE,
     MARRIAGE_MINIMUM,
     MARRIED,
+    PAIRED,
+    SAME_SEX_SHARE,
     SINGLE,
     STATUS_SHARES,
     STATUSES,
@@ -19,7 +23,10 @@ from engine.marriage import (
     life_position,
     marriage_rate_factor,
     match_couples,
+    match_within,
+    may_have_children,
     mixed_marriage_weight,
+    seeks_same_sex,
 )
 from engine.people import ADULT, MIDDLE, OLD, VENERABLE
 
@@ -105,9 +112,27 @@ def test_intended_status_is_repeatable():
     assert intended_status(3, 7, MIDDLE, 20.0, 1.0) == intended_status(3, 7, MIDDLE, 20.0, 1.0)
 
 
-def test_nobody_under_the_minimum_age_is_intended_married():
+def test_nobody_under_the_courting_minimum_has_a_partner():
     for index in range(200):
-        assert intended_status(1, index, ADULT, MARRIAGE_MINIMUM - 0.1, 1.0) == SINGLE
+        assert intended_status(1, index, ADULT, COURTING_MINIMUM - 0.1, 1.0) == SINGLE
+
+
+def test_the_young_court_instead_of_marrying():
+    draws = [intended_status(1, index, ADULT, MARRIAGE_MINIMUM - 0.1, 1.0) for index in range(400)]
+
+    assert set(draws) == {SINGLE, COURTING}
+    # Those who would marry court instead: 0.14 + 0.58 of them.
+    assert 0.65 < draws.count(COURTING) / 400 < 0.80
+
+
+def test_courting_is_commonest_among_young_adults():
+    def courting_share(group):
+        draws = [intended_status(1, index, group, 20.0, 1.0) for index in range(2000)]
+        return draws.count(COURTING) / 2000
+
+    shares = [courting_share(group) for group in (ADULT, MIDDLE, OLD, VENERABLE)]
+    assert shares == sorted(shares, reverse=True)
+    assert 0.11 < shares[0] < 0.17  # the table says 0.14
 
 
 def test_the_adult_married_share_follows_the_table():
@@ -210,21 +235,67 @@ def test_without_women_there_are_no_couples():
     assert match_couples(1, men, [], 0.03) == []
 
 
-def test_assigned_marriages_are_consistent():
+def test_assigned_couples_are_consistent():
     people = adults(1)
     sex = {index: s for index, s, *_ in people}
 
     result = assign_marriages(5, people, 0.03)
 
     assert set(result) == set(sex)
-    for index, (status, spouse) in result.items():
+    for index, (status, partner) in result.items():
         assert status in STATUSES
-        if status == MARRIED:
-            assert spouse is not None
-            assert result[spouse] == (MARRIED, index)
-            assert sex[spouse] != sex[index]
+        if status in PAIRED:
+            assert partner is not None and partner != index
+            assert result[partner] == (status, index)  # same status, both ways
         else:
-            assert spouse is None
+            assert partner is None
+
+
+def test_there_are_courting_and_same_sex_couples():
+    people = adults(1, per_group=600)
+    sex = {index: s for index, s, *_ in people}
+
+    result = assign_marriages(5, people, 0.03)
+
+    pairs = {tuple(sorted((i, p))) for i, (status, p) in result.items() if p is not None}
+    statuses = [result[a][0] for a, b in pairs]
+    same_sex = [(a, b) for a, b in pairs if sex[a] == sex[b]]
+    assert statuses.count(COURTING) > 20
+    assert statuses.count(MARRIED) > statuses.count(COURTING)
+    assert any(result[a][0] == MARRIED for a, _ in same_sex)
+    assert any(result[a][0] == COURTING for a, _ in same_sex)
+    # Roughly SAME_SEX_SHARE of the people looking, so a few percent of couples.
+    assert 0.01 < len(same_sex) / len(pairs) < 0.10
+
+
+def test_the_same_sex_share_follows_the_constant():
+    share = sum(seeks_same_sex(1, index) for index in range(10000)) / 10000
+
+    assert abs(share - SAME_SEX_SHARE) < 0.01
+    assert seeks_same_sex(1, 17) == seeks_same_sex(1, 17)
+
+
+def test_matching_within_one_group():
+    people, _ = population(6, {"a": (150, 0), "b": (30, 0)})
+
+    couples = match_within(5, people, 0.03, ("test",))
+
+    partnered = [index for pair in couples for index in pair]
+    assert len(couples) > 30
+    assert len(partnered) == len(set(partnered))  # nobody twice
+    assert all(a != b for a, b in couples)
+    assert couples == match_within(5, people, 0.03, ("test",))
+    assert match_within(5, [], 0.03, ("test",)) == []
+
+
+def test_only_married_mixed_sex_couples_can_have_children():
+    assert may_have_children(MARRIED, MALE, FEMALE)
+    assert may_have_children(MARRIED, FEMALE, MALE)
+    assert not may_have_children(MARRIED, FEMALE, FEMALE)
+    assert not may_have_children(MARRIED, MALE, MALE)
+    assert not may_have_children(COURTING, MALE, FEMALE)
+    assert not may_have_children(SINGLE, MALE, None)
+    assert not may_have_children(WIDOWED, FEMALE, None)
 
 
 def test_assigned_widowhood_rises_with_age():
@@ -249,9 +320,9 @@ def test_assigned_couples_are_close_in_age():
     result = assign_marriages(5, people, 0.03)
 
     gaps = [
-        position[index] - position[spouse]
-        for index, (status, spouse) in result.items()
-        if status == MARRIED and sex[index] == MALE
+        position[index] - position[partner]
+        for index, (status, partner) in result.items()
+        if status == MARRIED and sex[index] == MALE and sex[partner] == FEMALE
     ]
     assert len(gaps) > 100
     assert all(abs(gap - EXPECTED_GAP) <= WINDOW + 1e-9 for gap in gaps)

@@ -6,6 +6,7 @@ from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models
 
 from engine.demographics import community_size
+from engine.marriage import may_have_children
 from engine.parameters import MAX_POPULATION, MIN_POPULATION, TAGS, with_defaults
 
 # The largest seed we accept: it must fit in a PositiveIntegerField on every database.
@@ -113,6 +114,7 @@ class AgeGroup(models.TextChoices):
 class MaritalStatus(models.TextChoices):
     # The stored values must match engine/marriage.py.
     SINGLE = "single", "Single"
+    COURTING = "courting", "Courting"
     MARRIED = "married", "Married"
     WIDOWED = "widowed", "Widowed"
 
@@ -164,12 +166,13 @@ class Person(models.Model):
     # hit points existed; generate them again.
     hit_points = models.PositiveSmallIntegerField(default=0)
 
-    # Marital status and spouse (engine/marriage.py). Couples are one man and
-    # one woman for now, and the link goes both ways. A widowed person's late
-    # spouse is not stored yet.
+    # Marital status and partner (engine/marriage.py). A married or courting
+    # person has a partner with the same status, and the link goes both ways.
+    # Couples can be of mixed or the same sex. A widowed person's late spouse
+    # is not stored yet.
     marital_status = models.CharField(
         max_length=8, choices=MaritalStatus.choices, default=MaritalStatus.SINGLE)
-    spouse = models.OneToOneField(
+    partner = models.OneToOneField(
         "self", null=True, blank=True, on_delete=models.SET_NULL, related_name="+")
 
     class Meta:
@@ -189,126 +192,13 @@ class Person(models.Model):
         """Given name and family name, e.g. "Elowen Thilion"."""
         return f"{self.given_name} {self.family_name}".strip()
 
-    def __str__(self):
-        return f"{self.settlement} #{self.number}"
-    """One adult inhabitant. More of the character sheet follows in later pieces."""
-
-    settlement = models.ForeignKey(
-        Settlement, on_delete=models.CASCADE, related_name="people")
-
-    # Position in the settlement, starting at 0. It is also the number in
-    # the person's random seed, so it must never change.
-    index = models.PositiveIntegerField()
-
-    # PROTECT: a race that still has inhabitants cannot be deleted.
-    race = models.ForeignKey("rules.Race", on_delete=models.PROTECT, related_name="people")
-
-    sex = models.CharField(max_length=6, choices=Sex.choices)
-    age_group = models.CharField(max_length=10, choices=AgeGroup.choices)
-    age = models.PositiveSmallIntegerField()
-
-    # Names come from the race's naming profile (engine/names.py). The family
-    # name is provisional: when households exist, a household's family name
-    # will replace its members' individual ones.
-    given_name = models.CharField(max_length=40, blank=True, default="")
-    family_name = models.CharField(max_length=40, blank=True, default="")
-
-    # Class and level (engine/classes.py). Empty for people generated before
-    # classes existed: generate them again. PROTECT: a class that still has
-    # people cannot be deleted.
-    character_class = models.ForeignKey(
-        "rules.CharacterClass", on_delete=models.PROTECT, null=True, blank=True,
-        related_name="people",
-    )
-    level = models.PositiveSmallIntegerField(default=1)
-
-    class Meta:
-        ordering = ["index"]
-        constraints = [
-            models.UniqueConstraint(
-                fields=["settlement", "index"], name="unique_person_index"),
-        ]
-
     @property
-    def number(self):
-        """The number shown to users: 1, 2, 3, ..."""
-        return self.index + 1
-
-    @property
-    def full_name(self):
-        """Given name and family name, e.g. "Elowen Thilion"."""
-        return f"{self.given_name} {self.family_name}".strip()
-
-    def __str__(self):
-        return f"{self.settlement} #{self.number}"
-    """One adult inhabitant. More of the character sheet follows in later pieces."""
-
-    settlement = models.ForeignKey(
-        Settlement, on_delete=models.CASCADE, related_name="people")
-
-    # Position in the settlement, starting at 0. It is also the number in
-    # the person's random seed, so it must never change.
-    index = models.PositiveIntegerField()
-
-    # PROTECT: a race that still has inhabitants cannot be deleted.
-    race = models.ForeignKey("rules.Race", on_delete=models.PROTECT, related_name="people")
-
-    sex = models.CharField(max_length=6, choices=Sex.choices)
-    age_group = models.CharField(max_length=10, choices=AgeGroup.choices)
-    age = models.PositiveSmallIntegerField()
-
-    # Names come from the race's naming profile (engine/names.py). The family
-    # name is provisional: when households exist, a household's family name
-    # will replace its members' individual ones.
-    given_name = models.CharField(max_length=40, blank=True, default="")
-    family_name = models.CharField(max_length=40, blank=True, default="")
-
-    class Meta:
-        ordering = ["index"]
-        constraints = [
-            models.UniqueConstraint(
-                fields=["settlement", "index"], name="unique_person_index"),
-        ]
-
-    @property
-    def number(self):
-        """The number shown to users: 1, 2, 3, ..."""
-        return self.index + 1
-
-    @property
-    def full_name(self):
-        """Given name and family name, e.g. "Elowen Thilion"."""
-        return f"{self.given_name} {self.family_name}".strip()
-
-    def __str__(self):
-        return f"{self.settlement} #{self.number}"
-    """One adult inhabitant. More of the character sheet follows in later pieces."""
-
-    settlement = models.ForeignKey(
-        Settlement, on_delete=models.CASCADE, related_name="people")
-
-    # Position in the settlement, starting at 0. It is also the number in
-    # the person's random seed, so it must never change.
-    index = models.PositiveIntegerField()
-
-    # PROTECT: a race that still has inhabitants cannot be deleted.
-    race = models.ForeignKey("rules.Race", on_delete=models.PROTECT, related_name="people")
-
-    sex = models.CharField(max_length=6, choices=Sex.choices)
-    age_group = models.CharField(max_length=10, choices=AgeGroup.choices)
-    age = models.PositiveSmallIntegerField()
-
-    class Meta:
-        ordering = ["index"]
-        constraints = [
-            models.UniqueConstraint(
-                fields=["settlement", "index"], name="unique_person_index"),
-        ]
-
-    @property
-    def number(self):
-        """The number shown to users: 1, 2, 3, ..."""
-        return self.index + 1
+    def can_have_children(self):
+        """Whether this person's couple can have children: married and of
+        mixed sex. Load the partner with select_related("partner")."""
+        partner = self.partner if self.partner_id else None
+        return may_have_children(
+            self.marital_status, self.sex, partner.sex if partner else None)
 
     def __str__(self):
         return f"{self.settlement} #{self.number}"

@@ -66,15 +66,25 @@
       <dl class="facts">
         <dt>{% trans "Couples" %}</dt>
         <dd>{{ couple_stats.couples }}</dd>
+        <dt>{% trans "Married" %}</dt>
+        <dd>{{ couple_stats.married }}</dd>
+        <dt>{% trans "Courting" %}</dt>
+        <dd>{{ couple_stats.courting }}</dd>
+        <dt>{% trans "Same-sex" %}</dt>
+        <dd>{{ couple_stats.same_sex }}</dd>
+        <dt>{% trans "Can have children" %}</dt>
+        <dd>{{ couple_stats.with_children }} <span class="muted">({% trans "married, of mixed sex" %})</span></dd>
         <dt>{% trans "Of different races" %}</dt>
         <dd>{{ couple_stats.mixed }}</dd>
-        <dt>{% trans "Average age difference" %}</dt>
-        <dd>{{ couple_stats.mean_gap|floatformat:1 }} {% trans "years (the husband is older if positive)" %}</dd>
+        {% if couple_stats.mean_gap is not None %}
+          <dt>{% trans "Average age difference" %}</dt>
+          <dd>{{ couple_stats.mean_gap|floatformat:1 }} {% trans "years (the man is older if positive; mixed-sex couples)" %}</dd>
+        {% endif %}
         <dt>{% trans "Within five years of each other" %}</dt>
         <dd>{{ couple_stats.within_five|floatformat:0 }}%</dd>
       </dl>
     {% else %}
-      <p class="muted">{% trans "Nobody is married here." %}</p>
+      <p class="muted">{% trans "Nobody here is married or courting." %}</p>
     {% endif %}
 
     <h2>{% trans "Average ability scores by age group" %}</h2>
@@ -117,7 +127,7 @@
             <th>{% trans "Sex" %}</th>
             <th class="number">{% trans "Age" %}</th>
             <th>{% trans "Status" %}</th>
-            <th>{% trans "Spouse" %}</th>
+            <th>{% trans "Partner" %}</th>
             <th class="number">Str</th>
             <th class="number">Dex</th>
             <th class="number">Con</th>
@@ -145,7 +155,7 @@
               <td>{{ person.get_sex_display }}</td>
               <td class="number">{{ person.age }} <span class="muted">({{ person.get_age_group_display }})</span></td>
               <td>{{ person.get_marital_status_display }}</td>
-              <td>{% if person.spouse %}#{{ person.spouse.number }} {{ person.spouse.full_name }}{% else %}—{% endif %}</td>
+              <td>{% if person.partner %}#{{ person.partner.number }} {{ person.partner.full_name }}{% else %}—{% endif %}</td>
               <td class="number">{{ person.str_score }}</td>
               <td class="number">{{ person.dex_score }}</td>
               <td class="number">{{ person.con_score }}</td>
