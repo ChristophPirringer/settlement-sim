@@ -8,7 +8,7 @@ from engine.employment import COUNTRY_CLASSES, MILITARY_CLASSES, MILITARY_WORK, 
 from rules.models import Race
 from world.generation import generate_people
 from world.models import Settlement
-from world.previews import business_rows
+from world.previews import business_rows, holy_site_rows
 
 pytestmark = pytest.mark.django_db
 
@@ -30,8 +30,12 @@ def town(owner, srd_loaded):
 def test_the_businesses_match_the_settlement_page(town):
     rows, _ = business_rows(town)
 
+    expected = Counter({row["slug"]: row["count"] for row in rows})
+    for row in holy_site_rows(town):
+        expected[row["slug"]] += row["count"]
+
     stored = Counter(town.businesses.values_list("business_type__slug", flat=True))
-    assert stored == Counter({row["slug"]: row["count"] for row in rows})
+    assert stored == expected
 
 
 def test_staff_have_a_fitting_class_and_a_profession_of_their_business(town):

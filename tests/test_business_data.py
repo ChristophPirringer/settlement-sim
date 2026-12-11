@@ -195,3 +195,33 @@ def test_guards_work_where_they_are_needed():
         guard = Profession.objects.get(slug=slug)
         assert guard.category == "martial"
         assert set(guard.business_types.values_list("slug", flat=True)) == business_types
+
+
+def test_holy_sites_are_counted_per_faith_and_led_by_religious_professions():
+    sites = BusinessType.objects.filter(holy_site=True)
+    assert set(sites.values_list("slug", flat=True)) == {
+        "shrines", "chapels", "temples", "great-temples", "monasteries"}
+    assert sites.get(slug="shrines").basic_from == "Thorp"
+    for site in sites.select_related("owner_profession"):
+        assert site.owner_profession.category == "religious"
+    assert "cleric" in Profession.objects.get(slug="high-priest").class_weights
+    assert "cleric" not in Profession.objects.get(slug="shrine-keeper").class_weights
+
+
+def test_classes_have_3_5_class_skills():
+    from rules.models import CharacterClass
+
+    commoner = CharacterClass.objects.get(slug="commoner")
+    assert "Profession" in commoner.class_skills and "Spot" in commoner.class_skills
+    expert = CharacterClass.objects.get(slug="expert")
+    assert expert.class_skills == [] and expert.free_class_skills == 10
+    for character_class in CharacterClass.objects.all():
+        character_class.full_clean()
+
+
+def test_races_have_a_family_name_line_and_fertility():
+    from rules.models import Race
+
+    lines = dict(Race.objects.values_list("slug", "family_name_line"))
+    assert lines["human"] == "father" and lines["elf"] == "mother"
+    assert Race.objects.get(slug="elf").fertility < Race.objects.get(slug="human").fertility

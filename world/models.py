@@ -104,7 +104,9 @@ class Sex(models.TextChoices):
 
 
 class AgeGroup(models.TextChoices):
-    # The stored values must match engine/people.py.
+    # The stored values must match engine/people.py (and engine/families.py
+    # for children).
+    CHILD = "child", "Child"
     ADULT = "adult", "Adult"
     MIDDLE = "middle", "Middle age"
     OLD = "old", "Old"
@@ -119,8 +121,39 @@ class MaritalStatus(models.TextChoices):
     WIDOWED = "widowed", "Widowed"
 
 
+class Presence(models.TextChoices):
+    # The stored values must match engine/families.py.
+    RESIDENT = "resident", "Inhabitant"
+    CHILD = "child", "Child living here"
+    AWAY = "away", "Lives elsewhere"
+    DECEASED = "deceased", "Deceased"
+
+
+class ResidentManager(models.Manager):
+    """Only the adult inhabitants: the people counted in the population.
+
+    It is Person's default manager, so settlement.people and Person.objects
+    see inhabitants only. Person.records sees every record, family members
+    included (children, relatives elsewhere, the dead).
+    """
+
+    def get_queryset(self):
+        return super().get_queryset().filter(presence=Presence.RESIDENT)
+
+
 class Person(models.Model):
-    """One adult inhabitant. More of the character sheet follows in later pieces."""
+    """One person of a settlement's families.
+
+    Most are adult inhabitants (presence "resident"), with a full character.
+    The others are light records that complete the family trees: children
+    under adult age, relatives who live elsewhere and the dead. They have a
+    name, race, sex and age (for the dead: age at death), but no class,
+    abilities, skills or job, and they are not counted in the population.
+    """
+
+    # The first manager is the default: inhabitants only (see ResidentManager).
+    objects = ResidentManager()
+    records = models.Manager()
 
     settlement = models.ForeignKey(
         Settlement, on_delete=models.CASCADE, related_name="people")
@@ -136,11 +169,13 @@ class Person(models.Model):
     age_group = models.CharField(max_length=10, choices=AgeGroup.choices)
     age = models.PositiveSmallIntegerField()
 
-    # Names come from the race's naming profile (engine/names.py). The family
-    # name is provisional: when households exist, a household's family name
-    # will replace its members' individual ones.
+    # Names come from the race's naming profile (engine/names.py). Family
+    # names follow the family lines (engine/families.py).
     given_name = models.CharField(max_length=40, blank=True, default="")
     family_name = models.CharField(max_length=40, blank=True, default="")
+    # The family name the person was born with; family_name is the one they go
+    # by now (a spouse who married in takes the couple's name).
+    birth_family_name = models.CharField(max_length=40, blank=True, default="")
 
     # Class and level (engine/classes.py). Empty for people generated before
     # classes existed: generate them again. PROTECT: a class that still has
@@ -169,11 +204,32 @@ class Person(models.Model):
     # Marital status and partner (engine/marriage.py). A married or courting
     # person has a partner with the same status, and the link goes both ways.
     # Couples can be of mixed or the same sex. A widowed person's late spouse
-    # is not stored yet.
+    # is a deceased light record.
     marital_status = models.CharField(
         max_length=8, choices=MaritalStatus.choices, default=MaritalStatus.SINGLE)
     partner = models.OneToOneField(
         "self", null=True, blank=True, on_delete=models.SET_NULL, related_name="+")
+
+    presence = models.CharField(
+        max_length=8, choices=Presence.choices, default=Presence.RESIDENT)
+    # For the dead: how many years ago they died (age is then the age at death).
+    died_years_ago = models.PositiveSmallIntegerField(null=True, blank=True)
+
+    # Parents (engine/families.py): inhabitants or light records. Children
+    # are found through these links. A widowed person's partner is their late
+    # spouse.
+    mother = models.ForeignKey(
+        "self", null=True, blank=True, on_delete=models.SET_NULL, related_name="+")
+    father = models.ForeignKey(
+        "self", null=True, blank=True, on_delete=models.SET_NULL, related_name="+")
+
+    # The deity the person follows (engine/faiths.py), or none. PROTECT: a
+    # deity that still has followers cannot be deleted.
+    deity = models.ForeignKey(
+        "rules.Deity", null=True, blank=True, on_delete=models.PROTECT, related_name="followers")
+
+    # Skill ranks (engine/skills.py): {"Profession (miller)": 4, "Spot": 1.5}.
+    skills = models.JSONField(default=dict, blank=True)
 
     # Job (engine/employment.py): a profession, and for business staff the
     # business they work at. Commoners without a business job farm or labour;
@@ -203,6 +259,19 @@ class Person(models.Model):
         return f"{self.given_name} {self.family_name}".strip()
 
     @property
+    def is_resident(self):
+        return self.presence == Presence.RESIDENT
+
+    @property
+    def is_deceased(self):
+        return self.presence == Presence.DECEASED
+
+    @property
+    def birth_years_ago(self):
+        """Years since birth (for the dead too)."""
+        return self.age + (self.died_years_ago or 0)
+
+    @property
     def can_have_children(self):
         """Whether this person's couple can have children: married and of
         mixed sex. Load the partner with select_related("partner")."""
@@ -230,6 +299,10 @@ class Business(models.Model):
     number = models.PositiveIntegerField()
     owner = models.ForeignKey(
         Person, null=True, blank=True, on_delete=models.SET_NULL, related_name="owned_businesses")
+    # Holy sites (shrines, temples, ...) are dedicated to a deity; their staff
+    # follow it. PROTECT: a deity with holy sites cannot be deleted.
+    deity = models.ForeignKey(
+        "rules.Deity", null=True, blank=True, on_delete=models.PROTECT, related_name="holy_sites")
 
     class Meta:
         ordering = ["business_type__name", "number"]
@@ -239,5 +312,7 @@ class Business(models.Model):
         ]
 
     def __str__(self):
+        if self.deity_id:
+            return f"{self.business_type.name} #{self.number} ({self.deity.name})"
         return f"{self.business_type.name} #{self.number}"
 

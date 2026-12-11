@@ -106,20 +106,31 @@ def staff_size(seed, key, low, high):
 
 
 class _Pool:
-    """The people still without a job, by class, with O(1) random removal."""
+    """The people still without a job, by class and deity, with O(1) random removal."""
 
     def __init__(self, people):
-        self.by_class = {}
+        self.lists = {}   # (class slug, deity or "") -> [person index]
+        self.totals = {}  # class slug -> how many are free
         self.level = {}
-        for index, class_slug, level in sorted(people):
-            self.by_class.setdefault(class_slug, []).append(index)
+        for index, class_slug, level, deity in sorted(people, key=lambda p: (p[0], p[1], p[2], p[3] or "")):
+            self.lists.setdefault((class_slug, deity or ""), []).append(index)
+            self.totals[class_slug] = self.totals.get(class_slug, 0) + 1
             self.level[index] = level
 
-    def count(self, class_slug):
-        return len(self.by_class.get(class_slug, ()))
+    def count(self, class_slug, deity=None):
+        if deity is None:
+            return self.totals.get(class_slug, 0)
+        return len(self.lists.get((class_slug, deity), ()))
 
-    def take(self, rng, class_slug, owner):
-        members = self.by_class[class_slug]
+    def take(self, rng, class_slug, owner, deity=None):
+        if deity is None:
+            # Any deity (or none): pick the list by its size, so every free
+            # person of the class is equally likely.
+            keys = [key for key in sorted(self.lists) if key[0] == class_slug and self.lists[key]]
+            key = rng.choices(keys, [len(self.lists[k]) for k in keys])[0]
+        else:
+            key = (class_slug, deity)
+        members = self.lists[key]
         if owner:
             # A few candidates; the more experienced are more likely.
             picks = {
@@ -130,15 +141,19 @@ class _Pool:
         else:
             position = rng.randrange(len(members))
         members[position], members[-1] = members[-1], members[position]
+        self.totals[class_slug] -= 1
         return members.pop()
 
 
 def staff_businesses(seed, businesses, people, professions):
     """Fill the places of every business with people of a fitting class.
 
-    businesses:  list of (key, owner profession slug, [profession slugs], staff size).
+    businesses:  list of (key, owner profession slug, [profession slugs], staff
+                 size) or the same with a deity slug at the end: then only
+                 followers of that deity work there (holy sites).
                  key identifies the business, e.g. ("mills", 2).
-    people:      list of (index, class slug, level).
+    people:      list of (index, class slug, level) or (index, class slug,
+                 level, deity slug or None).
     professions: dict of profession slug -> (category, class weights).
     Returns (jobs, owners): jobs is a dict of person index -> (business key,
     profession slug); owners a dict of business key -> person index.
@@ -149,13 +164,15 @@ def staff_businesses(seed, businesses, people, professions):
     people are still free, so a small class like experts gets a real share
     of the jobs that suit it. A place nobody can fill stays empty.
     """
-    pool = _Pool(people)
+    pool = _Pool([(*person, None) if len(person) == 3 else tuple(person) for person in people])
     jobs, owners = {}, {}
 
-    places = []  # (is staff, fill rank, business key, place number, profession)
-    for key, owner_profession, all_professions, size in sorted(businesses):
+    places = []  # (is staff, fill rank, business key, place number, profession, deity)
+    for key, owner_profession, all_professions, size, *rest in sorted(
+            businesses, key=lambda entry: entry[0]):
+        deity = rest[0] if rest else None
         places.append((False, FILL_ORDER.index(professions[owner_profession][0]), key, 0,
-                       owner_profession))
+                       owner_profession, deity))
         rng = make_rng(seed, "staff-places", *key)
         weights = {
             slug: OWNER_PROFESSION_WEIGHT if slug == owner_profession else 1
@@ -164,19 +181,19 @@ def staff_businesses(seed, businesses, people, professions):
         for number in range(1, size):
             profession = weighted_choice(rng, weights)
             places.append((True, FILL_ORDER.index(professions[profession][0]), key, number,
-                           profession))
-    places.sort()
+                           profession, deity))
+    places.sort(key=lambda place: place[:5])
 
-    for is_staff, _, key, number, profession in places:
+    for is_staff, _, key, number, profession, deity in places:
         rng = make_rng(seed, "place", *key, number)
         weights = {
-            class_slug: weight * math.sqrt(pool.count(class_slug))
+            class_slug: weight * math.sqrt(pool.count(class_slug, deity))
             for class_slug, weight in professions[profession][1].items()
-            if pool.count(class_slug)
+            if pool.count(class_slug, deity)
         }
         if not weights:
             continue
-        person = pool.take(rng, weighted_choice(rng, weights), owner=not is_staff)
+        person = pool.take(rng, weighted_choice(rng, weights), owner=not is_staff, deity=deity)
         jobs[person] = (key, profession)
         if not is_staff:
             owners[key] = person

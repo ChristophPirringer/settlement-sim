@@ -15,7 +15,8 @@ def couple_stats(settlement):
     average age difference covers mixed-sex couples only; a positive value
     means the man is older.
     """
-    people = settlement.people.filter(partner__isnull=False).select_related(
+    # A widowed person's partner is their late spouse: not a couple here.
+    people = settlement.people.filter(marital_status__in=(MARRIED, COURTING)).select_related(
         "race", "partner__race"
     )
 

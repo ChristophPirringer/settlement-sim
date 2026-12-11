@@ -2,10 +2,9 @@ from collections import Counter
 
 import pytest
 
-from world.previews import highest_levels
-from rules.models import CharacterClass
+from engine.families import YOUNG
 from engine.people import ADULT, MIDDLE, OLD, SEXES, VENERABLE, age_ranges
-from rules.models import Race
+from rules.models import CharacterClass, Race
 from world.generation import (
     GENERATION_LIMIT,
     GenerationError,
@@ -13,7 +12,7 @@ from world.generation import (
     people_status,
 )
 from world.models import AgeGroup, Person, Settlement, Sex
-from world.previews import race_counts
+from world.previews import highest_levels, race_counts
 
 pytestmark = pytest.mark.django_db
 
@@ -120,7 +119,7 @@ def test_renaming_does_not_make_the_people_outdated(town):
 
 
 def test_model_choices_match_the_engine():
-    assert set(AgeGroup.values) == {ADULT, MIDDLE, OLD, VENERABLE}
+    assert set(AgeGroup.values) == {YOUNG, ADULT, MIDDLE, OLD, VENERABLE}
     assert set(Sex.values) == set(SEXES)
 
 

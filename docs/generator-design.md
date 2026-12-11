@@ -146,8 +146,8 @@ do: 563 of them, each with its key `abilities` (most important first, e.g.
 name: Craft and Profession take any subject, Knowledge and Perform only the
 3.5 subjects. Each business type lists the professions it employs by slug; a
 profession can belong to several types (physicians: doctors and hospitals) or
-to none yet (farmers, servants of noble households, temple staff: those
-workplaces are not business types yet). `load_srd` fails on
+to none yet (farmers, servants of noble households: those workplaces are not
+business types yet). `load_srd` fails on
 an unknown slug. A new profession goes into `professions.json` first.
 
 The abilities, skills and many workplaces come from a profession table
@@ -192,14 +192,12 @@ database has, so deities added by hand are never touched by `load_srd`.
 
 The "rare minority" rule (`engine/presence.py`, under 5%) still applies to races.
 
-## Children (plan)
+## Children
 The settlement's population is the number of adult, fully formed characters.
 Business support values, class and faith counts all use that number.
-Children (under their race's adulthood age) are stubs added on top: name,
-race, sex, age and parent links, no class or profession. They appear in
-family trees and can be upgraded to a full character on demand from their
-own sub-seed. How many children a settlement has follows from the age
-brackets of its races.
+Children (under their race's adulthood age) are light records added on top
+(see Families): name, race, sex, age and parent links, no class or
+profession. They can be upgraded to a full character later.
 
 ## People (first step)
 `engine/people.py` and `world/generation.py` create one `Person` row per
@@ -237,8 +235,8 @@ profile. Races without a profile use `DEFAULT_PROFILE`.
 - A name is redrawn (25 attempts) if it is shorter than 3 or longer than 16
   letters or has too many consonants in a row (`max_consonants`, default 3).
   Runs of three identical letters are shortened to two.
-- Family names are provisional: each person has their own for now. When
-  households exist, a household's family name replaces its members' ones.
+- Family names are generated per person and then follow the family lines
+  (see Families).
 - Try a profile: `python manage.py show_names elf --count 10 --seed 3`.
   Tune it in `rules/data/srd/races.json` (then `load_srd`) or in the admin.
 - `GENERATION_VERSION` in `world/generation.py` is part of the fingerprint:
@@ -299,9 +297,8 @@ therefore differ in more than the rare races.
 The spreads are provisional; change them in `NOISE`. Sex stays plain random.
 Businesses already vary through the per-seed support value factor.
 
-## Surnames (plan)
-Default for humans: patrilineal (a wife takes her husband's name). Other
-conventions will be data on `Race` (see the notes on lineages above).
+## Surnames
+Done: see Families (`Race.family_name_line`, `inherit_family_names`).
 
 ## Racial patrons
 A sizeable race has its own god among the established faiths
@@ -435,8 +432,8 @@ second pass). Both partners have the same status.
 - The intermarriage slider sets the factor for a candidate of another race:
   0 gives none, 50 about 3 mixed couples per 100 marriages, 100 about one in
   three. Specific race pairs are not modelled yet.
-- Not yet: remarriage or courting by widowed people, a late spouse stored for
-  widowed people, adoption, children and households (next).
+- Not yet: remarriage or courting by widowed people, adoption and households.
+  Late spouses and children: see Families.
 - All numbers are provisional (mine). `GENERATION_VERSION` is now 8.
 
 ## Work: businesses and professions in a settlement
@@ -471,8 +468,7 @@ Python.
   metropolis 10%). Warriors without a business job serve under arms anyway
   (`military_work`): militiaman, hired sword or retainer, weights 4/3/2; the
   militia weight scales with the militarization slider (0 at 0, 8 at 100).
-  Other classes without a fitting job have no profession yet (temple clergy
-  until temples exist).
+  Other classes without a fitting job have no profession.
 - Soldiers: Garrisons and Barracks (SV 800, staff 6-30, militarization x3)
   employ a garrison captain, sergeants, soldiers and military support staff.
   Town guards work at watch houses, caravan guards at caravanserais and
@@ -481,7 +477,106 @@ Python.
   places are still held by commoners: there are not enough experts to fill them.
 - The person list shows profession and workplace and a summary of who works
   where; the businesses page lists every business with its owner and staff.
-- All numbers are provisional (mine). `GENERATION_VERSION` is now 12.
+- All numbers are provisional (mine). `GENERATION_VERSION` is now 13.
+
+## Holy sites
+Shrines, chapels, temples, monasteries and great temples are business types
+with `"holy_site": true` (`BusinessType.holy_site`). They are counted per
+established faith (`world/previews.holy_site_rows`), with the faith's
+followers in place of the population: SV 200 shrines, 400 chapels, 1000
+temples, 3000 monasteries, 6000 great temples, each more common with
+religiosity. Shrines are a basic from thorp size: every faith has at least
+one. The others need at least half their SV in followers
+(`HOLY_SITE_MINIMUM`), so a few hundred followers never get a great temple
+by a lucky roll. Each holy site (`Business.deity`) is staffed only by
+followers of its deity: shrine keepers and lay devotees (commoners,
+experts), chaplains and acolytes (mostly adepts), priests and high priests
+(clerics), temple guards, scribes, cantors, abbots and monastics. Religiosity
+moves holy-site staff towards clerics (cleric weight x2 at 100, /2 at 0,
+commoners the other way round).
+
+## Faith of each person
+`engine/faiths.assign_faiths`: the settlement's followers per deity (the
+same numbers as the settlement page, `world/previews.faith_counts`) are given
+to inhabitants. Adepts, clerics and paladins always follow a deity; the
+other devout people are chosen at random. Each follower's deity is drawn by
+remaining quota x race (x5 for a deity tied to the person's race, x0.4 for a
+deity tied to other races) x family (x8 for each parent or partner who
+follows it), oldest first, so children tend to share their parents' faith.
+Light records have no deity. Clerics do not check alignment or domains yet.
+
+## Skills
+`engine/skills.allocate_skills`, 3.5 rules: skill points per level are class
+points + Int modifier (at least 1), four times at first level; humans get +1
+per level (the racial `skill_points` effect, also x4 at first level). A class
+skill costs 1 point per rank up to level + 3; a cross-class skill buys half a
+rank per point, up to half that. Class skills are in `classes.json`
+(`class_skills`; "Craft", "Profession", "Knowledge", "Perform" without a
+subject cover every subject); the expert picks 10 (`free_class_skills`): its
+profession's skills, its interests, then its favourites.
+- The profession's main skill (the first listed) is raised to its cap every
+  level first.
+- Every other point is a weighted draw: the profession's other skills (12),
+  the person's two interests (4), other class skills (1), cross-class skills
+  (0.15); each weight x a personal noise factor exp(gauss(0, 0.5)) and x1.2
+  per point of the key ability modifier. A person's own Knowledge, Perform
+  and Craft subject come from their own stream. So two level 1 commoners
+  with the same abilities still end up with different skills.
+- Stored as `Person.skills` (`{"Profession (farmer)": 4, "Spot": 0.5}`). The
+  person page adds the key ability modifier; racial and situational skill
+  bonuses are not added yet.
+
+## Families
+`engine/families.py`, pure Python. Every adult inhabitant gets two parents,
+every couple that can have children gets some, and inhabitants are linked to
+each other where it fits. The rest of each family are light records
+(`Person.presence`: `child` under adult age and living here, `away` alive
+elsewhere, `deceased` with `died_years_ago` and the age at death). Light
+records have no class, skills or job; they are not inhabitants:
+`Person.objects` and `settlement.people` see inhabitants only,
+`Person.records` sees everyone.
+1. Parent couples: married mixed-sex couples, and widowed inhabitants with a
+   made-up late spouse (dead, and their `partner`). Courting and same-sex
+   couples have no children.
+2. Each couple's family size: drawn from `CHILDREN_WEIGHTS` (0-8, mostly 2-3)
+   x the fertility of the mother's race (`Race.fertility`: human 1, halfling
+   1.2, half-orc 1.3, half-elf 0.7, dwarf and gnome 0.6, elf 0.35) x noise
+   exp(gauss(0, 0.3)), at most 12. Births fall in the mother's fertile years
+   (adulthood to halfway between middle and old age, most likely early),
+   after which a generation is about one age bracket. Births still in the
+   future or after a parent's death do not happen. Children's race: the
+   parents' (human + elf: half-elf; other mixed couples have none).
+3. A young child lives with the couple (8% died young). A grown child stays
+   in the settlement with the stay chance if an inhabitant of the right race
+   and age (within ~5% of the race's adult life, while both parents lived)
+   has no parents yet; otherwise they live elsewhere or died (the chance of
+   death rises with the age group they would be in).
+4. Inhabitants still without parents are, with the stay chance, an extra
+   child of a fitting couple here (at most 2 more than its planned size).
+5. Everyone left gets made-up parents (alive elsewhere or dead): they came
+   from elsewhere, or their parents did. Other parentless inhabitants who fit
+   become their siblings.
+- The isolation slider sets the stay chance: 20% at 0, 60% at 50, 95% at
+  100. An isolated village keeps its grown children and has few newcomers;
+  an open trade town has many people without parents here and many
+  relatives elsewhere.
+- Family names (`inherit_family_names`): each race follows its father's or
+  mother's line (`Race.family_name_line`: human, dwarf, gnome, half-orc
+  father; elf, half-elf, halfling mother). A couple carries one name; if the
+  spouses' races disagree, the spouse with the higher Charisma decides (a
+  seeded coin on a tie; light records count as Cha 10). Children are born
+  with it, and the spouse who marries in takes it (`Person.birth_family_name`
+  keeps the name they were born with, so a married daughter appears in her
+  parents' tree under her married name). Made-up parents carry the name their
+  inhabitant was generated with. Same-sex and courting couples keep their names.
+- Storing: parents are created before their children, one generation per
+  bulk insert, so the links are set directly; partners need a second pass.
+- The person page (`/settlements/<id>/people/<number>/`) shows the character,
+  skills, faith and family: parents, grandparents, partner or late spouse,
+  (half-)siblings, children and grandchildren, each as living here, child,
+  elsewhere or died (age, years ago). Light records have a page too.
+- A 10,000 settlement takes about 12 seconds and has about 10,000 light
+  records besides its inhabitants.
 
 ## Planned
 - Race affinity rules (a deity or class depends on the settlement's races).

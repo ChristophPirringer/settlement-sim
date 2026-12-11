@@ -10,7 +10,7 @@ from engine.effects import validate_effects
 from engine.names import validate_profile
 from engine.employment import CATEGORIES, validate_class_weights
 from engine.parameters import PARAMETERS
-from engine.skills import validate_profession_data
+from engine.skills import validate_class_skills, validate_profession_data
 from engine.weights import Rule
 
 
@@ -195,6 +195,18 @@ class Race(RulesEntity):
     max_age_dice = models.CharField(
         max_length=10, default="2d20", validators=[dice_validator])
 
+    # --- Families (engine/families.py) ---
+    # Whose family name the children take and the spouse who marries in takes
+    # too: the father's or the mother's. In a mixed couple whose races
+    # disagree, the spouse with the higher Charisma decides.
+    family_name_line = models.CharField(
+        max_length=6, choices=[("father", "Father's line"), ("mother", "Mother's line")],
+        default="father")
+    # How many children the women of this race have, compared with humans (1).
+    fertility = models.FloatField(
+        default=1.0, validators=[MinValueValidator(0)],
+        help_text="Family size of this race's women compared with humans (1.0).")
+
     def clean(self):
         """Django calls this from full_clean() and in admin forms."""
         if self.naming:
@@ -274,7 +286,17 @@ class CharacterClass(RulesEntity):
         help_text='Dice for the highest level in a settlement, e.g. "1d8" (DMG). '
                   "The community size modifier is added (thorp -3 ... metropolis +12).")
 
-    
+    # D&D 3.5 class skills. "Craft", "Profession", "Perform" and "Knowledge"
+    # without a subject mean every subject; "Knowledge (arcana)" only that one.
+    class_skills = models.JSONField(
+        default=list, blank=True,
+        help_text='Class skills, e.g. ["Climb", "Craft", "Knowledge (religion)"]. '
+                  'A subject skill without a subject ("Craft") covers every subject.')
+    # Classes that pick their class skills (the expert: any ten) pick this many,
+    # in addition to class_skills.
+    free_class_skills = models.PositiveSmallIntegerField(
+        default=0, help_text="How many class skills of its own choice the class picks (expert: 10).")
+
     # The abilities this class needs most, most important first: all six
     # abilities exactly once. Empty = the default order (str, dex, con, int, wis, cha).
     ability_priority = models.JSONField(
@@ -298,6 +320,10 @@ class CharacterClass(RulesEntity):
             parse_dice(self.highest_level_dice)
         except ValueError as error:
             raise ValidationError({"highest_level_dice": str(error)})
+        try:
+            validate_class_skills(self.class_skills)
+        except ValueError as error:
+            raise ValidationError({"class_skills": str(error)})
 
 class Alignment(models.TextChoices):
     """The nine D&D alignments. Used by deities now and by characters."""
@@ -531,6 +557,14 @@ class BusinessType(RulesEntity):
     basic_from = models.CharField(
         max_length=20, blank=True, choices=[(n, n) for n in COMMUNITY_SIZE_NAMES],
         help_text="Every settlement of this size or larger has at least one.")
+
+    # A holy site (shrine, temple, ...): counted per established faith, with
+    # the faith's followers in place of the population, and dedicated to that
+    # faith's deity. For a holy site basic_from means: every faith of a
+    # settlement this size or larger has at least one.
+    holy_site = models.BooleanField(
+        default=False,
+        help_text="Counted per faith (followers instead of population) and dedicated to its deity.")
 
     # How many people work at one business of this kind, owner included:
     # [fewest, most].

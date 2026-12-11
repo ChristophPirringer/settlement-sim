@@ -1,25 +1,25 @@
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.paginator import Paginator
-from django.db.models import Avg, Count
+from django.db.models import Avg, Count, Q
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils.translation import gettext as _
+from django.utils.translation import gettext_lazy
 from django.views.decorators.http import require_POST
 
-from engine.abilities import ABILITIES
+from engine.abilities import ABILITIES, modifier
 from engine.combat import derived_stats
-from engine.demographics import devout_population
-from engine.faiths import distribute_faiths, racial_patrons
-from engine.noise import NOISE, jitter_weights
 from engine.parameters import PARAMETERS
+from engine.skills import SKILL_ABILITIES, base_skill
 from rules.models import CharacterClass, Deity, Race
-from rules.weighting import deity_weights
 
 from .forms import SettlementForm
 from .generation import GENERATION_LIMIT, GenerationError, generate_people, people_status
-from .models import AgeGroup, MaritalStatus, Person, Settlement, Sex
+from .models import AgeGroup, MaritalStatus, Person, Presence, Settlement, Sex
 from .couples import couple_stats
-from .previews import business_rows, class_counts, highest_levels, race_counts
+from .previews import (
+    business_rows, class_counts, faith_counts, highest_levels, holy_site_rows, race_counts,
+)
 
 PEOPLE_PER_PAGE = 50
 
@@ -90,47 +90,19 @@ def settlement_detail(request, pk):
     counts, dominant_slugs = race_counts(settlement)
     race_rows = []
     races_absent = 0
-    # None means "races unknown": deity race affinity is then ignored.
-    race_shares = None
     if counts:
         race_rows = _rows(counts, race_names)
         for row in race_rows:
             row["dominant"] = row["slug"] in dominant_slugs
         races_absent = len(race_names) - len(race_rows)
-        race_shares = {slug: count / population for slug, count in counts.items()}
     # Settlements created before races existed have no dominant race, so they
     # keep the empty list and 0.
 
-    # Deities: only some inhabitants follow one. A settlement has a handful of
-    # established faiths (engine/faiths.py), chosen by weight, and everyone
-    # who is devout follows one of them. The weights depend on the deity's
-    # rank, the weight rules, how common its tied races are here, and a
-    # little seeded noise.
+    # Deities: only some inhabitants follow one (world/previews.py).
     deity_names = dict(Deity.objects.values_list("slug", "name"))
-    deity_weight_map = jitter_weights(
-        settlement.seed, "faiths",
-        deity_weights(parameters, tags, race_shares), NOISE["faiths"],
-    )
-    possible = [slug for slug, weight in deity_weight_map.items() if weight > 0]
-    devout = devout_population(population, parameters["religiosity"]) if possible else 0
-
-    # Every sizeable race (and every dominant race) has its racial patron
-    # among the established faiths (engine/faiths.py).
-    deity_affinities = dict(
-        Deity.objects.filter(is_active=True).values_list("slug", "racial_affinity")
-    )
-    patrons = (
-        racial_patrons(race_shares, deity_affinities, deity_weight_map, always=dominant_slugs)
-        if race_shares
-        else []
-    )
-    deity_counts = (
-        distribute_faiths(
-            settlement.seed, "deities", devout, deity_weight_map, patrons=patrons
-        )
-        if devout
-        else {}
-    )
+    faiths = faith_counts(settlement)
+    deity_counts, devout, patrons = faiths["counts"], faiths["devout"], faiths["patrons"]
+    deity_weight_map, possible = faiths["weights"], faiths["possible"]
     deity_rows = _rows(deity_counts, deity_names)
     for row in deity_rows:
         row["patron"] = row["slug"] in patrons
@@ -147,6 +119,7 @@ def settlement_detail(request, pk):
         "race_rows": race_rows,
         "business_rows": businesses,
         "business_total": sum(row["count"] for row in businesses),
+        "holy_site_rows": holy_site_rows(settlement, deity_counts),
         "businesses_ruled_out": businesses_ruled_out,
         "dominant_names": [race.name for race in dominant],
         "races_absent": races_absent,
@@ -173,7 +146,8 @@ def person_list(request, pk):
     # Fifty people per page. get_page never crashes: a bad or too large
     # page number gives the first or last page.
     people = settlement.people.select_related(
-        "race", "character_class", "partner", "profession", "workplace__business_type")
+        "race", "character_class", "partner", "profession", "deity",
+        "workplace__business_type", "workplace__deity")
     page = Paginator(people, PEOPLE_PER_PAGE).get_page(request.GET.get("page"))
 
     # The always-on effects of each race's traits (engine/effects.py), loaded
@@ -243,7 +217,8 @@ def person_list(request, pk):
         "race_summary": race_summary,
         "class_summary": class_summary,
         "level_summary": level_summary,
-        "age_summary": [(label, age_counts.get(value, 0)) for value, label in AgeGroup.choices],
+        "age_summary": [(label, age_counts.get(value, 0)) for value, label in AgeGroup.choices
+                        if value != AgeGroup.CHILD],
         "sex_summary": [(label, sex_counts.get(value, 0)) for value, label in Sex.choices],
         "ability_averages": ability_averages,
         "marital_summary": [
@@ -251,8 +226,129 @@ def person_list(request, pk):
         ],
         "couple_stats": couple_stats(settlement),
         "work_stats": work_stats(settlement),
+        "family_stats": family_stats(settlement),
+        "faith_summary": sorted(
+            ((name or _("No deity"), n) for name, n in counted("deity__name")),
+            key=lambda pair: (-pair[1], pair[0]),
+        ),
     }
     return render(request, "world/person_list.html", context)
+
+
+def family_stats(settlement):
+    """The families of a settlement (engine/families.py): who lives here, who
+    has parents here, and the light records that complete the trees."""
+    records = Person.records.filter(settlement=settlement)
+    presence = dict(records.order_by().values_list("presence").annotate(n=Count("id")))
+    residents = settlement.people
+    with_parent = residents.filter(
+        Q(mother__presence=Presence.RESIDENT) | Q(father__presence=Presence.RESIDENT)).count()
+    return {
+        "residents": presence.get(Presence.RESIDENT, 0),
+        "children": presence.get(Presence.CHILD, 0),
+        "away": presence.get(Presence.AWAY, 0),
+        "deceased": presence.get(Presence.DECEASED, 0),
+        "with_parent_here": with_parent,
+        "newcomers": presence.get(Presence.RESIDENT, 0) - with_parent,
+    }
+
+
+def life_status(person):
+    """A short text on where a person is: "lives here, 34", "died aged 61, 12 years ago"."""
+    if person.presence == Presence.DECEASED:
+        return _("died aged %(age)s, %(years)s years ago") % {
+            "age": person.age, "years": person.died_years_ago or 0}
+    if person.presence == Presence.AWAY:
+        return _("lives elsewhere, %(age)s") % {"age": person.age}
+    if person.presence == Presence.CHILD:
+        return _("child, %(age)s") % {"age": person.age}
+    return _("lives here, %(age)s") % {"age": person.age}
+
+
+RELATIONS = {
+    # relation: (female, male)
+    "parent": (gettext_lazy("Mother"), gettext_lazy("Father")),
+    "grandparent": (gettext_lazy("Grandmother"), gettext_lazy("Grandfather")),
+    "sibling": (gettext_lazy("Sister"), gettext_lazy("Brother")),
+    "half-sibling": (gettext_lazy("Half-sister"), gettext_lazy("Half-brother")),
+    "child": (gettext_lazy("Daughter"), gettext_lazy("Son")),
+    "grandchild": (gettext_lazy("Granddaughter"), gettext_lazy("Grandson")),
+    "spouse": (gettext_lazy("Wife"), gettext_lazy("Husband")),
+    "late spouse": (gettext_lazy("Late wife"), gettext_lazy("Late husband")),
+}
+
+
+def _relative(relation, person):
+    female, male = RELATIONS[relation]
+    return {"relation": female if person.sex == Sex.FEMALE else male,
+            "person": person, "status": life_status(person)}
+
+
+@login_required
+def person_detail(request, pk, number):
+    """One person: character, job, faith, skills and family tree. Works for
+    light records (children, relatives elsewhere, the dead) too."""
+    settlement = get_object_or_404(Settlement, pk=pk, owner=request.user)
+    records = Person.records.filter(settlement=settlement).select_related("race")
+    person = get_object_or_404(
+        records.select_related(
+            "character_class", "profession", "deity", "partner", "mother", "father",
+            "workplace__business_type", "workplace__deity"),
+        index=number - 1,
+    )
+
+    family = []
+    parents = [parent for parent in (person.mother, person.father) if parent]
+    family += [_relative("parent", parent) for parent in parents]
+    grand_ids = [i for parent in parents for i in (parent.mother_id, parent.father_id) if i]
+    family += [_relative("grandparent", p) for p in records.filter(pk__in=grand_ids)
+               .order_by("-age")]
+    if person.partner:
+        relation = "late spouse" if person.partner.is_deceased else "spouse"
+        if person.marital_status == MaritalStatus.COURTING:
+            family.append({"relation": _("Courting"), "person": person.partner,
+                           "status": life_status(person.partner)})
+        else:
+            family.append(_relative(relation, person.partner))
+    shared = Q()
+    if person.mother_id:
+        shared |= Q(mother_id=person.mother_id)
+    if person.father_id:
+        shared |= Q(father_id=person.father_id)
+    if shared:
+        for sibling in records.filter(shared).exclude(pk=person.pk).order_by("index"):
+            full = sibling.mother_id == person.mother_id and sibling.father_id == person.father_id
+            family.append(_relative("sibling" if full else "half-sibling", sibling))
+    children = list(records.filter(Q(mother=person) | Q(father=person)).order_by("index"))
+    family += [_relative("child", child) for child in children]
+    family += [_relative("grandchild", grandchild) for grandchild in records.filter(
+        Q(mother__in=children) | Q(father__in=children)).order_by("index")]
+
+    stats = None
+    skills = []
+    if person.character_class:
+        scores = {ability: getattr(person, f"{ability}_score") for ability in ABILITIES}
+        race_effects = [e for trait in person.race.traits.all() for e in trait.effects]
+        character_class = person.character_class
+        stats = derived_stats(
+            person.level, character_class.bab_progression,
+            (character_class.fort_progression, character_class.ref_progression,
+             character_class.will_progression),
+            scores, person.race.size, race_effects,
+        )
+        for name, ranks in sorted(person.skills.items(), key=lambda item: (-item[1], item[0])):
+            ability = SKILL_ABILITIES.get(base_skill(name))
+            bonus = modifier(scores[ability]) if ability else 0
+            skills.append({"name": name, "ranks": ranks, "ability": ability or "",
+                           "modifier": bonus, "total": ranks + bonus})
+
+    return render(request, "world/person_detail.html", {
+        "settlement": settlement, "person": person, "family": family,
+        "stats": stats, "skills": skills,
+        "status": life_status(person),
+        "abilities": [(ability.capitalize(), getattr(person, f"{ability}_score"))
+                      for ability in ABILITIES],
+    })
 
 
 def work_stats(settlement):
@@ -273,7 +369,7 @@ def business_list(request, pk):
     """The generated businesses of a settlement, with owner and staff."""
     settlement = get_object_or_404(Settlement, pk=pk, owner=request.user)
     businesses = (
-        settlement.businesses.select_related("business_type", "owner__profession")
+        settlement.businesses.select_related("business_type", "deity", "owner__profession")
         .annotate(staff_count=Count("staff"))
         # An aggregate drops the model's default ordering; pagination needs one.
         .order_by("business_type__name", "number")

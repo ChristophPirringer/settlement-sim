@@ -113,3 +113,66 @@ def distribute_faiths(seed, label, followers, weights, patrons=()):
 
     result.update(apportion_at_least_one(followers, {key: weights[key] for key in established}))
     return result
+
+# --- The faith of each inhabitant --------------------------------------------
+#
+# PROVISIONAL numbers (my assumptions): change them here.
+
+# Classes whose members always follow a deity (their magic comes from one).
+DEVOUT_CLASSES = ("adept", "cleric", "paladin")
+
+# A person of a race the deity is tied to is this much more likely to follow
+# it; a person of another race this much less (universal deities: neither).
+OWN_RACE_FACTOR = 5.0
+OTHER_RACE_FACTOR = 0.4
+
+# Each relative (partner, mother, father) who follows a deity makes it this
+# much more likely.
+FAMILY_FACTOR = 8.0
+
+
+def assign_faiths(seed, people, quotas, affinities, relatives):
+    """Which deity each inhabitant follows (None: no deity).
+
+    people:     list of (index, race slug, class slug, years since birth).
+    quotas:     dict of deity slug -> number of followers (distribute_faiths);
+                their sum is the number of devout people.
+    affinities: dict of deity slug -> race slugs it is tied to (empty: universal).
+    relatives:  dict of index -> indexes of the partner and parents who are
+                inhabitants too.
+
+    Exact counts: the followers of each deity match the quotas, unless there
+    are more adepts, clerics and paladins than devout people (they always
+    follow a deity). Who is devout is chosen at random; the deity of each
+    follower is drawn by remaining quota, race and family, oldest first, so
+    children tend to follow the faith of their parents.
+    """
+    quotas = {slug: count for slug, count in quotas.items() if count > 0}
+    total = sum(quotas.values())
+    result = {index: None for index, *_ in people}
+    if not quotas:
+        return result
+
+    rng = make_rng(seed, "faith", "devout")
+    forced = sorted(index for index, race, class_slug, born in people if class_slug in DEVOUT_CLASSES)
+    others = sorted(index for index, race, class_slug, born in people if class_slug not in DEVOUT_CLASSES)
+    rng.shuffle(others)
+    devout = set(forced) | set(others[:max(0, total - len(forced))])
+
+    remaining = dict(quotas)
+    info = {index: (race, born) for index, race, class_slug, born in people}
+    for index in sorted(devout, key=lambda i: (-info[i][1], i)):
+        race = info[index][0]
+        pool = {slug: count for slug, count in remaining.items() if count > 0} or dict(quotas)
+        weights = {}
+        for slug, count in pool.items():
+            tied = affinities.get(slug) or ()
+            weight = count * (1 if not tied else OWN_RACE_FACTOR if race in tied else OTHER_RACE_FACTOR)
+            for other in relatives.get(index, ()):
+                if result.get(other) == slug:
+                    weight *= FAMILY_FACTOR
+            weights[slug] = weight
+        deity = weighted_choice(make_rng(seed, "faith", index), weights)
+        result[index] = deity
+        remaining[deity] = remaining.get(deity, 0) - 1
+    return result

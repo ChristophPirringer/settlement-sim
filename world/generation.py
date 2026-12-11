@@ -27,13 +27,20 @@ from engine.employment import (
     staff_businesses,
     staff_size,
 )
+from engine.effects import total_bonus
+from engine.faiths import assign_faiths
+from engine.families import age_group, inherit_family_names, plan_families
 from engine.marriage import assign_marriages, life_position, mixed_marriage_weight
 from engine.names import person_name
 from engine.people import age_group_counts, age_group_order, person_traits, race_order
-from rules.models import BusinessType, CharacterClass, Profession, Race
+from engine.rng import make_rng
+from engine.skills import allocate_skills, skill_points_by_level
+from rules.models import BusinessType, CharacterClass, Deity, Profession, Race
 
-from .models import Business, Person, Settlement
-from .previews import business_rows, class_counts, highest_levels, race_counts
+from .models import Business, MaritalStatus, Person, Presence, Settlement
+from .previews import (
+    business_rows, class_counts, faith_counts, highest_levels, holy_site_rows, race_counts,
+)
 
 # Settlements with more inhabitants cannot be generated yet. Larger ones need
 # lazy generation, which comes later.
@@ -42,7 +49,7 @@ GENERATION_LIMIT = 10_000
 # Raise this number whenever a change to the engine makes the people of
 # existing settlements different. Their stored fingerprints then no longer
 # match, and the page marks them as outdated.
-GENERATION_VERSION = 12
+GENERATION_VERSION = 13
 
 
 class GenerationError(Exception):
@@ -100,7 +107,7 @@ def generate_people(settlement):
 
     seed = settlement.seed
     parameters = settlement.effective_parameters
-    races = {race.slug: race for race in Race.objects.filter(slug__in=counts)}
+    races = {race.slug: race for race in Race.objects.filter(slug__in=counts).prefetch_related("traits")}
     ages = {
         slug: (race.adulthood_age, race.middle_age, race.old_age, race.venerable_age)
         for slug, race in races.items()
@@ -194,84 +201,214 @@ def generate_people(settlement):
         mixed_marriage_weight(parameters["intermarriage"]),
     )
 
-    # Step 8: jobs (engine/employment.py). The settlement's businesses (the
-    # same counts as on the settlement page) are staffed with people of a
-    # fitting class, owners first; commoners without a business job farm or
-    # labour; everyone else without a fitting job has no profession.
-    businesses, jobs, owners, profession_of = plan_jobs(settlement, class_of, level_of)
+    # Step 8: families (engine/families.py). Parents among the inhabitants
+    # where they fit, light records for children, relatives elsewhere and the
+    # dead; the isolation slider decides how many grown children stay and how
+    # many inhabitants came from elsewhere. Family names follow the lines of
+    # the races.
+    all_races = {race.slug: race for race in Race.objects.filter(is_active=True)}
+    all_races.update(races)
+    all_ages = {
+        slug: (race.adulthood_age, race.middle_age, race.old_age, race.venerable_age)
+        for slug, race in all_races.items()
+    }
+    families = plan_families(
+        seed,
+        [
+            (index, slug, sex, age, marital[index][0], marital[index][1])
+            for index, (slug, sex, group, age, given, family) in enumerate(traits)
+        ],
+        all_ages,
+        isolation=parameters["isolation"],
+        fertility={slug: race.fertility for slug, race in all_races.items()},
+    )
+    record_names = {}
+    for index, presence, slug, sex, age, died in families.records:
+        try:
+            record_names[index] = person_name(seed, index, slug, sex, profiles)
+        except ValueError as error:
+            raise GenerationError(
+                _("The naming profile of %(race)s is broken: %(error)s")
+                % {"race": all_races[slug].name, "error": error}
+            )
+    race_of = {index: t[0] for index, t in enumerate(traits)}
+    race_of.update({index: slug for index, _p, slug, *_rest in families.records})
+    own_family = {index: t[5] for index, t in enumerate(traits)}
+    own_family.update({index: names[1] for index, names in record_names.items()})
+    birth_names, family_names = inherit_family_names(
+        seed, families, own_family,
+        {index: all_races[slug].family_name_line for index, slug in race_of.items()},
+        {index: ability_scores[index]["cha"] if index in ability_scores else 10
+         for index in race_of},
+    )
+
+    # Step 9: faith (engine/faiths.py). The settlement's followers per deity
+    # (as on the settlement page) are spread over the inhabitants; adepts,
+    # clerics and paladins always follow one; family and race pull together.
+    faiths = faith_counts(settlement)
+    deity_affinities = dict(Deity.objects.values_list("slug", "racial_affinity"))
+    relatives = {}
+    for index in range(len(traits)):
+        related = [families.mother.get(index), families.father.get(index)]
+        if marital[index][1] is not None:
+            related.append(marital[index][1])
+        relatives[index] = [other for other in related if other is not None and other < len(traits)]
+    deity_of = assign_faiths(
+        seed,
+        [(index, traits[index][0], class_of[index], families.born[index])
+         for index in range(len(traits))],
+        faiths["counts"], deity_affinities, relatives,
+    )
+
+    # Step 10: jobs (engine/employment.py). The settlement's businesses and
+    # holy sites (the same counts as on the settlement page) are staffed with
+    # people of a fitting class, owners first; holy sites only with followers
+    # of their deity. Commoners without a business job farm or labour,
+    # warriors serve under arms; everyone else without a fitting job has no
+    # profession.
+    businesses, jobs, owners, profession_of = plan_jobs(
+        settlement, class_of, level_of, deity_of, faiths["counts"])
     professions = {
         p.slug: p for p in Profession.objects.filter(slug__in=set(profession_of.values()))
     }
 
-    people = [
-        Person(
-            settlement=settlement, index=index, race=races[slug],
+    # Step 11: skills (engine/skills.py). Class skill points plus Intelligence
+    # (and the human bonus), spent mostly on the profession's skills, then on
+    # the person's own interests, with personal noise.
+    race_skill_bonus = {
+        slug: sum(total_bonus(trait.effects, "skill_points") for trait in race.traits.all())
+        for slug, race in races.items()
+    }
+    skills_of = {}
+    for index, (slug, sex, group, age, given, family) in enumerate(traits):
+        character_class = classes[class_of[index]]
+        modifiers = {ability: modifier(ability_scores[index][ability]) for ability in ABILITIES}
+        profession = professions.get(profession_of.get(index))
+        skills_of[index] = allocate_skills(
+            make_rng(seed, "skills", index),
+            skill_points_by_level(
+                character_class.skill_points_per_level, modifiers["int"], level_of[index],
+                race_skill_bonus[slug],
+            ),
+            character_class.class_skills,
+            profession.skills if profession else (),
+            modifiers,
+            character_class.free_class_skills,
+        )
+
+    deities = {deity.slug: deity for deity in Deity.objects.filter(
+        slug__in={d for d in deity_of.values() if d} | {deity for _t, deity in businesses.values() if deity})}
+
+    # The records to store: inhabitants first, then the light records.
+    fields = {}
+    for index, (slug, sex, group, age, given, family) in enumerate(traits):
+        fields[index] = dict(
+            index=index, race=races[slug], presence=Presence.RESIDENT,
             profession=professions.get(profession_of.get(index)),
             sex=sex, age_group=group, age=age,
-            given_name=given, family_name=family,
+            given_name=given, family_name=family_names[index],
+            birth_family_name=birth_names[index],
             character_class=classes[class_of[index]], level=level_of[index],
             hit_points=hit_points[index],
             marital_status=marital[index][0],
+            deity=deities.get(deity_of[index]),
+            skills=skills_of[index],
             **{f"{ability}_score": ability_scores[index][ability] for ability in ABILITIES},
         )
-        for index, (slug, sex, group, age, given, family) in enumerate(traits)
-    ]
+    married = {index for couple in families.couples for index in couple}
+    for index, presence, slug, sex, age, died in families.records:
+        fields[index] = dict(
+            index=index, race=all_races[slug], presence=presence,
+            sex=sex, age_group=age_group(age, all_ages[slug]), age=age, died_years_ago=died,
+            given_name=record_names[index][0], family_name=family_names[index],
+            birth_family_name=birth_names[index],
+            character_class=None, level=0,
+            marital_status=MaritalStatus.MARRIED if index in married else MaritalStatus.SINGLE,
+        )
+
+    # Parents are stored before their children (each generation in one go),
+    # so the parent links can be set right away.
+    depth = {}
+    for index in sorted(fields, key=lambda i: (-families.born[i], i)):
+        parents = [families.mother.get(index), families.father.get(index)]
+        depth[index] = 1 + max((depth[p] for p in parents if p is not None), default=-1)
+    generations = {}
+    for index, level in depth.items():
+        generations.setdefault(level, []).append(index)
 
     fingerprint = settlement_fingerprint(settlement)
     # atomic: if anything fails halfway, the old people are still there.
     with transaction.atomic():
         settlement.businesses.all().delete()
-        settlement.people.all().delete()
-        Person.objects.bulk_create(people, batch_size=1000)
-        Business.objects.bulk_create(
-            [
-                Business(settlement=settlement, business_type=business_type, number=number)
-                for (slug, number), business_type in businesses.items()
-            ],
-            batch_size=1000,
-        )
+        Person.records.filter(settlement=settlement).delete()
+        stored = {}
+        new_businesses = []
+        for key, (business_type, deity) in businesses.items():
+            business = Business(settlement=settlement, business_type=business_type,
+                                number=key[1], deity=deities.get(deity))
+            stored[key] = business
+            new_businesses.append(business)
+        Business.objects.bulk_create(new_businesses, batch_size=1000)
 
-        # Partner links, workplaces and owners need the database ids, which
-        # exist only now. So they are set in a second pass.
-        by_index = {person.index: person for person in settlement.people.only("index")}
-        stored = {
-            (business.business_type.slug, business.number): business
-            for business in settlement.businesses.select_related("business_type")
-        }
+        saved = {}
+        for level in sorted(generations):
+            batch = []
+            for index in sorted(generations[level]):
+                person = Person(
+                    settlement=settlement,
+                    mother=saved.get(families.mother.get(index)),
+                    father=saved.get(families.father.get(index)),
+                    workplace=stored[jobs[index][0]] if index in jobs else None,
+                    **fields[index],
+                )
+                saved[index] = person
+                batch.append(person)
+            Person.records.bulk_create(batch, batch_size=1000)
+
+        # Partner links go both ways, so they need both ids: a second pass.
+        # A widowed person's partner is their late spouse.
+        partner_of = {index: marital[index][1] for index in range(len(traits))
+                      if marital[index][1] is not None}
+        for index, spouse in families.late_spouse.items():
+            partner_of[index], partner_of[spouse] = spouse, index
+        for wife, husband in families.couples:
+            partner_of[wife], partner_of[husband] = husband, wife
         changed = []
-        for index, person in by_index.items():
-            partner_index = marital[index][1]
-            if partner_index is not None:
-                person.partner = by_index[partner_index]
-            if index in jobs:
-                person.workplace = stored[jobs[index][0]]
-            if partner_index is not None or index in jobs:
-                changed.append(person)
-        Person.objects.bulk_update(changed, ["partner", "workplace"], batch_size=1000)
+        for index, other in partner_of.items():
+            saved[index].partner = saved[other]
+            changed.append(saved[index])
+        Person.records.bulk_update(changed, ["partner"], batch_size=1000)
 
         for key, owner_index in owners.items():
-            stored[key].owner = by_index[owner_index]
+            stored[key].owner = saved[owner_index]
         Business.objects.bulk_update(
             [stored[key] for key in owners], ["owner"], batch_size=1000)
 
         # update() instead of save(), so "last changed" does not move.
         Settlement.objects.filter(pk=settlement.pk).update(people_fingerprint=fingerprint)
     settlement.people_fingerprint = fingerprint
-    return len(people)
+    return len(traits)
 
 
-def plan_jobs(settlement, class_of, level_of):
-    """Which businesses the settlement has and who works where.
+def plan_jobs(settlement, class_of, level_of, deity_of=None, followers=None):
+    """Which businesses and holy sites the settlement has and who works where.
 
     class_of, level_of: dicts of person index -> class slug / level.
+    deity_of:  dict of person index -> deity slug or None (default: nobody).
+    followers: dict of deity slug -> followers, for the holy sites (default:
+               the settlement's faiths, world/previews.py).
     Returns (businesses, jobs, owners, profession_of):
-      businesses:    dict of (type slug, number) -> BusinessType, one per business;
+      businesses:    dict of (type slug, number) -> (BusinessType, deity slug
+                     or None), one per business;
       jobs:          dict of person index -> ((type slug, number), profession slug);
       owners:        dict of (type slug, number) -> person index;
-      profession_of: dict of person index -> profession slug, for everyone with a job.
+      profession_of: dict of person index -> profession slug.
     """
     seed = settlement.seed
+    deity_of = deity_of or {}
     rows, _ = business_rows(settlement)
+    rows = [dict(row, deity=None) for row in rows]
+    rows += holy_site_rows(settlement, followers)
     types = {
         business_type.slug: business_type
         for business_type in BusinessType.objects.filter(
@@ -279,30 +416,40 @@ def plan_jobs(settlement, class_of, level_of):
         ).select_related("owner_profession").prefetch_related("professions")
     }
 
+    # Religiosity moves the staff of holy sites towards clerics: twice the
+    # cleric weight at 100, half at 0 (and the other way round for commoners).
+    shift = 2 ** ((settlement.effective_parameters["religiosity"] - 50) / 50)
+
     businesses = {}
     staffing = []
     weights = {}
+    numbers = {}
     for row in rows:
         business_type = types[row["slug"]]
         listed = sorted(business_type.professions.all(), key=lambda p: p.slug)
-        for profession in listed:
-            weights[profession.slug] = (
-                profession.category, class_weights(profession.category, profession.class_weights))
         owner = business_type.owner_profession or (listed[0] if listed else None)
-        for number in range(1, row["count"] + 1):
-            key = (business_type.slug, number)
-            businesses[key] = business_type
+        for profession in [*listed, *([owner] if owner else [])]:
+            if profession.slug in weights:
+                continue
+            profession_weights = dict(class_weights(profession.category, profession.class_weights))
+            if business_type.holy_site:
+                if "cleric" in profession_weights:
+                    profession_weights["cleric"] *= shift
+                if "commoner" in profession_weights:
+                    profession_weights["commoner"] /= shift
+            weights[profession.slug] = (profession.category, profession_weights)
+        for _ in range(row["count"]):
+            numbers[business_type.slug] = numbers.get(business_type.slug, 0) + 1
+            key = (business_type.slug, numbers[business_type.slug])
+            businesses[key] = (business_type, row["deity"])
             if owner is None:
                 continue  # a business type without professions has no staff
-            if owner.slug not in weights:
-                weights[owner.slug] = (owner.category, class_weights(owner.category, owner.class_weights))
             low, high = business_type.staff
-            staffing.append((
-                key, owner.slug, [p.slug for p in listed] or [owner.slug],
-                staff_size(seed, key, low, high),
-            ))
+            entry = (key, owner.slug, [p.slug for p in listed] or [owner.slug],
+                     staff_size(seed, key, low, high))
+            staffing.append((*entry, row["deity"]) if row["deity"] else entry)
 
-    people = [(index, class_of[index], level_of[index]) for index in class_of]
+    people = [(index, class_of[index], level_of[index], deity_of.get(index)) for index in class_of]
     jobs, owners = staff_businesses(seed, staffing, people, weights)
 
     profession_of = {index: profession for index, (_, profession) in jobs.items()}
@@ -313,7 +460,7 @@ def plan_jobs(settlement, class_of, level_of):
             if index not in jobs and class_slug in COUNTRY_CLASSES:
                 profession_of[index] = country_work(seed, index, size)
     if Profession.objects.filter(slug__in=MILITARY_WORK).count() == len(MILITARY_WORK):
-        militarization = settlement.parameters.get("militarization", 50)
+        militarization = settlement.effective_parameters["militarization"]
         for index, class_slug in class_of.items():
             if index not in jobs and class_slug in MILITARY_CLASSES:
                 profession_of[index] = military_work(seed, index, militarization)

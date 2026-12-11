@@ -21,6 +21,9 @@ PARAMETERS = {
     "homogeneity": "Racial homogeneity",
     "segregation": "Racial segregation",
     "intermarriage": "Intermarriage acceptance",
+    # How cut off the settlement is: high keeps grown children at home and
+    # brings few newcomers (engine/families.py).
+    "isolation": "Isolation",
 }
 
 # Tags: yes/no facts about a settlement. Internal name -> meaning.

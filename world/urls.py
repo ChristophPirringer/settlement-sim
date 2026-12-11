@@ -13,5 +13,7 @@ urlpatterns = [
     path("<int:pk>/delete/", views.settlement_delete, name="settlement_delete"),
     path("<int:pk>/people/", views.person_list, name="person_list"),
     path("<int:pk>/people/generate/", views.people_generate, name="people_generate"),
+    # One person by their number (index + 1), light records included.
+    path("<int:pk>/people/<int:number>/", views.person_detail, name="person_detail"),
     path("<int:pk>/businesses/", views.business_list, name="business_list"),
 ]

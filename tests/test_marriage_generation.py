@@ -3,9 +3,12 @@ import pytest
 from engine.marriage import EXPECTED_GAP, STATUSES, WINDOW, life_position
 from rules.models import Race
 from world.generation import generate_people
-from world.models import MaritalStatus, Settlement
+from world.models import MaritalStatus, Person, Settlement
 
 pytestmark = pytest.mark.django_db
+
+# A widowed person's partner is their late spouse, a deceased light record.
+PAIRED = ("married", "courting")
 
 
 @pytest.fixture
@@ -24,14 +27,15 @@ def make_town(owner, name, population, seed, races=("human",), parameters=None):
 
 def couples_of(town):
     """A list of (man, woman) pairs: the mixed-sex couples, married or courting."""
-    men = town.people.filter(sex="male", partner__sex="female").select_related(
+    men = town.people.filter(
+        sex="male", partner__sex="female", marital_status__in=PAIRED).select_related(
         "race", "partner__race")
     return [(man, man.partner) for man in men]
 
 
 def all_couples(town):
     """Every couple once, as (person, partner)."""
-    people = town.people.filter(partner__isnull=False).select_related("partner")
+    people = town.people.filter(marital_status__in=PAIRED).select_related("partner")
     return [(p, p.partner) for p in people if p.index < p.partner.index]
 
 
@@ -44,16 +48,18 @@ def test_partner_links_are_consistent(owner, srd_loaded):
 
     generate_people(town)
 
-    by_id = {person.id: person for person in town.people.all()}
+    by_id = {person.id: person for person in Person.records.filter(settlement=town)}
     assert any(person.partner_id for person in by_id.values())
-    for person in by_id.values():
-        if person.partner_id:
+    for person in town.people.all():
+        if person.marital_status in PAIRED:
             partner = by_id[person.partner_id]
             assert partner.partner_id == person.id
             assert partner.marital_status == person.marital_status
-            assert person.marital_status in ("married", "courting")
+            assert partner.presence == "resident"
+        elif person.marital_status == "widowed":
+            assert by_id[person.partner_id].presence == "deceased"
         else:
-            assert person.marital_status in ("single", "widowed")
+            assert person.partner_id is None
 
 
 def test_a_town_has_courting_and_same_sex_couples(owner, srd_loaded):

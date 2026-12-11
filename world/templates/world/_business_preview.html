@@ -1,7 +1,7 @@
 {% load i18n %}
 <h2>{% trans "Preview: businesses" %}</h2>
 <p class="muted">
-  {% trans "One business per support value of inhabitants, adjusted for this settlement by the seed and the weight rules. Fractions become a chance of one more, so very small settlements may have none of a kind. Settlement basics (a mill, a tavern, a smithy, ...) are always there from a certain size. Based on Medieval Demographics Made Easy. Owners and employees come later." %}
+  {% trans "One business per support value of inhabitants, adjusted for this settlement by the seed and the weight rules. Fractions become a chance of one more, so very small settlements may have none of a kind. Settlement basics (a mill, a tavern, a smithy, ...) are always there from a certain size. Based on Medieval Demographics Made Easy. Owners and employees are chosen when the people are generated." %}
 </p>
 <table>
   <thead>
@@ -30,3 +30,27 @@
 {% if businesses_ruled_out %}
   <p class="muted">{{ businesses_ruled_out }} {% trans "kinds of business are ruled out here (for example, fishmongers without water)." %}</p>
 {% endif %}
+<h2>{% trans "Preview: holy sites" %}</h2>
+<p class="muted">
+  {% trans "Counted per faith like businesses, with the faith's followers in place of the population: every faith has at least a shrine, bigger and more devout followings support chapels, temples, monasteries and great temples. Their staff follow the deity: lay devotees at shrines, adepts at chapels, clerics at temples." %}
+</p>
+<table>
+  <thead>
+    <tr>
+      <th>{% trans "Holy site" %}</th>
+      <th>{% trans "Deity" %}</th>
+      <th class="number">{% trans "Number" %}</th>
+    </tr>
+  </thead>
+  <tbody>
+    {% for row in holy_site_rows %}
+      <tr>
+        <td>{{ row.name }}</td>
+        <td>{{ row.deity_name }}</td>
+        <td class="number">{{ row.count }}</td>
+      </tr>
+    {% empty %}
+      <tr><td colspan="3">{% trans "No holy sites: nobody here follows a deity." %}</td></tr>
+    {% endfor %}
+  </tbody>
+</table>

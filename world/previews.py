@@ -1,13 +1,14 @@
 """Calculations shared by the settlement detail page and the generator."""
 from engine.businesses import business_count
-from engine.demographics import size_minimum
+from engine.demographics import devout_population, size_minimum
+from engine.faiths import distribute_faiths, racial_patrons
 from engine.classes import class_expectations, highest_level
 from engine.noise import NOISE, jitter_weights
 from engine.presence import distribute
 from engine.quotas import seeded_quotas
 from engine.races import noisy_dominant_share, race_weights
-from rules.models import BusinessType, CharacterClass, Race
-from rules.weighting import business_multipliers, class_weights, race_base_weights
+from rules.models import BusinessType, CharacterClass, Deity, Race
+from rules.weighting import business_multipliers, class_weights, deity_weights, race_base_weights
 
 
 def race_counts(settlement):
@@ -95,7 +96,7 @@ def business_rows(settlement):
     multipliers = business_multipliers(settlement.effective_parameters, settlement.tag_set)
 
     rows = []
-    for business in BusinessType.objects.filter(is_active=True):
+    for business in BusinessType.objects.filter(is_active=True, holy_site=False):
         count = business_count(
             settlement.seed,
             business.slug,
@@ -117,3 +118,82 @@ def business_rows(settlement):
     rows.sort(key=lambda row: (-row["count"], row["name"]))
     ruled_out = sum(1 for multiplier in multipliers.values() if multiplier == 0)
     return rows, ruled_out
+
+def faith_counts(settlement):
+    """The settlement's faiths: how many inhabitants follow each deity.
+
+    Only some inhabitants follow one (the religiosity slider). A settlement
+    has a handful of established faiths (engine/faiths.py), chosen by weight,
+    and everyone who is devout follows one of them. The weights depend on the
+    deity's rank, the weight rules, how common its tied races are here, and a
+    little seeded noise. Every sizeable race (and every dominant race) has its
+    racial patron among the established faiths.
+
+    Returns a dict: counts (deity slug -> followers, zero counts included),
+    devout, patrons, possible (deities with a weight above 0) and weights.
+    """
+    parameters = settlement.effective_parameters
+    population = settlement.population
+    counts, dominant_slugs = race_counts(settlement)
+    # None means "races unknown": deity race affinity is then ignored.
+    race_shares = {slug: count / population for slug, count in counts.items()} if counts else None
+
+    weights = jitter_weights(
+        settlement.seed, "faiths",
+        deity_weights(parameters, settlement.tag_set, race_shares), NOISE["faiths"],
+    )
+    possible = [slug for slug, weight in weights.items() if weight > 0]
+    devout = devout_population(population, parameters["religiosity"]) if possible else 0
+
+    affinities = dict(Deity.objects.filter(is_active=True).values_list("slug", "racial_affinity"))
+    patrons = (
+        racial_patrons(race_shares, affinities, weights, always=dominant_slugs)
+        if race_shares else []
+    )
+    followers = (
+        distribute_faiths(settlement.seed, "deities", devout, weights, patrons=patrons)
+        if devout else {}
+    )
+    return {"counts": followers, "devout": devout, "patrons": patrons,
+            "possible": possible, "weights": weights}
+
+
+# A faith needs at least this share of a holy site's support value in
+# followers for one (shrines and other basics excepted): no great temple by
+# a lucky roll for a few hundred followers.
+HOLY_SITE_MINIMUM = 0.5
+
+
+def holy_site_rows(settlement, followers=None):
+    """The holy sites (shrines, temples, ...) of each faith.
+
+    Like businesses, but counted per faith, with its followers in place of
+    the population: a faith with 1,500 followers supports one temple (SV
+    1500). A holy site type that is a basic from some community size gives
+    every faith of a settlement that big at least one. Other holy sites need
+    at least HOLY_SITE_MINIMUM of their support value in followers.
+
+    followers: dict of deity slug -> followers (default: faith_counts).
+    Returns rows sorted by type and deity: slug, name, deity, deity_name, count.
+    """
+    if followers is None:
+        followers = faith_counts(settlement)["counts"]
+    multipliers = business_multipliers(settlement.effective_parameters, settlement.tag_set)
+    deity_names = dict(Deity.objects.values_list("slug", "name"))
+
+    rows = []
+    for site in BusinessType.objects.filter(is_active=True, holy_site=True):
+        basic = bool(site.basic_from) and settlement.population >= size_minimum(site.basic_from)
+        for deity, count in sorted(followers.items()):
+            if count <= 0 or (not basic and count < site.support_value * HOLY_SITE_MINIMUM):
+                continue
+            sites = business_count(
+                settlement.seed, f"{site.slug}:{deity}", count, site.support_value,
+                multipliers[site.slug], 1 if basic else None,
+            )
+            if sites:
+                rows.append({"slug": site.slug, "name": site.name, "deity": deity,
+                             "deity_name": deity_names[deity], "count": sites,
+                             "support_value": site.support_value})
+    rows.sort(key=lambda row: (row["support_value"], row["name"], row["deity_name"]))
+    return rows
