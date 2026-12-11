@@ -1,17 +1,18 @@
 {% extends "base.html" %}
-{% load i18n srd %}
+{% load i18n srd rules_editor %}
 
 {% block title %}{% trans "Feats" %} | Settlement Simulator{% endblock %}
 
 {% block content %}
   <h1>{% trans "Feats" %}</h1>
+  {% rules_add "feats" %}
   <p>
     <a href="{% url 'rules:feat_list' %}">{% trans "All" %}</a>
     {% for type in types %} &middot; <a href="?type={{ type|urlencode }}">{{ type }}</a>{% endfor %}
     &middot; <a href="?type=fighter">{% trans "Fighter bonus feats" %}</a>
   </p>
   <table>
-    <thead><tr><th>{% trans "Feat" %}</th><th>{% trans "Type" %}</th><th>{% trans "Prerequisites" %}</th><th>{% trans "Benefit" %}</th></tr></thead>
+    <thead><tr><th>{% trans "Feat" %}</th><th>{% trans "Type" %}</th><th>{% trans "Prerequisites" %}</th><th>{% trans "Benefit" %}</th><th>{% trans "Source" %}</th></tr></thead>
     <tbody>
       {% for feat in feats %}
         <tr>
@@ -19,6 +20,7 @@
           <td>{{ feat.types|join:", " }}</td>
           <td>{% srd_inline feat.prerequisites_text %}</td>
           <td>{% srd_inline feat.benefit|truncatewords:25 %}</td>
+          <td class="source-cell">{{ feat.source }} {% rules_actions feat "feats" %}</td>
         </tr>
       {% endfor %}
     </tbody>

@@ -58,6 +58,8 @@ choose **Python: Select Interpreter**, and pick the one inside `.venv`.
    ```
 5. Open http://127.0.0.1:8000 in a browser.
 
+6. for claude code: claude --continue
+
 **Stopping the server:** press `Ctrl+C` in its terminal.
 
 **Working while the server runs:** the server occupies its terminal. Open a

@@ -1,18 +1,35 @@
 {% extends "base.html" %}
-{% load i18n %}
+{% load i18n static %}
 
 {% block title %}{% if entry %}{{ entry }}{% else %}{% trans "Add" %}{% endif %} | {{ kind.label }} | Settlement Simulator{% endblock %}
 
 {% block content %}
-  <p><a href="{% url 'rules:editor_list' kind.key %}">&larr; {{ kind.label }}</a>
+  <p><a href="{% if next %}{{ next }}{% else %}{% url 'rules:editor_list' kind.key %}{% endif %}">&larr; {% if next %}{% trans "Back" %}{% else %}{{ kind.label }}{% endif %}</a>
     {% if view_url %}&middot; <a href="{{ view_url }}">{% trans "View page" %}</a>{% endif %}</p>
   <h1>{% if entry %}{{ entry }}{% else %}{% blocktrans with kind=kind.label %}Add to {{ kind }}{% endblocktrans %}{% endif %}</h1>
 
   <form method="post" class="editor-form">
     {% csrf_token %}
+    {% if next %}<input type="hidden" name="next" value="{{ next }}">{% endif %}
     {{ form.non_field_errors }}
-    {% for field in form %}
-      <div class="field">{{ field.as_field_group }}</div>
+    {% for field, format in form.fields_with_help %}
+      <div class="field">
+        {{ field.as_field_group }}
+        {% if format %}
+          <details class="field-format">
+            <summary>{% trans "Format and example" %}</summary>
+            {% if format.rows %}
+              <dl class="facts">
+                {% for key, meaning in format.rows %}<dt><code>{{ key }}</code></dt><dd>{{ meaning }}</dd>{% endfor %}
+              </dl>
+            {% endif %}
+            {% if format.example %}
+              <p class="muted">{% blocktrans with name=format.example.0 %}Example from {{ name }}:{% endblocktrans %}</p>
+              <pre class="code-example">{{ format.example.1 }}</pre>
+            {% endif %}
+          </details>
+        {% endif %}
+      </div>
     {% endfor %}
 
     {% if rules %}
@@ -39,7 +56,9 @@
 
     <p class="actions">
       <button type="submit">{% trans "Save" %}</button>
-      {% if entry %}<a href="{% url 'rules:editor_delete' kind.key entry.pk %}">{% trans "Delete" %}</a>{% endif %}
+      {% if next %}<a href="{{ next }}">{% trans "Cancel" %}</a>{% endif %}
+      {% if entry %}<a href="{% url 'rules:editor_delete' kind.key entry.pk %}{% if next %}?next={{ next|urlencode }}{% endif %}">{% trans "Delete" %}</a>{% endif %}
     </p>
   </form>
+  <script src="{% static 'js/checklist.js' %}"></script>
 {% endblock %}

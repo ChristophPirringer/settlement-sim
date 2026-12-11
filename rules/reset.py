@@ -23,6 +23,7 @@ from .models import (
     Domain,
     Feat,
     Item,
+    PersonalItem,
     Profession,
     Race,
     RacialTrait,
@@ -43,6 +44,7 @@ FILES = [
     (Spell, "spells.json"),
     (Feat, "feats.json"),
     (Item, "items.json"),
+    (PersonalItem, "personal_items.json"),
 ]
 
 

@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% load i18n rules_editor %}
+
+{% block title %}{% trans "Personal items" %} | Settlement Simulator{% endblock %}
+
+{% block content %}
+  <p><a href="{% url 'rules:item_list' %}">&larr; {% trans "Equipment" %}</a></p>
+  <h1>{% trans "Personal items" %}</h1>
+  <p class="muted">{% trans "Things people carry that have no list price: keepsakes, charms, letters, habits. Every inhabitant gets one to three, chosen among those whose conditions they meet, each with one of its details." %}</p>
+  {% rules_add "personal-items" %}
+  {% for label, items in sections %}
+    <h2>{{ label }}</h2>
+    <table>
+      <thead><tr><th>{% trans "Item" %}</th><th>{% trans "Details" %}</th><th>{% trans "Who" %}</th><th>{% trans "Source" %}</th></tr></thead>
+      <tbody>
+        {% for item in items %}
+          <tr>
+            <td>{{ item.name }}</td>
+            <td class="muted">{{ item.details|join:"; " }}</td>
+            <td>{% for line in item.who %}{{ line }}{% if not forloop.last %}<br>{% endif %}{% empty %}{% trans "anyone" %}{% endfor %}</td>
+            <td class="source-cell">{{ item.source }} {% rules_actions item "personal-items" %}</td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  {% endfor %}
+{% endblock %}

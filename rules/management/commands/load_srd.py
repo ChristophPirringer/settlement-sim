@@ -32,6 +32,7 @@ from rules.models import (
     Domain,
     Feat,
     Item,
+    PersonalItem,
     Profession,
     Race,
     RacialTrait,
@@ -128,6 +129,7 @@ class Command(BaseCommand):
         self._load("spells.json", Spell, sources, quiet=True)
         self._load("feats.json", Feat, sources, quiet=True)
         self._load("items.json", Item, sources, quiet=True)
+        self._load("personal_items.json", PersonalItem, sources, quiet=True)
 
     def _load(self, filename, model, sources, quiet=False):
         """Read one JSON file and create or update one row per entry.

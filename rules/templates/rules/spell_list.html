@@ -1,10 +1,11 @@
 {% extends "base.html" %}
-{% load i18n %}
+{% load i18n rules_editor %}
 
 {% block title %}{% trans "Spells" %} | Settlement Simulator{% endblock %}
 
 {% block content %}
   <h1>{% trans "Spells" %}</h1>
+  {% rules_add "spells" %}
   <form method="get" class="filters">
     <label>{% trans "Name" %} <input type="search" name="q" value="{{ chosen.q }}"></label>
     <label>{% trans "Spell list" %}
@@ -29,13 +30,14 @@
   </form>
   <p class="muted">{% blocktrans count counter=rows|length %}{{ counter }} spell{% plural %}{{ counter }} spells{% endblocktrans %}</p>
   <table>
-    <thead><tr><th>{% trans "Spell" %}</th><th>{% trans "School" %}</th><th>{% trans "Levels" %}</th></tr></thead>
+    <thead><tr><th>{% trans "Spell" %}</th><th>{% trans "School" %}</th><th>{% trans "Levels" %}</th><th>{% trans "Source" %}</th></tr></thead>
     <tbody>
       {% for row in rows %}
         <tr>
           <td><a href="{% url 'rules:spell_detail' row.spell.slug %}">{{ row.spell.name }}</a></td>
           <td>{{ row.spell.school }}{% if row.spell.subschool %} ({{ row.spell.subschool }}){% endif %}</td>
           <td>{{ row.levels }}</td>
+          <td class="source-cell">{{ row.spell.source }} {% rules_actions row.spell "spells" %}</td>
         </tr>
       {% endfor %}
     </tbody>

@@ -1,0 +1,241 @@
+"""Help for the rules editor: what each field means and how to write it.
+
+HELP[(kind, field)] = (short text, [(key, meaning), ...]). The short text
+becomes the field's help text; the keys are listed under "Format", together
+with a real example from the data (example_for), so the format can be
+copied. Fields not listed here keep the model's own help text.
+"""
+import json
+
+from django.utils.translation import gettext_lazy as _
+
+# Long texts (descriptions, benefits, ...) use the same small Markdown subset.
+TEXT_FORMAT = [
+    ("**bold**, _italic_", _("Bold and italic. An italic spell name (_fireball_) links to the spell; "
+                             "a feat name as written in the rules (Power Attack) links to the feat.")),
+    (_("empty line"), _("Starts a new paragraph.")),
+    ("# Heading", _("A heading (one # per level).")),
+    ("- item", _("A list item.")),
+    ("[text](https://...)", _("A link.")),
+    ("<table>...</table>", _("Tables: table, caption, thead, tbody, tr, th, td; attributes are dropped.")),
+]
+
+ALIGNMENTS = "LG, NG, CG, LN, N, CN, LE, NE, CE"
+ABILITIES = '"str", "dex", "con", "int", "wis", "cha"'
+
+HELP = {
+    # --- classes ---------------------------------------------------------------
+    ("classes", "class_skills"): (
+        _("The class skills, as a list of names. A bare subject skill (\"Craft\", \"Knowledge\", "
+          "\"Perform\", \"Profession\") covers every subject; a full name (\"Knowledge (religion)\") "
+          "only that one."), []),
+    ("classes", "allowed_alignments"): (
+        _("The alignments a person of this class may have; empty means any."),
+        [(_("each entry"), _("One of %(list)s.") % {"list": ALIGNMENTS})]),
+    ("classes", "progression"): (
+        _("The class table: one row per level, from 1st level up, in order."),
+        [("level", _("The class level (1, 2, 3, ...).")),
+         ("special", _("The Special column: a list of feature names gained at this level, e.g. "
+                       "[\"Rage 1/day\", \"Fast movement\"]. A name like \"Sneak attack +2d6\" "
+                       "replaces the earlier \"Sneak attack +1d6\" on a character sheet.")),
+         ("spells_per_day", _("Spellcasters only: spells per day for each spell level in "
+                              "spell_levels; null where the class cannot cast that level yet.")),
+         ("spell_levels", _("Spellcasters only: the spell levels the columns stand for, e.g. "
+                            "[0, 1, 2, ..., 9] (paladins and rangers [1, 2, 3, 4]).")),
+         ("spells_known", _("Spontaneous casters only (bard, sorcerer): spells known per spell level, "
+                            "in the same order.")),
+         ("extra", _("Optional further columns as name: value, e.g. the monk's "
+                     "{\"Unarmed Damage\": \"1d6\"}."))]),
+    ("classes", "features"): (
+        _("The class features as text, in the order of the class page."),
+        [("name", _("The feature's name, e.g. \"Rage\".")),
+         ("slug", _("Its address on the class page (lower case, hyphens); a Special entry links to "
+                    "the feature whose name it starts with.")),
+         ("text", _("The rules text (Markdown, see the description field)."))]),
+    ("classes", "sections"): (
+        _("Further text sections of the class page (ex-members, specialization, ...)."),
+        [("title", _("The section heading.")), ("text", _("The text (Markdown)."))]),
+    ("classes", "spellcasting"): (
+        _("How the class casts spells; empty {} for classes without spells."),
+        [("kind", _("\"arcane\" or \"divine\".")),
+         ("style", _("\"spontaneous\" (a fixed set of spells known: bard, sorcerer), \"prepared\" "
+                     "(prepares from the whole list: cleric, druid, paladin, ranger, adept) or "
+                     "\"spellbook\" (prepares from a spellbook: wizard).")),
+         ("ability", _("The casting ability: \"int\", \"wis\" or \"cha\".")),
+         ("list", _("The spell list it uses: the key in each spell's class levels, e.g. \"wizard\" "
+                    "(sorcerers use \"sorcerer\").")),
+         ("domains", _("Optional: how many domains the class chooses from its deity (cleric: 2).")),
+         ("domain_slots", _("Optional: true for one extra domain spell slot per spell level.")),
+         ("caster_level_ratio", _("Optional: caster level as a share of the class level "
+                                  "(paladin, ranger: 0.5)."))]),
+    ("classes", "feat_grants"): (
+        _("Feats the class gives besides the general ones; empty {} for none."),
+        [("granted", _("Feats given outright, by level: {\"1\": [\"scribe-scroll\"]} (feat slugs).")),
+         ("bonus", _("Bonus feats: a list of {\"levels\": [1, 2, 4, ...], \"from\": \"fighter\"} "
+                     "(from the fighter or wizard bonus feat list) or {\"levels\": [1], "
+                     "\"options\": [\"stunning-fist\", ...]} (one of these feats, no prerequisites).")),
+         ("styles", _("Ranger combat styles: style name -> {level: feat slug}; one style is chosen "
+                      "per person."))]),
+    ("classes", "ability_priority"): (
+        _("All six abilities, most important first: the best rolls go to the first."),
+        [(_("each entry"), ABILITIES)]),
+    ("classes", "alignment"): (_("The SRD's alignment text, e.g. \"Any nonlawful.\" Shown on the class "
+                                 "page; the generator uses allowed alignments."), []),
+    ("classes", "wealth_factor"): (
+        _("The share of the DMG NPC gear value by level that people of this class own "
+          "(1 for adventuring classes, a commoner 0.1)."), []),
+    ("classes", "equipment"): (
+        _("What people of this class own and how they choose it (engine/equipment.py)."),
+        [("weapons", _("Weapon proficiency: \"simple\", \"martial\", \"exotic\" and/or weapon slugs, "
+                       "e.g. [\"simple\", \"rapier\"].")),
+         ("armor", _("Armor proficiency: any of \"light\", \"medium\", \"heavy\".")),
+         ("shields", _("\"all\", \"no_tower\", \"wooden\" (druid) or \"none\".")),
+         ("metal_armor", _("false: never metal armor or shields (druid).")),
+         ("armed", _("Chance from 0 to 1 of owning a weapon; 1 = always (warrior, fighter).")),
+         ("armored", _("Chance of owning armor (and a shield) when affordable.")),
+         ("ranged", _("Chance of a ranged weapon as well.")),
+         ("sidearm", _("Chance of a dagger as well.")),
+         ("one_weapon", _("true: at most one weapon (commoner).")),
+         ("spend", _("Share of wealth spent on gear beyond the essentials, e.g. 0.6.")),
+         ("mounted", _("Chance of owning a mount when affordable.")),
+         ("preferred", _("Weapon slug -> weight, e.g. {\"longsword\": 3}; other usable weapons weigh 0.02.")),
+         ("deity_weapon", _("true: prefers the deity's favoured weapon (cleric).")),
+         ("kit", _("Item slugs always wanted; a list inside means the first affordable of them, e.g. "
+                   "[[\"holy-symbol-silver\", \"holy-symbol-wooden\"]]."))]),
+    # --- feats -----------------------------------------------------------------
+    ("feats", "types"): (_("The feat's types, e.g. [\"General\"], [\"Metamagic\"], [\"Item Creation\"], "
+                           "[\"Special\"]."), []),
+    ("feats", "prerequisites"): (
+        _("The prerequisites the generator checks, as a list; all must be met. Write what cannot be "
+          "checked as {\"text\": \"...\"}: such a feat is then never chosen by the generator."),
+        [("{\"ability\": \"str\", \"minimum\": 13}", _("An ability score of at least the minimum.")),
+         ("{\"feat\": \"power-attack\"}", _("Another feat (its slug). Add \"same_choice\": true when it "
+                                            "must be for the same weapon or school.")),
+         ("{\"base_attack\": 1}", _("A base attack bonus of at least this.")),
+         ("{\"caster_level\": 3}", _("A caster level of at least this.")),
+         ("{\"character_level\": 3}", _("A character level of at least this.")),
+         ("{\"class\": \"fighter\", \"level\": 4}", _("Levels in a class.")),
+         ("{\"skill\": \"Ride\", \"ranks\": 1}", _("Ranks in a skill.")),
+         ("{\"class_feature\": \"...\"}", _("A class feature (text).")),
+         ("{\"proficiency\": \"...\"}", _("Proficiency with a weapon (text)."))]),
+    # --- spells ----------------------------------------------------------------
+    ("spells", "descriptors"): (_("The descriptors in brackets after the school, e.g. [\"Fire\"]."), []),
+    ("spells", "class_levels"): (
+        _("The spell's level for each spell list: list name -> level, e.g. {\"sorcerer\": 3, "
+          "\"wizard\": 3}. List names are those of the classes' spellcasting."), []),
+    ("spells", "domain_levels"): (_("The spell's level in each domain: domain slug -> level, e.g. "
+                                    "{\"fire\": 4}."), []),
+    ("spells", "aim"): (
+        _("The Target, Effect or Area lines of the spell's statistics, in order."),
+        [("label", _("\"Target\", \"Targets\", \"Effect\" or \"Area\".")), ("text", _("What it says."))]),
+    # --- races and traits ------------------------------------------------------
+    ("races", "naming"): (
+        _("How this race's names sound; empty uses the default profile. {\"given\": part, \"family\": "
+          "part} or, for a mixed race, {\"blend\": {\"human\": 1, \"elf\": 1}}. A part is made of "
+          "weighted choices: text -> weight."),
+        [("syllables", _("How many syllables, e.g. {\"2\": 3, \"3\": 1}.")),
+         ("onsets", _("How a syllable starts (\"\" = no consonant).")),
+         ("vowels", _("The vowel sound of a syllable.")),
+         ("codas", _("Optional: how a syllable ends.")),
+         ("suffixes", _("Optional: {\"female\": {...}, \"male\": {...}, \"any\": {...}}, the end of the name.")),
+         ("max_consonants", _("Optional: 2 to 5, the longest run of consonants (default 3)."))]),
+    ("races", "class_affinity"): (_("Classes this race favours: class slug -> multiplier, e.g. "
+                                    "{\"fighter\": 2.0}. Empty: none."), []),
+    ("traits", "effects"): (
+        _("The trait's bonuses and penalties as a list; a trait that is only text (a sense, a "
+          "proficiency) has none."),
+        [("target", _("What changes: \"save.fort\", \"save.ref\", \"save.will\", \"save.all\", \"ac\", "
+                      "\"attack\", \"initiative\", \"skill_points\", \"bonus_feats\" or a skill: "
+                      "\"skill.listen\", \"skill.craft-alchemy\".")),
+         ("bonus", _("A whole number other than 0; below 0 is a penalty.")),
+         ("type", _("The bonus type, e.g. \"racial\", \"size\", \"dodge\", \"untyped\": bonuses of the "
+                    "same type do not stack (except untyped, dodge, circumstance, synergy).")),
+         ("condition", _("Optional: when it applies, e.g. \"against poison\". Without it the bonus "
+                         "always counts on the sheet."))]),
+    # --- deities ---------------------------------------------------------------
+    ("deities", "racial_affinity"): (_("Race slugs this deity belongs to, e.g. [\"dwarf\"]; empty means "
+                                       "any race may worship it."), []),
+    # --- professions and businesses ---------------------------------------------
+    ("professions", "class_weights"): (_("Optional: which classes do this job, class slug -> weight; "
+                                         "replaces the category's weights."), []),
+    ("professions", "abilities"): (_("The key abilities, most important first."),
+                                   [(_("each entry"), ABILITIES)]),
+    ("professions", "skills"): (_("The job's skills, most important first: the first is raised to "
+                                  "its maximum. Subject skills with their subject, e.g. "
+                                  "\"Profession (miller)\", \"Craft (pottery)\"."), []),
+    ("professions", "tools"): (_("Optional: the item slugs of this job's tools, e.g. [\"artisans-tools\"]. "
+                                 "Empty: chosen from the job's skills."), []),
+    ("personal-items", "conditions"): (
+        _("Who can have this item; every condition given must hold. Empty {}: anyone."),
+        [("classes / not_classes", _("Class slugs, e.g. [\"wizard\", \"sorcerer\"].")),
+         ("alignments / not_alignments", _("Alignment codes: %(list)s.") % {"list": ALIGNMENTS}),
+         ("races", _("Race slugs.")),
+         ("categories / not_categories", _("Job categories, e.g. [\"craft\", \"trade\"].")),
+         ("professions", _("Profession slugs.")),
+         ("deity", _("true: only worshippers of a deity; false: only people without one.")),
+         ("age_groups", _("\"adult\", \"middle\", \"old\", \"venerable\".")),
+         ("sex", _("\"female\" or \"male\".")),
+         ("min_wealth / max_wealth", _("Wealth in gp.")),
+         ("married / widowed / spellcaster", _("true: only such people.")),
+         ("min_level", _("The lowest class level."))]),
+    ("personal-items", "details"): (
+        _("Variants, one chosen per person, e.g. [\"tied with a faded ribbon\"]. {deity}, {partner} and "
+          "{profession} are filled in; a variant whose value is missing is skipped."), []),
+    ("personal-items", "base_weight"): (_("How common it is compared with the others (3 is usual)."), []),
+    ("businesses", "staff"): (_("Fewest and most people working at one business, owner included: "
+                                "[fewest, most], e.g. [2, 4]."), []),
+    # --- items -----------------------------------------------------------------
+    ("items", "stats"): (
+        _("The numbers the category needs; other categories leave it {} or use only some keys."),
+        [(_("weapon"), _("proficiency (simple, martial, exotic), use (unarmed, light, one-handed, "
+                         "two-handed, ranged), damage_small, damage_medium, critical (\"19-20/×2\"), "
+                         "range_increment (feet or null), damage_type, reach, double, nonlethal "
+                         "(true or false).")),
+         (_("ammunition"), _("used_with: the slugs of the weapons that shoot it.")),
+         (_("armor, shield"), _("armor_type (light, medium, heavy, shield), armor_bonus, max_dex "
+                                "(null: no limit), check_penalty, spell_failure (percent), speed_30, "
+                                "speed_20.")),
+         (_("poison"), _("delivery (contact, ingested, inhaled, injury), save_dc, initial_damage, "
+                         "secondary_damage, permanent_drain.")),
+         (_("material"), _("cost_modifiers: what it is used for -> extra cost.")),
+         ("small_weighs_quarter", _("true: a quarter of the weight when made for Small characters.")),
+         ("note", _("Any remark shown on the item's page."))]),
+    ("items", "cost_cp"): (_("The price in copper pieces: 1 gp = 100 cp, 1 sp = 10 cp. Leave empty when "
+                             "the price is not a plain amount and write it in cost text."), []),
+    ("items", "weight_lb"): (_("The weight in pounds for a Medium character; empty when it is not a "
+                               "plain amount (then weight text)."), []),
+}
+
+TEXT_FIELDS = {"description", "benefit", "normal", "special", "granted_power", "prerequisites_text",
+               "notes"}
+
+
+def help_for(kind_key, field_name, is_text=False):
+    """(help text or "", format rows) for a field."""
+    if (kind_key, field_name) in HELP:
+        return HELP[(kind_key, field_name)]
+    if is_text and field_name in TEXT_FIELDS:
+        return "", TEXT_FORMAT
+    return "", []
+
+
+def example_for(model, field_name, entry=None):
+    """A real value of this field to copy from: (entry name, pretty JSON), or None.
+    The entry being edited if it has one, else the first entry that has one."""
+    candidates = [entry] if entry is not None and getattr(entry, field_name, None) else []
+    if not candidates:
+        for other in model.objects.order_by("name").iterator():
+            if getattr(other, field_name, None):
+                candidates = [other]
+                break
+    if not candidates:
+        return None
+    value = getattr(candidates[0], field_name)
+    text = json.dumps(value, ensure_ascii=False, indent=2)
+    if len(text) > 2500:
+        # Long tables: the first rows are enough to see the format.
+        if isinstance(value, list):
+            text = json.dumps(value[:2], ensure_ascii=False, indent=2) + "\n... " + str(_("and more rows"))
+        else:
+            text = text[:2500] + "\n..."
+    return str(candidates[0]), text

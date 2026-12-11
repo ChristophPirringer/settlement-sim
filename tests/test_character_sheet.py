@@ -52,6 +52,20 @@ def sheet_data(person, **changes):
         data[f"feats-{i}-choice"] = feat.get("choice") or ""
         data[f"feats-{i}-source"] = feat["source"]
         data[f"feats-{i}-level"] = feat.get("level") or ""
+    equipment = person.equipment or []
+    data.update({"equipment-TOTAL_FORMS": len(equipment), "equipment-INITIAL_FORMS": len(equipment),
+                 "equipment-MIN_NUM_FORMS": 0, "equipment-MAX_NUM_FORMS": 1000})
+    for i, entry in enumerate(equipment):
+        data[f"equipment-{i}-item"] = entry["slug"]
+        data[f"equipment-{i}-count"] = entry.get("count", 1)
+        if entry.get("masterwork"):
+            data[f"equipment-{i}-masterwork"] = "on"
+    personal = person.personal_items or []
+    data.update({"personal-TOTAL_FORMS": len(personal), "personal-INITIAL_FORMS": len(personal),
+                 "personal-MIN_NUM_FORMS": 0, "personal-MAX_NUM_FORMS": 1000})
+    for i, entry in enumerate(personal):
+        data[f"personal-{i}-item"] = entry["slug"]
+        data[f"personal-{i}-detail"] = entry.get("detail", "")
     magic = person.spellcasting or {}
     book = magic.get("known") or magic.get("spellbook") or {}
     data["magic-spells"] = [slug for slugs in book.values() for slug in slugs]

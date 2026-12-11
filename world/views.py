@@ -4,6 +4,7 @@ from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.paginator import Paginator
 from django.db.models import Count, F, Q
+from django.utils.http import urlencode
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils.translation import gettext as _
 from django.utils.translation import gettext_lazy
@@ -14,12 +15,12 @@ from engine.combat import derived_stats
 from engine.parameters import PARAMETERS
 from engine.feats import feat_effects, skill_bonus
 from engine.skills import SKILL_ABILITIES, base_skill
-from rules.models import CharacterClass, Deity, Domain, Feat, Race, Spell
+from rules.models import BusinessType, CharacterClass, Deity, Domain, Feat, Race, Spell
 
 from .forms import SettlementForm
 from .generation import GENERATION_LIMIT, GenerationError, generate_people, people_status
-from .models import AgeGroup, MaritalStatus, Person, Presence, Settlement, Sex
-from .sheet import sheet_warnings, skill_budget
+from .models import AgeGroup, Business, MaritalStatus, Person, Presence, Settlement, Sex
+from .sheet import equipment_summary, sheet_warnings, skill_budget
 from .couples import couple_stats
 from .previews import (
     business_rows, class_counts, faith_counts, highest_levels, holy_site_rows, race_counts,
@@ -161,6 +162,59 @@ def sort_link(key, current):
     return f"-{key}" if current == key else key
 
 
+# The filters of the people list (?race=dwarf, ?class=fighter, ...): the
+# parameter, the field it filters, and how its value reads in the heading.
+# "none" stands for an empty value (no deity, no class, no profession).
+PEOPLE_FILTERS = {
+    "race": ("race__slug", gettext_lazy("Race")),
+    "class": ("character_class__slug", gettext_lazy("Class")),
+    "level": ("level", gettext_lazy("Level")),
+    "age": ("age_group", gettext_lazy("Age group")),
+    "sex": ("sex", gettext_lazy("Sex")),
+    "marital": ("marital_status", gettext_lazy("Marital status")),
+    "deity": ("deity__slug", gettext_lazy("Deity")),
+    "profession": ("profession__slug", gettext_lazy("Profession")),
+}
+
+
+def people_filters(request):
+    """The active filters of the people list: {parameter: value}."""
+    return {key: request.GET[key] for key in PEOPLE_FILTERS if request.GET.get(key)}
+
+
+def filter_people(people, filters):
+    for key, value in filters.items():
+        field = PEOPLE_FILTERS[key][0]
+        if value == "none":
+            people = people.filter(**{field.split("__")[0] + "__isnull": True})
+        elif key == "level":
+            people = people.filter(level=int(value)) if value.isdigit() else people.none()
+        else:
+            people = people.filter(**{field: value})
+    return people
+
+
+def filter_labels(settlement, filters):
+    """How the active filters read: [(label, value name)]."""
+    names = {
+        "race": dict(Race.objects.values_list("slug", "name")),
+        "class": dict(CharacterClass.objects.values_list("slug", "name")),
+        "deity": dict(Deity.objects.values_list("slug", "name")),
+        "profession": dict(settlement.people.exclude(profession=None).values_list(
+            "profession__slug", "profession__name")),
+        "age": dict(AgeGroup.choices), "sex": dict(Sex.choices),
+        "marital": dict(MaritalStatus.choices),
+    }
+    labels = []
+    for key, value in filters.items():
+        if value == "none":
+            shown = "—"
+        else:
+            shown = names.get(key, {}).get(value, value)
+        labels.append((PEOPLE_FILTERS[key][1], shown))
+    return labels
+
+
 @login_required
 def person_list(request, pk):
     settlement = get_object_or_404(Settlement, pk=pk, owner=request.user)
@@ -171,26 +225,29 @@ def person_list(request, pk):
     sort = request.GET.get("sort", "")
     if sort.lstrip("-") not in PEOPLE_SORTS:
         sort = ""
-    people = settlement.people.select_related("race", "character_class", "profession")
+    filters = people_filters(request)
+    people = filter_people(
+        settlement.people.select_related("race", "character_class", "profession"), filters)
     if sort:
         descending = sort.startswith("-")
         order = [F(field).desc(nulls_last=True) if descending else F(field).asc(nulls_last=True)
                  for field in PEOPLE_SORTS[sort.lstrip("-")]]
         people = people.order_by(*order, "index")
     page = Paginator(people, PEOPLE_PER_PAGE).get_page(request.GET.get("page"))
+    # The filters stay on when sorting and turning pages.
+    filter_query = urlencode(filters)
 
-    def counted(field):
-        """(value, number of people) pairs. order_by() clears the default
+    def counted(*fields):
+        """(values..., number of people) rows. order_by() clears the default
         ordering, so the database groups the rows cleanly."""
-        return settlement.people.order_by().values_list(field).annotate(n=Count("id"))
+        return settlement.people.order_by().values_list(*fields).annotate(n=Count("id"))
 
-    race_summary = sorted(counted("race__name"), key=lambda pair: (-pair[1], pair[0]))
-    # People generated before classes existed have no class: shown as a dash.
-    class_summary = sorted(
-        ((name or "—", n) for name, n in counted("character_class__name")),
-        key=lambda pair: (-pair[1], pair[0]),
-    )
-    level_summary = sorted(counted("level"))
+    def by_name(rows):
+        """(slug, name, n) rows, biggest first; an empty value is a dash
+        and filters by "none"."""
+        return sorted(((slug or "none", name or "—", n) for slug, name, n in rows),
+                      key=lambda row: (-row[2], row[1]))
+
     age_counts = dict(counted("age_group"))
     sex_counts = dict(counted("sex"))
     marital_counts = dict(counted("marital_status"))
@@ -199,25 +256,25 @@ def person_list(request, pk):
         "settlement": settlement,
         "page": page,
         "sort": sort,
+        "filter_query": filter_query,
+        "filter_labels": filter_labels(settlement, filters),
         "columns": [(key, label, sort_link(key, sort)) for key, label in (
             ("name", _("Name")), ("race", _("Race")), ("class", _("Class")),
             ("level", _("Level")), ("age", _("Age")), ("profession", _("Profession")))],
-        "race_summary": race_summary,
-        "class_summary": class_summary,
-        "level_summary": level_summary,
-        "age_summary": [(label, age_counts.get(value, 0)) for value, label in AgeGroup.choices
-                        if value != AgeGroup.CHILD],
-        "sex_summary": [(label, sex_counts.get(value, 0)) for value, label in Sex.choices],
-        "marital_summary": [
-            (label, marital_counts.get(value, 0)) for value, label in MaritalStatus.choices
-        ],
+        "race_summary": by_name(counted("race__slug", "race__name")),
+        # People generated before classes existed have no class: shown as a dash.
+        "class_summary": by_name(counted("character_class__slug", "character_class__name")),
+        "level_summary": sorted(counted("level")),
+        "age_summary": [(value, label, age_counts.get(value, 0))
+                        for value, label in AgeGroup.choices if value != AgeGroup.CHILD],
+        "sex_summary": [(value, label, sex_counts.get(value, 0)) for value, label in Sex.choices],
+        "marital_summary": [(value, label, marital_counts.get(value, 0))
+                            for value, label in MaritalStatus.choices],
         "couple_stats": couple_stats(settlement),
         "work_stats": work_stats(settlement),
         "family_stats": family_stats(settlement),
-        "faith_summary": sorted(
-            ((name or _("No deity"), n) for name, n in counted("deity__name")),
-            key=lambda pair: (-pair[1], pair[0]),
-        ),
+        "faith_summary": [(slug, name if slug != "none" else _("No deity"), n)
+                          for slug, name, n in by_name(counted("deity__slug", "deity__name"))],
     }
     return render(request, "world/person_list.html", context)
 
@@ -347,6 +404,7 @@ def person_detail(request, pk, number):
         "feats": feat_rows(person.feats or []),
         "magic": magic_view(person.spellcasting or {}),
         "warnings": sheet_warnings(person),
+        "equipment": equipment_summary(person) if person.is_resident else None,
     })
 
 
@@ -416,7 +474,8 @@ def work_stats(settlement):
 
 @login_required
 def business_list(request, pk):
-    """The generated businesses of a settlement, with owner and staff."""
+    """The generated businesses of a settlement, with owner and staff;
+    ?type=<business type> and ?deity=<deity> show only those."""
     settlement = get_object_or_404(Settlement, pk=pk, owner=request.user)
     businesses = (
         settlement.businesses.select_related("business_type", "deity", "owner__profession")
@@ -424,6 +483,16 @@ def business_list(request, pk):
         # An aggregate drops the model's default ordering; pagination needs one.
         .order_by("business_type__name", "number")
     )
+    filters = {key: request.GET[key] for key in ("type", "deity") if request.GET.get(key)}
+    labels = []
+    if "type" in filters:
+        businesses = businesses.filter(business_type__slug=filters["type"])
+        business_type = BusinessType.objects.filter(slug=filters["type"]).first()
+        labels.append((_("Business"), business_type.name if business_type else filters["type"]))
+    if "deity" in filters:
+        businesses = businesses.filter(deity__slug=filters["deity"])
+        deity = Deity.objects.filter(slug=filters["deity"]).first()
+        labels.append((_("Deity"), deity.name if deity else filters["deity"]))
     page = Paginator(businesses, PEOPLE_PER_PAGE).get_page(request.GET.get("page"))
     # The staff of the businesses on this page, in one query.
     staff = {}
@@ -433,6 +502,21 @@ def business_list(request, pk):
     rows = [(business, staff.get(business.pk, [])) for business in page.object_list]
     return render(request, "world/business_list.html", {
         "settlement": settlement, "page": page, "rows": rows,
+        "filter_labels": labels, "filter_query": urlencode(filters),
+    })
+
+
+@login_required
+def business_detail(request, pk, business_id):
+    """One business: its kind, owner, staff and deity."""
+    settlement = get_object_or_404(Settlement, pk=pk, owner=request.user)
+    business = get_object_or_404(
+        Business.objects.select_related("business_type", "deity", "owner__profession"),
+        pk=business_id, settlement=settlement)
+    staff = (Person.objects.filter(workplace=business)
+             .select_related("profession", "character_class", "race").order_by("index"))
+    return render(request, "world/business_detail.html", {
+        "settlement": settlement, "business": business, "staff": staff,
     })
 
 

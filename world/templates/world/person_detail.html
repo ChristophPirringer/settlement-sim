@@ -151,6 +151,36 @@
         </dl>
       {% endif %}
     {% endif %}
+
+    <h2>{% trans "Equipment" %}</h2>
+    {% if equipment.rows %}
+      <table>
+        <thead><tr><th>{% trans "Item" %}</th><th class="number">{% trans "Count" %}</th><th class="number">{% trans "Value" %}</th></tr></thead>
+        <tbody>
+          {% for row in equipment.rows %}
+            <tr>
+              <td>{% if row.item %}<a href="{% url 'rules:item_detail' row.slug %}">{{ row.item.name }}</a>{% else %}{{ row.slug }}{% endif %}{% if row.masterwork %} <span class="muted">({% trans "masterwork" %})</span>{% endif %}</td>
+              <td class="number">{{ row.count }}</td>
+              <td class="number">{{ row.value }}</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+        <tfoot>
+          <tr><td colspan="2">{% trans "Equipment value" %}</td><td class="number">{{ equipment.total }}</td></tr>
+          <tr><td colspan="2">{% trans "Coins and savings" %} <span class="muted">({% trans "wealth not spent on equipment" %})</span></td><td class="number">{{ equipment.coins }}</td></tr>
+        </tfoot>
+      </table>
+    {% else %}
+      <p class="muted">{% trans "No equipment yet (generated with an older version: generate the people again)." %}</p>
+    {% endif %}
+    {% if equipment.personal %}
+      <h3>{% trans "Personal items" %}</h3>
+      <ul>
+        {% for row in equipment.personal %}
+          <li>{% if row.item %}{{ row.item.name }}{% else %}{{ row.slug }}{% endif %}{% if row.detail %} <span class="muted">— {{ row.detail }}</span>{% endif %}</li>
+        {% endfor %}
+      </ul>
+    {% endif %}
   {% elif not person.is_resident %}
     <p class="muted">{% trans "Not an inhabitant counted in the population: a family member kept for the family tree, without class, skills or job." %}</p>
   {% endif %}

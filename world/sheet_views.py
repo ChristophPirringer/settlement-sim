@@ -14,7 +14,9 @@ from django.utils.translation import gettext as _
 
 from .models import Business, Person, Settlement
 from .sheet import recompute, sheet_warnings
-from .sheet_forms import BusinessForm, FeatFormSet, MagicForm, PersonForm, SkillFormSet
+from .sheet_forms import (
+    BusinessForm, EquipmentFormSet, FeatFormSet, MagicForm, PersonalFormSet, PersonForm, SkillFormSet,
+)
 
 
 def _ranks(value):
@@ -39,7 +41,9 @@ def person_edit(request, pk, number):
         skills = SkillFormSet(request.POST, prefix="skills")
         feats = FeatFormSet(request.POST, prefix="feats")
         spells = MagicForm(request.POST, magic=magic, domain_count=domain_count, prefix="magic")
-        if all(part.is_valid() for part in (form, skills, feats, spells)):
+        equipment = EquipmentFormSet(request.POST, prefix="equipment")
+        personal = PersonalFormSet(request.POST, prefix="personal")
+        if all(part.is_valid() for part in (form, skills, feats, spells, equipment, personal)):
             person = form.save(commit=False)
             person.skills = {
                 row["name"].strip(): _ranks(row["ranks"])
@@ -58,6 +62,16 @@ def person_edit(request, pk, number):
             if "domains" in spells.fields:
                 magic = dict(magic, domains=sorted(spells.cleaned_data["domains"]))
             person.spellcasting = magic
+            person.equipment = [
+                {"slug": row["item"], "count": row["count"], **({"masterwork": True} if row.get("masterwork") else {})}
+                for row in equipment.cleaned_data
+                if row and not row.get("DELETE") and row.get("item")
+            ]
+            person.personal_items = [
+                {"slug": row["item"], "detail": row.get("detail", "")}
+                for row in personal.cleaned_data
+                if row and not row.get("DELETE") and row.get("item")
+            ]
             recompute(person)  # class features, spells per day, caster level
             person.edited = True
             person.save()
@@ -73,9 +87,15 @@ def person_edit(request, pk, number):
              "level": f.get("level")}
             for f in person.feats or ()])
         spells = MagicForm(magic=magic, domain_count=domain_count, prefix="magic")
+        equipment = EquipmentFormSet(prefix="equipment", initial=[
+            {"item": e["slug"], "count": e.get("count", 1), "masterwork": e.get("masterwork", False)}
+            for e in person.equipment or ()])
+        personal = PersonalFormSet(prefix="personal", initial=[
+            {"item": e["slug"], "detail": e.get("detail", "")} for e in person.personal_items or ()])
     return render(request, "world/person_edit.html", {
         "settlement": settlement, "person": person, "form": form,
         "skills": skills, "feats": feats, "spells": spells,
+        "equipment": equipment, "personal": personal,
         "warnings": sheet_warnings(person),
     })
 

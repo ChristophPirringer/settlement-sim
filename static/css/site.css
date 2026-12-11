@@ -85,13 +85,11 @@ a {
   width: 100%;
 }
 
-/* Two related sections next to each other where there is room. */
-.side-by-side {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(22rem, 1fr));
-  gap: 0 2.5rem;
-  align-items: start;
+/* The explanations under the summary tables. */
+.summary-notes p {
+  margin: 0.4rem 0;
 }
+
 
 .site-footer {
   max-width: 60rem;
@@ -502,4 +500,86 @@ tfoot td {
   overflow: hidden;
   clip-path: inset(50%);
   white-space: nowrap;
+}
+
+/* Edit and delete icons next to a catalog entry's source (superadmin). */
+.source-cell {
+  white-space: nowrap;
+}
+
+.entry-actions {
+  display: inline-flex;
+  gap: 0.4rem;
+  margin-left: 0.5rem;
+  vertical-align: middle;
+}
+
+.entry-actions a {
+  display: inline-flex;
+  color: var(--muted);
+}
+
+.entry-actions a:hover {
+  color: var(--accent);
+}
+
+.entry-actions a.danger:hover {
+  color: var(--danger);
+}
+
+/* Rules editor: links to other entries as a filterable checklist. */
+.checklist-box {
+  max-height: 20rem;
+  overflow: auto;
+  border: 1px solid var(--muted);
+  border-radius: 4px;
+  padding: 0.25rem 0.5rem;
+  max-width: 60rem;
+}
+
+.checklist-row {
+  display: flex;
+  gap: 0.5rem;
+  align-items: baseline;
+  padding: 0.2rem 0;
+  font-weight: normal;
+}
+
+.checklist-text {
+  flex: 1;
+}
+
+.checklist-edit {
+  font-size: 0.85rem;
+}
+
+.checklist-filter {
+  margin-bottom: 0.4rem;
+}
+
+/* Rules editor: "Format and example" under a field. */
+.field-format {
+  margin: 0.3rem 0 0.8rem;
+  max-width: 60rem;
+}
+
+.field-format summary {
+  cursor: pointer;
+  color: var(--accent);
+}
+
+.code-example {
+  max-height: 18rem;
+  overflow: auto;
+  padding: 0.5rem;
+  border: 1px solid var(--muted);
+  border-radius: 4px;
+  font-size: 0.85rem;
+}
+
+/* "Showing 3 people: Race Dwarf. Show everyone" above a filtered list. */
+.filter-note {
+  padding: 0.5rem 0.75rem;
+  border-left: 3px solid currentColor;
+  background: rgba(127, 127, 127, 0.08);
 }

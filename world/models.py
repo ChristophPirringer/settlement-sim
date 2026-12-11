@@ -203,6 +203,12 @@ class Person(models.Model):
     hit_points = models.PositiveSmallIntegerField(default=0)
     # What the person owns, in gp: gear, goods and savings (engine/wealth.py).
     wealth_gp = models.PositiveIntegerField("wealth (gp)", default=0)
+    # What the person owns (engine/equipment.py): [{"slug", "count",
+    # "masterwork"}] of rules.Item, and personal items without a price:
+    # [{"slug", "detail"}] of rules.PersonalItem. Wealth not spent on
+    # equipment is coins and savings.
+    equipment = models.JSONField(default=list, blank=True)
+    personal_items = models.JSONField(default=list, blank=True)
 
     # Marital status and partner (engine/marriage.py). A married or courting
     # person has a partner with the same status, and the link goes both ways.

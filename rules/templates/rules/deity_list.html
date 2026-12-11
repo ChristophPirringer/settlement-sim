@@ -1,10 +1,11 @@
 {% extends "base.html" %}
-{% load i18n %}
+{% load i18n rules_editor %}
 
 {% block title %}{% trans "Deities" %} | Settlement Simulator{% endblock %}
 
 {% block content %}
   <h1>{% trans "Deities" %}</h1>
+  {% rules_add "deities" %}
   {# "groups" is a list of (rank label, deities) pairs built in the view #}
   {% for label, deities in groups %}
     <h2>{{ label }}</h2>
@@ -24,7 +25,7 @@
             <td>{{ deity.get_alignment_display }}</td>
             {# join glues the domain names together with commas #}
             <td>{{ deity.domains.all|join:", " }}</td>
-            <td>{{ deity.source }}</td>
+            <td class="source-cell">{{ deity.source }} {% rules_actions deity "deities" %}</td>
           </tr>
         {% endfor %}
       </tbody>

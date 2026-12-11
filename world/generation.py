@@ -35,9 +35,12 @@ from engine.marriage import assign_marriages, life_position, mixed_marriage_weig
 from engine.names import person_name
 from engine.people import age_group_counts, age_group_order, person_traits, race_order
 from engine.rng import make_rng
+from engine.equipment import (
+    RACE_WEAPON_TRAITS, choose_equipment, choose_personal_items, weapon_slug,
+)
 from engine.wealth import roll_wealth
 from engine.skills import allocate_skills, skill_points_by_level
-from rules.models import BusinessType, CharacterClass, Deity, Profession, Race
+from rules.models import BusinessType, CharacterClass, Deity, Item, PersonalItem, Profession, Race
 
 from .character_build import Builder
 from .models import Business, MaritalStatus, Person, Presence, Settlement
@@ -52,7 +55,7 @@ GENERATION_LIMIT = 10_000
 # Raise this number whenever a change to the engine makes the people of
 # existing settlements different. Their stored fingerprints then no longer
 # match, and the page marks them as outdated.
-GENERATION_VERSION = 16
+GENERATION_VERSION = 17
 
 
 class GenerationError(Exception):
@@ -343,6 +346,53 @@ def generate_people(settlement):
     deities = {deity.slug: deity for deity in Deity.objects.filter(
         slug__in={d for d in deity_of.values() if d} | {deity for _t, deity in businesses.values() if deity})}
 
+    # Step 14: equipment and personal items (engine/equipment.py): clothes,
+    # the class kit and the job's tools, weapons and armor the class can use,
+    # and more as money allows; then one to three personal items without a
+    # price. Own random streams per person.
+    catalog = item_catalog()
+    personal_catalog = personal_item_catalog()
+    race_weapons = {
+        slug: [weapon for trait in race.traits.all() for weapon in RACE_WEAPON_TRAITS.get(trait.slug, ())]
+        for slug, race in races.items()
+    }
+
+    def given_name(index):
+        if index is None:
+            return None
+        return traits[index][4] if index < len(traits) else record_names[index][0]
+
+    equipment_of, personal_of = {}, {}
+    for index, (slug, sex, group, age, given, family) in enumerate(traits):
+        character_class = classes[class_of[index]]
+        profession = professions.get(profession_of.get(index))
+        deity = deities.get(deity_of[index])
+        profile = {
+            "class": class_of[index], "level": level_of[index], "alignment": alignment_of[index],
+            "wealth_gp": wealth_of[index], "owner": index in owner_indexes,
+            "size": races[slug].size, "race": slug, "sex": sex, "age_group": group,
+            "str_mod": modifier(ability_scores[index]["str"]),
+            "dex_mod": modifier(ability_scores[index]["dex"]),
+            "category": profession.category if profession else "",
+            "profession": profession.slug if profession else "",
+            "profession_name": profession.name.lower() if profession else "",
+            "skills": profession.skills if profession else [],
+            "tools": profession.tools if profession else [],
+            "deity": deity.name if deity else "",
+            "deity_weapon": weapon_slug(deity.favored_weapon, catalog) if deity else None,
+            "focus_weapons": [weapon_slug(f.get("choice"), catalog) for f in built[index][1]
+                              if f["slug"] == "weapon-focus"],
+            "race_weapons": race_weapons[slug],
+            "married": marital[index][0] == MaritalStatus.MARRIED,
+            "widowed": marital[index][0] == MaritalStatus.WIDOWED,
+            "partner": given_name(marital[index][1]),
+            "spellcaster": bool(built[index][2]),
+        }
+        equipment_of[index] = choose_equipment(
+            make_rng(seed, "equipment", index), profile, character_class.equipment or {}, catalog)
+        personal_of[index] = choose_personal_items(
+            make_rng(seed, "personal items", index), profile, personal_catalog)
+
     # The records to store: inhabitants first, then the light records.
     fields = {}
     for index, (slug, sex, group, age, given, family) in enumerate(traits):
@@ -355,6 +405,7 @@ def generate_people(settlement):
             character_class=classes[class_of[index]], level=level_of[index],
             hit_points=hit_points[index] + built[index][3],
             wealth_gp=wealth_of[index],
+            equipment=equipment_of[index], personal_items=personal_of[index],
             marital_status=marital[index][0],
             deity=deities.get(deity_of[index]), alignment=alignment_of[index],
             skills=skills_of[index],
@@ -512,3 +563,21 @@ def plan_jobs(settlement, class_of, level_of, deity_of=None, followers=None):
                 profession_of[index] = military_work(seed, index, militarization)
     return businesses, jobs, owners, profession_of
 
+
+def item_catalog():
+    """The active SRD items for engine/equipment.py: {slug: {"name", "category",
+    "cost_cp", "stats"}}."""
+    return {
+        item.slug: {"name": item.name, "category": item.category, "cost_cp": item.cost_cp,
+                    "stats": item.stats or {}}
+        for item in Item.objects.filter(is_active=True)
+    }
+
+
+def personal_item_catalog():
+    """The active personal items: {slug: {"name", "base_weight", "conditions", "details"}}."""
+    return {
+        item.slug: {"name": item.name, "base_weight": item.base_weight,
+                    "conditions": item.conditions or {}, "details": item.details or []}
+        for item in PersonalItem.objects.filter(is_active=True)
+    }

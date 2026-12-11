@@ -2,7 +2,9 @@
 from django import forms
 from django.utils.translation import gettext_lazy as _
 
-from rules.models import CharacterClass, Deity, Domain, Feat, Profession, Race, Spell
+from rules.models import (
+    CharacterClass, Deity, Domain, Feat, Item, ItemCategory, PersonalItem, Profession, Race, Spell,
+)
 
 from .models import Business, Person
 
@@ -59,8 +61,36 @@ class FeatRow(forms.Form):
             Feat.objects.filter(is_active=True).values_list("slug", "name"))
 
 
+class EquipmentRow(forms.Form):
+    item = forms.ChoiceField(label=_("Item"))
+    count = forms.IntegerField(label=_("Count"), min_value=1, initial=1)
+    masterwork = forms.BooleanField(label=_("Masterwork"), required=False,
+                                    help_text=_("Weapons, armor and shields only."))
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        groups = {}
+        for slug, name, category in Item.objects.filter(is_active=True).values_list(
+                "slug", "name", "category"):
+            groups.setdefault(ItemCategory(category).label, []).append((slug, name))
+        self.fields["item"].choices = [("", "—")] + [
+            (label, groups[label]) for label in [c.label for c in ItemCategory] if label in groups]
+
+
+class PersonalRow(forms.Form):
+    item = forms.ChoiceField(label=_("Personal item"))
+    detail = forms.CharField(label=_("Detail"), required=False, max_length=200)
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["item"].choices = [("", "—")] + list(
+            PersonalItem.objects.filter(is_active=True).values_list("slug", "name"))
+
+
 SkillFormSet = forms.formset_factory(SkillRow, extra=3, can_delete=True)
 FeatFormSet = forms.formset_factory(FeatRow, extra=2, can_delete=True)
+EquipmentFormSet = forms.formset_factory(EquipmentRow, extra=3, can_delete=True)
+PersonalFormSet = forms.formset_factory(PersonalRow, extra=1, can_delete=True)
 
 
 class MagicForm(forms.Form):

@@ -715,6 +715,17 @@ data refers to it.
   the file does not mention go back to their default: `load_srd --reset`),
   its links and its weight rules; deleted standard entries come back; hand-
   added sources go. One transaction. Existing settlements keep their people.
+- The catalog pages (races, classes, deities, domains, spells, feats,
+  equipment, personal items) show the superadmin an Add button and an edit
+  and a delete icon by each entry's source; saving or deleting goes back to
+  the page it came from (`?next=`, only addresses on this site).
+- Editor help (`rules/editor_help.py`): every JSON field has a format
+  description with the keys and their meaning, and an example taken from an
+  existing entry; long text fields explain the Markdown they accept.
+- Lists of linked entries (a race's traits, a deity's domains, a business
+  type's professions) are checklists with a filter, what each entry does
+  (a trait's effects, a domain's granted power), ticked entries first, an
+  edit link per entry and a link to add a new one.
 
 ## Wealth
 Every inhabitant has a wealth in gp (`Person.wealth_gp`): the value of their
@@ -735,7 +746,7 @@ gear, goods and savings, to be spent on equipment later (`engine/wealth.py`).
   Rounded to whole gp, two significant digits from 100 gp up.
 - Light records (children, relatives elsewhere, the dead) own nothing.
 
-## Equipment (rules data, for later)
+## Equipment (rules data)
 `rules/data/srd/items.json` (`rules.Item`, 327 entries): the SRD equipment
 chapter (trade goods, weapons with ammunition, armor and shields, adventuring
 gear, special substances and items, tools and skill kits, clothing, food,
@@ -762,6 +773,55 @@ poisons.
 - Not included yet: magic items, the barding speed table and the armor
   table for unusual creatures (rules text, not items).
 
+## Equipment of each person
+Every inhabitant owns equipment (`Person.equipment`: item slug, count,
+masterwork) chosen from the items, in their own random stream
+(`make_rng(seed, "equipment", index)`), by `engine/equipment.py`.
+- What a class carries is rules data (`CharacterClass.equipment`,
+  `classes.json`, editable): weapon proficiency (simple, martial or a list),
+  armor (light, medium, heavy), shields ("all", "wooden" or none), whether
+  metal armor is allowed (druids: no), the chance to carry a weapon and to
+  wear armor, a ranged weapon, a sidearm, a mount, preferred weapons, a kit
+  (a wizard's spellbook and component pouch, a cleric's holy symbol, a
+  rogue's thieves' tools) and the share of wealth spent on gear. Armor and
+  shields say whether they are metal (`stats.metal`).
+- Order: clothes (by class and job), belt pouch, class kit and job tools,
+  then the main weapon (the deity's favoured weapon for clerics, a Weapon
+  Focus weapon, a race's familiar weapons, then the class's preferred
+  ones), a ranged weapon with ammunition, a dagger as sidearm, the best
+  armor the person can wear (armor bonus plus Dex up to the maximum), a
+  shield only beside a one-handed weapon, a mount, travel gear, alchemical
+  items (adventuring classes from 2nd level), poison (never for good
+  people), a cart or wagon for farming and trade owners, and masterwork
+  upgrades from 3rd level.
+- Clothes, pouch, kit, job tools and a weapon for the always-armed classes
+  (warrior, fighter, barbarian, paladin, ranger, rogue, cleric, druid) may
+  use all the wealth; the rest only a budget: wealth x the class's share x
+  exp(gauss(0, 0.25)), at most 90 %. What is not spent is coins and
+  savings, shown on the sheet.
+- Job tools: a profession's own list (`Profession.tools`) if it has one;
+  otherwise from its first two skills and every Craft skill (artisan's
+  tools, a healer's kit for Heal, ink and pen for scribes, a miner's pick,
+  a merchant's scale for Appraise in trade, ...). Master craftsmen (4th
+  level up) get masterwork artisan's tools when they can afford them.
+- The rules: one armor and one shield at most, only what the class may use
+  (or its race's weapon familiarity), druids without metal, no poison for
+  good people, never more than the wealth. The sheet warns about hand edits
+  that break them.
+
+## Personal items
+Things without a price that make a person seem alive
+(`rules/data/srd/personal_items.json`, `rules.PersonalItem`, 104 house
+entries, editable; page `/rules/equipment/personal-items/`): keepsakes,
+charms, religious objects, games, habits, food, grooming, reading,
+documents, work things and small magic oddities.
+- Each has conditions (classes, alignments, races, job categories,
+  professions, a deity, age group, sex, wealth range, married, widowed,
+  spellcaster, minimum level) and details with placeholders ({deity},
+  {partner}, {profession}), one of which is filled in.
+- Every inhabitant gets one to three, weighted by `base_weight`, from
+  their own stream (`make_rng(seed, "personal items", index)`).
+
 ## Hand edits: character sheets and businesses
 The owner of a settlement can edit every inhabitant's sheet
 (`/settlements/<id>/people/<number>/edit/`): names, sex, age, race, class,
@@ -782,6 +842,25 @@ spellbook, and domains; and every business (type, owner, staff, deity).
 - `Person.edited` and `Business.edited` mark hand edits. Generating again
   asks first, with the number of edited people and businesses, because it
   replaces them all.
+
+## Settlement pages: links and lists
+- Every business type has a description of two or three sentences
+  (`businesses.json`, house text, editable). The pages `/rules/businesses/`
+  (trades and holy sites) and one per type show it with the support value,
+  staff, owner's profession and professions.
+- On the settlement page, race, class, deity and business names link to
+  their rules pages. Once the people are generated, every number links to
+  the people or businesses behind it: the people list filtered by
+  `?race=`, `?class=`, `?deity=` (`none`: no deity); the business list
+  by `?type=` and, for holy sites, `?deity=`. The preview numbers are the
+  expected ones; the lists show the generated people, whose class numbers
+  may differ slightly.
+- The people list's summary tables link their numbers the same way (also
+  `?level=`, `?age=`, `?sex=`, `?marital=`; `?profession=` works too).
+  Filters combine and stay on when sorting and turning pages.
+- Each generated business has its own page
+  (`/settlements/<id>/businesses/<id>/`): its kind with the description,
+  deity, owner and staff, each linked.
 
 ## Planned
 - Race affinity rules (a deity or class depends on the settlement's races).

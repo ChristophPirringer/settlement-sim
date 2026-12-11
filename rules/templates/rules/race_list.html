@@ -1,10 +1,11 @@
 {% extends "base.html" %}
-{% load i18n %}
+{% load i18n rules_editor %}
 
 {% block title %}{% trans "Races" %} | Settlement Simulator{% endblock %}
 
 {% block content %}
   <h1>{% trans "Races" %}</h1>
+  {% rules_add "races" %}
   <table>
     <thead>
       <tr><th>{% trans "Name" %}</th><th>{% trans "Size" %}</th><th>{% trans "Source" %}</th></tr>
@@ -16,7 +17,7 @@
           <td><a href="{% url 'rules:race_detail' race.slug %}">{{ race.name }}</a></td>
           {# get_size_display shows the readable label, e.g. "Medium" #}
           <td>{{ race.get_size_display }}</td>
-          <td>{{ race.source }}</td>
+          <td class="source-cell">{{ race.source }} {% rules_actions race "races" %}</td>
         </tr>
       {% empty %}
         <tr><td colspan="3">{% trans "No races have been loaded yet." %}</td></tr>

@@ -6,7 +6,9 @@ profession, business type) or by slug inside their feats and spellcasting.
 Deleting entries (the rules editor) and resetting to the SRD (rules/reset.py)
 both ask here first.
 """
-from .models import BusinessType, CharacterClass, Deity, Domain, Feat, Profession, Race, Spell
+from .models import (
+    BusinessType, CharacterClass, Deity, Domain, Feat, Item, PersonalItem, Profession, Race, Spell,
+)
 
 
 def _quoted(slug):
@@ -35,6 +37,10 @@ def settlements_using(entry):
         businesses = Business.objects.filter(business_type=entry)
     elif isinstance(entry, Feat):
         people = Person.records.filter(feats__icontains=f'"slug": {_quoted(entry.slug)}')
+    elif isinstance(entry, Item):
+        people = Person.records.filter(equipment__icontains=f'"slug": {_quoted(entry.slug)}')
+    elif isinstance(entry, PersonalItem):
+        people = Person.records.filter(personal_items__icontains=f'"slug": {_quoted(entry.slug)}')
     elif isinstance(entry, (Spell, Domain)):
         people = Person.records.filter(spellcasting__icontains=_quoted(entry.slug))
     ids = (set(people.values_list("settlement_id", flat=True))

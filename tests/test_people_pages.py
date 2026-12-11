@@ -93,7 +93,7 @@ def test_the_summaries_add_up_to_the_population(owner_client, town):
     context = owner_client.get(reverse("world:person_list", args=[town.pk])).context
 
     for key in ("race_summary", "age_summary", "sex_summary"):
-        assert sum(count for _, count in context[key]) == 120
+        assert sum(row[-1] for row in context[key]) == 120
 
 
 def test_the_detail_page_shows_the_people_status(owner_client, town):
@@ -141,7 +141,7 @@ def test_the_class_and_level_summaries_add_up(owner_client, town):
 
     context = owner_client.get(reverse("world:person_list", args=[town.pk])).context
 
-    assert sum(count for _, count in context["class_summary"]) == 120
+    assert sum(row[-1] for row in context["class_summary"]) == 120
     assert sum(count for _, count in context["level_summary"]) == 120
 
 
@@ -218,3 +218,18 @@ def test_an_unknown_sort_is_ignored(owner_client, town):
     assert response.status_code == 200
     assert response.context["sort"] == ""
     assert response.context["page"].object_list[0].index == 0
+
+
+def test_families_couples_and_work_are_summary_tables(owner_client, town):
+    owner_client.post(reverse("world:people_generate", args=[town.pk]))
+
+    response = owner_client.get(reverse("world:person_list", args=[town.pk]))
+    html = response.content.decode()
+    grid = html[html.index('class="summary-grid"'):html.index("</div>", html.index('class="summary-grid"'))]
+
+    assert ">Marital status<" in grid and ">Families<" in grid and ">Deity<" in grid
+    assert (grid.index(">Marital status<") < grid.index(">Families<") < grid.index(">Couples<")
+            < grid.index(">Work<") < grid.index(">Deity<"))
+    assert f'<td class="number">{response.context["work_stats"]["at_business"]}</td>' in grid
+    stats = response.context["family_stats"]
+    assert f'<td class="number">{stats["with_parent_here"]}</td>' in grid

@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% load i18n %}
+
+{% block title %}{{ business_type.name }} | Settlement Simulator{% endblock %}
+
+{% block content %}
+  <p><a href="{% url 'rules:business_list' %}">&larr; {% trans "All businesses" %}</a></p>
+  <h1>{{ business_type.name }}</h1>
+  {% if user.is_superuser %}<p><a href="{% url 'rules:editor_edit' 'businesses' business_type.pk %}">{% trans "Edit" %}</a></p>{% endif %}
+  {{ business_type.description|linebreaks }}
+
+  <dl class="facts">
+    <dt>{% if business_type.holy_site %}{% trans "One per followers" %}{% else %}{% trans "One per inhabitants" %}{% endif %}</dt>
+    <dd>{{ business_type.support_value }}</dd>
+    <dt>{% trans "People working there" %}</dt>
+    <dd>{{ business_type.staff.0 }}&ndash;{{ business_type.staff.1 }} {% trans "(owner included)" %}</dd>
+    {% if business_type.basic_from %}
+      <dt>{% trans "Always present from" %}</dt>
+      <dd>{{ business_type.basic_from }}</dd>
+    {% endif %}
+    {% if business_type.holy_site %}
+      <dt>{% trans "Holy site" %}</dt>
+      <dd>{% trans "Counted per faith and dedicated to its deity." %}</dd>
+    {% endif %}
+    {% if business_type.owner_profession %}
+      <dt>{% trans "Owner" %}</dt>
+      <dd>{{ business_type.owner_profession.name }}</dd>
+    {% endif %}
+    <dt>{% trans "Professions" %}</dt>
+    <dd>{{ business_type.professions.all|join:", "|default:"—" }}</dd>
+  </dl>
+
+  <p class="muted">{% trans "Source" %}: {{ business_type.source.name }}</p>
+{% endblock %}

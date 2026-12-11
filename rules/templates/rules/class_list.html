@@ -1,10 +1,11 @@
 {% extends "base.html" %}
-{% load i18n %}
+{% load i18n rules_editor %}
 
 {% block title %}{% trans "Classes" %} | Settlement Simulator{% endblock %}
 
 {% block content %}
   <h1>{% trans "Classes" %}</h1>
+  {% rules_add "classes" %}
   {# "groups" is a list of (label, classes) pairs built in the view #}
   {% for label, classes in groups %}
     <h2>{{ label }}</h2>
@@ -19,7 +20,7 @@
             <td><a href="{% url 'rules:class_detail' cls.slug %}">{{ cls.name }}</a></td>
             <td>d{{ cls.hit_die }}</td>
             <td>{{ cls.skill_points_per_level }}</td>
-            <td>{{ cls.source }}</td>
+            <td class="source-cell">{{ cls.source }} {% rules_actions cls "classes" %}</td>
           </tr>
         {% endfor %}
       </tbody>

@@ -17,6 +17,7 @@ urlpatterns = [
     path("<int:pk>/people/<int:number>/", views.person_detail, name="person_detail"),
     path("<int:pk>/people/<int:number>/edit/", sheet_views.person_edit, name="person_edit"),
     path("<int:pk>/businesses/", views.business_list, name="business_list"),
+    path("<int:pk>/businesses/<int:business_id>/", views.business_detail, name="business_detail"),
     path("<int:pk>/businesses/<int:business_id>/edit/", sheet_views.business_edit,
          name="business_edit"),
 ]

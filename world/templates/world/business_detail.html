@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+{% load i18n %}
+
+{% block title %}{{ business }} | {{ settlement.name }} | Settlement Simulator{% endblock %}
+
+{% block content %}
+  <p><a href="{% url 'world:business_list' settlement.pk %}">&larr; {% trans "Businesses of" %} {{ settlement.name }}</a></p>
+  <h1>{{ business }}</h1>
+  <p><a href="{% url 'world:business_edit' settlement.pk business.pk %}">{% trans "Edit" %}</a>{% if business.edited %} <span class="muted">({% trans "edited" %})</span>{% endif %}</p>
+
+  {{ business.business_type.description|linebreaks }}
+
+  <dl class="facts">
+    <dt>{% trans "Kind" %}</dt>
+    <dd><a href="{% url 'rules:business_detail' business.business_type.slug %}">{{ business.business_type.name }}</a>
+      &middot; <a href="{% url 'world:business_list' settlement.pk %}?type={{ business.business_type.slug }}">{% trans "all of this kind here" %}</a></dd>
+    {% if business.deity %}
+      <dt>{% trans "Deity" %}</dt>
+      <dd><a href="{% url 'rules:deity_detail' business.deity.slug %}">{{ business.deity.name }}</a></dd>
+    {% endif %}
+    <dt>{% trans "Owner" %}</dt>
+    <dd>{% if business.owner %}<a href="{% url 'world:person_detail' settlement.pk business.owner.number %}">{{ business.owner.full_name }}</a> <span class="muted">({{ business.owner.profession.name }})</span>{% else %}—{% endif %}</dd>
+  </dl>
+
+  <h2>{% trans "Staff" %}</h2>
+  <table>
+    <thead>
+      <tr>
+        <th>{% trans "Name" %}</th>
+        <th>{% trans "Profession" %}</th>
+        <th>{% trans "Race" %}</th>
+        <th>{% trans "Class" %}</th>
+        <th class="number">{% trans "Level" %}</th>
+        <th class="number">{% trans "Age" %}</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for person in staff %}
+        <tr>
+          <td><a href="{% url 'world:person_detail' settlement.pk person.number %}">{{ person.full_name|default:"?" }}</a>{% if person.pk == business.owner_id %} <span class="muted">({% trans "owner" %})</span>{% endif %}</td>
+          <td>{{ person.profession.name|default:"—" }}</td>
+          <td>{{ person.race.name }}</td>
+          <td>{{ person.character_class.name|default:"—" }}</td>
+          <td class="number">{{ person.level }}</td>
+          <td class="number">{{ person.age }}</td>
+        </tr>
+      {% empty %}
+        <tr><td colspan="6" class="muted">{% trans "Nobody works here." %}</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+{% endblock %}

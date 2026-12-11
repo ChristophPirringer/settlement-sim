@@ -1,0 +1,15 @@
+{% load i18n %}<div class="checklist" data-checklist>
+  <input type="search" class="checklist-filter" placeholder="{% trans 'Filter' %}" aria-label="{% trans 'Filter the list' %}">
+  <div class="checklist-box">
+    {% for option in widget.options %}
+      <label class="checklist-row">
+        <input type="checkbox" name="{{ widget.name }}" value="{{ option.value }}"{% if option.selected %} checked{% endif %}>
+        <span class="checklist-text"><strong>{{ option.label }}</strong>{% if option.description %} <span class="muted">— {{ option.description }}</span>{% endif %}</span>
+        {% if option.edit_kind and option.pk %}<a href="{% url 'rules:editor_edit' option.edit_kind option.pk %}" target="_blank" rel="noopener" class="checklist-edit" title="{% trans 'Edit in a new tab' %}">{% trans "edit" %}</a>{% endif %}
+      </label>
+    {% empty %}
+      <p class="muted">{% trans "Nothing to choose from yet." %}</p>
+    {% endfor %}
+  </div>
+  {% if widget.add_kind %}<p class="muted"><a href="{% url 'rules:editor_add' widget.add_kind %}" target="_blank" rel="noopener">+ {% trans "Add a new one" %}</a> {% trans "(opens in a new tab; save it there, then reload this page to tick it — save your changes here first)" %}</p>{% endif %}
+</div>

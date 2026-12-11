@@ -13,6 +13,7 @@ from django.db.models import ProtectedError
 from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
+from django.utils.http import url_has_allowed_host_and_scheme
 from django.utils.translation import gettext as _
 from django.views.decorators.http import require_POST
 
@@ -29,6 +30,16 @@ def superuser_required(view):
             raise PermissionDenied
         return view(request, *args, **kwargs)
     return wrapper
+
+
+def _next(request):
+    """Where to go after saving or deleting: ?next= (a catalog page), if it
+    is an address on this site; otherwise ""."""
+    target = request.POST.get("next") or request.GET.get("next") or ""
+    if target and url_has_allowed_host_and_scheme(
+            target, allowed_hosts={request.get_host()}, require_https=request.is_secure()):
+        return target
+    return ""
 
 
 def _kind(key):
@@ -72,7 +83,7 @@ def editor_edit(request, kind, pk=None):
                     rules.instance = entry
                     rules.save()
             messages.success(request, _("%(name)s saved.") % {"name": entry})
-            return redirect("rules:editor_list", kind=kind.key)
+            return redirect(_next(request) or reverse("rules:editor_list", args=[kind.key]))
     else:
         form = Form(instance=entry)
         rules = Rules(instance=entry, prefix="rules") if Rules else None
@@ -80,6 +91,7 @@ def editor_edit(request, kind, pk=None):
                 if entry and kind.detail_url and entry.is_active else None)
     return render(request, "rules/editor/form.html", {
         "kind": kind, "entry": entry, "form": form, "rules": rules, "view_url": view_url,
+        "next": _next(request),
     })
 
 
@@ -98,9 +110,13 @@ def editor_delete(request, kind, pk):
                                       "(e.g. a source with entries).") % {"name": name})
             return redirect("rules:editor_list", kind=kind.key)
         messages.success(request, _("%(name)s deleted.") % {"name": name})
-        return redirect("rules:editor_list", kind=kind.key)
+        target = _next(request)
+        # The deleted entry's own page is gone: back to the editor list then.
+        if not target or (kind.detail_url and target.split("?")[0].rstrip("/").endswith("/" + entry.slug)):
+            target = reverse("rules:editor_list", args=[kind.key])
+        return redirect(target)
     return render(request, "rules/editor/delete.html", {
-        "kind": kind, "entry": entry, "used_by": used_by,
+        "kind": kind, "entry": entry, "used_by": used_by, "next": _next(request),
     })
 
 

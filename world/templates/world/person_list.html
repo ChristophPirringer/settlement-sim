@@ -9,24 +9,24 @@
   <p><a href="{% url 'world:settlement_detail' settlement.pk %}">&larr; {{ settlement.name }}</a></p>
   <h1>{% trans "People of" %} {{ settlement.name }}</h1>
 
-  {% if page.paginator.count %}
-    <p class="muted">{% trans "Only adult inhabitants are listed and counted. Click a name for the character sheet, skills and family tree. Households and equipment come in later pieces." %}</p>
+  {% if race_summary %}
+    <p class="muted">{% trans "Only adult inhabitants are listed and counted. Click a name for the character sheet, skills and family tree. Households come in a later piece." %}</p>
 
     <h2>{% trans "Summary" %}</h2>
     <div class="summary-grid">
       <table>
         <thead><tr><th>{% trans "Race" %}</th><th class="number">{% trans "People" %}</th></tr></thead>
         <tbody>
-          {% for name, count in race_summary %}
-            <tr><td>{{ name }}</td><td class="number">{{ count }}</td></tr>
+          {% for slug, name, count in race_summary %}
+            <tr><td>{{ name }}</td><td class="number"><a href="?race={{ slug }}#inhabitants">{{ count }}</a></td></tr>
           {% endfor %}
         </tbody>
       </table>
       <table>
         <thead><tr><th>{% trans "Class" %}</th><th class="number">{% trans "People" %}</th></tr></thead>
         <tbody>
-          {% for name, count in class_summary %}
-            <tr><td>{{ name }}</td><td class="number">{{ count }}</td></tr>
+          {% for slug, name, count in class_summary %}
+            <tr><td>{{ name }}</td><td class="number"><a href="?class={{ slug }}#inhabitants">{{ count }}</a></td></tr>
           {% endfor %}
         </tbody>
       </table>
@@ -34,112 +34,103 @@
         <thead><tr><th>{% trans "Level" %}</th><th class="number">{% trans "People" %}</th></tr></thead>
         <tbody>
           {% for level, count in level_summary %}
-            <tr><td>{{ level }}</td><td class="number">{{ count }}</td></tr>
+            <tr><td>{{ level }}</td><td class="number"><a href="?level={{ level }}#inhabitants">{{ count }}</a></td></tr>
           {% endfor %}
         </tbody>
       </table>
       <table>
         <thead><tr><th>{% trans "Age group" %}</th><th class="number">{% trans "People" %}</th></tr></thead>
         <tbody>
-          {% for label, count in age_summary %}
-            <tr><td>{{ label }}</td><td class="number">{{ count }}</td></tr>
+          {% for value, label, count in age_summary %}
+            <tr><td>{{ label }}</td><td class="number">{% if count %}<a href="?age={{ value }}#inhabitants">{{ count }}</a>{% else %}0{% endif %}</td></tr>
           {% endfor %}
         </tbody>
       </table>
       <table>
         <thead><tr><th>{% trans "Sex" %}</th><th class="number">{% trans "People" %}</th></tr></thead>
         <tbody>
-          {% for label, count in sex_summary %}
-            <tr><td>{{ label }}</td><td class="number">{{ count }}</td></tr>
+          {% for value, label, count in sex_summary %}
+            <tr><td>{{ label }}</td><td class="number">{% if count %}<a href="?sex={{ value }}#inhabitants">{{ count }}</a>{% else %}0{% endif %}</td></tr>
           {% endfor %}
         </tbody>
       </table>
       <table>
         <thead><tr><th>{% trans "Marital status" %}</th><th class="number">{% trans "People" %}</th></tr></thead>
         <tbody>
-          {% for label, count in marital_summary %}
-            <tr><td>{{ label }}</td><td class="number">{{ count }}</td></tr>
+          {% for value, label, count in marital_summary %}
+            <tr><td>{{ label }}</td><td class="number">{% if count %}<a href="?marital={{ value }}#inhabitants">{{ count }}</a>{% else %}0{% endif %}</td></tr>
           {% endfor %}
+        </tbody>
+      </table>
+      <table>
+        <thead><tr><th>{% trans "Families" %}</th><th class="number">{% trans "People" %}</th></tr></thead>
+        <tbody>
+          <tr><td>{% trans "Parent living here" %}</td><td class="number">{{ family_stats.with_parent_here }}</td></tr>
+          <tr><td>{% trans "Newcomers" %} <span class="muted">({% trans "no parent here" %})</span></td><td class="number">{{ family_stats.newcomers }}</td></tr>
+          <tr><td>{% trans "Children living here" %}</td><td class="number">{{ family_stats.children }}</td></tr>
+          <tr><td>{% trans "Relatives elsewhere" %}</td><td class="number">{{ family_stats.away }}</td></tr>
+          <tr><td>{% trans "Deceased relatives" %}</td><td class="number">{{ family_stats.deceased }}</td></tr>
+        </tbody>
+      </table>
+      <table>
+        <thead><tr><th>{% trans "Couples" %}</th><th class="number">{% trans "Number" %}</th></tr></thead>
+        <tbody>
+          {% if couple_stats %}
+            <tr><td>{% trans "Couples" %}</td><td class="number">{{ couple_stats.couples }}</td></tr>
+            <tr><td>{% trans "Married" %}</td><td class="number">{{ couple_stats.married }}</td></tr>
+            <tr><td>{% trans "Courting" %}</td><td class="number">{{ couple_stats.courting }}</td></tr>
+            <tr><td>{% trans "Same-sex" %}</td><td class="number">{{ couple_stats.same_sex }}</td></tr>
+            <tr><td>{% trans "Can have children" %} <span class="muted">({% trans "married, of mixed sex" %})</span></td><td class="number">{{ couple_stats.with_children }}</td></tr>
+            <tr><td>{% trans "Of different races" %}</td><td class="number">{{ couple_stats.mixed }}</td></tr>
+            {% if couple_stats.mean_gap is not None %}
+              <tr><td>{% trans "Average age difference" %} <span class="muted">({% trans "the man older if positive" %})</span></td><td class="number">{{ couple_stats.mean_gap|floatformat:1 }} {% trans "years" %}</td></tr>
+            {% endif %}
+            <tr><td>{% trans "Within five years of each other" %}</td><td class="number">{{ couple_stats.within_five|floatformat:0 }}%</td></tr>
+          {% else %}
+            <tr><td colspan="2" class="muted">{% trans "Nobody here is married or courting." %}</td></tr>
+          {% endif %}
+        </tbody>
+      </table>
+      <table>
+        <thead><tr><th>{% trans "Work" %}</th><th class="number">{% trans "People" %}</th></tr></thead>
+        <tbody>
+          <tr><td>{% trans "Businesses" %} <a href="{% url 'world:business_list' settlement.pk %}">{% trans "(list)" %}</a></td><td class="number"><a href="{% url 'world:business_list' settlement.pk %}">{{ work_stats.businesses }}</a></td></tr>
+          <tr><td>{% trans "Working at a business" %}</td><td class="number">{{ work_stats.at_business }}</td></tr>
+          <tr><td>{% trans "of them owners" %}</td><td class="number">{{ work_stats.owners }}</td></tr>
+          <tr><td>{% trans "Farming or labour" %}</td><td class="number">{{ work_stats.country }}</td></tr>
+          <tr><td>{% trans "No profession" %}</td><td class="number">{{ work_stats.none }}</td></tr>
         </tbody>
       </table>
       <table>
         <thead><tr><th>{% trans "Deity" %}</th><th class="number">{% trans "People" %}</th></tr></thead>
         <tbody>
-          {% for name, count in faith_summary %}
-            <tr><td>{{ name }}</td><td class="number">{{ count }}</td></tr>
+          {% for slug, name, count in faith_summary %}
+            <tr><td>{{ name }}</td><td class="number"><a href="?deity={{ slug }}#inhabitants">{{ count }}</a></td></tr>
           {% endfor %}
         </tbody>
       </table>
     </div>
-
-    <div class="side-by-side">
-      <section>
-        <h2>{% trans "Families" %}</h2>
-        <p class="muted">{% trans "Parents are linked to inhabitants where they fit. Children under adult age, relatives who live elsewhere and the dead are kept as light records for the family trees; they are not counted in the population. The isolation slider decides how many grown children stay and how many inhabitants came from elsewhere." %}</p>
-        <dl class="facts">
-          <dt>{% trans "Inhabitants with a parent living here" %}</dt>
-          <dd>{{ family_stats.with_parent_here }}</dd>
-          <dt>{% trans "Newcomers or children of newcomers (no parent here)" %}</dt>
-          <dd>{{ family_stats.newcomers }}</dd>
-          <dt>{% trans "Children living here" %}</dt>
-          <dd>{{ family_stats.children }}</dd>
-          <dt>{% trans "Relatives elsewhere" %}</dt>
-          <dd>{{ family_stats.away }}</dd>
-          <dt>{% trans "Deceased relatives" %}</dt>
-          <dd>{{ family_stats.deceased }}</dd>
-        </dl>
-      </section>
-      <section>
-        <h2>{% trans "Couples" %}</h2>
-        {% if couple_stats %}
-          <p class="muted">{% trans "Ages are compared in human-equivalent years: how far a person is through their own race's adult life, scaled to a human's. An elf of 175 and a human of 30 are at the same stage." %}</p>
-          <dl class="facts">
-            <dt>{% trans "Couples" %}</dt>
-            <dd>{{ couple_stats.couples }}</dd>
-            <dt>{% trans "Married" %}</dt>
-            <dd>{{ couple_stats.married }}</dd>
-            <dt>{% trans "Courting" %}</dt>
-            <dd>{{ couple_stats.courting }}</dd>
-            <dt>{% trans "Same-sex" %}</dt>
-            <dd>{{ couple_stats.same_sex }}</dd>
-            <dt>{% trans "Can have children" %}</dt>
-            <dd>{{ couple_stats.with_children }} <span class="muted">({% trans "married, of mixed sex" %})</span></dd>
-            <dt>{% trans "Of different races" %}</dt>
-            <dd>{{ couple_stats.mixed }}</dd>
-            {% if couple_stats.mean_gap is not None %}
-              <dt>{% trans "Average age difference" %}</dt>
-              <dd>{{ couple_stats.mean_gap|floatformat:1 }} {% trans "years (the man is older if positive; mixed-sex couples)" %}</dd>
-            {% endif %}
-            <dt>{% trans "Within five years of each other" %}</dt>
-            <dd>{{ couple_stats.within_five|floatformat:0 }}%</dd>
-          </dl>
-        {% else %}
-          <p class="muted">{% trans "Nobody here is married or courting." %}</p>
-        {% endif %}
-      </section>
+    <div class="muted summary-notes">
+      <p>{% trans "Families: parents are linked to inhabitants where they fit. Children under adult age, relatives who live elsewhere and the dead are kept as light records for the family trees; they are not counted in the population. The isolation slider decides how many grown children stay and how many inhabitants came from elsewhere." %}</p>
+      <p>{% trans "Couples: ages are compared in human-equivalent years: how far a person is through their own race's adult life, scaled to a human's. An elf of 175 and a human of 30 are at the same stage. The average age difference counts mixed-sex couples." %}</p>
+      <p>{% trans "Work: every business is staffed with people whose class fits the job: skilled work mostly goes to experts, simple work to commoners, minor magic to adepts. Owners tend to be the more experienced. Holy sites are staffed by followers of their deity. Commoners without a business job farm or labour, warriors serve in the militia or as hired swords or retainers; others without a fitting job have no profession." %}</p>
     </div>
 
-    <h2>{% trans "Work" %}</h2>
-    <p class="muted">{% trans "Every business is staffed with people whose class fits the job: skilled work mostly goes to experts, simple work to commoners, minor magic to adepts. Owners tend to be the more experienced. Holy sites are staffed by followers of their deity. Commoners without a business job farm or labour, warriors serve in the militia or as hired swords or retainers; others without a fitting job have no profession." %}</p>
-    <dl class="facts">
-      <dt>{% trans "Businesses" %}</dt>
-      <dd>{{ work_stats.businesses }} <a href="{% url 'world:business_list' settlement.pk %}">{% trans "(list)" %}</a></dd>
-      <dt>{% trans "Working at a business" %}</dt>
-      <dd>{{ work_stats.at_business }} <span class="muted">({% trans "owners" %}: {{ work_stats.owners }})</span></dd>
-      <dt>{% trans "Farming or labour" %}</dt>
-      <dd>{{ work_stats.country }}</dd>
-      <dt>{% trans "No profession" %}</dt>
-      <dd>{{ work_stats.none }}</dd>
-    </dl>
-
     <h2 id="inhabitants">{% trans "Inhabitants" %}</h2>
-    <p class="muted">{% trans "Click a column heading to sort by it, again to reverse. Click a name for the full character sheet." %}</p>
+    <p class="muted">{% trans "Click a column heading to sort by it, again to reverse. Click a name for the full character sheet. Click a number in the summary to list those people." %}</p>
+    {% if filter_labels %}
+      <p class="filter-note">
+        {% blocktrans count counter=page.paginator.count %}Showing {{ counter }} person:{% plural %}Showing {{ counter }} people:{% endblocktrans %}
+        {% for label, value in filter_labels %}{{ label }} <strong>{{ value }}</strong>{% if not forloop.last %}, {% endif %}{% endfor %}.
+        <a href="?{% if sort %}sort={{ sort }}{% endif %}#inhabitants">{% trans "Show everyone" %}</a>
+      </p>
+    {% endif %}
     <table class="sortable">
       <thead>
         <tr>
           {% for key, label, link in columns %}
             <th{% if key == "age" or key == "level" %} class="number"{% endif %}{% if sort == key %} aria-sort="ascending"{% elif sort == "-"|add:key %} aria-sort="descending"{% endif %}>
-              <a href="?sort={{ link }}#inhabitants">{{ label }}</a>
+              <a href="?sort={{ link }}{% if filter_query %}&amp;{{ filter_query }}{% endif %}#inhabitants">{{ label }}</a>
             </th>
           {% endfor %}
         </tr>
@@ -154,17 +145,19 @@
             <td class="number">{{ person.age }}</td>
             <td>{{ person.profession.name|default:"—" }}</td>
           </tr>
+        {% empty %}
+          <tr><td colspan="6" class="muted">{% trans "Nobody here fits." %}</td></tr>
         {% endfor %}
       </tbody>
     </table>
 
     <p class="actions">
       {% if page.has_previous %}
-        <a href="?page={{ page.previous_page_number }}{% if sort %}&amp;sort={{ sort }}{% endif %}#inhabitants">&larr; {% trans "Previous" %}</a>
+        <a href="?page={{ page.previous_page_number }}{% if sort %}&amp;sort={{ sort }}{% endif %}{% if filter_query %}&amp;{{ filter_query }}{% endif %}#inhabitants">&larr; {% trans "Previous" %}</a>
       {% endif %}
       <span class="muted">{% blocktrans with number=page.number total=page.paginator.num_pages %}Page {{ number }} of {{ total }}{% endblocktrans %}</span>
       {% if page.has_next %}
-        <a href="?page={{ page.next_page_number }}{% if sort %}&amp;sort={{ sort }}{% endif %}#inhabitants">{% trans "Next" %} &rarr;</a>
+        <a href="?page={{ page.next_page_number }}{% if sort %}&amp;sort={{ sort }}{% endif %}{% if filter_query %}&amp;{{ filter_query }}{% endif %}#inhabitants">{% trans "Next" %} &rarr;</a>
       {% endif %}
     </p>
   {% else %}

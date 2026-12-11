@@ -16,7 +16,9 @@ from engine.feats import REPEATABLE, Character, general_feat_levels, meets
 from engine.progression import base_attack_bonus
 from engine.skills import is_class_skill, skill_points_by_level
 from engine.spellcasting import caster_level, highest_castable, spells_per_day
-from rules.models import Feat, Spell
+from engine.equipment import MASTERWORK_CP, RACE_WEAPON_TRAITS, can_use_weapon, can_wear, is_good
+from engine.wealth import format_cp
+from rules.models import Feat, Item, PersonalItem, Spell
 
 
 def scores_of(person):
@@ -201,5 +203,85 @@ def sheet_warnings(person):
                 if not domain_allowed(slug, person.alignment):
                     warnings.append(_("The %(domain)s domain needs a matching alignment.")
                                     % {"domain": slug})
+    warnings += equipment_warnings(person)
+    return warnings
+
+
+def equipment_summary(person):
+    """A person's equipment as rows with their value, and the money left.
+
+    Returns {"rows": [{"item", "slug", "count", "masterwork", "value_cp"}],
+    "total_cp", "coins_cp" (wealth not spent; below 0 if overspent),
+    "personal": [{"item", "slug", "detail"}]}.
+    """
+    entries = person.equipment or []
+    items = {item.slug: item for item in Item.objects.filter(slug__in={e["slug"] for e in entries})}
+    rows, total = [], 0
+    for entry in entries:
+        item = items.get(entry["slug"])
+        count = entry.get("count", 1)
+        value = 0
+        if item and item.cost_cp is not None:
+            value = item.cost_cp * count
+            if entry.get("masterwork"):
+                value += MASTERWORK_CP.get(item.category, 0)
+        total += value
+        rows.append({"item": item, "slug": entry["slug"], "count": count,
+                     "masterwork": bool(entry.get("masterwork")), "value_cp": value,
+                     "value": format_cp(value) if value else "—"})
+    order = {category: n for n, category in enumerate(
+        ["clothing", "weapon", "ammunition", "armor", "shield", "tool", "gear", "substance", "poison",
+         "mount", "mount_gear", "transport"])}
+    rows.sort(key=lambda row: (order.get(row["item"].category if row["item"] else "", 99),
+                               row["item"].name if row["item"] else row["slug"]))
+    personal_entries = person.personal_items or []
+    personal = {item.slug: item for item in PersonalItem.objects.filter(
+        slug__in={e["slug"] for e in personal_entries})}
+    coins = (person.wealth_gp or 0) * 100 - total
+    return {
+        "rows": rows, "total_cp": total, "total": format_cp(total),
+        "coins_cp": coins, "coins": format_cp(coins),
+        "personal": [{"item": personal.get(e["slug"]), "slug": e["slug"], "detail": e.get("detail", "")}
+                     for e in personal_entries],
+    }
+
+
+def equipment_warnings(person):
+    """Rules problems with what a person owns."""
+    warnings = []
+    entries = person.equipment or []
+    if not entries and not person.personal_items:
+        return warnings
+    items = {item.slug: item for item in Item.objects.filter(slug__in={e["slug"] for e in entries})}
+    settings = (person.character_class.equipment or {}) if person.character_class else {}
+    race_weapons = [weapon for trait in person.race.traits.all()
+                    for weapon in RACE_WEAPON_TRAITS.get(trait.slug, ())]
+    counts = {"armor": 0, "shield": 0}
+    for entry in entries:
+        item = items.get(entry["slug"])
+        if item is None:
+            warnings.append(_("Unknown item: %(slug)s.") % {"slug": entry["slug"]})
+            continue
+        info = {"name": item.name, "category": item.category, "cost_cp": item.cost_cp,
+                "stats": item.stats or {}}
+        if item.category in counts:
+            counts[item.category] += entry.get("count", 1)
+            if settings and not can_wear(info, settings):
+                warnings.append(_("%(item)s: a %(cls)s is not proficient with it or may not wear it.")
+                                % {"item": item.name, "cls": person.character_class.name})
+        if item.category == "weapon" and settings and \
+                not can_use_weapon(item.slug, info, settings, race_weapons):
+            warnings.append(_("%(item)s: a %(cls)s is not proficient with it (-4 on attacks).")
+                            % {"item": item.name, "cls": person.character_class.name})
+        if item.category == "poison" and is_good(person.alignment):
+            warnings.append(_("%(item)s: a good person would not carry poison.") % {"item": item.name})
+    for category, label in (("armor", _("suits of armor")), ("shield", _("shields"))):
+        if counts[category] > 1:
+            warnings.append(_("%(count)s %(what)s: only one can be worn at a time.")
+                            % {"count": counts[category], "what": label})
+    summary = equipment_summary(person)
+    if summary["coins_cp"] < 0:
+        warnings.append(_("The equipment is worth %(total)s, more than the wealth of %(wealth)s gp.")
+                        % {"total": summary["total"], "wealth": person.wealth_gp})
     return warnings
 

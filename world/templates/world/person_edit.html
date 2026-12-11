@@ -56,6 +56,39 @@
     </table>
     <p class="muted">{% trans "Choice: what the feat is taken for, for feats that need one (Weapon Focus: a weapon, Skill Focus: a skill, Spell Focus: a school); leave it empty for the others. Save to get more empty rows." %}</p>
 
+    <h2>{% trans "Equipment" %}</h2>
+    {{ equipment.management_form }}
+    {{ equipment.non_form_errors }}
+    <table>
+      <thead><tr><th>{% trans "Item" %}</th><th>{% trans "Count" %}</th><th>{% trans "Masterwork" %}</th><th>{% trans "Remove" %}</th></tr></thead>
+      <tbody>
+        {% for row in equipment %}
+          <tr>
+            <td>{{ row.item.errors }}{{ row.item }}</td>
+            <td>{{ row.count.errors }}{{ row.count }}</td>
+            <td>{{ row.masterwork }}</td>
+            <td>{{ row.DELETE }}</td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    <p class="muted">{% trans "Masterwork adds 300 gp to a weapon and 150 gp to armor or a shield. What the equipment does not cost of the wealth is coins and savings. Save to get more empty rows." %}</p>
+
+    <h3>{% trans "Personal items" %}</h3>
+    {{ personal.management_form }}
+    <table>
+      <thead><tr><th>{% trans "Personal item" %}</th><th>{% trans "Detail" %}</th><th>{% trans "Remove" %}</th></tr></thead>
+      <tbody>
+        {% for row in personal %}
+          <tr>
+            <td>{{ row.item.errors }}{{ row.item }}</td>
+            <td>{{ row.detail.errors }}{{ row.detail }}</td>
+            <td>{{ row.DELETE }}</td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+
     {% if spells.fields %}
       <h2>{% trans "Spells" %}</h2>
       {% for field in spells %}

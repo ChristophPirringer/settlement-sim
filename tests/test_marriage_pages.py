@@ -38,14 +38,14 @@ def test_the_list_shows_couple_statistics(owner_client, town):
 
     assert stats["couples"] == stats["married"] + stats["courting"] > 0
     assert stats["with_children"] <= stats["married"]
-    assert ">Can have children<" in html
+    assert ">Can have children <" in html
 
 
 def test_the_marital_summary_adds_up_to_the_population(owner_client, town):
     context = owner_client.get(reverse("world:person_list", args=[town.pk])).context
 
-    assert [label for label, _ in context["marital_summary"]] == ["Single", "Courting", "Married", "Widowed"]
-    assert sum(count for _, count in context["marital_summary"]) == 400
+    assert [row[1] for row in context["marital_summary"]] == ["Single", "Courting", "Married", "Widowed"]
+    assert sum(row[-1] for row in context["marital_summary"]) == 400
 
 
 def test_a_partner_is_shown_by_name_on_the_sheet(owner_client, town):

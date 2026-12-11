@@ -49,3 +49,13 @@ def roll_wealth(rng, level, class_factor, owner=False):
         digits = int(math.floor(math.log10(value))) - 1
         value = round(value, -digits)
     return max(1, int(round(value)))
+
+
+def format_cp(cp):
+    """An amount in copper pieces as coins: 1505 -> "15 gp 5 cp", 0 -> "0 gp";
+    a negative amount (overspent) gets a minus sign."""
+    sign = "-" if cp < 0 else ""
+    gp, rest = divmod(abs(int(cp)), 100)
+    sp, copper = divmod(rest, 10)
+    parts = [f"{gp:,} gp" if gp else "", f"{sp} sp" if sp else "", f"{copper} cp" if copper else ""]
+    return sign + (" ".join(part for part in parts if part) or "0 gp")

@@ -7,8 +7,15 @@
   <p><a href="{% url 'world:person_list' settlement.pk %}">&larr; {% trans "People of" %} {{ settlement.name }}</a></p>
   <h1>{% trans "Businesses of" %} {{ settlement.name }}</h1>
 
-  {% if page.paginator.count %}
+  {% if page.paginator.count or filter_labels %}
     <p class="muted">{% trans "Generated together with the people. The owner is one of the staff. A place nobody of a fitting class was free for stays empty." %}</p>
+    {% if filter_labels %}
+      <p class="filter-note">
+        {% blocktrans count counter=page.paginator.count %}Showing {{ counter }} business:{% plural %}Showing {{ counter }} businesses:{% endblocktrans %}
+        {% for label, value in filter_labels %}{{ label }} <strong>{{ value }}</strong>{% if not forloop.last %}, {% endif %}{% endfor %}.
+        <a href="{% url 'world:business_list' settlement.pk %}">{% trans "Show all" %}</a>
+      </p>
+    {% endif %}
     <div class="table-scroll">
       <table>
         <thead>
@@ -22,9 +29,9 @@
         <tbody>
           {% for business, staff in rows %}
             <tr>
-              <td>{{ business }}{% if business.edited %} <span class="muted">({% trans "edited" %})</span>{% endif %}
+              <td><a href="{% url 'world:business_detail' settlement.pk business.pk %}">{{ business }}</a>{% if business.edited %} <span class="muted">({% trans "edited" %})</span>{% endif %}
                 <br><a href="{% url 'world:business_edit' settlement.pk business.pk %}">{% trans "Edit" %}</a></td>
-              <td>{% if business.owner %}#{{ business.owner.number }} {{ business.owner.full_name }} <span class="muted">({{ business.owner.profession.name }})</span>{% else %}—{% endif %}</td>
+              <td>{% if business.owner %}<a href="{% url 'world:person_detail' settlement.pk business.owner.number %}">#{{ business.owner.number }} {{ business.owner.full_name }}</a> <span class="muted">({{ business.owner.profession.name }})</span>{% else %}—{% endif %}</td>
               <td class="number">{{ business.staff_count }}</td>
               <td>
                 {% for person in staff %}<a href="{% url 'world:person_detail' settlement.pk person.number %}">#{{ person.number }}</a> {{ person.profession.name }} <span class="muted">({{ person.character_class.name }} {{ person.level }})</span>{% if not forloop.last %}, {% endif %}{% empty %}—{% endfor %}
@@ -37,11 +44,11 @@
 
     <p class="actions">
       {% if page.has_previous %}
-        <a href="?page={{ page.previous_page_number }}">&larr; {% trans "Previous" %}</a>
+        <a href="?page={{ page.previous_page_number }}{% if filter_query %}&amp;{{ filter_query }}{% endif %}">&larr; {% trans "Previous" %}</a>
       {% endif %}
       <span class="muted">{% blocktrans with number=page.number total=page.paginator.num_pages %}Page {{ number }} of {{ total }}{% endblocktrans %}</span>
       {% if page.has_next %}
-        <a href="?page={{ page.next_page_number }}">{% trans "Next" %} &rarr;</a>
+        <a href="?page={{ page.next_page_number }}{% if filter_query %}&amp;{{ filter_query }}{% endif %}">{% trans "Next" %} &rarr;</a>
       {% endif %}
     </p>
   {% else %}

@@ -31,6 +31,8 @@
     </tbody>
   </table>
 
+  <p class="muted">{% trans "Names link to their rules pages. Once the people are generated, the numbers link to the lists of those people and businesses; the people's own numbers may differ slightly from the preview." %}</p>
+
   <h2>{% trans "Preview: inhabitants by race" %}</h2>
   {% if race_rows %}
     <p class="muted">
@@ -48,8 +50,8 @@
       <tbody>
         {% for row in race_rows %}
           <tr>
-            <td>{{ row.name }}{% if row.dominant %} <span class="muted">({% trans "dominant" %})</span>{% endif %}</td>
-            <td class="number">{{ row.count }}</td>
+            <td><a href="{% url 'rules:race_detail' row.slug %}">{{ row.name }}</a>{% if row.dominant %} <span class="muted">({% trans "dominant" %})</span>{% endif %}</td>
+            <td class="number">{% if people_count %}<a href="{% url 'world:person_list' settlement.pk %}?race={{ row.slug }}#inhabitants">{{ row.count }}</a>{% else %}{{ row.count }}{% endif %}</td>
             <td class="number">{{ row.share|floatformat:1 }}%</td>
           </tr>
         {% endfor %}
@@ -57,7 +59,7 @@
       <tfoot>
         <tr>
           <td>{% trans "Total" %}</td>
-          <td class="number">{{ settlement.population }}</td>
+          <td class="number">{% if people_count %}<a href="{% url 'world:person_list' settlement.pk %}#inhabitants">{{ settlement.population }}</a>{% else %}{{ settlement.population }}{% endif %}</td>
           <td></td>
         </tr>
       </tfoot>
@@ -87,8 +89,8 @@
     <tbody>
       {% for row in class_rows %}
         <tr>
-          <td>{{ row.name }}</td>
-          <td class="number">{{ row.count }}</td>
+          <td><a href="{% url 'rules:class_detail' row.slug %}">{{ row.name }}</a></td>
+          <td class="number">{% if people_count %}<a href="{% url 'world:person_list' settlement.pk %}?class={{ row.slug }}#inhabitants">{{ row.count }}</a>{% else %}{{ row.count }}{% endif %}</td>
           <td class="number">{{ row.share|floatformat:1 }}%</td>
           <td class="number">{{ row.highest_level }}</td>
         </tr>
@@ -121,8 +123,8 @@
     <tbody>
       {% for row in deity_rows %}
         <tr>
-          <td>{{ row.name }}{% if row.patron %} <span class="muted">({% trans "racial patron" %})</span>{% endif %}</td>
-          <td class="number">{{ row.count }}</td>
+          <td><a href="{% url 'rules:deity_detail' row.slug %}">{{ row.name }}</a>{% if row.patron %} <span class="muted">({% trans "racial patron" %})</span>{% endif %}</td>
+          <td class="number">{% if people_count %}<a href="{% url 'world:person_list' settlement.pk %}?deity={{ row.slug }}#inhabitants">{{ row.count }}</a>{% else %}{{ row.count }}{% endif %}</td>
           <td class="number">{{ row.share|floatformat:1 }}%</td>
         </tr>
       {% empty %}
@@ -137,7 +139,7 @@
       </tr>
     </tfoot>
   </table>
-  <p>{% trans "Inhabitants without a particular deity" %}: {{ unaffiliated }}</p>
+  <p>{% trans "Inhabitants without a particular deity" %}: {% if people_count %}<a href="{% url 'world:person_list' settlement.pk %}?deity=none#inhabitants">{{ unaffiliated }}</a>{% else %}{{ unaffiliated }}{% endif %}</p>
 
   {% if excluded_deities %}
     <p class="muted">{{ excluded_deities }} {% trans "deities are ruled out in this settlement." %}</p>

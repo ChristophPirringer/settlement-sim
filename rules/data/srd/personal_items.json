@@ -1,0 +1,1751 @@
+[
+  {
+    "slug": "lock-of-hair",
+    "name": "Lock of hair",
+    "category": "keepsake",
+    "base_weight": 3,
+    "conditions": {
+      "age_groups": [
+        "adult",
+        "middle",
+        "old",
+        "venerable"
+      ]
+    },
+    "details": [
+      "tied with a faded ribbon",
+      "in a small cloth fold",
+      "of a child long grown",
+      "of a late spouse"
+    ],
+    "source": "HOUSE"
+  },
+  {
+    "slug": "pressed-flower",
+    "name": "Pressed flower",
+    "category": "keepsake",
+    "base_weight": 3,
+    "conditions": {},
+    "details": [
+      "between two scraps of parchment",
+      "from a wedding wreath",
+      "picked on the day someone left",
+      "almost turned to dust"
+    ],
+    "source": "HOUSE"
+  },
+  {
+    "slug": "worn-wedding-band",
+    "name": "Worn wedding band",
+    "category": "keepsake",
+    "base_weight": 4,
+    "conditions": {
+      "married": true
+    },
+    "details": [
+      "engraved with two initials",
+      "too tight to come off",
+      "of plain copper",
+      "once belonging to a parent"
+    ],
+    "source": "HOUSE"
+  },
+  {
+    "slug": "late-spouses-ring",
+    "name": "Late spouse's ring",
+    "category": "keepsake",
+    "base_weight": 6,
+    "conditions": {
+      "widowed": true
+    },
+    "details": [
+      "worn on a cord around the neck",
+      "kept in a pouch, never worn",
+      "polished every evening"
+    ],
+    "source": "HOUSE"
+  },
+  {
+    "slug": "childs-carved-toy",
+    "name": "Child's carved toy",
+    "category": "keepsake",
+    "base_weight": 3,
+    "conditions": {
+      "age_groups": [
+        "middle",
+        "old",
+        "venerable"
+      ]
+    },
+    "details": [
+      "a little wooden horse",
+      "a whittled boat",
+      "a doll with one button eye"
+    ],
+    "source": "HOUSE"
+  },
+  {
+    "slug": "letter",
+    "name": "Letter",
+    "category": "keepsake",
+    "base_weight": 5,
+    "conditions": {},
+    "details": [
+      "from a sibling in another town, read many times",
+      "unsent, to a former love",
+      "from {partner}, written before they married",
+      "with a broken seal and no signature",
+      "from a creditor, unanswered"
+    ],
+    "source": "HOUSE"
+  },
+  {
+    "slug": "portrait-miniature",
+    "name": "Portrait miniature",
+    "category": "keepsake",
+    "base_weight": 2,
+    "conditions": {
+      "min_wealth": 100
+    },
+    "details": [
+      "of a stern grandparent",
+      "of a young woman, unnamed",
+      "of {partner}",
+      "in a dented brass frame"
+    ],
+    "source": "HOUSE"
+  },
+  {
+    "slug": "lucky-coin",
+    "name": "Lucky coin",
+    "category": "charm",
+    "base_weight": 6,
+    "conditions": {},
+    "details": [
+      "bent from being chewed",
+      "foreign, of an unknown realm",
+      "drilled and worn on a string",
+      "the first coin ever earned"
+    ],
+    "source": "HOUSE"
+  },
+  {
+    "slug": "smooth-river-stone",
+    "name": "Smooth river stone",
+    "category": "charm",
+    "base_weight": 4,
+    "conditions": {},
+    "details": [
+      "rubbed when nervous",
+      "painted with a tiny eye",
+      "from the river of a childhood home"
+    ],
+    "source": "HOUSE"
+  },
+  {
+    "slug": "rabbits-foot",
+    "name": "Rabbit's foot",
+    "category": "charm",
+    "base_weight": 3,
+    "conditions": {
+      "not_alignments": [
+        "LG"
+      ]
+    },
+    "details": [
+      "worn bald",
+      "dyed red for luck",
+      "on a brass chain"
+    ],
+    "source": "HOUSE"
+  },
+  {
+    "slug": "iron-nail",
+    "name": "Iron nail",
+    "category": "charm",
+    "base_weight": 2,
+    "conditions": {},
+    "details": [
+      "carried against fey mischief",
+      "from the door of a childhood home"
+    ],
+    "source": "HOUSE"
+  },
+  {
+    "slug": "sprig-of-dried-herbs",
+    "name": "Sprig of dried herbs",
+    "category": "charm",
+    "base_weight": 3,
+    "conditions": {},
+    "details": [
+      "sage, against bad dreams",
+      "rosemary, for remembrance",
+      "garlic, just in case"
+    ],
+    "source": "HOUSE"
+  },
+  {
+    "slug": "knotted-string",
+    "name": "Knotted string",
+    "category": "charm",
+    "base_weight": 2,
+    "conditions": {},
+    "details": [
+      "each knot a prayer or a debt",
+      "a sailor's charm",
+      "tied by a grandmother"
+    ],
+    "source": "HOUSE"
+  },
+  {
+    "slug": "bone-dice",
+    "name": "Bone dice",
+    "category": "game",
+    "base_weight": 4,
+    "conditions": {
+      "not_alignments": [
+        "LG"
+      ]
+    },
+    "details": [
+      "one of them loaded",
+      "yellowed with age",
+      "carved with tiny skulls for pips"
+    ],
+    "source": "HOUSE"
+  },
+  {
+    "slug": "deck-of-worn-cards",
+    "name": "Deck of worn cards",
+    "category": "game",
+    "base_weight": 3,
+    "conditions": {
+      "not_categories": [
+        "religious"
+      ]
+    },
+    "details": [
+      "one card missing",
+      "marked, for cheating",
+      "painted by hand"
+    ],
+    "source": "HOUSE"
+  },
+  {
+    "slug": "knucklebones",
+    "name": "Knucklebones",
+    "category": "game",
+    "base_weight": 2,
+    "conditions": {},
+    "details": [
+      "a child's set kept from long ago",
+      "sheep bones, worn smooth"
+    ],
+    "source": "HOUSE"
+  },
+  {
+    "slug": "small-whittling-knife-and-stick",
+    "name": "Small whittling knife and stick",
+    "category": "habit",
+    "base_weight": 3,
+    "conditions": {
+      "categories": [
+        "craft",
+        "labour",
+        "farming",
+        "wilderness",
+        "animal"
+      ]
+    },
+    "details": [
+      "half a bird already carved",
+      "a stick slowly becoming a spoon"
+    ],
+    "source": "HOUSE"
+  },
+  {
+    "slug": "pipe-and-tobacco-pouch",
+    "name": "Pipe and tobacco pouch",
+    "category": "habit",
+    "base_weight": 5,
+    "conditions": {
+      "age_groups": [
+        "adult",
+        "middle",
+        "old",
+        "venerable"
+      ]
+    },
+    "details": [
+      "a clay pipe with a chipped stem",
+      "a carved briar pipe",
+      "tobacco from far away"
+    ],
+    "source": "HOUSE"
+  },
+  {
+    "slug": "snuff-box",
+    "name": "Snuff box",
+    "category": "habit",
+    "base_weight": 2,
+    "conditions": {
+      "min_wealth": 200
+    },
+    "details": [
+      "of tin, nearly empty",
+      "of enamel, a gift"
+    ],
+    "source": "HOUSE"
+  },
+  {
+    "slug": "flask-of-strong-drink",
+    "name": "Flask of strong drink",
+    "category": "habit",
+    "base_weight": 4,
+    "conditions": {
+      "age_groups": [
+        "adult",
+        "middle",
+        "old",
+        "venerable"
+      ]
+    },
+    "details": [
+      "brandy, half empty",
+      "plum spirit from home",
+      "cheap gin, well hidden"
+    ],
+    "source": "HOUSE"
+  },
+  {
+    "slug": "pouch-of-sweets",
+    "name": "Pouch of sweets",
+    "category": "habit",
+    "base_weight": 3,
+    "conditions": {},
+    "details": [
+      "honey drops",
+      "candied nuts",
+      "sugared ginger"
+    ],
+    "source": "HOUSE"
+  },
+  {
+    "slug": "chunk-of-bread-and-cheese",
+    "name": "Chunk of bread and cheese",
+    "category": "food",
+    "base_weight": 5,
+    "conditions": {},
+    "details": [
+      "wrapped in a cloth for later",
+      "the heel of yesterday's loaf"
+    ],
+    "source": "HOUSE"
+  },
+  {
+    "slug": "apple",
+    "name": "Apple",
+    "category": "food",
+    "base_weight": 4,
+    "conditions": {},
+    "details": [
+      "slightly bruised",
+      "from a neighbour's tree"
+    ],
+    "source": "HOUSE"
+  },
+  {
+    "slug": "strip-of-dried-meat",
+    "name": "Strip of dried meat",
+    "category": "food",
+    "base_weight": 3,
+    "conditions": {
+      "categories": [
+        "wilderness",
+        "martial",
+        "animal",
+        "farming",
+        "labour"
+      ]
+    },
+    "details": [
+      "tough as leather",
+      "salted, from the last hunt"
+    ],
+    "source": "HOUSE"
+  },
+  {
+    "slug": "comb",
+    "name": "Comb",
+    "category": "grooming",
+    "base_weight": 5,
+    "conditions": {},
+    "details": [
+      "of carved bone",
+      "of horn, missing teeth",
+      "of tortoiseshell"
+    ],
+    "source": "HOUSE"
+  },
+  {
+    "slug": "small-mirror-shard",
+    "name": "Small mirror shard",
+    "category": "grooming",
+    "base_weight": 2,
+    "conditions": {},
+    "details": [
+      "wrapped in leather",
+      "polished tin, not glass"
+    ],
+    "source": "HOUSE"
+  },
+  {
+    "slug": "beard-wax",
+    "name": "Beard wax",
+    "category": "grooming",
+    "base_weight": 2,
+    "conditions": {
+      "races": [
+        "dwarf",
+        "human",
+        "half-orc",
+        "gnome"
+      ],
+      "sex": "male"
+    },
+    "details": [
+      "scented with pine",
+      "in a tiny clay pot"
+    ],
+    "source": "HOUSE"
+  },
+  {
+    "slug": "hair-ribbon",
+    "name": "Hair ribbon",
+    "category": "grooming",
+    "base_weight": 3,
+    "conditions": {},
+    "details": [
+      "faded blue",
+      "embroidered with flowers",
+      "silk, a gift"
+    ],
+    "source": "HOUSE"
+  },
+  {
+    "slug": "perfume-vial",
+    "name": "Perfume vial",
+    "category": "grooming",
+    "base_weight": 2,
+    "conditions": {
+      "min_wealth": 150
+    },
+    "details": [
+      "rosewater",
+      "lavender oil, nearly gone",
+      "expensive, from the city"
+    ],
+    "source": "HOUSE"
+  },
+  {
+    "slug": "handkerchief",
+    "name": "Handkerchief",
+    "category": "grooming",
+    "base_weight": 4,
+    "conditions": {},
+    "details": [
+      "embroidered with initials",
+      "lace-trimmed, a gift",
+      "stained and much used"
+    ],
+    "source": "HOUSE"
+  },
+  {
+    "slug": "prayer-beads",
+    "name": "Prayer beads",
+    "category": "religious",
+    "base_weight": 5,
+    "conditions": {
+      "deity": true
+    },
+    "details": [
+      "counted every morning",
+      "of wood, blessed at a shrine of {deity}",
+      "a gift from a priest of {deity}"
+    ],
+    "source": "HOUSE"
+  },
+  {
+    "slug": "small-votive-figure",
+    "name": "Small votive figure",
+    "category": "religious",
+    "base_weight": 4,
+    "conditions": {
+      "deity": true
+    },
+    "details": [
+      "of {deity}, carved in wood",
+      "of clay, painted",
+      "worn smooth by thumbing"
+    ],
+    "source": "HOUSE"
+  },
+  {
+    "slug": "folded-prayer",
+    "name": "Folded prayer",
+    "category": "religious",
+    "base_weight": 3,
+    "conditions": {
+      "deity": true
+    },
+    "details": [
+      "to {deity}, written by a temple scribe",
+      "to {deity}, copied out by a child",
+      "for a sick relative, to {deity}"
+    ],
+    "source": "HOUSE"
+  },
+  {
+    "slug": "pilgrims-token",
+    "name": "Pilgrim's token",
+    "category": "religious",
+    "base_weight": 3,
+    "conditions": {
+      "deity": true
+    },
+    "details": [
+      "from a far shrine of {deity}",
+      "of lead, stamped with a holy sign"
+    ],
+    "source": "HOUSE"
+  },
+  {
+    "slug": "charm-against-the-gods-notice",
+    "name": "Charm against the gods' notice",
+    "category": "charm",
+    "base_weight": 2,
+    "conditions": {
+      "deity": false
+    },
+    "details": [
+      "a twist of wire and feathers",
+      "a blind eye painted on a pebble"
+    ],
+    "source": "HOUSE"
+  },
+  {
+    "slug": "book-of-verse",
+    "name": "Book of verse",
+    "category": "reading",
+    "base_weight": 2,
+    "conditions": {
+      "min_wealth": 50,
+      "categories": [
+        "learned",
+        "performance",
+        "civic",
+        "magical",
+        "religious"
+      ]
+    },
+    "details": [
+      "dog-eared at a love poem",
+      "with notes in the margins",
+      "a cheap chapbook"
+    ],
+    "source": "HOUSE"
+  },
+  {
+    "slug": "notebook",
+    "name": "Notebook",
+    "category": "reading",
+    "base_weight": 3,
+    "conditions": {
+      "categories": [
+        "learned",
+        "trade",
+        "civic",
+        "magical",
+        "craft"
+      ]
+    },
+    "details": [
+      "of accounts and debts",
+      "of recipes",
+      "of overheard gossip",
+      "of sketches"
+    ],
+    "source": "HOUSE"
+  },
+  {
+    "slug": "almanac",
+    "name": "Almanac",
+    "category": "reading",
+    "base_weight": 2,
+    "conditions": {
+      "categories": [
+        "farming",
+        "learned",
+        "wilderness"
+      ]
+    },
+    "details": [
+      "of the seasons, with planting days marked",
+      "of tides and moons"
+    ],
+    "source": "HOUSE"
+  },
+  {
+    "slug": "map-scrap",
+    "name": "Map scrap",
+    "category": "reading",
+    "base_weight": 2,
+    "conditions": {},
+    "details": [
+      "of the nearby hills, with an X",
+      "of a city never visited",
+      "torn from a larger map"
+    ],
+    "source": "HOUSE"
+  },
+  {
+    "slug": "wax-tablet-and-stylus",
+    "name": "Wax tablet and stylus",
+    "category": "reading",
+    "base_weight": 2,
+    "conditions": {
+      "categories": [
+        "learned",
+        "trade",
+        "civic",
+        "magical"
+      ]
+    },
+    "details": [
+      "scratched with sums",
+      "with a half-written message"
+    ],
+    "source": "HOUSE"
+  },
+  {
+    "slug": "tally-stick",
+    "name": "Tally stick",
+    "category": "work",
+    "base_weight": 4,
+    "conditions": {
+      "categories": [
+        "farming",
+        "labour",
+        "trade",
+        "animal"
+      ]
+    },
+    "details": [
+      "notched with debts owed",
+      "notched with days worked"
+    ],
+    "source": "HOUSE"
+  },
+  {
+    "slug": "spare-buttons",
+    "name": "Spare buttons",
+    "category": "work",
+    "base_weight": 3,
+    "conditions": {},
+    "details": [
+      "in a twist of paper",
+      "of bone and brass, mismatched"
+    ],
+    "source": "HOUSE"
+  },
+  {
+    "slug": "needle-and-thread",
+    "name": "Needle and thread",
+    "category": "work",
+    "base_weight": 4,
+    "conditions": {},
+    "details": [
+      "for mending on the way",
+      "wound on a bit of wood"
+    ],
+    "source": "HOUSE"
+  },
+  {
+    "slug": "whistle",
+    "name": "Whistle",
+    "category": "work",
+    "base_weight": 2,
+    "conditions": {
+      "categories": [
+        "animal",
+        "farming",
+        "wilderness",
+        "martial"
+      ]
+    },
+    "details": [
+      "for calling dogs",
+      "carved from a reed"
+    ],
+    "source": "HOUSE"
+  },
+  {
+    "slug": "shepherds-crook-charm",
+    "name": "Shepherd's crook charm",
+    "category": "work",
+    "base_weight": 2,
+    "conditions": {
+      "categories": [
+        "animal",
+        "farming"
+      ]
+    },
+    "details": [
+      "a tiny carved crook"
+    ],
+    "source": "HOUSE"
+  },
+  {
+    "slug": "sample-of-work",
+    "name": "Sample of work",
+    "category": "work",
+    "base_weight": 5,
+    "conditions": {
+      "categories": [
+        "craft"
+      ]
+    },
+    "details": [
+      "a small finely made piece to show customers",
+      "a failed piece kept as a lesson"
+    ],
+    "source": "HOUSE"
+  },
+  {
+    "slug": "receipt",
+    "name": "Receipt",
+    "category": "document",
+    "base_weight": 3,
+    "conditions": {
+      "categories": [
+        "trade",
+        "craft",
+        "civic",
+        "service"
+      ]
+    },
+    "details": [
+      "for goods paid in advance",
+      "for a debt settled",
+      "with a forged signature"
+    ],
+    "source": "HOUSE"
+  },
+  {
+    "slug": "writ-of-passage",
+    "name": "Writ of passage",
+    "category": "document",
+    "base_weight": 2,
+    "conditions": {
+      "categories": [
+        "trade",
+        "martial",
+        "civic"
+      ]
+    },
+    "details": [
+      "allowing travel on the king's road",
+      "signed by a local lord"
+    ],
+    "source": "HOUSE"
+  },
+  {
+    "slug": "guild-token",
+    "name": "Guild token",
+    "category": "document",
+    "base_weight": 4,
+    "conditions": {
+      "categories": [
+        "craft",
+        "trade"
+      ]
+    },
+    "details": [
+      "of brass, stamped with the guild's sign",
+      "proof of mastery"
+    ],
+    "source": "HOUSE"
+  },
+  {
+    "slug": "deed-or-contract",
+    "name": "Deed or contract",
+    "category": "document",
+    "base_weight": 2,
+    "conditions": {
+      "min_wealth": 300
+    },
+    "details": [
+      "for a small plot of land",
+      "for a share in a business",
+      "disputed by a cousin"
+    ],
+    "source": "HOUSE"
+  },
+  {
+    "slug": "iou",
+    "name": "IOU",
+    "category": "document",
+    "base_weight": 3,
+    "conditions": {},
+    "details": [
+      "signed by a neighbour",
+      "signed by a noble who will never pay",
+      "owed by this person, carried as a reminder"
+    ],
+    "source": "HOUSE"
+  },
+  {
+    "slug": "love-token",
+    "name": "Love token",
+    "category": "keepsake",
+    "base_weight": 4,
+    "conditions": {
+      "age_groups": [
+        "adult",
+        "middle"
+      ]
+    },
+    "details": [
+      "a carved wooden heart",
+      "a ribbon from a fair",
+      "a pebble shaped like a heart"
+    ],
+    "source": "HOUSE"
+  },
+  {
+    "slug": "secret-love-letter",
+    "name": "Secret love letter",
+    "category": "keepsake",
+    "base_weight": 2,
+    "conditions": {
+      "married": true,
+      "not_alignments": [
+        "LG"
+      ]
+    },
+    "details": [
+      "not from {partner}",
+      "hidden in a boot"
+    ],
+    "source": "HOUSE"
+  },
+  {
+    "slug": "childs-drawing",
+    "name": "Child's drawing",
+    "category": "keepsake",
+    "base_weight": 3,
+    "conditions": {
+      "age_groups": [
+        "adult",
+        "middle",
+        "old"
+      ]
+    },
+    "details": [
+      "of the whole family, very crooked",
+      "of a dragon"
+    ],
+    "source": "HOUSE"
+  },
+  {
+    "slug": "military-token",
+    "name": "Military token",
+    "category": "keepsake",
+    "base_weight": 3,
+    "conditions": {
+      "categories": [
+        "martial"
+      ],
+      "min_level": 1
+    },
+    "details": [
+      "a badge from an old company",
+      "a medal for a forgotten battle",
+      "a broken arrowhead that nearly killed them"
+    ],
+    "source": "HOUSE"
+  },
+  {
+    "slug": "scar-story-trophy",
+    "name": "Scar story trophy",
+    "category": "keepsake",
+    "base_weight": 2,
+    "conditions": {
+      "classes": [
+        "fighter",
+        "barbarian",
+        "ranger",
+        "warrior",
+        "paladin"
+      ]
+    },
+    "details": [
+      "the tooth of the wolf that bit them",
+      "a dent in a helmet piece"
+    ],
+    "source": "HOUSE"
+  },
+  {
+    "slug": "trophy-from-a-hunt",
+    "name": "Trophy from a hunt",
+    "category": "keepsake",
+    "base_weight": 3,
+    "conditions": {
+      "categories": [
+        "wilderness",
+        "martial"
+      ],
+      "classes": [
+        "ranger",
+        "barbarian",
+        "druid",
+        "warrior",
+        "fighter"
+      ]
+    },
+    "details": [
+      "a boar's tusk on a thong",
+      "a claw",
+      "a feather of a great bird"
+    ],
+    "source": "HOUSE"
+  },
+  {
+    "slug": "spell-notes",
+    "name": "Spell notes",
+    "category": "magic",
+    "base_weight": 4,
+    "conditions": {
+      "spellcaster": true,
+      "classes": [
+        "wizard",
+        "sorcerer",
+        "bard"
+      ]
+    },
+    "details": [
+      "scribbled theories",
+      "a spell that never worked",
+      "notes in a private cipher"
+    ],
+    "source": "HOUSE"
+  },
+  {
+    "slug": "odd-component",
+    "name": "Odd component",
+    "category": "magic",
+    "base_weight": 4,
+    "conditions": {
+      "spellcaster": true,
+      "classes": [
+        "wizard",
+        "sorcerer",
+        "adept",
+        "bard"
+      ]
+    },
+    "details": [
+      "a jar of bat guano",
+      "a bit of fleece",
+      "a crystal that hums when held"
+    ],
+    "source": "HOUSE"
+  },
+  {
+    "slug": "familiars-treat",
+    "name": "Familiar's treat",
+    "category": "magic",
+    "base_weight": 2,
+    "conditions": {
+      "classes": [
+        "wizard",
+        "sorcerer"
+      ]
+    },
+    "details": [
+      "dried mice",
+      "seeds in a twist of paper"
+    ],
+    "source": "HOUSE"
+  },
+  {
+    "slug": "divination-tokens",
+    "name": "Divination tokens",
+    "category": "magic",
+    "base_weight": 3,
+    "conditions": {
+      "classes": [
+        "adept",
+        "druid",
+        "cleric",
+        "sorcerer"
+      ]
+    },
+    "details": [
+      "carved runes",
+      "marked knucklebones",
+      "a bundle of yarrow stalks"
+    ],
+    "source": "HOUSE"
+  },
+  {
+    "slug": "mistletoe-sprig",
+    "name": "Mistletoe sprig",
+    "category": "religious",
+    "base_weight": 3,
+    "conditions": {
+      "classes": [
+        "druid"
+      ]
+    },
+    "details": [
+      "freshly cut with a golden sickle",
+      "dried, from last midwinter"
+    ],
+    "source": "HOUSE"
+  },
+  {
+    "slug": "animal-skull",
+    "name": "Animal skull",
+    "category": "keepsake",
+    "base_weight": 2,
+    "conditions": {
+      "classes": [
+        "druid",
+        "adept",
+        "barbarian",
+        "ranger"
+      ]
+    },
+    "details": [
+      "of a fox",
+      "of a raven, very small"
+    ],
+    "source": "HOUSE"
+  },
+  {
+    "slug": "wanted-poster",
+    "name": "Wanted poster",
+    "category": "document",
+    "base_weight": 2,
+    "conditions": {
+      "not_alignments": [
+        "LG",
+        "NG"
+      ],
+      "categories": [
+        "criminal"
+      ]
+    },
+    "details": [
+      "of themselves, a poor likeness",
+      "of a rival",
+      "torn from a wall"
+    ],
+    "source": "HOUSE"
+  },
+  {
+    "slug": "set-of-loaded-dice",
+    "name": "Set of loaded dice",
+    "category": "game",
+    "base_weight": 3,
+    "conditions": {
+      "categories": [
+        "criminal"
+      ],
+      "not_alignments": [
+        "LG",
+        "NG",
+        "CG"
+      ]
+    },
+    "details": [
+      "for gaming at the tavern"
+    ],
+    "source": "HOUSE"
+  },
+  {
+    "slug": "lockpick-hidden-in-a-hem",
+    "name": "Lockpick hidden in a hem",
+    "category": "habit",
+    "base_weight": 2,
+    "conditions": {
+      "categories": [
+        "criminal"
+      ],
+      "classes": [
+        "rogue",
+        "expert"
+      ]
+    },
+    "details": [
+      "a single bent pick",
+      "a hairpin filed for the purpose"
+    ],
+    "source": "HOUSE"
+  },
+  {
+    "slug": "stolen-trinket",
+    "name": "Stolen trinket",
+    "category": "keepsake",
+    "base_weight": 3,
+    "conditions": {
+      "not_alignments": [
+        "LG",
+        "NG"
+      ],
+      "categories": [
+        "criminal"
+      ]
+    },
+    "details": [
+      "a silver spoon",
+      "a merchant's seal",
+      "a lady's earring"
+    ],
+    "source": "HOUSE"
+  },
+  {
+    "slug": "blackmail-letter",
+    "name": "Blackmail letter",
+    "category": "document",
+    "base_weight": 2,
+    "conditions": {
+      "alignments": [
+        "LE",
+        "NE",
+        "CE",
+        "CN"
+      ]
+    },
+    "details": [
+      "about a town official",
+      "about a priest",
+      "about a rich neighbour"
+    ],
+    "source": "HOUSE"
+  },
+  {
+    "slug": "poisoned-ring",
+    "name": "Poisoned ring",
+    "category": "habit",
+    "base_weight": 1,
+    "conditions": {
+      "alignments": [
+        "LE",
+        "NE",
+        "CE"
+      ],
+      "min_wealth": 500
+    },
+    "details": [
+      "with a hollow bezel, empty"
+    ],
+    "source": "HOUSE"
+  },
+  {
+    "slug": "song-sheet",
+    "name": "Song sheet",
+    "category": "reading",
+    "base_weight": 3,
+    "conditions": {
+      "categories": [
+        "performance"
+      ],
+      "classes": [
+        "bard"
+      ]
+    },
+    "details": [
+      "of a bawdy tavern song",
+      "of a ballad still being written"
+    ],
+    "source": "HOUSE"
+  },
+  {
+    "slug": "spare-lute-strings",
+    "name": "Spare lute strings",
+    "category": "work",
+    "base_weight": 3,
+    "conditions": {
+      "categories": [
+        "performance"
+      ],
+      "classes": [
+        "bard"
+      ]
+    },
+    "details": [
+      "coiled in a tin"
+    ],
+    "source": "HOUSE"
+  },
+  {
+    "slug": "juggling-balls",
+    "name": "Juggling balls",
+    "category": "game",
+    "base_weight": 2,
+    "conditions": {
+      "categories": [
+        "performance"
+      ]
+    },
+    "details": [
+      "three leather balls"
+    ],
+    "source": "HOUSE"
+  },
+  {
+    "slug": "patch-of-embroidered-cloth",
+    "name": "Patch of embroidered cloth",
+    "category": "keepsake",
+    "base_weight": 3,
+    "conditions": {
+      "sex": "female"
+    },
+    "details": [
+      "with the family's sign",
+      "unfinished"
+    ],
+    "source": "HOUSE"
+  },
+  {
+    "slug": "toy-for-a-child-at-home",
+    "name": "Toy for a child at home",
+    "category": "keepsake",
+    "base_weight": 3,
+    "conditions": {
+      "age_groups": [
+        "adult",
+        "middle"
+      ],
+      "married": true
+    },
+    "details": [
+      "a wooden top",
+      "a cloth ball",
+      "a carved soldier"
+    ],
+    "source": "HOUSE"
+  },
+  {
+    "slug": "medicinal-herbs",
+    "name": "Medicinal herbs",
+    "category": "work",
+    "base_weight": 4,
+    "conditions": {
+      "categories": [
+        "healing"
+      ]
+    },
+    "details": [
+      "willow bark for headaches",
+      "a poultice wrapped in leaves",
+      "sleep-moss"
+    ],
+    "source": "HOUSE"
+  },
+  {
+    "slug": "bandage-roll",
+    "name": "Bandage roll",
+    "category": "work",
+    "base_weight": 3,
+    "conditions": {
+      "categories": [
+        "healing",
+        "martial"
+      ]
+    },
+    "details": [
+      "clean linen",
+      "much washed"
+    ],
+    "source": "HOUSE"
+  },
+  {
+    "slug": "feather-quill",
+    "name": "Feather quill",
+    "category": "work",
+    "base_weight": 3,
+    "conditions": {
+      "categories": [
+        "learned",
+        "civic",
+        "magical",
+        "trade"
+      ]
+    },
+    "details": [
+      "a goose quill, well cut",
+      "a crow feather, ragged"
+    ],
+    "source": "HOUSE"
+  },
+  {
+    "slug": "sealing-ring",
+    "name": "Sealing ring",
+    "category": "document",
+    "base_weight": 2,
+    "conditions": {
+      "classes": [
+        "aristocrat"
+      ],
+      "min_wealth": 200
+    },
+    "details": [
+      "with the family crest",
+      "with a merchant's mark"
+    ],
+    "source": "HOUSE"
+  },
+  {
+    "slug": "family-crest-pin",
+    "name": "Family crest pin",
+    "category": "keepsake",
+    "base_weight": 3,
+    "conditions": {
+      "classes": [
+        "aristocrat"
+      ]
+    },
+    "details": [
+      "of silver",
+      "enamelled"
+    ],
+    "source": "HOUSE"
+  },
+  {
+    "slug": "invitation",
+    "name": "Invitation",
+    "category": "document",
+    "base_weight": 3,
+    "conditions": {
+      "classes": [
+        "aristocrat"
+      ],
+      "min_wealth": 300
+    },
+    "details": [
+      "to a lord's feast",
+      "to a wedding next month"
+    ],
+    "source": "HOUSE"
+  },
+  {
+    "slug": "lace-gloves",
+    "name": "Lace gloves",
+    "category": "grooming",
+    "base_weight": 2,
+    "conditions": {
+      "classes": [
+        "aristocrat"
+      ],
+      "min_wealth": 200
+    },
+    "details": [
+      "white, slightly stained",
+      "fashionable this year"
+    ],
+    "source": "HOUSE"
+  },
+  {
+    "slug": "calling-cards",
+    "name": "Calling cards",
+    "category": "document",
+    "base_weight": 2,
+    "conditions": {
+      "classes": [
+        "aristocrat"
+      ],
+      "min_wealth": 500
+    },
+    "details": [
+      "with a flourished name"
+    ],
+    "source": "HOUSE"
+  },
+  {
+    "slug": "whetstone-of-a-fond-weapon",
+    "name": "Whetstone of a fond weapon",
+    "category": "habit",
+    "base_weight": 3,
+    "conditions": {
+      "classes": [
+        "fighter",
+        "warrior",
+        "barbarian",
+        "paladin",
+        "ranger"
+      ]
+    },
+    "details": [
+      "worn into a curve"
+    ],
+    "source": "HOUSE"
+  },
+  {
+    "slug": "old-helmet-plume",
+    "name": "Old helmet plume",
+    "category": "keepsake",
+    "base_weight": 2,
+    "conditions": {
+      "classes": [
+        "fighter",
+        "warrior",
+        "paladin",
+        "aristocrat"
+      ]
+    },
+    "details": [
+      "faded crimson",
+      "bedraggled"
+    ],
+    "source": "HOUSE"
+  },
+  {
+    "slug": "elven-leaf-brooch",
+    "name": "Elven leaf brooch",
+    "category": "keepsake",
+    "base_weight": 3,
+    "conditions": {
+      "races": [
+        "elf",
+        "half-elf"
+      ]
+    },
+    "details": [
+      "of green glass",
+      "silver, very old"
+    ],
+    "source": "HOUSE"
+  },
+  {
+    "slug": "dwarven-clan-token",
+    "name": "Dwarven clan token",
+    "category": "keepsake",
+    "base_weight": 4,
+    "conditions": {
+      "races": [
+        "dwarf"
+      ]
+    },
+    "details": [
+      "an iron disc with runes",
+      "a beard bead of the clan"
+    ],
+    "source": "HOUSE"
+  },
+  {
+    "slug": "gnomish-gadget",
+    "name": "Gnomish gadget",
+    "category": "keepsake",
+    "base_weight": 4,
+    "conditions": {
+      "races": [
+        "gnome"
+      ]
+    },
+    "details": [
+      "a little clockwork bird",
+      "a whistle that plays two notes at once",
+      "a puzzle box"
+    ],
+    "source": "HOUSE"
+  },
+  {
+    "slug": "halfling-pipe-weed",
+    "name": "Halfling pipe-weed",
+    "category": "habit",
+    "base_weight": 4,
+    "conditions": {
+      "races": [
+        "halfling"
+      ]
+    },
+    "details": [
+      "from the home fields",
+      "a sweet blend"
+    ],
+    "source": "HOUSE"
+  },
+  {
+    "slug": "orcish-tusk-charm",
+    "name": "Orcish tusk charm",
+    "category": "charm",
+    "base_weight": 3,
+    "conditions": {
+      "races": [
+        "half-orc"
+      ]
+    },
+    "details": [
+      "a tusk of an ancestor",
+      "carved with marks of a clan"
+    ],
+    "source": "HOUSE"
+  },
+  {
+    "slug": "sling-stones",
+    "name": "Sling stones",
+    "category": "work",
+    "base_weight": 3,
+    "conditions": {
+      "categories": [
+        "animal",
+        "farming",
+        "wilderness"
+      ]
+    },
+    "details": [
+      "a handful of good round stones"
+    ],
+    "source": "HOUSE"
+  },
+  {
+    "slug": "seeds",
+    "name": "Seeds",
+    "category": "work",
+    "base_weight": 4,
+    "conditions": {
+      "categories": [
+        "farming"
+      ]
+    },
+    "details": [
+      "of a prize turnip",
+      "in a little cloth bag",
+      "of a flower from home"
+    ],
+    "source": "HOUSE"
+  },
+  {
+    "slug": "dried-fish",
+    "name": "Dried fish",
+    "category": "food",
+    "base_weight": 2,
+    "conditions": {
+      "categories": [
+        "wilderness",
+        "labour",
+        "trade"
+      ]
+    },
+    "details": [
+      "smelling strongly"
+    ],
+    "source": "HOUSE"
+  },
+  {
+    "slug": "hourglass-charm",
+    "name": "Hourglass charm",
+    "category": "keepsake",
+    "base_weight": 1,
+    "conditions": {},
+    "details": [
+      "a tiny glass one that no longer works"
+    ],
+    "source": "HOUSE"
+  },
+  {
+    "slug": "shard-of-pottery",
+    "name": "Shard of pottery",
+    "category": "keepsake",
+    "base_weight": 2,
+    "conditions": {},
+    "details": [
+      "from the house that burned down",
+      "with a painted eye"
+    ],
+    "source": "HOUSE"
+  },
+  {
+    "slug": "wooden-spoon",
+    "name": "Wooden spoon",
+    "category": "habit",
+    "base_weight": 3,
+    "conditions": {
+      "categories": [
+        "farming",
+        "labour",
+        "service"
+      ]
+    },
+    "details": [
+      "their own, carried everywhere",
+      "carved with initials"
+    ],
+    "source": "HOUSE"
+  },
+  {
+    "slug": "keys",
+    "name": "Keys",
+    "category": "habit",
+    "base_weight": 6,
+    "conditions": {},
+    "details": [
+      "to the house",
+      "to a chest at home",
+      "to a door they no longer have",
+      "a ring of keys, jangling"
+    ],
+    "source": "HOUSE"
+  },
+  {
+    "slug": "tinder-pouch",
+    "name": "Tinder pouch",
+    "category": "habit",
+    "base_weight": 3,
+    "conditions": {
+      "categories": [
+        "wilderness",
+        "farming",
+        "labour",
+        "martial"
+      ]
+    },
+    "details": [
+      "of dry moss and char cloth"
+    ],
+    "source": "HOUSE"
+  },
+  {
+    "slug": "saints-tooth-relic",
+    "name": "Saint's tooth relic",
+    "category": "religious",
+    "base_weight": 1,
+    "conditions": {
+      "deity": true,
+      "alignments": [
+        "LG",
+        "NG",
+        "CG",
+        "LN",
+        "N",
+        "CN"
+      ]
+    },
+    "details": [
+      "claimed to be holy",
+      "a fake sold at a fair"
+    ],
+    "source": "HOUSE"
+  },
+  {
+    "slug": "unholy-fetish",
+    "name": "Unholy fetish",
+    "category": "religious",
+    "base_weight": 1,
+    "conditions": {
+      "deity": true,
+      "alignments": [
+        "LE",
+        "NE",
+        "CE"
+      ]
+    },
+    "details": [
+      "a tiny bound figure",
+      "a bone carved with a forbidden sign"
+    ],
+    "source": "HOUSE"
+  },
+  {
+    "slug": "small-wooden-box",
+    "name": "Small wooden box",
+    "category": "keepsake",
+    "base_weight": 4,
+    "conditions": {},
+    "details": [
+      "holding a baby tooth",
+      "holding a single pearl",
+      "holding nothing, but locked"
+    ],
+    "source": "HOUSE"
+  },
+  {
+    "slug": "pair-of-spectacles",
+    "name": "Pair of spectacles",
+    "category": "habit",
+    "base_weight": 2,
+    "conditions": {
+      "age_groups": [
+        "middle",
+        "old",
+        "venerable"
+      ],
+      "min_wealth": 150,
+      "categories": [
+        "learned",
+        "craft",
+        "trade",
+        "civic",
+        "magical"
+      ]
+    },
+    "details": [
+      "with a cracked lens",
+      "wire-rimmed"
+    ],
+    "source": "HOUSE"
+  },
+  {
+    "slug": "walking-stick",
+    "name": "Walking stick",
+    "category": "habit",
+    "base_weight": 3,
+    "conditions": {
+      "age_groups": [
+        "old",
+        "venerable"
+      ]
+    },
+    "details": [
+      "of blackthorn",
+      "with a brass knob",
+      "carved with vines"
+    ],
+    "source": "HOUSE"
+  },
+  {
+    "slug": "tooth-ache-remedy",
+    "name": "Tooth-ache remedy",
+    "category": "habit",
+    "base_weight": 2,
+    "conditions": {
+      "age_groups": [
+        "middle",
+        "old",
+        "venerable"
+      ]
+    },
+    "details": [
+      "clove oil in a tiny vial"
+    ],
+    "source": "HOUSE"
+  },
+  {
+    "slug": "ear-trumpet",
+    "name": "Ear trumpet",
+    "category": "habit",
+    "base_weight": 1,
+    "conditions": {
+      "age_groups": [
+        "venerable"
+      ]
+    },
+    "details": [
+      "of dented brass"
+    ],
+    "source": "HOUSE"
+  }
+]

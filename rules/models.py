@@ -4,6 +4,7 @@ from django.db import models
 from django.utils.translation import gettext_lazy as _
 
 from engine.abilities import validate_priority
+from engine.wealth import format_cp
 from engine.classes import parse_dice, validate_class_affinity
 from engine.demographics import COMMUNITY_SIZE_NAMES
 from engine.effects import validate_effects
@@ -313,6 +314,11 @@ class CharacterClass(RulesEntity):
     wealth_factor = models.FloatField(
         default=1.0, validators=[MinValueValidator(0)],
         help_text="Share of the DMG NPC gear value by level (engine/wealth.py).")
+    # What people of this class own and how they choose it (engine/equipment.py):
+    # weapon and armor proficiency, shields, preferred weapons, class kit,
+    # how likely they are armed, armored, mounted, and the share of their
+    # wealth spent on gear.
+    equipment = models.JSONField(default=dict, blank=True)
     class_skills = models.JSONField(
         default=list, blank=True,
         help_text='Class skills, e.g. ["Climb", "Craft", "Knowledge (religion)"]. '
@@ -554,6 +560,9 @@ class Profession(RulesEntity):
         default=list, blank=True,
         help_text='Key abilities, most important first, e.g. ["str", "wis"].')
     # D&D 3.5 skills, e.g. ["Profession (miller)", "Appraise", "Craft (carpentry)"].
+    # Optional: the item slugs this job's tools are; empty means the generator
+    # picks them from the job's skills (engine/equipment.py).
+    tools = models.JSONField(default=list, blank=True)
     skills = models.JSONField(
         default=list, blank=True,
         help_text='D&D 3.5 skills, e.g. ["Profession (miller)", "Appraise"].')
@@ -790,10 +799,7 @@ class Item(RulesEntity):
             return self.cost_text
         if self.cost_cp == 0:
             return "—"
-        gp, rest = divmod(self.cost_cp, 100)
-        sp, cp = divmod(rest, 10)
-        parts = [f"{gp:,} gp" if gp else "", f"{sp} sp" if sp else "", f"{cp} cp" if cp else ""]
-        return " ".join(part for part in parts if part)
+        return format_cp(self.cost_cp)
 
     @property
     def weight_display(self):
@@ -802,3 +808,35 @@ class Item(RulesEntity):
         if not self.weight_lb:
             return "—"
         return f"{self.weight_lb.normalize():f} lb."
+
+
+class PersonalItemCategory(models.TextChoices):
+    KEEPSAKE = "keepsake", _("Keepsake")
+    CHARM = "charm", _("Charm or superstition")
+    RELIGIOUS = "religious", _("Religious")
+    GAME = "game", _("Game")
+    HABIT = "habit", _("Habit")
+    FOOD = "food", _("Food")
+    GROOMING = "grooming", _("Grooming")
+    READING = "reading", _("Reading and writing")
+    DOCUMENT = "document", _("Document")
+    WORK = "work", _("Work")
+    MAGIC = "magic", _("Magic")
+
+
+class PersonalItem(RulesEntity):
+    """Something a person carries that has no list price: a lock of hair, a
+    lucky coin, a letter. Each inhabitant gets a few (engine/equipment.py),
+    chosen by weight among those whose conditions they meet, with one of the
+    details ("from a sibling in another town")."""
+
+    category = models.CharField(max_length=20, choices=PersonalItemCategory.choices)
+    base_weight = models.PositiveIntegerField(default=3)
+    # Who can have it; all given conditions must hold. See rules/editor_help.py.
+    conditions = models.JSONField(default=dict, blank=True)
+    # Variants, one chosen per person; {deity}, {partner} and {profession}
+    # are filled in.
+    details = models.JSONField(default=list, blank=True)
+
+    class Meta:
+        ordering = ["category", "name"]

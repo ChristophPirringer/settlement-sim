@@ -116,7 +116,8 @@
       "spell_failure": 35,
       "speed_30": 20,
       "speed_20": 15,
-      "run_triple": true
+      "run_triple": true,
+      "metal": true
     },
     "description": "The suit includes gauntlets.",
     "source": "SRD"
@@ -137,7 +138,8 @@
       "check_penalty": -4,
       "spell_failure": 25,
       "speed_30": 20,
-      "speed_20": 15
+      "speed_20": 15,
+      "metal": true
     },
     "description": "It comes with a helmet and greaves.",
     "source": "SRD"
@@ -158,7 +160,8 @@
       "check_penalty": -2,
       "spell_failure": 20,
       "speed_30": 30,
-      "speed_20": 20
+      "speed_20": 20,
+      "metal": true
     },
     "description": "A chain shirt comes with a steel cap.",
     "source": "SRD"
@@ -179,7 +182,8 @@
       "check_penalty": -5,
       "spell_failure": 30,
       "speed_30": 20,
-      "speed_20": 15
+      "speed_20": 15,
+      "metal": true
     },
     "description": "The suit includes gauntlets.",
     "source": "SRD"
@@ -201,7 +205,8 @@
       "spell_failure": 35,
       "speed_30": 20,
       "speed_20": 15,
-      "run_triple": true
+      "run_triple": true,
+      "metal": true
     },
     "description": "The suit includes gauntlets, heavy leather boots, a visored helmet, and a thick layer of padding that is worn underneath the armor. Each suit of full plate must be individually fitted to its owner by a master armorsmith, although a captured suit can be resized to fit a new owner at a cost of 200 to 800 (2d4x100) gold pieces.",
     "source": "SRD"
@@ -223,7 +228,8 @@
       "spell_failure": 40,
       "speed_30": 20,
       "speed_20": 15,
-      "run_triple": true
+      "run_triple": true,
+      "metal": true
     },
     "description": "The suit includes gauntlets.",
     "source": "SRD"
@@ -244,7 +250,8 @@
       "check_penalty": -3,
       "spell_failure": 20,
       "speed_30": 20,
-      "speed_20": 15
+      "speed_20": 15,
+      "metal": false
     },
     "description": "",
     "source": "SRD"
@@ -265,7 +272,8 @@
       "check_penalty": 0,
       "spell_failure": 10,
       "speed_30": 30,
-      "speed_20": 20
+      "speed_20": 20,
+      "metal": false
     },
     "description": "",
     "source": "SRD"
@@ -286,7 +294,8 @@
       "check_penalty": 0,
       "spell_failure": 5,
       "speed_30": 30,
-      "speed_20": 20
+      "speed_20": 20,
+      "metal": false
     },
     "description": "",
     "source": "SRD"
@@ -307,7 +316,8 @@
       "check_penalty": -4,
       "spell_failure": 25,
       "speed_30": 20,
-      "speed_20": 15
+      "speed_20": 15,
+      "metal": true
     },
     "description": "The suit includes gauntlets.",
     "source": "SRD"
@@ -329,7 +339,8 @@
       "spell_failure": 40,
       "speed_30": 20,
       "speed_20": 15,
-      "run_triple": true
+      "run_triple": true,
+      "metal": true
     },
     "description": "The suit includes gauntlets.",
     "source": "SRD"
@@ -350,7 +361,8 @@
       "check_penalty": -1,
       "spell_failure": 15,
       "speed_30": 30,
-      "speed_20": 20
+      "speed_20": 20,
+      "metal": true
     },
     "description": "",
     "source": "SRD"
@@ -2866,7 +2878,8 @@
       "check_penalty": -1,
       "spell_failure": 5,
       "speed_30": null,
-      "speed_20": null
+      "speed_20": null,
+      "metal": true
     },
     "description": "This small metal shield is worn strapped to your forearm. You can use a bow or crossbow without penalty while carrying it. You can also use your shield arm to wield a weapon (whether you are using an off-hand weapon or using your off hand to help wield a two-handed weapon), but you take a -1 penalty on attack rolls while doing so. This penalty stacks with those that may apply for fighting with your off hand and for fighting with two weapons. In any case, if you use a weapon in your off hand, you don't get the buckler's AC bonus for the rest of the round.\n\nYou can't bash someone with a buckler.",
     "source": "SRD"
@@ -2887,7 +2900,8 @@
       "check_penalty": -2,
       "spell_failure": 15,
       "speed_30": null,
-      "speed_20": null
+      "speed_20": null,
+      "metal": true
     },
     "description": "You strap a shield to your forearm and grip it with your hand. A heavy shield is so heavy that you can't use your shield hand for anything else.\n\n_Wooden or Steel:_ Wooden and steel shields offer the same basic protection, though they respond differently to special attacks.\n\n_Shield Bash Attacks:_ You can bash an opponent with a heavy shield, using it as an off-hand weapon. See Table: Weapons for the damage dealt by a shield bash. Used this way, a heavy shield is a martial bludgeoning weapon. For the purpose of penalties on attack rolls, treat a heavy shield as a one-handed weapon. If you use your shield as a weapon, you lose its AC bonus until your next action (usually until the next round). An enhancement bonus on a shield does not improve the effectiveness of a shield bash made with it, but the shield can be made into a magic weapon in its own right.",
     "source": "SRD"
@@ -2908,7 +2922,8 @@
       "check_penalty": -2,
       "spell_failure": 15,
       "speed_30": null,
-      "speed_20": null
+      "speed_20": null,
+      "metal": false
     },
     "description": "You strap a shield to your forearm and grip it with your hand. A heavy shield is so heavy that you can't use your shield hand for anything else.\n\n_Wooden or Steel:_ Wooden and steel shields offer the same basic protection, though they respond differently to special attacks.\n\n_Shield Bash Attacks:_ You can bash an opponent with a heavy shield, using it as an off-hand weapon. See Table: Weapons for the damage dealt by a shield bash. Used this way, a heavy shield is a martial bludgeoning weapon. For the purpose of penalties on attack rolls, treat a heavy shield as a one-handed weapon. If you use your shield as a weapon, you lose its AC bonus until your next action (usually until the next round). An enhancement bonus on a shield does not improve the effectiveness of a shield bash made with it, but the shield can be made into a magic weapon in its own right.",
     "source": "SRD"
@@ -2929,7 +2944,8 @@
       "check_penalty": -1,
       "spell_failure": 5,
       "speed_30": null,
-      "speed_20": null
+      "speed_20": null,
+      "metal": true
     },
     "description": "You strap a shield to your forearm and grip it with your hand. A light shield's weight lets you carry other items in that hand, although you cannot use weapons with it.\n\n_Wooden or Steel:_ Wooden and steel shields offer the same basic protection, though they respond differently to special attacks.\n\n_Shield Bash Attacks:_ You can bash an opponent with a light shield, using it as an off-hand weapon. See Table: Weapons for the damage dealt by a shield bash. Used this way, a light shield is a martial bludgeoning weapon. For the purpose of penalties on attack rolls, treat a light shield as a light weapon. If you use your shield as a weapon, you lose its AC bonus until your next action (usually until the next round). An enhancement bonus on a shield does not improve the effectiveness of a shield bash made with it, but the shield can be made into a magic weapon in its own right.",
     "source": "SRD"
@@ -2950,7 +2966,8 @@
       "check_penalty": -1,
       "spell_failure": 5,
       "speed_30": null,
-      "speed_20": null
+      "speed_20": null,
+      "metal": false
     },
     "description": "You strap a shield to your forearm and grip it with your hand. A light shield's weight lets you carry other items in that hand, although you cannot use weapons with it.\n\n_Wooden or Steel:_ Wooden and steel shields offer the same basic protection, though they respond differently to special attacks.\n\n_Shield Bash Attacks:_ You can bash an opponent with a light shield, using it as an off-hand weapon. See Table: Weapons for the damage dealt by a shield bash. Used this way, a light shield is a martial bludgeoning weapon. For the purpose of penalties on attack rolls, treat a light shield as a light weapon. If you use your shield as a weapon, you lose its AC bonus until your next action (usually until the next round). An enhancement bonus on a shield does not improve the effectiveness of a shield bash made with it, but the shield can be made into a magic weapon in its own right.",
     "source": "SRD"
@@ -2972,7 +2989,8 @@
       "spell_failure": 50,
       "speed_30": null,
       "speed_20": null,
-      "cover": true
+      "cover": true,
+      "metal": false
     },
     "description": "This massive wooden shield is nearly as tall as you are. In most situations, it provides the indicated shield bonus to your AC. However, you can instead use it as total cover, though you must give up your attacks to do so. The shield does not, however, provide cover against targeted spells; a spellcaster can cast a spell on you by targeting the shield you are holding. You cannot bash with a tower shield, nor can you use your shield hand for anything else.\n\nWhen employing a tower shield in combat, you take a -2 penalty on attack rolls because of the shield's encumbrance.",
     "source": "SRD"

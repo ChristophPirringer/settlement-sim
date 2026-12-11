@@ -8,7 +8,8 @@ from engine import progression
 from engine.class_features import feature_key, link_feature
 from engine.effects import describe_effect, summarize, target_label
 from .models import (
-    CharacterClass, ClassType, Deity, DeityRank, Domain, Feat, Item, ItemCategory, Race, Spell,
+    BusinessType, CharacterClass, ClassType, Deity, DeityRank, Domain, Feat, Item, ItemCategory, PersonalItem,
+    PersonalItemCategory, Race, Spell,
 )
 from .srd_text import default_linker
 
@@ -55,7 +56,7 @@ def class_list(request):
     # One group per class type (NPC, PC, prestige), skipping empty groups.
     groups = []
     for value, label in ClassType.choices:
-        classes = CharacterClass.objects.filter(class_type=value, is_active=True)
+        classes = CharacterClass.objects.filter(class_type=value, is_active=True).select_related("source")
         if classes:
             groups.append((label, classes))
     return render(request, "rules/class_list.html", {"groups": groups})
@@ -188,7 +189,7 @@ def spell_levels_label(spell):
 @login_required
 def spell_list(request):
     """All spells; can be narrowed to a class list, a spell level, a school or a name."""
-    spells = Spell.objects.filter(is_active=True)
+    spells = Spell.objects.filter(is_active=True).select_related("source")
     lists = sorted({c for row in spells.values_list("class_levels", flat=True) for c in row})
     schools = sorted(set(spells.values_list("school", flat=True)))
     chosen_list = request.GET.get("list", "")
@@ -245,7 +246,7 @@ def spell_detail(request, slug):
 
 @login_required
 def feat_list(request):
-    feats = Feat.objects.filter(is_active=True)
+    feats = Feat.objects.filter(is_active=True).select_related("source")
     types = sorted({t for row in feats.values_list("types", flat=True) for t in row})
     chosen = request.GET.get("type", "")
     if chosen == "fighter":
@@ -264,7 +265,7 @@ def feat_list(request):
 @login_required
 def item_list(request):
     """All equipment, one table per category; ?category= shows one."""
-    items = Item.objects.filter(is_active=True)
+    items = Item.objects.filter(is_active=True).select_related("source")
     chosen = request.GET.get("category", "")
     if chosen in ItemCategory.values:
         items = items.filter(category=chosen)
@@ -278,6 +279,21 @@ def item_list(request):
     return render(request, "rules/item_list.html", {
         "sections": sections, "categories": ItemCategory.choices, "chosen": chosen,
     })
+
+
+@login_required
+def personal_item_list(request):
+    """Personal items (no price) by category, with who can have them."""
+    items = PersonalItem.objects.filter(is_active=True).select_related("source")
+    by_category = {}
+    for item in items:
+        item.who = [f"{key.replace('_', ' ')}: " + (", ".join(map(str, value)) if isinstance(value, list)
+                                                    else str(value).lower())
+                    for key, value in (item.conditions or {}).items()]
+        by_category.setdefault(item.category, []).append(item)
+    sections = [(label, by_category[value])
+                for value, label in PersonalItemCategory.choices if value in by_category]
+    return render(request, "rules/personal_item_list.html", {"sections": sections})
 
 
 @login_required
@@ -330,7 +346,7 @@ def _class_grants(grants, feat):
 
 @login_required
 def domain_list(request):
-    domains = Domain.objects.filter(is_active=True).prefetch_related("deities")
+    domains = Domain.objects.filter(is_active=True).select_related("source").prefetch_related("deities")
     return render(request, "rules/domain_list.html", {
         "domains": domains, "srd_linker": default_linker(),
     })
@@ -383,3 +399,20 @@ def deity_detail(request, slug):
         is_active=True,
     )
     return render(request, "rules/deity_detail.html", {"deity": deity})
+
+@login_required
+def business_list(request):
+    """The kinds of business, in two groups: trades and holy sites."""
+    types = BusinessType.objects.filter(is_active=True).select_related("source", "owner_profession")
+    groups = [(_("Trades and services"), [t for t in types if not t.holy_site]),
+              (_("Holy sites"), [t for t in types if t.holy_site])]
+    return render(request, "rules/business_list.html", {"groups": groups})
+
+
+@login_required
+def business_detail(request, slug):
+    business_type = get_object_or_404(
+        BusinessType.objects.select_related("source", "owner_profession")
+        .prefetch_related("professions"),
+        slug=slug, is_active=True)
+    return render(request, "rules/business_detail.html", {"business_type": business_type})
