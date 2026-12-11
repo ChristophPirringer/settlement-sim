@@ -2,12 +2,12 @@ from collections import Counter
 
 import pytest
 
-from engine.classes import level_cap, level_counts
+from engine.classes import level_counts
 from engine.people import age_group_counts
 from rules.models import CharacterClass, Race
 from world.generation import generate_people
 from world.models import Settlement
-from world.previews import class_counts, race_counts
+from world.previews import class_counts, highest_levels, race_counts
 
 pytestmark = pytest.mark.django_db
 
@@ -59,12 +59,12 @@ def test_age_groups_are_exact(owner, srd_loaded):
 def test_level_counts_within_each_class_are_exact(owner, srd_loaded):
     town = make_town(owner, "Oakford", 2000, 11)
     generate_people(town)
-    cap = level_cap(town.size_class)
+    tops = highest_levels(town)
 
     for slug in set(town.people.values_list("character_class__slug", flat=True)):
         members = town.people.filter(character_class__slug=slug)
         ratio = CharacterClass.objects.get(slug=slug).level_ratio
-        expected = level_counts(town.seed, slug, ratio, cap, members.count())
+        expected = level_counts(town.seed, slug, ratio, tops[slug], members.count())
 
         generated = Counter(members.values_list("level", flat=True))
         assert generated == Counter({level: n for level, n in expected.items() if n})

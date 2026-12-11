@@ -1,7 +1,7 @@
 {% load i18n %}
 <h2>{% trans "Preview: businesses" %}</h2>
 <p class="muted">
-  {% trans "One business per support value of inhabitants, adjusted for this settlement by the seed and the weight rules. Fractions become a chance of one more, so very small settlements may have none of a kind. Based on Medieval Demographics Made Easy. Owners and employees come later." %}
+  {% trans "One business per support value of inhabitants, adjusted for this settlement by the seed and the weight rules. Fractions become a chance of one more, so very small settlements may have none of a kind. Settlement basics (a mill, a tavern, a smithy, ...) are always there from a certain size. Based on Medieval Demographics Made Easy. Owners and employees come later." %}
 </p>
 <table>
   <thead>
@@ -13,7 +13,7 @@
   <tbody>
     {% for row in business_rows %}
       <tr>
-        <td>{{ row.name }}</td>
+        <td>{{ row.name }}{% if row.basic %} <span class="muted">({% trans "basic" %})</span>{% endif %}</td>
         <td class="number">{{ row.count }}</td>
       </tr>
     {% empty %}

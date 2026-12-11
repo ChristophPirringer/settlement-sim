@@ -29,6 +29,7 @@ from rules.models import (
     Deity,
     DeityWeightRule,
     Domain,
+    Profession,
     Race,
     RacialTrait,
     Source,
@@ -42,6 +43,7 @@ SOURCES = {
     "SRD": ("System Reference Document 3.5", True),
     "EXT": ("Extended deity list (not SRD)", False),
     "MDME": ("Medieval Demographics Made Easy (S. John Ross)", False),
+    "HOUSE": ("Settlement Simulator additions (not SRD)", False),
 }
 
 # Kinds of entry that can have weight rules: the rule model and the name of
@@ -82,7 +84,7 @@ def default_deity_weight(entry):
 
 
 class Command(BaseCommand):
-    help = "Load rules content (races, classes, domains, deities, businesses, weight rules)."
+    help = "Load rules content (races, classes, domains, deities, professions, businesses, weight rules)."
 
     # atomic: if anything fails halfway, nothing is saved. The database is
     # never left with half-loaded data.
@@ -102,6 +104,7 @@ class Command(BaseCommand):
         self._load("classes.json", CharacterClass, sources)
         self._load("domains.json", Domain, sources)
         self._load("deities.json", Deity, sources)
+        self._load("professions.json", Profession, sources)
         self._load("businesses.json", BusinessType, sources)
         self._load_rules("weight_rules.json")
 
@@ -114,7 +117,7 @@ class Command(BaseCommand):
             # special handling; everything else is plain data to write.
             fields = {
                 k: v for k, v in entry.items()
-                if k not in ("slug", "source", "domains", "rules", "traits")
+                if k not in ("slug", "source", "domains", "rules", "traits", "professions")
             }
             # Deities without an explicit base weight get one from rank and style.
             if model is Deity and "base_weight" not in fields:
@@ -131,6 +134,8 @@ class Command(BaseCommand):
                 self._link_domains(obj, entry["domains"])
             if "traits" in entry:
                 self._link_traits(obj, entry["traits"])
+            if "professions" in entry:
+                self._link_professions(obj, entry["professions"])
             if "rules" in entry:
                 rule_count += self._save_rules(obj, entry["rules"])
 
@@ -158,6 +163,15 @@ class Command(BaseCommand):
             # Fail loudly: a typo in the data file should never pass silently.
             raise CommandError(f"{race.name}: unknown trait slug(s) {sorted(missing)}")
         race.traits.set(traits)  # replaces the links, so reruns stay correct
+
+    def _link_professions(self, business_type, slugs):
+        professions = Profession.objects.filter(slug__in=slugs)
+        missing = set(slugs) - {p.slug for p in professions}
+        if missing:
+            # Fail loudly: a typo in the data file should never pass silently.
+            raise CommandError(
+                f"{business_type.name}: unknown profession slug(s) {sorted(missing)}")
+        business_type.professions.set(professions)  # replaces the links
 
     def _load_rules(self, filename):
         """Create or update the weight rules listed in the file.

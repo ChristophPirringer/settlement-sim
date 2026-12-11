@@ -26,10 +26,14 @@ def expected_count(population, support_value, factor, multiplier):
     return population * multiplier / (support_value * factor)
 
 
-def business_count(seed, slug, population, support_value, multiplier):
+def business_count(seed, slug, population, support_value, multiplier, basic_from=None):
     """Whole number of businesses of one kind.
 
     multiplier: the combined weight rules (0 means ruled out completely).
+    basic_from: for a settlement basic, the population from which there is
+                always at least one (None: no guarantee). A multiplier of 0
+                still means none: a basic that needs water is never guaranteed
+                in a dry settlement.
     The whole part is guaranteed; the fraction is a chance of one more,
     decided by a seeded roll, so the same seed always gives the same answer.
     """
@@ -39,4 +43,7 @@ def business_count(seed, slug, population, support_value, multiplier):
     expected = expected_count(population, support_value, sv_factor(seed, slug), multiplier)
     whole = int(expected)
     roll = make_rng(seed, "business", slug).random()
-    return whole + (1 if roll < expected - whole else 0)
+    count = whole + (1 if roll < expected - whole else 0)
+    if basic_from is not None and population >= basic_from:
+        count = max(count, 1)
+    return count

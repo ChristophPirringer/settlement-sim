@@ -73,7 +73,7 @@
 
   <h2>{% trans "Preview: inhabitants by class" %}</h2>
   <p class="muted">
-    {% trans "The expected mix from the weight rules, without race preferences. Every inhabitant has exactly one class, so the numbers add up to the population. Classes too rare for this size do not appear. Generated people draw their class one by one, so their numbers differ slightly." %}  
+    {% trans "The expected mix from the weight rules, without race preferences. Every inhabitant has exactly one class, so the numbers add up to the population. Classes too rare for this size do not appear. The highest level of each class follows the DMG: a roll per class plus a modifier for the community size; a class whose roll gives 0 or less has no members here. Generated people draw their class one by one, so their numbers differ slightly." %}  
   </p>
   <table>
     <thead>
@@ -81,6 +81,7 @@
         <th>{% trans "Class" %}</th>
         <th class="number">{% trans "Inhabitants" %}</th>
         <th class="number">{% trans "Share of Inhabitants" %}</th>
+        <th class="number">{% trans "Highest level" %}</th>
       </tr>
     </thead>
     <tbody>
@@ -89,15 +90,17 @@
           <td>{{ row.name }}</td>
           <td class="number">{{ row.count }}</td>
           <td class="number">{{ row.share|floatformat:1 }}%</td>
+          <td class="number">{{ row.highest_level }}</td>
         </tr>
       {% empty %}
-        <tr><td colspan="3">{% trans "No classes have been loaded yet." %}</td></tr>
+        <tr><td colspan="4">{% trans "No classes have been loaded yet." %}</td></tr>
       {% endfor %}
     </tbody>
     <tfoot>
       <tr>
         <td>{% trans "Total" %}</td>
         <td class="number">{{ settlement.population }}</td>
+        <td></td>
         <td></td>
       </tr>
     </tfoot>

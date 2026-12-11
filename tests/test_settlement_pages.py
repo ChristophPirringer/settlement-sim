@@ -422,8 +422,20 @@ def test_tiny_settlements_have_few_businesses(owner_client, owner, srd_loaded):
 
         response = owner_client.get(reverse("world:settlement_detail", args=[town.pk]))
 
-        # About 1.4 businesses are expected at this size.
+        # A thorp has no settlement basics, and only about 2 businesses
+        # are expected at this size.
         assert response.context["business_total"] < 8
+
+
+def test_settlement_basics_are_marked_on_the_page(owner_client, owner, srd_loaded):
+    town = Settlement.objects.create(owner=owner, name="Millbrook", population=150, seed=3)
+
+    response = owner_client.get(reverse("world:settlement_detail", args=[town.pk]))
+    rows = {row["slug"]: row for row in response.context["business_rows"]}
+
+    assert rows["mills"]["basic"] and rows["mills"]["count"] >= 1
+    assert "(basic)" in response.content.decode()
+
 
 def test_a_big_city_has_ten_established_faiths(owner_client, owner, srd_loaded):
     human = Race.objects.get(slug="human")

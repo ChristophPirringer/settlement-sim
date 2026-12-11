@@ -68,3 +68,23 @@ def test_more_people_never_means_fewer_businesses():
 def test_invalid_support_values_are_rejected():
     with pytest.raises(ValueError):
         expected_count(1000, 0, 1.0, 1.0)
+
+def test_a_basic_is_guaranteed_from_its_size_up():
+    # An expected count of 0.01: almost never one by chance.
+    counts = [business_count(seed, "mills", 10, 1000, 1.0, basic_from=10) for seed in range(50)]
+    assert all(count >= 1 for count in counts)
+
+
+def test_a_basic_is_not_guaranteed_below_its_size():
+    counts = [business_count(seed, "mills", 9, 1000, 1.0, basic_from=10) for seed in range(50)]
+    assert sum(counts) < 5
+
+
+def test_a_basic_never_overrides_a_requirement():
+    assert business_count(1, "fishing-boats", 500, 700, 0.0, basic_from=10) == 0
+
+
+def test_a_basic_never_lowers_the_count():
+    for seed in range(20):
+        plain = business_count(seed, "mills", 5000, 600, 1.0)
+        assert business_count(seed, "mills", 5000, 600, 1.0, basic_from=10) == plain

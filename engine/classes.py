@@ -1,27 +1,36 @@
 """Class and level of the people of a settlement. Pure Python, no Django.
 
-PROVISIONAL numbers (my assumptions, not checked against the DMG): the level
-caps and career numbers below, the level ratios in classes.json and the class
-affinities in races.json. Change them there.
+The highest level of each class follows the DMG (dice per class in
+classes.json, community modifiers below). PROVISIONAL numbers (my
+assumptions): the career numbers below, the level ratios in classes.json and
+the class affinities in races.json. Change them there.
 """
 import math
+import re
 
 from .noise import NOISE, jitter
 from .quotas import seeded_quotas
 from .rng import make_rng, weighted_choice
 
-# The highest level anyone can have, by community size name
-# (the names come from engine/demographics.py).
-LEVEL_CAPS = {
-    "Thorp": 2,
-    "Hamlet": 3,
-    "Village": 4,
-    "Small town": 6,
-    "Large town": 8,
-    "Small city": 10,
-    "Large city": 12,
-    "Metropolis": 15,
+# The DMG's highest-level locals: each class rolls its own dice (stored on the
+# class, e.g. "1d8" for fighters, "4d4" for commoners) plus this modifier for
+# the community size (names from engine/demographics.py). A result of 0 or
+# less means the settlement has no member of that class.
+COMMUNITY_MODIFIERS = {
+    "Thorp": -3,
+    "Hamlet": -2,
+    "Village": -1,
+    "Small town": 0,
+    "Large town": 3,
+    "Small city": 6,
+    "Large city": 9,
+    "Metropolis": 12,
 }
+
+# No levels above 20: epic levels are not part of this generator.
+MAX_LEVEL = 20
+
+_DICE = re.compile(r"^([1-9]\d?)d([1-9]\d?)$")
 
 # The level ratio of a class stays within these limits (as on the model).
 MIN_LEVEL_RATIO = 0.05
@@ -36,12 +45,28 @@ STALLED_SHARE = 0.12
 STALLED_PENALTY = 0.4
 
 
-def level_cap(size_name):
-    """The highest level allowed in a community of this size, e.g. "Village"."""
+def parse_dice(text):
+    """ "3d4" -> (3, 4). Raises ValueError for anything else."""
+    match = _DICE.match(text or "")
+    if not match:
+        raise ValueError(f"Dice must look like 1d8 or 4d4, not {text!r}.")
+    return int(match.group(1)), int(match.group(2))
+
+
+def highest_level(seed, slug, dice, size_name):
+    """The level of the highest-level member of a class in this settlement
+    (DMG: the class's dice plus the community modifier, at most MAX_LEVEL).
+
+    0 or less means the class has no members here. Repeatable per seed and class.
+    """
     try:
-        return LEVEL_CAPS[size_name]
+        modifier = COMMUNITY_MODIFIERS[size_name]
     except KeyError:
         raise ValueError(f"Unknown community size: {size_name!r}")
+    count, sides = parse_dice(dice)
+    rng = make_rng(seed, "highest-level", slug)
+    roll = sum(rng.randint(1, sides) for _ in range(count))
+    return min(MAX_LEVEL, roll + modifier)
 
 
 def level_weights(ratio, cap):

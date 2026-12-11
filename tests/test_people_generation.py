@@ -2,7 +2,7 @@ from collections import Counter
 
 import pytest
 
-from engine.classes import level_cap
+from world.previews import highest_levels
 from rules.models import CharacterClass
 from engine.people import ADULT, MIDDLE, OLD, SEXES, VENERABLE, age_ranges
 from rules.models import Race
@@ -171,11 +171,11 @@ def test_a_broken_blend_is_reported_instead_of_crashing(town):
 
 def test_every_person_gets_a_class_and_a_valid_level(town):
     generate_people(town)
-    cap = level_cap(town.size_class)
+    tops = highest_levels(town)
 
     for person in town.people.select_related("character_class"):
         assert person.character_class is not None
-        assert 1 <= person.level <= cap
+        assert 1 <= person.level <= tops[person.character_class.slug]
 
 
 def test_classes_and_levels_are_repeatable(town):
@@ -207,15 +207,27 @@ def test_militarized_settlements_have_more_warriors(town):
     assert warriors(100) > warriors(0)
 
 
-def test_levels_stay_within_the_cap_in_a_large_town(town):
-    town.population = 3000  # a large town: the cap is 8
+def test_levels_stay_within_each_class_highest_level_in_a_large_town(town):
+    town.population = 3000  # a large town: modifier +3
     town.save()
 
     generate_people(town)
 
-    levels = list(town.people.values_list("level", flat=True))
-    assert max(levels) <= level_cap("Large town")
-    assert max(levels) >= 2  # commoners do advance now and then
+    tops = highest_levels(town)
+    for slug, level in town.people.values_list("character_class__slug", "level"):
+        assert level <= tops[slug]
+    assert max(town.people.values_list("level", flat=True)) >= 2
+
+
+def test_a_class_with_no_highest_level_has_no_members(town):
+    town.population = 60  # a thorp: paladins and rangers (1d3 - 3) never appear
+    town.save()
+
+    generate_people(town)
+
+    tops = highest_levels(town)
+    assert tops["paladin"] <= 0 and tops["ranger"] <= 0
+    assert not town.people.filter(character_class__slug__in=["paladin", "ranger"]).exists()
 
 
 def test_a_race_with_a_class_affinity_produces_more_of_that_class(town):

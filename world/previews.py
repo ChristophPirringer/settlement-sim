@@ -1,11 +1,12 @@
 """Calculations shared by the settlement detail page and the generator."""
 from engine.businesses import business_count
-from engine.classes import class_expectations
+from engine.demographics import size_minimum
+from engine.classes import class_expectations, highest_level
 from engine.noise import NOISE, jitter_weights
 from engine.presence import distribute
 from engine.quotas import seeded_quotas
 from engine.races import noisy_dominant_share, race_weights
-from rules.models import BusinessType, Race
+from rules.models import BusinessType, CharacterClass, Race
 from rules.weighting import business_multipliers, class_weights, race_base_weights
 
 
@@ -40,13 +41,26 @@ def race_counts(settlement):
     return counts, dominant_slugs
 
 
+def highest_levels(settlement):
+    """The highest level of each active class in this settlement (DMG: the
+    class's dice plus the community modifier). 0 or less: no members."""
+    return {
+        slug: highest_level(settlement.seed, slug, dice, settlement.size_class)
+        for slug, dice in CharacterClass.objects.filter(is_active=True).values_list(
+            "slug", "highest_level_dice")
+    }
+
+
 def class_counts(settlement):
     """How many inhabitants of each class the settlement has, exactly.
 
     The settlement page and the generator both use this, so they always agree.
     Returns an empty dict if no class is available. Zero counts are included.
+    A class whose highest level is 0 or less (DMG) has no members here.
     """
     base = class_weights(settlement.effective_parameters, settlement.tag_set)
+    tops = highest_levels(settlement)
+    base = {slug: weight if tops.get(slug, 1) > 0 else 0 for slug, weight in base.items()}
     if not any(weight > 0 for weight in base.values()):
         return {}
 
@@ -88,9 +102,17 @@ def business_rows(settlement):
             settlement.population,
             business.support_value,
             multipliers[business.slug],
+            size_minimum(business.basic_from) if business.basic_from else None,
         )
         if count:
-            rows.append({"slug": business.slug, "name": business.name, "count": count})
+            rows.append({
+                "slug": business.slug,
+                "name": business.name,
+                "count": count,
+                # A settlement basic that this settlement is big enough for.
+                "basic": bool(business.basic_from)
+                and settlement.population >= size_minimum(business.basic_from),
+            })
 
     rows.sort(key=lambda row: (-row["count"], row["name"]))
     ruled_out = sum(1 for multiplier in multipliers.values() if multiplier == 0)

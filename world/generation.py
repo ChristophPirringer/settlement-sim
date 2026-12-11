@@ -10,7 +10,6 @@ from engine.abilities import ABILITIES, modifier, person_abilities
 from engine.classes import (
     assign_classes,
     career_score,
-    level_cap,
     level_counts,
     match_levels,
     relative_age,
@@ -22,7 +21,7 @@ from engine.people import age_group_counts, age_group_order, person_traits, race
 from rules.models import CharacterClass, Race
 
 from .models import Person, Settlement
-from .previews import class_counts, race_counts
+from .previews import class_counts, highest_levels, race_counts
 
 # Settlements with more inhabitants cannot be generated yet. Larger ones need
 # lazy generation, which comes later.
@@ -31,7 +30,7 @@ GENERATION_LIMIT = 10_000
 # Raise this number whenever a change to the engine makes the people of
 # existing settlements different. Their stored fingerprints then no longer
 # match, and the page marks them as outdated.
-GENERATION_VERSION = 8
+GENERATION_VERSION = 10
 
 
 class GenerationError(Exception):
@@ -129,10 +128,11 @@ def generate_people(settlement):
         seed, [(index, t[0]) for index, t in enumerate(traits)], quotas, affinities
     )
 
-    # Step 4: levels. Within each class the level counts are exact; the older
-    # a person is (relative to their race), the higher the level they tend to
-    # get, with prodigies and stalled careers as exceptions.
-    cap = level_cap(settlement.size_class)
+    # Step 4: levels. Each class reaches up to its highest level (DMG: dice
+    # plus the community modifier). Within each class the level counts are
+    # exact; the older a person is (relative to their race), the higher the
+    # level they tend to get, with prodigies and stalled careers as exceptions.
+    tops = highest_levels(settlement)
     members_of = {}
     for index, class_slug in class_of.items():
         members_of.setdefault(class_slug, []).append(index)
@@ -140,7 +140,7 @@ def generate_people(settlement):
     level_of = {}
     for class_slug, members in members_of.items():
         counts_by_level = level_counts(
-            seed, class_slug, classes[class_slug].level_ratio, cap, len(members)
+            seed, class_slug, classes[class_slug].level_ratio, tops[class_slug], len(members)
         )
         scores = {}
         for index in members:

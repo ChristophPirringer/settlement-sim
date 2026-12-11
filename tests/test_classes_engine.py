@@ -3,12 +3,14 @@ import math
 import pytest
 
 from engine.classes import (
-    LEVEL_CAPS,
+    COMMUNITY_MODIFIERS,
+    MAX_LEVEL,
+    highest_level,
+    parse_dice,
     apply_class_affinity,
     assign_classes,
     career_score,
     class_expectations,
-    level_cap,
     level_counts,
     level_weights,
     match_levels,
@@ -32,22 +34,58 @@ def test_level_weights_reject_bad_input():
         level_weights(0.5, 0)
 
 
-def test_there_is_a_cap_for_every_community_size():
+def test_there_is_a_modifier_for_every_community_size():
     names = {name for _, name in COMMUNITY_SIZES} | {LARGEST_COMMUNITY}
 
-    assert set(LEVEL_CAPS) == names
+    assert set(COMMUNITY_MODIFIERS) == names
 
 
-def test_caps_rise_with_the_community_size():
+def test_the_modifiers_are_the_dmg_ones():
     names = [name for _, name in COMMUNITY_SIZES] + [LARGEST_COMMUNITY]
-    caps = [LEVEL_CAPS[name] for name in names]
 
-    assert caps == sorted(caps)
+    assert [COMMUNITY_MODIFIERS[name] for name in names] == [-3, -2, -1, 0, 3, 6, 9, 12]
 
 
 def test_an_unknown_community_size_is_rejected():
     with pytest.raises(ValueError):
-        level_cap("Megacity")
+        highest_level(1, "fighter", "1d8", "Megacity")
+
+
+@pytest.mark.parametrize("text, expected", [("1d8", (1, 8)), ("4d4", (4, 4)), ("12d6", (12, 6))])
+def test_parse_dice(text, expected):
+    assert parse_dice(text) == expected
+
+
+@pytest.mark.parametrize("text", ["d8", "1d", "0d6", "1d0", "1 d8", "2x4", "", None])
+def test_parse_dice_rejects_nonsense(text):
+    with pytest.raises(ValueError):
+        parse_dice(text)
+
+
+def test_highest_level_is_the_roll_plus_the_modifier():
+    for seed in range(200):
+        small_town = highest_level(seed, "fighter", "1d8", "Small town")  # modifier 0
+        assert 1 <= small_town <= 8
+        assert highest_level(seed, "fighter", "1d8", "Thorp") == small_town - 3
+        assert highest_level(seed, "fighter", "1d8", "Small city") == small_town + 6
+
+
+def test_highest_level_can_rule_a_class_out():
+    tops = [highest_level(seed, "paladin", "1d3", "Thorp") for seed in range(50)]
+
+    assert all(top <= 0 for top in tops)  # 1d3 - 3: never a paladin in a thorp
+
+
+def test_highest_level_never_exceeds_the_maximum():
+    tops = [highest_level(seed, "commoner", "4d4", "Metropolis") for seed in range(200)]
+
+    assert max(tops) == MAX_LEVEL  # 4d4 + 12 often goes past 20
+
+
+def test_highest_level_is_repeatable_and_varies_by_class():
+    assert highest_level(5, "rogue", "1d8", "Small town") == highest_level(5, "rogue", "1d8", "Small town")
+    rolls = {highest_level(5, slug, "1d8", "Small town") for slug in ("a", "b", "c", "d", "e", "f")}
+    assert len(rolls) > 1
 
 
 def test_affinity_multiplies_the_listed_classes():

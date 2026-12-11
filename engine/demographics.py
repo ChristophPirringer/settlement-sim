@@ -3,12 +3,14 @@
 The formulas from "Medieval Demographics Made Easy" will be added here.
 """
 
-# DMG community size categories as (largest population in the category, name).
-# I wrote these from memory: please check them against the DMG.
+# DMG community size categories as (largest population in the category, name),
+# from the 3.5 DMG table: thorp 20-80, hamlet 81-400, village 401-900, small
+# town 901-2,000, large town 2,001-5,000, small city 5,001-12,000, large city
+# 12,001-25,000, metropolis above. Settlements below 20 count as thorps.
 COMMUNITY_SIZES = [
-    (20, "Thorp"),
-    (60, "Hamlet"),
-    (200, "Village"),
+    (80, "Thorp"),
+    (400, "Hamlet"),
+    (900, "Village"),
     (2_000, "Small town"),
     (5_000, "Large town"),
     (12_000, "Small city"),
@@ -17,6 +19,18 @@ COMMUNITY_SIZES = [
 
 # Everything above the last limit above.
 LARGEST_COMMUNITY = "Metropolis"
+
+
+# All category names, smallest first.
+COMMUNITY_SIZE_NAMES = [name for _, name in COMMUNITY_SIZES] + [LARGEST_COMMUNITY]
+
+
+def size_minimum(name):
+    """The smallest population of a community size category (1 for the smallest)."""
+    if name not in COMMUNITY_SIZE_NAMES:
+        raise ValueError(f"Unknown community size: {name!r}")
+    position = COMMUNITY_SIZE_NAMES.index(name)
+    return 1 if position == 0 else COMMUNITY_SIZES[position - 1][0] + 1
 
 
 def community_size(population):

@@ -49,6 +49,11 @@ Inspect the effect of settings without a web page:
 `tags` (JSON list). Slider names, tags and the population limits live in
 `engine/parameters.py`. `engine/demographics.py` holds population
 arithmetic, so far the DMG community size category.
+The size categories follow the 3.5 DMG table: thorp up to 80, hamlet 81-400,
+village 401-900, small town 901-2,000, large town 2,001-5,000, small city
+5,001-12,000, large city 12,001-25,000, metropolis above (corrected from an
+earlier version written from memory; `GENERATION_VERSION` 9). Note: the DMG
+counts every inhabitant, this project's population counts adults only.
 Everything else about a settlement is generated from these inputs and the seed.
 
 ## Counts instead of percentages
@@ -82,6 +87,73 @@ Demographics Made Easy": one business of a kind per SV inhabitants.
   `python manage.py load_srd`.
 
 Staff sizes and owners come when the people are generated.
+
+### More business types and professions
+`businesses.json` holds the 52 types of Medieval Demographics (source `MDME`,
+support values and rules unchanged) and 132 more (source `HOUSE`, my own
+numbers, provisional): crafts, trade and money, transport, town services,
+health, learning, magic, entertainment, civic institutions, arms for hire and
+the underworld.
+
+- Support values are calibrated against MDME's: everyday trades 500 to 2,000,
+  specialists 3,000 to 8,000, rare institutions 10,000 to 40,000 (banks
+  15,000, magical academies 40,000). A small settlement gets a rare kind
+  only by the seeded chance of the fraction: a village of 300 has a bank in
+  about 2 seeds out of 100.
+- Requirements and preferences: harbour trades (shipyards, harbour offices,
+  fishing boats, sailmakers, ...) require `water`; whaling requires `coastal`.
+  "Mountain or underground" cannot be a requirement (a rule has one tag), so
+  mines, quarries and smelters have a high support value and a strong boost
+  for each of those tags instead (mines x5 each). Magic businesses scale x3
+  or x4 with the magic slider. Rules with a non-obvious reason carry a `note`.
+- Not included: farms, ranches, orchards and other farming. Farmers are the
+  population that the businesses do not employ, not a business kind: at
+  MDME-style support values a city would get hundreds of farms. Their
+  professions are in `professions.json`, attached to no business type.
+- Merged from the first draft: overlapping kinds became one type (glassworks
+  and glaziers stay separate, but furniture makers, joiners and furniture
+  repairers became "Joiners and Cabinetmakers"; boat services and ferries
+  became "Boatmen and Ferries"). Dropped: bandit camps (outside the
+  settlement), canal offices, quilting workshops, peat works.
+
+Settlement basics: a business type with `basic_from` (a community size name,
+e.g. `"basic_from": "Hamlet"`) has at least one business in every settlement
+of that size or larger. The count is `max(count, 1)`, so a basic never lowers
+the count, and counts still never go down as the population grows. A
+requires/forbids rule still wins: fishing boats are a basic from hamlet size,
+but only where there is water. The settlement page marks basics.
+
+| From | Basics |
+|---|---|
+| Hamlet | taverns, general stores, mills, blacksmiths, fishing boats (with water) |
+| Village | carpenters, midwives, herbalists, bakers, butchers, inns, shoemakers |
+| Small town | watch houses, doctors, undertakers, masons, tailors, weavers, town hall, harbour office (with water) |
+| Large town | schools, guild halls, courts of law, tax and customs offices, apothecaries |
+| Small city | prisons, hospitals |
+| Large city | banks, libraries |
+
+The thresholds come from `COMMUNITY_SIZES` in `engine/demographics.py`
+(`size_minimum`), so they follow any correction of that table.
+
+Professions (`rules.Profession`, `professions.json`) are the jobs a person can
+do: 563 of them, each with its key `abilities` (most important first, e.g.
+`["str", "wis"]`) and D&D 3.5 `skills` (e.g. `["Profession (miller)",
+"Appraise", "Craft (carpentry)"]`). `engine/skills.py` checks every skill
+name: Craft and Profession take any subject, Knowledge and Perform only the
+3.5 subjects. Each business type lists the professions it employs by slug; a
+profession can belong to several types (physicians: doctors and hospitals) or
+to none yet (farmers, servants of noble households, temple staff, garrison
+soldiers: those workplaces are not business types yet). `load_srd` fails on
+an unknown slug. A new profession goes into `professions.json` first.
+
+The abilities, skills and many workplaces come from a profession table
+(dnd35_profession_expansion.csv): its workplaces were matched to business
+types, except where the table sent a job to the nearest business because a
+better one did not exist in it (armorers' jobs to blacksmiths, for example).
+Its "increases likelihood" and "negated by" columns are not used: they name
+conditions the generator does not model yet (climate, harvest season, noble
+presence, port access). The generator does not use professions yet: people
+get professions and their skills in a later piece.
 
 ## Characters and levels (plan)
 Every inhabitant gets a race, an age, a class and a level. Children (under
@@ -181,9 +253,19 @@ Classes and levels are exact for each settlement's seed.
   their race's affinity (`assign_classes`). Every class gets exactly its quota.
 - Levels: each class gets exact level counts (`level_counts`): each level is
   `level_ratio` times as common as the one below (0.5 halves, commoners 0.1,
-  varied by the noise), up to a cap by community size (`LEVEL_CAPS`: thorp 2,
-  hamlet 3, village 4, small town 6, large town 8, small city 10, large city
-  12, metropolis 15). A rare high level can appear by seeded chance.
+  varied by the noise), up to the class's highest level in this settlement.
+  A rare high level can appear by seeded chance.
+- Highest level (DMG "highest-level locals"): each class rolls its dice
+  (`highest_level_dice` in `classes.json`: commoner 4d4, expert 3d4, warrior
+  2d4, fighter and rogue 1d8, adept, bard, cleric and druid 1d6, aristocrat,
+  barbarian, monk, sorcerer and wizard 1d4, paladin and ranger 1d3) plus the
+  community modifier (`COMMUNITY_MODIFIERS`: thorp -3, hamlet -2, village -1,
+  small town 0, large town +3, small city +6, large city +9, metropolis +12),
+  once per settlement and class, at most 20. A result of 0 or less means the
+  class has no members in this settlement (its quota weight becomes 0), so a
+  thorp never has paladins or rangers. The settlement page shows the highest
+  level of every class. The DMG's "two of half that level" below the top is
+  replaced by the class's level ratio.
 - Who gets the higher levels: the career score `sqrt(relative age) + noise`,
   with prodigies (3%, +0.5) and stalled careers (12%, -0.4). Relative age is
   measured within the race's adult life (0 at adulthood, 1 at the venerable
@@ -192,9 +274,9 @@ Classes and levels are exact for each settlement's seed.
 - The settlement page and the generator both use `class_counts`
   (`world/previews.py`), so the table and the people always agree.
 - All numbers are provisional (mine, not checked against the DMG).
-- Not yet: the sliders do not shift the level caps.
+- Not yet: the sliders do not shift the highest levels.
 - People generated by earlier versions show as outdated
-  (`GENERATION_VERSION` is now 4); generate them again.
+  (`GENERATION_VERSION` is now 10); generate them again.
 
 ## Noise
 `engine/noise.py`: every candidate's weight is multiplied by a random factor

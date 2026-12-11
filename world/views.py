@@ -19,7 +19,7 @@ from .forms import SettlementForm
 from .generation import GENERATION_LIMIT, GenerationError, generate_people, people_status
 from .models import AgeGroup, MaritalStatus, Settlement, Sex
 from .couples import couple_stats
-from .previews import business_rows, class_counts, race_counts
+from .previews import business_rows, class_counts, highest_levels, race_counts
 
 PEOPLE_PER_PAGE = 50
 
@@ -78,6 +78,9 @@ def settlement_detail(request, pk):
     # result is empty.
     class_names = dict(CharacterClass.objects.values_list("slug", "name"))
     class_rows = _rows(class_counts(settlement), class_names)
+    tops = highest_levels(settlement)
+    for row in class_rows:
+        row["highest_level"] = tops[row["slug"]]
 
     # Races: the dominant race(s) take a share set by the homogeneity slider;
     # the other races share the rest (world/previews.py, engine/races.py).

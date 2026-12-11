@@ -4,10 +4,12 @@ from django.db import models
 from django.utils.translation import gettext_lazy as _
 
 from engine.abilities import validate_priority
-from engine.classes import validate_class_affinity
+from engine.classes import parse_dice, validate_class_affinity
+from engine.demographics import COMMUNITY_SIZE_NAMES
 from engine.effects import validate_effects
 from engine.names import validate_profile
 from engine.parameters import PARAMETERS
+from engine.skills import validate_profession_data
 from engine.weights import Rule
 
 
@@ -264,6 +266,13 @@ class CharacterClass(RulesEntity):
         help_text="Each level is this much as common as the one below (0.05 to 0.9).",
     )
 
+    # DMG "highest-level locals": the dice for the level of the highest-level
+    # member of this class in a settlement, before the community modifier.
+    highest_level_dice = models.CharField(
+        max_length=5, default="1d4",
+        help_text='Dice for the highest level in a settlement, e.g. "1d8" (DMG). '
+                  "The community size modifier is added (thorp -3 ... metropolis +12).")
+
     
     # The abilities this class needs most, most important first: all six
     # abilities exactly once. Empty = the default order (str, dex, con, int, wis, cha).
@@ -284,6 +293,10 @@ class CharacterClass(RulesEntity):
                 validate_priority(self.ability_priority)
             except ValueError as error:
                 raise ValidationError({"ability_priority": str(error)})
+        try:
+            parse_dice(self.highest_level_dice)
+        except ValueError as error:
+            raise ValidationError({"highest_level_dice": str(error)})
 
 class Alignment(models.TextChoices):
     """The nine D&D alignments. Used by deities now and by characters."""
@@ -457,6 +470,34 @@ class DeityWeightRule(WeightRule):
             )
         ]
 
+class Profession(RulesEntity):
+    """A job a person can do: miller, blacksmith, watchman, ...
+
+    Business types list the professions they employ. Some professions
+    (farmer, labourer) belong to no business type yet. Later, people get a
+    profession and the matching skills.
+    """
+
+    # The key abilities, most important first: ["str", "wis"].
+    abilities = models.JSONField(
+        default=list, blank=True,
+        help_text='Key abilities, most important first, e.g. ["str", "wis"].')
+    # D&D 3.5 skills, e.g. ["Profession (miller)", "Appraise", "Craft (carpentry)"].
+    skills = models.JSONField(
+        default=list, blank=True,
+        help_text='D&D 3.5 skills, e.g. ["Profession (miller)", "Appraise"].')
+
+    class Meta:
+        ordering = ["name"]
+
+    def clean(self):
+        """JSON fields accept anything, so check the shape here."""
+        try:
+            validate_profession_data(self.abilities, self.skills)
+        except ValueError as error:
+            raise ValidationError(str(error))
+
+
 class BusinessType(RulesEntity):
     """A kind of business: shoemaker, inn, blacksmith, ..."""
 
@@ -465,6 +506,22 @@ class BusinessType(RulesEntity):
     support_value = models.PositiveIntegerField(
         validators=[MinValueValidator(1)],
         help_text="One business of this kind per this many inhabitants.",
+    )
+
+    # A settlement basic: from this community size up, every settlement has at
+    # least one (unless a requires/forbids rule rules the kind out). Empty:
+    # no guarantee.
+    basic_from = models.CharField(
+        max_length=20, blank=True, choices=[(n, n) for n in COMMUNITY_SIZE_NAMES],
+        help_text="Every settlement of this size or larger has at least one.")
+
+    # The professions this kind of business employs. Not used by the
+    # generator yet: people get professions in a later piece.
+    professions = models.ManyToManyField(
+        Profession,
+        blank=True,
+        related_name="business_types",
+        help_text="The professions this kind of business employs.",
     )
 
     class Meta:
