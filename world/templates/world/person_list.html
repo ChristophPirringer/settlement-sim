@@ -8,7 +8,7 @@
   <h1>{% trans "People of" %} {{ settlement.name }}</h1>
 
   {% if page.paginator.count %}
-    <p class="muted">{% trans "Skills, equipment and the rest of the character sheets come in later pieces." %}</p>
+    <p class="muted">{% trans "Children, parents, households, skills and equipment come in later pieces." %}</p>
 
     <h2>{% trans "Summary" %}</h2>
     <table>
@@ -51,6 +51,31 @@
         {% endfor %}
       </tbody>
     </table>
+    <table>
+      <thead><tr><th>{% trans "Marital status" %}</th><th class="number">{% trans "People" %}</th></tr></thead>
+      <tbody>
+        {% for label, count in marital_summary %}
+          <tr><td>{{ label }}</td><td class="number">{{ count }}</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+
+    <h2>{% trans "Couples" %}</h2>
+    {% if couple_stats %}
+      <p class="muted">{% trans "Ages are compared in human-equivalent years: how far a person is through their own race's adult life, scaled to a human's. An elf of 175 and a human of 30 are at the same stage." %}</p>
+      <dl class="facts">
+        <dt>{% trans "Couples" %}</dt>
+        <dd>{{ couple_stats.couples }}</dd>
+        <dt>{% trans "Of different races" %}</dt>
+        <dd>{{ couple_stats.mixed }}</dd>
+        <dt>{% trans "Average age difference" %}</dt>
+        <dd>{{ couple_stats.mean_gap|floatformat:1 }} {% trans "years (the husband is older if positive)" %}</dd>
+        <dt>{% trans "Within five years of each other" %}</dt>
+        <dd>{{ couple_stats.within_five|floatformat:0 }}%</dd>
+      </dl>
+    {% else %}
+      <p class="muted">{% trans "Nobody is married here." %}</p>
+    {% endif %}
 
     <h2>{% trans "Average ability scores by age group" %}</h2>
     <p class="muted">{% trans "Older people lose physical ability (Str, Dex, Con) and gain mental ability (Int, Wis, Cha)." %}</p>
@@ -91,6 +116,8 @@
             <th class="number">{% trans "Level" %}</th>
             <th>{% trans "Sex" %}</th>
             <th class="number">{% trans "Age" %}</th>
+            <th>{% trans "Status" %}</th>
+            <th>{% trans "Spouse" %}</th>
             <th class="number">Str</th>
             <th class="number">Dex</th>
             <th class="number">Con</th>
@@ -117,6 +144,8 @@
               <td class="number">{% if person.character_class %}{{ person.level }}{% else %}—{% endif %}</td>
               <td>{{ person.get_sex_display }}</td>
               <td class="number">{{ person.age }} <span class="muted">({{ person.get_age_group_display }})</span></td>
+              <td>{{ person.get_marital_status_display }}</td>
+              <td>{% if person.spouse %}#{{ person.spouse.number }} {{ person.spouse.full_name }}{% else %}—{% endif %}</td>
               <td class="number">{{ person.str_score }}</td>
               <td class="number">{{ person.dex_score }}</td>
               <td class="number">{{ person.con_score }}</td>

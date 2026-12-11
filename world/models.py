@@ -96,7 +96,6 @@ class Settlement(models.Model):
         return community_size(self.population)
 
 
-
 class Sex(models.TextChoices):
     # The stored values must match engine/people.py.
     FEMALE = "female", "Female"
@@ -109,6 +108,13 @@ class AgeGroup(models.TextChoices):
     MIDDLE = "middle", "Middle age"
     OLD = "old", "Old"
     VENERABLE = "venerable", "Venerable"
+
+
+class MaritalStatus(models.TextChoices):
+    # The stored values must match engine/marriage.py.
+    SINGLE = "single", "Single"
+    MARRIED = "married", "Married"
+    WIDOWED = "widowed", "Widowed"
 
 
 class Person(models.Model):
@@ -157,6 +163,14 @@ class Person(models.Model):
     # hit die, every further level is rolled. 0 for people generated before
     # hit points existed; generate them again.
     hit_points = models.PositiveSmallIntegerField(default=0)
+
+    # Marital status and spouse (engine/marriage.py). Couples are one man and
+    # one woman for now, and the link goes both ways. A widowed person's late
+    # spouse is not stored yet.
+    marital_status = models.CharField(
+        max_length=8, choices=MaritalStatus.choices, default=MaritalStatus.SINGLE)
+    spouse = models.OneToOneField(
+        "self", null=True, blank=True, on_delete=models.SET_NULL, related_name="+")
 
     class Meta:
         ordering = ["index"]

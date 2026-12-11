@@ -17,7 +17,8 @@ from rules.weighting import deity_weights
 
 from .forms import SettlementForm
 from .generation import GENERATION_LIMIT, GenerationError, generate_people, people_status
-from .models import AgeGroup, Settlement, Sex
+from .models import AgeGroup, MaritalStatus, Settlement, Sex
+from .couples import couple_stats
 from .previews import business_rows, class_counts, race_counts
 
 PEOPLE_PER_PAGE = 50
@@ -168,7 +169,7 @@ def person_list(request, pk):
 
     # Fifty people per page. get_page never crashes: a bad or too large
     # page number gives the first or last page.
-    people = settlement.people.select_related("race", "character_class")
+    people = settlement.people.select_related("race", "character_class", "spouse")
     page = Paginator(people, PEOPLE_PER_PAGE).get_page(request.GET.get("page"))
 
     # The always-on effects of each race's traits (engine/effects.py), loaded
@@ -214,6 +215,7 @@ def person_list(request, pk):
     level_summary = sorted(counted("level"))
     age_counts = dict(counted("age_group"))
     sex_counts = dict(counted("sex"))
+    marital_counts = dict(counted("marital_status"))
 
     # The average of each ability score per age group, which shows the effect
     # of aging. The aliases avg_str, avg_dex, ... avoid clashing with the
@@ -240,6 +242,10 @@ def person_list(request, pk):
         "age_summary": [(label, age_counts.get(value, 0)) for value, label in AgeGroup.choices],
         "sex_summary": [(label, sex_counts.get(value, 0)) for value, label in Sex.choices],
         "ability_averages": ability_averages,
+        "marital_summary": [
+            (label, marital_counts.get(value, 0)) for value, label in MaritalStatus.choices
+        ],
+        "couple_stats": couple_stats(settlement),
     }
     return render(request, "world/person_list.html", context)
     settlement = get_object_or_404(Settlement, pk=pk, owner=request.user)

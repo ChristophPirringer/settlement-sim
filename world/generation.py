@@ -16,6 +16,7 @@ from engine.classes import (
     relative_age,
 )
 from engine.combat import roll_hit_points
+from engine.marriage import assign_marriages, life_position, mixed_marriage_weight
 from engine.names import person_name
 from engine.people import age_group_counts, age_group_order, person_traits, race_order
 from rules.models import CharacterClass, Race
@@ -30,7 +31,7 @@ GENERATION_LIMIT = 10_000
 # Raise this number whenever a change to the engine makes the people of
 # existing settlements different. Their stored fingerprints then no longer
 # match, and the page marks them as outdated.
-GENERATION_VERSION = 6
+GENERATION_VERSION = 7
 
 
 class GenerationError(Exception):
@@ -87,6 +88,7 @@ def generate_people(settlement):
         raise GenerationError(_("No classes are available. Load the rules data first."))
 
     seed = settlement.seed
+    parameters = settlement.effective_parameters
     races = {race.slug: race for race in Race.objects.filter(slug__in=counts)}
     ages = {
         slug: (race.adulthood_age, race.middle_age, race.old_age, race.venerable_age)
@@ -167,6 +169,19 @@ def generate_people(settlement):
         for index in range(len(traits))
     }
 
+    # Step 7: marital status and couples (engine/marriage.py). Ages are
+    # compared in human-equivalent years, so an elf and a human of about the
+    # same stage of life can marry. The intermarriage slider decides how
+    # often people marry across races.
+    marital = assign_marriages(
+        seed,
+        [
+            (index, sex, group, slug, life_position(age, ages[slug][0], ages[slug][3]))
+            for index, (slug, sex, group, age, given, family) in enumerate(traits)
+        ],
+        mixed_marriage_weight(parameters["intermarriage"]),
+    )
+
     people = [
         Person(
             settlement=settlement, index=index, race=races[slug],
@@ -174,6 +189,7 @@ def generate_people(settlement):
             given_name=given, family_name=family,
             character_class=classes[class_of[index]], level=level_of[index],
             hit_points=hit_points[index],
+            marital_status=marital[index][0],
             **{f"{ability}_score": ability_scores[index][ability] for ability in ABILITIES},
         )
         for index, (slug, sex, group, age, given, family) in enumerate(traits)
@@ -184,6 +200,23 @@ def generate_people(settlement):
     with transaction.atomic():
         settlement.people.all().delete()
         Person.objects.bulk_create(people, batch_size=1000)
+
+        # The spouse links need the database ids, which exist only now. So
+        # the couples are linked in a second pass (both directions).
+        pairs = [
+            (index, spouse_index)
+            for index, (status, spouse_index) in marital.items()
+            if spouse_index is not None
+        ]
+        if pairs:
+            by_index = {person.index: person for person in settlement.people.only("index")}
+            linked = []
+            for index, spouse_index in pairs:
+                person = by_index[index]
+                person.spouse = by_index[spouse_index]
+                linked.append(person)
+            Person.objects.bulk_update(linked, ["spouse"], batch_size=1000)
+
         # update() instead of save(), so "last changed" does not move.
         Settlement.objects.filter(pk=settlement.pk).update(people_fingerprint=fingerprint)
     settlement.people_fingerprint = fingerprint

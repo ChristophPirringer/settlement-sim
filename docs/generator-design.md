@@ -311,6 +311,34 @@ each other as before. `GENERATION_VERSION` is now 6.
 - Not yet: situational bonuses (they will be shown next to the numbers),
   armor and shields, touch and flat-footed AC, the Hide size modifier.
 
+## Marriage and couples
+`engine/marriage.py` gives every adult a marital status and, if married, a
+spouse (`Person.spouse`, a one-to-one link set in both directions; it needs
+database ids, so `generate_people` links the couples in a second pass).
+
+- Status: each person aims for single, married or widowed by age group
+  (adult 38/60/2%, middle age 10/75/15%, old 7/55/38%, venerable 5/35/60%).
+  Nobody under human-equivalent 18 aims to marry. The married share varies per
+  settlement (`RATE_NOISE` 0.15). People who aim to marry but find nobody are
+  single (adults) or widowed (older people).
+- Age: ages are compared in human-equivalent years (`life_position`: how far
+  through the race's adult life, scaled to a human's 55 adult years). An elf
+  of 175 is about as far along as a human of 30. Husbands are on average 2
+  years older, with a spread of 4 years; nobody is matched more than 12 years
+  from that average.
+- Matching (`match_couples`): the men go in a shuffled order. Each meets up to
+  12 women of his own race and up to 12 of other races in the right age
+  window, and picks one by closeness of age (own race counts fully, other
+  races by the intermarriage factor) or stays single (weight 0.25). A minority
+  man in a settlement of another race therefore mostly marries within his
+  group, or stays single.
+- The intermarriage slider sets the factor for a candidate of another race:
+  0 gives none, 50 about 3 mixed couples per 100 marriages, 100 about one in
+  three. Specific race pairs are not modelled yet.
+- Not yet: same-sex couples, remarriage, a late spouse stored for widowed
+  people, children and households (next).
+- All numbers are provisional (mine). `GENERATION_VERSION` is now 7.
+
 ## Planned
 - Race affinity rules (a deity or class depends on the settlement's races).
 - Building types with requirements (a basilica needs a large settlement).
