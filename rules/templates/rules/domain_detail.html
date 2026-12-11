@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% load i18n srd %}
+
+{% block title %}{{ domain.name }} | Settlement Simulator{% endblock %}
+
+{% block content %}
+  <p><a href="{% url 'rules:domain_list' %}">&larr; {% trans "All domains" %}</a></p>
+  <h1>{% blocktrans with name=domain.name %}{{ name }} domain{% endblocktrans %}</h1>
+  {% if user.is_superuser %}<p><a href="{% url 'rules:editor_edit' 'domains' domain.pk %}">{% trans "Edit" %}</a></p>{% endif %}
+
+  {% if domain.granted_power %}
+    <h2>{% trans "Granted power" %}</h2>
+    {% srd domain.granted_power %}
+  {% endif %}
+
+  {% if spells %}
+    <h2>{% trans "Domain spells" %}</h2>
+    <table>
+      <thead><tr><th class="number">{% trans "Level" %}</th><th>{% trans "Spell" %}</th></tr></thead>
+      <tbody>
+        {% for level, spell in spells %}
+          <tr><td class="number">{{ level }}</td><td><a href="{% url 'rules:spell_detail' spell.slug %}">{{ spell.name }}</a></td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  {% endif %}
+  {% srd domain.description %}
+
+  {% if deities %}
+    <h2>{% trans "Deities" %}</h2>
+    <p>{% for deity in deities %}<a href="{% url 'rules:deity_detail' deity.slug %}">{{ deity.name }}</a>{% if not forloop.last %}, {% endif %}{% endfor %}</p>
+  {% endif %}
+{% endblock %}

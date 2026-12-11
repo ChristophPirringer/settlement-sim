@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% load i18n srd %}
+
+{% block title %}{% trans "Domains" %} | Settlement Simulator{% endblock %}
+
+{% block content %}
+  <h1>{% trans "Domains" %}</h1>
+  <p>{% trans "A cleric chooses two domains of their deity. Each domain grants a power and adds one spell per spell level to the cleric's domain slots." %}</p>
+  <table>
+    <thead><tr><th>{% trans "Domain" %}</th><th>{% trans "Granted power" %}</th><th>{% trans "Deities" %}</th></tr></thead>
+    <tbody>
+      {% for domain in domains %}
+        <tr>
+          <td><a href="{% url 'rules:domain_detail' domain.slug %}">{{ domain.name }}</a></td>
+          <td>{% srd_inline domain.granted_power|truncatewords:20 %}</td>
+          <td>{{ domain.deities.all|length }}</td>
+        </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+{% endblock %}

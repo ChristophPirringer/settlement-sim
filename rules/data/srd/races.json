@@ -35,7 +35,7 @@
     }
   },
   {
-    "name": "Dwarf", "slug": "dwarf", "base_weight": 3,
+    "name": "Dwarf", "slug": "dwarf", "alignment_tendency": "LG", "base_weight": 3,
     "traits": [
       {"name": "Darkvision (60 ft.)", "slug": "darkvision-60", "kind": "sense", "description": "Sees in total darkness up to 60 feet, in black and white."},
       {"name": "Stonecunning", "slug": "dwarf-stonecunning", "kind": "bonus", "description": "Notices unusual stonework, even without looking for it.", "effects": [{"target": "skill.search", "bonus": 2, "type": "racial", "condition": "unusual stonework"}]},
@@ -80,7 +80,7 @@
     }
   },
   {
-    "name": "Elf", "slug": "elf", "base_weight": 5,
+    "name": "Elf", "slug": "elf", "alignment_tendency": "CG", "base_weight": 5,
     "traits": [
       {"name": "Sleep immunity", "slug": "sleep-immunity", "kind": "immunity", "description": "Immune to magical sleep effects."},
       {"name": "Enchantment resistance", "slug": "enchantment-resistance", "kind": "bonus", "description": "Better saving throws against enchantment spells and effects.", "effects": [{"target": "save.all", "bonus": 2, "type": "racial", "condition": "enchantment spells and effects"}]},
@@ -120,7 +120,7 @@
     }
   },
   {
-    "name": "Gnome", "slug": "gnome", "base_weight": 2,
+    "name": "Gnome", "slug": "gnome", "alignment_tendency": "NG", "base_weight": 2,
     "traits": [
       {"name": "Low-light vision", "slug": "low-light-vision", "kind": "sense", "description": "Sees much farther than a human in dim light."},
       {"name": "Illusion resistance", "slug": "gnome-illusion-resistance", "kind": "bonus", "description": "Better saves against illusions.", "effects": [{"target": "save.all", "bonus": 2, "type": "racial", "condition": "illusions"}]},
@@ -163,7 +163,7 @@
     }
   },
   {
-    "name": "Half-Elf", "slug": "half-elf", "base_weight": 1,
+    "name": "Half-Elf", "slug": "half-elf", "alignment_tendency": "CG", "base_weight": 1,
     "traits": [
       {"name": "Low-light vision", "slug": "low-light-vision", "kind": "sense", "description": "Sees much farther than a human in dim light."},
       {"name": "Sleep immunity", "slug": "sleep-immunity", "kind": "immunity", "description": "Immune to magical sleep effects."},
@@ -182,7 +182,7 @@
     "naming": {"blend": {"human": 1, "elf": 1}}
   },
   {
-    "name": "Half-Orc", "slug": "half-orc", "base_weight": 1,
+    "name": "Half-Orc", "slug": "half-orc", "alignment_tendency": "CN", "base_weight": 1,
     "traits": [
       {"name": "Darkvision (60 ft.)", "slug": "darkvision-60", "kind": "sense", "description": "Sees in total darkness up to 60 feet, in black and white."},
       {"name": "Orc blood", "slug": "half-orc-orc-blood", "kind": "other", "description": "Counts as an orc for any effect that depends on race."}
@@ -218,7 +218,7 @@
     }
   },
   {
-    "name": "Halfling", "slug": "halfling", "base_weight": 9,
+    "name": "Halfling", "slug": "halfling", "alignment_tendency": "N", "base_weight": 9,
     "traits": [
       {"name": "Nimble", "slug": "halfling-agility", "kind": "bonus", "description": "Light, quick and quiet.", "effects": [{"target": "skill.climb", "bonus": 2, "type": "racial"}, {"target": "skill.jump", "bonus": 2, "type": "racial"}, {"target": "skill.move-silently", "bonus": 2, "type": "racial"}]},
       {"name": "Lucky", "slug": "halfling-luck", "kind": "bonus", "description": "Better at all saving throws.", "effects": [{"target": "save.all", "bonus": 1, "type": "racial"}]},

@@ -6,6 +6,7 @@
 {% block content %}
   <p><a href="{% url 'rules:race_list' %}">&larr; {% trans "All races" %}</a></p>
   <h1>{{ race.name }}</h1>
+  {% if user.is_superuser %}<p><a href="{% url 'rules:editor_edit' 'races' race.pk %}">{% trans "Edit" %}</a></p>{% endif %}
   {# linebreaks turns blank lines in the text into paragraphs #}
   {{ race.description|linebreaks }}
 

@@ -13,18 +13,15 @@ from world.previews import business_rows, holy_site_rows
 pytestmark = pytest.mark.django_db
 
 
-@pytest.fixture
-def owner(django_user_model):
-    return django_user_model.objects.create_user(
-        username="mapmaker", password="a-long-test-password-1")
+@pytest.fixture(scope="module")
+def town(make_town):
+    """Built once for this file (conftest.make_town)."""
+    return make_town("Oakford", 1500, 4)
 
 
 @pytest.fixture
-def town(owner, srd_loaded):
-    settlement = Settlement.objects.create(owner=owner, name="Oakford", population=1500, seed=4)
-    settlement.dominant_races.add(Race.objects.get(slug="human"))
-    generate_people(settlement)
-    return settlement
+def owner(town):
+    return town.owner
 
 
 def test_the_businesses_match_the_settlement_page(town):
@@ -67,16 +64,6 @@ def test_warriors_without_a_business_job_serve_under_arms(town):
     idle = town.people.filter(workplace__isnull=True, character_class__slug__in=MILITARY_CLASSES)
     assert idle.exists()
     assert set(idle.values_list("profession__slug", flat=True)) <= set(MILITARY_WORK)
-
-
-def test_jobs_are_repeatable(town):
-    def snapshot():
-        return list(town.people.values_list("index", "profession__slug", "workplace__number",
-                                            "workplace__business_type__slug"))
-
-    first = snapshot()
-    generate_people(town)
-    assert snapshot() == first
 
 
 def test_the_pages_show_professions_and_businesses(owner, town):

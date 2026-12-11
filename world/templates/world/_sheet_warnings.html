@@ -1,0 +1,7 @@
+{% load i18n %}
+{% if warnings %}
+  <div class="message warning">
+    <strong>{% trans "Against the rules" %}:</strong>
+    <ul>{% for warning in warnings %}<li>{{ warning }}</li>{% endfor %}</ul>
+  </div>
+{% endif %}

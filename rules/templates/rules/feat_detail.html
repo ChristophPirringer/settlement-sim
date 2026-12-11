@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% load i18n srd %}
+
+{% block title %}{{ feat.name }} | Settlement Simulator{% endblock %}
+
+{% block content %}
+  <p><a href="{% url 'rules:feat_list' %}">&larr; {% trans "All feats" %}</a></p>
+  <h1>{{ feat.name }}</h1>
+  {% if user.is_superuser %}<p><a href="{% url 'rules:editor_edit' 'feats' feat.pk %}">{% trans "Edit" %}</a></p>{% endif %}
+  <p class="muted">{{ feat.types|join:", " }}{% if feat.fighter_bonus %} &middot; {% trans "Fighter bonus feat" %}{% endif %}</p>
+  {% srd feat.description %}
+
+  <dl class="facts">
+    {% if feat.prerequisites_text %}<dt>{% trans "Prerequisites" %}</dt><dd>{% srd_inline feat.prerequisites_text %}</dd>{% endif %}
+    <dt>{% trans "Benefit" %}</dt><dd>{% srd feat.benefit %}</dd>
+    {% if feat.normal %}<dt>{% trans "Normal" %}</dt><dd>{% srd feat.normal %}</dd>{% endif %}
+    {% if feat.special %}<dt>{% trans "Special" %}</dt><dd>{% srd feat.special %}</dd>{% endif %}
+    {% if leads_to %}
+      <dt>{% trans "Required for" %}</dt>
+      <dd>{% for other in leads_to %}<a href="{% url 'rules:feat_detail' other.slug %}">{{ other.name }}</a>{% if not forloop.last %}, {% endif %}{% endfor %}</dd>
+    {% endif %}
+    {% if granted_by %}
+      <dt>{% trans "From classes" %}</dt>
+      <dd>{% for cls in granted_by %}<a href="{% url 'rules:class_detail' cls.slug %}">{{ cls.name }}</a>{% if not forloop.last %}, {% endif %}{% endfor %}</dd>
+    {% endif %}
+  </dl>
+
+  <p class="muted">{% trans "Source" %}: {{ feat.source.name }} &middot;
+    <a href="{% url 'rules:license' %}">{% trans "Open Game License" %}</a></p>
+{% endblock %}

@@ -22,11 +22,12 @@
         <tbody>
           {% for business, staff in rows %}
             <tr>
-              <td>{{ business }}</td>
+              <td>{{ business }}{% if business.edited %} <span class="muted">({% trans "edited" %})</span>{% endif %}
+                <br><a href="{% url 'world:business_edit' settlement.pk business.pk %}">{% trans "Edit" %}</a></td>
               <td>{% if business.owner %}#{{ business.owner.number }} {{ business.owner.full_name }} <span class="muted">({{ business.owner.profession.name }})</span>{% else %}—{% endif %}</td>
               <td class="number">{{ business.staff_count }}</td>
               <td>
-                {% for person in staff %}#{{ person.number }} {{ person.profession.name }} <span class="muted">({{ person.character_class.name }} {{ person.level }})</span>{% if not forloop.last %}, {% endif %}{% empty %}—{% endfor %}
+                {% for person in staff %}<a href="{% url 'world:person_detail' settlement.pk person.number %}">#{{ person.number }}</a> {{ person.profession.name }} <span class="muted">({{ person.character_class.name }} {{ person.level }})</span>{% if not forloop.last %}, {% endif %}{% empty %}—{% endfor %}
               </td>
             </tr>
           {% endfor %}

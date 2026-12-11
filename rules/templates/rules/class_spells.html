@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% load i18n %}
+
+{% block title %}{% blocktrans with name=cls.name %}{{ name }} spells{% endblocktrans %} | Settlement Simulator{% endblock %}
+
+{% block content %}
+  <p><a href="{% url 'rules:class_detail' cls.slug %}">&larr; {{ cls.name }}</a></p>
+  <h1>{% blocktrans with name=cls.name %}{{ name }} spell list{% endblocktrans %}</h1>
+  {% for level, spells in levels %}
+    <h2 id="level-{{ level }}">{% blocktrans %}Level {{ level }}{% endblocktrans %}</h2>
+    <table>
+      <thead><tr><th>{% trans "Spell" %}</th><th>{% trans "School" %}</th></tr></thead>
+      <tbody>
+        {% for spell in spells %}
+          <tr>
+            <td><a href="{% url 'rules:spell_detail' spell.slug %}">{{ spell.name }}</a></td>
+            <td>{{ spell.school }}{% if spell.subschool %} ({{ spell.subschool }}){% endif %}{% if spell.descriptors %} [{{ spell.descriptors|join:", " }}]{% endif %}</td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  {% empty %}
+    <p>{% trans "No spells have been loaded yet." %}</p>
+  {% endfor %}
+{% endblock %}

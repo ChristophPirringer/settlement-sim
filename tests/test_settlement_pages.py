@@ -3,7 +3,7 @@ from django.test import Client
 from django.urls import reverse
 
 from engine.parameters import PARAMETERS
-from rules.models import Race, Source
+from rules.models import Race
 from world.models import Settlement
 
 pytestmark = pytest.mark.django_db
@@ -11,12 +11,9 @@ pytestmark = pytest.mark.django_db
 
 @pytest.fixture(autouse=True)
 def human(db):
-    """autouse: every test in this file starts with a Human race, because a
-    settlement form now requires at least one dominant race."""
-    source = Source.objects.create(
-        name="System Reference Document 3.5", abbreviation="SRD", is_srd=True
-    )
-    return Race.objects.create(name="Human", slug="human", source=source)
+    """autouse: the Human race (from the session's rules data), because a
+    settlement form requires at least one dominant race."""
+    return Race.objects.get(slug="human")
 
 
 def valid_data(**overrides):
@@ -292,7 +289,7 @@ def test_more_religious_settlements_have_more_followers(owner_client, owner, srd
     assert followers(secular) == 200
 
 
-def test_detail_page_works_before_any_rules_are_loaded(owner_client, owner):
+def test_detail_page_works_before_any_rules_are_loaded(owner_client, owner, empty_rules):
     """A fresh install has no classes or deities until load_srd runs.
     The page must show its 'nothing loaded' messages instead of crashing."""
     town = Settlement.objects.create(owner=owner, name="Oakford", population=500)

@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% load i18n srd %}
+
+{% block title %}{% trans "Open Game License" %} | Settlement Simulator{% endblock %}
+
+{% block content %}
+  <p>{% trans "The classes, spells, feats and domains in this tool come from the System Reference Document 3.5 and are Open Game Content under the license below." %}</p>
+  {% srd text 2 %}
+{% endblock %}

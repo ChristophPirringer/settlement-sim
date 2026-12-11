@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% load i18n %}
+
+{% block title %}{% trans "Reset rules data" %} | Settlement Simulator{% endblock %}
+
+{% block content %}
+  <p><a href="{% url 'accounts:settings' %}">&larr; {% trans "Settings" %}</a></p>
+  <h1>{% trans "Reset all rules data to the SRD standard" %}</h1>
+  {% if blocked %}
+    <p class="message error">{% trans "Nothing was changed: these hand-added entries are still used by settlements. Generate those settlements again without them, or delete the settlements, and try again." %}</p>
+    <ul>
+      {% for entry, settlements in blocked %}
+        <li>{{ entry }}: {% for settlement in settlements %}{{ settlement.name }} <span class="muted">({{ settlement.owner }})</span>{% if not forloop.last %}, {% endif %}{% endfor %}</li>
+      {% endfor %}
+    </ul>
+  {% else %}
+    <p>{% trans "Every class, feat, spell, domain, deity, race, profession and business type goes back to the standard data shipped with this tool (the SRD and the tool's own additions): edited values are undone, deleted standard entries come back, and entries added by hand are deleted. Existing settlements keep their people; generate them again to use the restored rules." %}</p>
+    {% if extras %}
+      <h2>{% trans "Hand-added entries that will be deleted" %}</h2>
+      <dl class="facts">
+        {% for label, rows in extras %}
+          <dt>{{ label }}</dt><dd>{{ rows|join:", " }}</dd>
+        {% endfor %}
+      </dl>
+    {% else %}
+      <p class="muted">{% trans "There are no hand-added entries." %}</p>
+    {% endif %}
+    <form method="post" action="{% url 'rules:reset_run' %}">
+      {% csrf_token %}
+      <p class="actions"><button type="submit" class="button-danger">{% trans "Reset all rules data" %}</button>
+        <a href="{% url 'accounts:settings' %}">{% trans "Cancel" %}</a></p>
+    </form>
+  {% endif %}
+{% endblock %}

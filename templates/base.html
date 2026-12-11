@@ -19,6 +19,9 @@
         <a href="{% url 'rules:race_list' %}">{% trans "Races" %}</a>
         <a href="{% url 'rules:class_list' %}">{% trans "Classes" %}</a>
         <a href="{% url 'rules:deity_list' %}">{% trans "Deities" %}</a>
+        <a href="{% url 'rules:domain_list' %}">{% trans "Domains" %}</a>
+        <a href="{% url 'rules:spell_list' %}">{% trans "Spells" %}</a>
+        <a href="{% url 'rules:feat_list' %}">{% trans "Feats" %}</a>
       {% endif %}
     </nav>
 
@@ -53,6 +56,8 @@
 
   <footer class="site-footer">
     {% trans "Business-density formulas based on 'Medieval Demographics Made Easy' by S. John Ross." %}
+    &middot; {% trans "Rules content from the System Reference Document 3.5" %}
+    (<a href="{% url 'rules:license' %}">{% trans "Open Game License" %}</a>)
   </footer>
 </body>
 </html>

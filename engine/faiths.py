@@ -131,7 +131,7 @@ OTHER_RACE_FACTOR = 0.4
 FAMILY_FACTOR = 8.0
 
 
-def assign_faiths(seed, people, quotas, affinities, relatives):
+def assign_faiths(seed, people, quotas, affinities, relatives, compatible=None):
     """Which deity each inhabitant follows (None: no deity).
 
     people:     list of (index, race slug, class slug, years since birth).
@@ -140,6 +140,10 @@ def assign_faiths(seed, people, quotas, affinities, relatives):
     affinities: dict of deity slug -> race slugs it is tied to (empty: universal).
     relatives:  dict of index -> indexes of the partner and parents who are
                 inhabitants too.
+    compatible: optional function(class slug, deity slug) -> bool: whether a
+                member of that class can follow that deity (a paladin cannot
+                follow an evil god). A devout person whom no deity with quota
+                left suits takes any suitable deity, or none.
 
     Exact counts: the followers of each deity match the quotas, unless there
     are more adepts, clerics and paladins than devout people (they always
@@ -160,10 +164,14 @@ def assign_faiths(seed, people, quotas, affinities, relatives):
     devout = set(forced) | set(others[:max(0, total - len(forced))])
 
     remaining = dict(quotas)
-    info = {index: (race, born) for index, race, class_slug, born in people}
+    info = {index: (race, born, class_slug) for index, race, class_slug, born in people}
     for index in sorted(devout, key=lambda i: (-info[i][1], i)):
-        race = info[index][0]
-        pool = {slug: count for slug, count in remaining.items() if count > 0} or dict(quotas)
+        race, _born, class_slug = info[index]
+        fits = (lambda slug: compatible(class_slug, slug)) if compatible else (lambda slug: True)
+        pool = ({slug: count for slug, count in remaining.items() if count > 0 and fits(slug)}
+                or {slug: count for slug, count in quotas.items() if fits(slug)})
+        if not pool:
+            continue  # no deity of the settlement suits this person
         weights = {}
         for slug, count in pool.items():
             tied = affinities.get(slug) or ()

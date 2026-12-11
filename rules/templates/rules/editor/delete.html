@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% load i18n %}
+
+{% block title %}{% trans "Delete" %} {{ entry }} | Settlement Simulator{% endblock %}
+
+{% block content %}
+  <p><a href="{% url 'rules:editor_edit' kind.key entry.pk %}">&larr; {{ entry }}</a></p>
+  <h1>{% blocktrans with name=entry %}Delete {{ name }}?{% endblocktrans %}</h1>
+  {% if used_by %}
+    <p>{% trans "This entry cannot be deleted: these settlements use it. Generate their people again without it, or delete the settlements first. You can also make it inactive instead: it then disappears from the catalog and from new generations." %}</p>
+    <ul>
+      {% for settlement in used_by %}
+        <li>{{ settlement.name }} <span class="muted">({{ settlement.owner }})</span></li>
+      {% endfor %}
+    </ul>
+  {% else %}
+    <p>{% trans "No settlement uses it. Deleting cannot be undone, except by resetting all rules data to the standard, which brings back standard entries only." %}</p>
+    <form method="post">
+      {% csrf_token %}
+      <p class="actions"><button type="submit" class="button-danger">{% trans "Delete" %}</button>
+        <a href="{% url 'rules:editor_list' kind.key %}">{% trans "Cancel" %}</a></p>
+    </form>
+  {% endif %}
+{% endblock %}

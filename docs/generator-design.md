@@ -386,7 +386,7 @@ each other as before. `GENERATION_VERSION` is now 6.
 - Everything else is computed when shown (`derived_stats`), not stored, so
   it cannot go stale when armor, feats and items arrive: saves are the class
   progression plus the ability modifier (Fort Con, Ref Dex, Will Wis) plus the
-  racial effects that always apply; melee and ranged attack are the base
+  racial and feat effects that always apply; melee and ranged attack are the base
   attack bonus plus Str or Dex, the size modifier and always-on effects; AC is
   10 plus Dex, the size modifier and always-on effects; initiative is Dex plus
   effects. Effects follow the stacking rule of `engine/effects.py`.
@@ -523,8 +523,9 @@ profession's skills, its interests, then its favourites.
   and Craft subject come from their own stream. So two level 1 commoners
   with the same abilities still end up with different skills.
 - Stored as `Person.skills` (`{"Profession (farmer)": 4, "Spot": 0.5}`). The
-  person page adds the key ability modifier; racial and situational skill
-  bonuses are not added yet.
+  person page adds the key ability modifier and the always-on racial and feat
+  bonuses (`engine/feats.skill_bonus`; a bonus on Craft counts for every Craft
+  subject); situational bonuses are left out.
 
 ## Families
 `engine/families.py`, pure Python. Every adult inhabitant gets two parents,
@@ -577,6 +578,150 @@ records have no class, skills or job; they are not inhabitants:
   elsewhere or died (age, years ago). Light records have a page too.
 - A 10,000 settlement takes about 12 seconds and has about 10,000 light
   records besides its inhabitants.
+
+## SRD reference: classes, spells, feats, domains
+The rules text comes from the System Reference Document 3.5 (core rules: 11
+base and 5 NPC classes, 616 spells including the cleric domains, 110 feats;
+no psionics, epic rules, divine ranks or prestige classes). It is Open Game
+Content under the Open Game License 1.0a (`rules/data/srd/ogl.md`, shown at
+`/rules/license/` and linked in the footer).
+- Source: the Markdown edition of the SRD (github.com/olimot/srd-v3.5-md),
+  converted once by a script into the data files; the files are what the
+  project keeps, edited by hand from then on:
+  - `spells.json`: school, subschool, descriptors, class levels (`{"wizard":
+    3}`, the adept list included), domain levels, components, casting time,
+    range, target/effect/area (`aim`), duration, saving throw, spell
+    resistance and the text.
+  - `feats.json`: types, fighter bonus feat or not, the prerequisites as text
+    and structured (`{"ability": "str", "minimum": 13}`, `{"feat":
+    "power-attack"}`, `base_attack`, `caster_level`, `character_level`,
+    `class`, `skill`, `class_feature`, `proficiency`; `text` for what cannot
+    be checked), benefit, normal, special.
+  - `classes.json` adds per class: alignment, the class table (`progression`:
+    special, spells per day, spells known, the monk's extra columns), the
+    class features and other sections as text, `spellcasting` (list, kind,
+    style, ability, domains, half caster ratio) and `feat_grants` (granted
+    feats, bonus feat levels and the pool they come from, ranger combat
+    styles).
+  - `domains.json`: the granted powers. Charm 4, Liberation 9, Madness 1 and
+    Rune 8 name 3.0 spells the 3.5 SRD does not have (Emotion, Unbinding,
+    Random Action, Symbol); that domain level stays empty.
+- Pages (`rules/views.py`): spells (filter by list, level, school, name),
+  spell, feats (by type, fighter bonus feats), feat (what it leads to, which
+  classes grant it), class (full table with links from the Special column to
+  the feature, spells per day and known, features, the feats from the class,
+  link to the spell list), class spell list by level, domains, domain (power,
+  spells, deities), license.
+- Text: `rules/srd_text.py` renders the small Markdown subset the data uses.
+  Everything is escaped; only table tags pass, without attributes. An italic
+  spell name ("_fireball_", "_greater dispel magic_") links to the spell, a
+  feat name as written in the rules ("Power Attack") to the feat ("Run" is
+  too common a word to link); a page never links to itself.
+
+## Class features, feats and spells of each person
+`world/character_build.py` (with `engine/class_features.py`, `engine/feats.py`,
+`engine/spellcasting.py`), at generation, stored on the person:
+- Class features (`Person.class_features`): every Special entry of the class
+  table up to the person's level; an entry that improves an earlier one
+  replaces it (rage 1/day -> 2/day, sneak attack +1d6 -> +2d6), each linked
+  to the feature's text on the class page.
+- Feats (`Person.feats`, `[{"slug", "choice", "source"}]`), level by level:
+  one at 1st level and every 3rd level, humans one more at 1st; fighter bonus
+  feats (1st and every even level), wizard bonus feats (5th, 10th, ...;
+  metamagic, item creation, Spell Mastery), the monk's choices (no
+  prerequisites needed), ranger combat style (a seeded choice of archery or
+  two-weapon), granted feats (Scribe Scroll, Track, Endurance, Improved
+  Unarmed Strike). A feat is taken only if its prerequisites are met at that
+  level (skill ranks approximated as at most level + 3); prerequisites
+  written as text are never met, so such feats are never drawn. People who
+  cast no spells never take metamagic or spell feats. The draw: the class's
+  favourite feats, the profession's category, 0.15 for any other feat, x
+  exp(gauss(0, 0.6)). Choices: Skill Focus prefers the main profession skill;
+  Weapon Focus a class weapon (clerics and paladins: the deity's favoured
+  weapon); specialization and greater feats follow an earlier focus.
+- Feat effects count in the numbers: skill feats +2 on their two skills,
+  Skill Focus +3, Great Fortitude, Lightning Reflexes, Iron Will +2,
+  Improved Initiative +4 (computed when shown); Toughness +3 hit points
+  (added to the stored hit points).
+- Spellcasting (`Person.spellcasting`): caster level (paladin and ranger:
+  half their level, from 4th), spells per day by spell level with bonus
+  spells (`1 + (mod - level) // 4` once the modifier reaches the level), none
+  for a level whose ability score is below 10 + spell level; clerics get one
+  domain slot per level they can cast and two domains of their deity.
+  Prepared casters (cleric, druid, paladin, ranger, adept) get only their
+  slots: they prepare from the whole list. Sorcerers and bards get spells
+  known as in the table; wizards a spellbook with every cantrip, 3 + Int
+  modifier 1st-level spells and 2 more per level, favouring the highest level
+  they can cast. Spells are a weighted draw with noise and a bias by the
+  profession's category (healers: healing, performers: enchantment and
+  illusion, ...).
+- Each person draws from their own streams ("feats", "spells"), so the
+  builds are reproducible.
+
+## Alignment
+`engine/alignment.py`, step 9b of generation (after faith):
+- Class rules are fixed (`CharacterClass.allowed_alignments`, from the SRD
+  text): paladin LG, monk any lawful, barbarian and bard any nonlawful,
+  druid any neutral. Clerics (SRD) and paladins (my assumption) are within
+  one step of their deity: one step on one axis, never both; a cleric is
+  true neutral only with a neutral deity. Faith assignment already gives
+  them only deities that leave them an alignment (`compatible_deity`).
+- Within that, a weighted draw: a base table (N 22, LN 14, NG 12, LG 10, CN
+  10, CG 8, LE 6, NE 6, CE 3), x4 for the race's usual alignment
+  (`Race.alignment_tendency`: dwarf LG, elf and half-elf CG, gnome NG,
+  half-orc CN, halfling N; human none) and x2 one step from it, x4 for the
+  deity's alignment, x2 one step from it, x0.2 opposed to it, x
+  exp(gauss(0, 0.4)). All PROVISIONAL.
+- Spells: divine casters never take spells opposed to their alignment
+  (Good/Evil/Lawful/Chaotic descriptors); everyone takes a spell sharing
+  their alignment x2, an opposed one x0.1. Clerics take the Good, Evil, Law
+  or Chaos domain only if their alignment matches.
+- Feats: every feat has a role (`feat_role`: combat = fighter bonus feats,
+  Toughness, Diehard; casting = metamagic, item creation, spell feats;
+  skill = the +2 skill feats and Skill Focus; general = the rest). Feats that
+  are not a class or category favourite get 0.15 x the class's factor for
+  the role (`ROLE_FACTORS`): commoner and expert combat x0.15 and skill x3,
+  fighters combat x3, casters casting x4 and combat x0.3-0.6, and so on.
+
+## Rules editor and reset (superadmin)
+The rules data is one set for the whole site. Only the superadmin edits it,
+at `/rules/editor/` (linked from the settings page and from each catalog
+page): every kind of entry (classes, feats, spells, domains, deities, races,
+racial traits, professions, business types, sources) with all its fields;
+JSON fields (class tables, prerequisites, spell levels, ...) as indented
+JSON, checked by the model's validation; weight rules as rows with their
+class, deity or business type. The slug is fixed once an entry exists: other
+data refers to it.
+- Deleting is refused while a settlement uses the entry (`rules/usage.py`:
+  people and businesses by database link, feats and spells by slug in the
+  stored JSON); making an entry inactive hides it instead.
+- Reset to the standard (`rules/reset.py`, settings page): entries not in
+  the data files are deleted (refused, with the list of settlements, while
+  one is used); every entry in the files gets back all its values (fields
+  the file does not mention go back to their default: `load_srd --reset`),
+  its links and its weight rules; deleted standard entries come back; hand-
+  added sources go. One transaction. Existing settlements keep their people.
+
+## Hand edits: character sheets and businesses
+The owner of a settlement can edit every inhabitant's sheet
+(`/settlements/<id>/people/<number>/edit/`): names, sex, age, race, class,
+level, alignment, deity, profession, workplace, marital status, hit points,
+abilities, skills, feats (with choice and source), spells known or
+spellbook, and domains; and every business (type, owner, staff, deity).
+- Saved even when against the rules. What follows from the rules is worked
+  out again (`world/sheet.recompute`): class features, spells per day,
+  caster level; chosen spells and domains are kept while the spell list
+  stays the same.
+- The sheet and the person page list the problems (`sheet_warnings`):
+  alignment against class or deity, levels beyond the class table, skill
+  ranks over the cap and skill points overspent, unknown or doubled feats,
+  prerequisites not met (granted class feats exempt), a feat count other
+  than the rules give, spells not on the list or not castable yet, more
+  spells known than the table, domains not of the deity, not matching the
+  alignment, or not two. Generated people have none.
+- `Person.edited` and `Business.edited` mark hand edits. Generating again
+  asks first, with the number of edited people and businesses, because it
+  replaces them all.
 
 ## Planned
 - Race affinity rules (a deity or class depends on the settlement's races).

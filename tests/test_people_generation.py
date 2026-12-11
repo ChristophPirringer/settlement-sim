@@ -60,13 +60,33 @@ def test_every_age_is_inside_the_range_of_its_group(town):
         assert low <= person.age <= high
 
 
+# Everything generation decides about a person (and every light record).
+REPEATABLE_FIELDS = (
+    "index", "presence", "race__slug", "sex", "age_group", "age", "died_years_ago",
+    "given_name", "family_name", "birth_family_name", "character_class__slug", "level",
+    "str_score", "dex_score", "con_score", "int_score", "wis_score", "cha_score",
+    "hit_points", "marital_status", "partner__index", "mother__index", "father__index",
+    "deity__slug", "alignment", "profession__slug", "workplace__business_type__slug",
+    "workplace__number", "skills", "feats", "class_features", "spellcasting",
+)
+
+
 def test_generation_is_repeatable(town):
-    generate_people(town)
-    first = snapshot(town)
+    """The one repeatability test: the same inputs give the same people in
+    every detail, light records included."""
+    town.parameters = {"magic": 100, "religiosity": 80}
+    town.save()
+
+    def everything():
+        return list(Person.records.filter(settlement=town).order_by("index")
+                    .values_list(*REPEATABLE_FIELDS))
 
     generate_people(town)
+    first = everything()
+    generate_people(town)
 
-    assert snapshot(town) == first
+    assert everything() == first
+    assert any(row[-1] for row in first)  # some spellcasters were compared
 
 
 def test_generating_again_replaces_the_people(town):
@@ -137,15 +157,6 @@ def test_every_person_gets_a_name(town):
         assert person.given_name
         assert person.family_name
         assert person.full_name == f"{person.given_name} {person.family_name}"
-
-
-def test_names_are_repeatable(town):
-    generate_people(town)
-    first = list(town.people.values_list("given_name", "family_name"))
-
-    generate_people(town)
-
-    assert list(town.people.values_list("given_name", "family_name")) == first
 
 
 def test_a_new_generation_version_marks_people_as_outdated(town, monkeypatch):

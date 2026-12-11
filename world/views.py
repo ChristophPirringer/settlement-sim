@@ -10,12 +10,14 @@ from django.views.decorators.http import require_POST
 from engine.abilities import ABILITIES, modifier
 from engine.combat import derived_stats
 from engine.parameters import PARAMETERS
+from engine.feats import feat_effects, skill_bonus
 from engine.skills import SKILL_ABILITIES, base_skill
-from rules.models import CharacterClass, Deity, Race
+from rules.models import CharacterClass, Deity, Domain, Feat, Race, Spell
 
 from .forms import SettlementForm
 from .generation import GENERATION_LIMIT, GenerationError, generate_people, people_status
 from .models import AgeGroup, MaritalStatus, Person, Presence, Settlement, Sex
+from .sheet import sheet_warnings
 from .couples import couple_stats
 from .previews import (
     business_rows, class_counts, faith_counts, highest_levels, holy_site_rows, race_counts,
@@ -175,7 +177,7 @@ def person_list(request, pk):
                 ),
                 {ability: getattr(person, f"{ability}_score") for ability in ABILITIES},
                 person.race.size,
-                race_effects[person.race_id],
+                race_effects[person.race_id] + feat_effects(person.feats or []),
             )
         rows.append((person, stats))
 
@@ -328,19 +330,22 @@ def person_detail(request, pk, number):
     skills = []
     if person.character_class:
         scores = {ability: getattr(person, f"{ability}_score") for ability in ABILITIES}
-        race_effects = [e for trait in person.race.traits.all() for e in trait.effects]
+        # Racial traits and feats (Alertness, Iron Will, Skill Focus, ...).
+        effects = [e for trait in person.race.traits.all() for e in trait.effects]
+        effects += feat_effects(person.feats or [])
         character_class = person.character_class
         stats = derived_stats(
             person.level, character_class.bab_progression,
             (character_class.fort_progression, character_class.ref_progression,
              character_class.will_progression),
-            scores, person.race.size, race_effects,
+            scores, person.race.size, effects,
         )
         for name, ranks in sorted(person.skills.items(), key=lambda item: (-item[1], item[0])):
             ability = SKILL_ABILITIES.get(base_skill(name))
             bonus = modifier(scores[ability]) if ability else 0
+            other = skill_bonus(effects, name)
             skills.append({"name": name, "ranks": ranks, "ability": ability or "",
-                           "modifier": bonus, "total": ranks + bonus})
+                           "modifier": bonus, "other": other, "total": ranks + bonus + other})
 
     return render(request, "world/person_detail.html", {
         "settlement": settlement, "person": person, "family": family,
@@ -348,7 +353,54 @@ def person_detail(request, pk, number):
         "status": life_status(person),
         "abilities": [(ability.capitalize(), getattr(person, f"{ability}_score"))
                       for ability in ABILITIES],
+        "feats": feat_rows(person.feats or []),
+        "magic": magic_view(person.spellcasting or {}),
+        "warnings": sheet_warnings(person),
     })
+
+
+# How a feat was gained, as shown on the person page.
+FEAT_SOURCES = {
+    "level": gettext_lazy("level"),
+    "race": gettext_lazy("race"),
+    "class": gettext_lazy("class"),
+    "class bonus": gettext_lazy("class bonus"),
+    "combat style": gettext_lazy("combat style"),
+    "fighter bonus": gettext_lazy("fighter bonus"),
+    "wizard bonus": gettext_lazy("wizard bonus"),
+}
+
+
+def feat_rows(feats):
+    """A person's feats with their rules entry: [{"feat", "slug", "choice", "source"}]."""
+    known = {feat.slug: feat for feat in Feat.objects.filter(slug__in={f["slug"] for f in feats})}
+    return [
+        {"feat": known.get(f["slug"]), "slug": f["slug"], "choice": f.get("choice") or "",
+         "source": FEAT_SOURCES.get(f.get("source"), f.get("source", ""))}
+        for f in feats
+    ]
+
+
+def magic_view(spellcasting):
+    """A person's spellcasting with spells and domains looked up, or None."""
+    if not spellcasting:
+        return None
+    lists = {key: spellcasting.get(key) or {} for key in ("known", "spellbook")}
+    slugs = {slug for book in lists.values() for spells in book.values() for slug in spells}
+    spells = {spell.slug: spell for spell in Spell.objects.filter(slug__in=slugs)}
+
+    def by_level(book):
+        return [(int(level), [spells[s] for s in book[level] if s in spells])
+                for level in sorted(book, key=int)]
+
+    domains = Domain.objects.filter(slug__in=spellcasting.get("domains") or ())
+    return {
+        **spellcasting,
+        "known": by_level(lists["known"]),
+        "spellbook": by_level(lists["spellbook"]),
+        "domains": list(domains),
+        "has_domain_slots": any(row.get("domain") for row in spellcasting.get("per_day", ())),
+    }
 
 
 def work_stats(settlement):
@@ -390,6 +442,14 @@ def business_list(request, pk):
 @require_POST  # a plain GET gets "405 method not allowed": generating changes data
 def people_generate(request, pk):
     settlement = get_object_or_404(Settlement, pk=pk, owner=request.user)
+    # Hand edits are lost when the people are generated again: ask first.
+    edited_people = Person.records.filter(settlement=settlement, edited=True).count()
+    edited_businesses = settlement.businesses.filter(edited=True).count()
+    if (edited_people or edited_businesses) and request.POST.get("confirm") != "yes":
+        return render(request, "world/generate_confirm.html", {
+            "settlement": settlement, "edited_people": edited_people,
+            "edited_businesses": edited_businesses,
+        })
     try:
         count = generate_people(settlement)
     except GenerationError as error:

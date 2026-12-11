@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% load i18n %}
+
+{% block title %}{% trans "Rules editor" %} | Settlement Simulator{% endblock %}
+
+{% block content %}
+  <h1>{% trans "Rules editor" %}</h1>
+  <p>{% trans "The rules data is shared by every user and every settlement. Changes apply to the next generation of people; existing settlements keep what they have." %}</p>
+  <table>
+    <thead><tr><th>{% trans "Kind" %}</th><th class="number">{% trans "Entries" %}</th><th></th></tr></thead>
+    <tbody>
+      {% for kind, count in kinds %}
+        <tr>
+          <td><a href="{% url 'rules:editor_list' kind.key %}">{{ kind.label }}</a></td>
+          <td class="number">{{ count }}</td>
+          <td><a href="{% url 'rules:editor_add' kind.key %}">{% trans "Add" %}</a></td>
+        </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  <p><a href="{% url 'rules:reset_confirm' %}">{% trans "Reset all rules data to the SRD standard…" %}</a></p>
+{% endblock %}

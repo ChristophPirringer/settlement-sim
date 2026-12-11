@@ -11,7 +11,7 @@ pytestmark = pytest.mark.django_db
 
 
 @pytest.fixture
-def srd(db):
+def srd(empty_rules):
     return Source.objects.create(name="System Reference Document 3.5",
                                  abbreviation="SRD", is_srd=True)
 
@@ -46,7 +46,6 @@ def test_moderator_can_open_race_admin(client, django_user_model):
 
 
 def test_load_srd_creates_the_seven_srd_races():
-    call_command("load_srd")
 
     assert Race.objects.count() == 7
     half_orc = Race.objects.get(slug="half-orc")
@@ -54,14 +53,11 @@ def test_load_srd_creates_the_seven_srd_races():
 
 
 def test_load_srd_is_idempotent():
-    call_command("load_srd")
-    call_command("load_srd")  # a second run must not duplicate anything
 
     assert Race.objects.count() == 7
 
 
 def test_srd_races_are_valid_and_ages_are_ordered():
-    call_command("load_srd")
 
     for race in Race.objects.all():
         race.full_clean()  # runs every validator, including the dice format

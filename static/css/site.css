@@ -180,6 +180,28 @@ a.button {
   background: var(--danger);
 }
 
+/* Long texts and JSON in the rules editor and the character sheet. */
+textarea,
+select,
+input[type="search"] {
+  padding: 0.4rem;
+  border: 1px solid var(--muted);
+  border-radius: 4px;
+  background: var(--bg);
+  color: var(--text);
+  font: inherit;
+}
+
+textarea {
+  width: 100%;
+  max-width: 60rem;
+}
+
+textarea.code {
+  font-family: ui-monospace, Consolas, monospace;
+  font-size: 0.85rem;
+}
+
 /* One form field: label, help text, errors and input. */
 .field {
   margin: 1rem 0;
@@ -254,6 +276,21 @@ fieldset label {
   background: rgba(127, 127, 127, 0.12);
 }
 
+.message.warning {
+  border-left-color: var(--danger);
+}
+
+/* The character sheet: fields side by side where there is room. */
+.sheet-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr));
+  gap: 0 1.5rem;
+}
+
+.sheet-grid .field {
+  margin: 0.5rem 0;
+}
+
 .message.error {
   border-left-color: var(--danger);
 }
@@ -306,6 +343,19 @@ td.number {
 tfoot td {
   font-weight: bold;
   border-top: 2px solid var(--accent);
+}
+
+/* A row of filter fields above a list. */
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1rem;
+  align-items: end;
+}
+
+/* The class table: Special entries can be long, the numbers are short. */
+.class-table td {
+  vertical-align: top;
 }
 
 /* Wide tables scroll sideways inside their own box instead of the page. */

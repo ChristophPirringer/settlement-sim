@@ -28,6 +28,7 @@ from engine.employment import (
     staff_size,
 )
 from engine.effects import total_bonus
+from engine.alignment import DEITY_BOUND_CLASSES, choose_alignment, compatible_deity
 from engine.faiths import assign_faiths
 from engine.families import age_group, inherit_family_names, plan_families
 from engine.marriage import assign_marriages, life_position, mixed_marriage_weight
@@ -37,6 +38,7 @@ from engine.rng import make_rng
 from engine.skills import allocate_skills, skill_points_by_level
 from rules.models import BusinessType, CharacterClass, Deity, Profession, Race
 
+from .character_build import Builder
 from .models import Business, MaritalStatus, Person, Presence, Settlement
 from .previews import (
     business_rows, class_counts, faith_counts, highest_levels, holy_site_rows, race_counts,
@@ -49,7 +51,7 @@ GENERATION_LIMIT = 10_000
 # Raise this number whenever a change to the engine makes the people of
 # existing settlements different. Their stored fingerprints then no longer
 # match, and the page marks them as outdated.
-GENERATION_VERSION = 13
+GENERATION_VERSION = 14
 
 
 class GenerationError(Exception):
@@ -253,12 +255,29 @@ def generate_people(settlement):
         if marital[index][1] is not None:
             related.append(marital[index][1])
         relatives[index] = [other for other in related if other is not None and other < len(traits)]
+    deity_alignment = dict(Deity.objects.values_list("slug", "alignment"))
     deity_of = assign_faiths(
         seed,
         [(index, traits[index][0], class_of[index], families.born[index])
          for index in range(len(traits))],
         faiths["counts"], deity_affinities, relatives,
+        compatible=lambda class_slug, deity: compatible_deity(
+            classes[class_slug].allowed_alignments, deity_alignment.get(deity),
+            class_slug in DEITY_BOUND_CLASSES),
     )
+
+    # Step 9b: alignment (engine/alignment.py). The class's rules (paladin
+    # LG, monk lawful, ...) and, for clerics and paladins, one step from the
+    # deity are fixed; within them race tendency, deity and noise decide.
+    alignment_of = {
+        index: choose_alignment(
+            seed, index, classes[class_of[index]].allowed_alignments,
+            races[traits[index][0]].alignment_tendency or None,
+            deity_alignment.get(deity_of[index]),
+            class_of[index] in DEITY_BOUND_CLASSES,
+        )
+        for index in range(len(traits))
+    }
 
     # Step 10: jobs (engine/employment.py). The settlement's businesses and
     # holy sites (the same counts as on the settlement page) are staffed with
@@ -296,6 +315,20 @@ def generate_people(settlement):
             character_class.free_class_skills,
         )
 
+    # Step 12: class features, feats and spells (world/character_build.py):
+    # the class table's features up to the level; a feat at 1st level and
+    # every third level plus class bonus feats, chosen by class, profession
+    # and noise where the prerequisites are met; spells per day, spells known
+    # (bard, sorcerer), a spellbook (wizard) and domains (cleric).
+    builder = Builder(classes, races)
+    built = {}
+    for index, (slug, sex, group, age, given, family) in enumerate(traits):
+        built[index] = builder.build(
+            seed, index, class_of[index], level_of[index], ability_scores[index],
+            skills_of[index], slug, professions.get(profession_of.get(index)), deity_of[index],
+            alignment_of[index],
+        )
+
     deities = {deity.slug: deity for deity in Deity.objects.filter(
         slug__in={d for d in deity_of.values() if d} | {deity for _t, deity in businesses.values() if deity})}
 
@@ -309,10 +342,11 @@ def generate_people(settlement):
             given_name=given, family_name=family_names[index],
             birth_family_name=birth_names[index],
             character_class=classes[class_of[index]], level=level_of[index],
-            hit_points=hit_points[index],
+            hit_points=hit_points[index] + built[index][3],
             marital_status=marital[index][0],
-            deity=deities.get(deity_of[index]),
+            deity=deities.get(deity_of[index]), alignment=alignment_of[index],
             skills=skills_of[index],
+            class_features=built[index][0], feats=built[index][1], spellcasting=built[index][2],
             **{f"{ability}_score": ability_scores[index][ability] for ability in ABILITIES},
         )
     married = {index for couple in families.couples for index in couple}

@@ -8,10 +8,12 @@ from .models import (
     Deity,
     DeityWeightRule,
     Domain,
+    Feat,
     Profession,
     Race,
     RacialTrait,
     Source,
+    Spell,
 )
 
 
@@ -60,6 +62,22 @@ class DomainAdmin(admin.ModelAdmin):
     list_display = ("name", "source", "is_active")
     list_filter = ("source", "is_active")
     search_fields = ("name",)
+    prepopulated_fields = {"slug": ("name",)}
+
+
+@admin.register(Spell)
+class SpellAdmin(admin.ModelAdmin):
+    list_display = ("name", "school", "subschool", "casting_time", "source", "is_active")
+    list_filter = ("school", "source", "is_active")
+    search_fields = ("name", "description")
+    prepopulated_fields = {"slug": ("name",)}
+
+
+@admin.register(Feat)
+class FeatAdmin(admin.ModelAdmin):
+    list_display = ("name", "prerequisites_text", "fighter_bonus", "source", "is_active")
+    list_filter = ("fighter_bonus", "source", "is_active")
+    search_fields = ("name", "benefit")
     prepopulated_fields = {"slug": ("name",)}
 
 

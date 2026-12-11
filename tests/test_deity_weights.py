@@ -14,11 +14,6 @@ HUMAN_TOWN = {
 }
 
 
-@pytest.fixture(autouse=True)
-def loaded():
-    call_command("load_srd")
-
-
 def weights(race_shares=None, tags=()):
     return deity_weights(with_defaults({}), set(tags), race_shares)
 
@@ -75,7 +70,6 @@ def test_gated_deities_stay_gated_whatever_the_races():
 
 
 def test_affinities_are_loaded_and_reloading_keeps_them():
-    call_command("load_srd")
 
     with_affinity = {d.slug: d.racial_affinity for d in Deity.objects.all() if d.racial_affinity}
 
@@ -95,7 +89,6 @@ def test_reloading_does_not_touch_deities_added_by_hand():
         rank="lesser", alignment="N", racial_affinity=["orc"],
     )
 
-    call_command("load_srd")
 
     custom.refresh_from_db()
     assert custom.racial_affinity == ["orc"]

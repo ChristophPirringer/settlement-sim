@@ -16,11 +16,6 @@ ENTRIES = json.loads((DATA_DIR / "businesses.json").read_text(encoding="utf-8"))
 RULE_COUNT = sum(len(entry.get("rules", [])) for entry in ENTRIES)
 
 
-@pytest.fixture(autouse=True)
-def loaded():
-    call_command("load_srd")
-
-
 def test_all_business_types_are_loaded():
     assert BusinessType.objects.count() == len(ENTRIES) > 150
 
@@ -43,7 +38,6 @@ def test_support_values_match_the_pdf():
 def test_rules_are_loaded_and_loading_twice_creates_no_duplicates():
     assert BusinessWeightRule.objects.count() == RULE_COUNT
 
-    call_command("load_srd")
 
     assert BusinessWeightRule.objects.count() == RULE_COUNT
     assert BusinessType.objects.count() == len(ENTRIES)

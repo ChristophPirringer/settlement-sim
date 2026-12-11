@@ -17,4 +17,13 @@
       <button type="submit">{% trans "Save" %}</button>
     </p>
   </form>
+
+  {% if user.is_superuser %}
+    <h2>{% trans "Rules data" %}</h2>
+    <p class="muted">{% trans "Only you, as superadmin, see this. The rules data (classes, feats, spells, domains, deities, races, professions, business types) is shared by every user." %}</p>
+    <p class="actions">
+      <a class="button" href="{% url 'rules:editor_index' %}">{% trans "Edit rules data" %}</a>
+      <a class="button button-danger" href="{% url 'rules:reset_confirm' %}">{% trans "Reset all rules data to the SRD standard…" %}</a>
+    </p>
+  {% endif %}
 {% endblock %}

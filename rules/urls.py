@@ -1,6 +1,6 @@
 from django.urls import path
 
-from . import views
+from . import editor_views, views
 
 app_name = "rules"
 
@@ -9,6 +9,22 @@ urlpatterns = [
     path("races/<slug:slug>/", views.race_detail, name="race_detail"),
     path("classes/", views.class_list, name="class_list"),
     path("classes/<slug:slug>/", views.class_detail, name="class_detail"),
+    path("classes/<slug:slug>/spells/", views.class_spells, name="class_spells"),
+    path("spells/", views.spell_list, name="spell_list"),
+    path("spells/<slug:slug>/", views.spell_detail, name="spell_detail"),
+    path("feats/", views.feat_list, name="feat_list"),
+    path("feats/<slug:slug>/", views.feat_detail, name="feat_detail"),
+    path("domains/", views.domain_list, name="domain_list"),
+    path("domains/<slug:slug>/", views.domain_detail, name="domain_detail"),
     path("deities/", views.deity_list, name="deity_list"),
     path("deities/<slug:slug>/", views.deity_detail, name="deity_detail"),
+    path("license/", views.license_page, name="license"),
+    # The rules editor (superadmin only).
+    path("editor/", editor_views.editor_index, name="editor_index"),
+    path("editor/reset/", editor_views.reset_confirm, name="reset_confirm"),
+    path("editor/reset/run/", editor_views.reset_run, name="reset_run"),
+    path("editor/<str:kind>/", editor_views.editor_list, name="editor_list"),
+    path("editor/<str:kind>/add/", editor_views.editor_edit, name="editor_add"),
+    path("editor/<str:kind>/<int:pk>/", editor_views.editor_edit, name="editor_edit"),
+    path("editor/<str:kind>/<int:pk>/delete/", editor_views.editor_delete, name="editor_delete"),
 ]

@@ -6,6 +6,7 @@
 {% block content %}
   <p><a href="{% url 'rules:deity_list' %}">&larr; {% trans "All deities" %}</a></p>
   <h1>{{ deity.name }}</h1>
+  {% if user.is_superuser %}<p><a href="{% url 'rules:editor_edit' 'deities' deity.pk %}">{% trans "Edit" %}</a></p>{% endif %}
   <p class="muted">{{ deity.get_rank_display }} &middot; {{ deity.get_alignment_display }}</p>
   {{ deity.description|linebreaks }}
 

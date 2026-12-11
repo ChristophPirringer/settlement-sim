@@ -8,12 +8,6 @@ pytestmark = pytest.mark.django_db
 
 
 @pytest.fixture
-def srd_loaded():
-    """Fill the throwaway test database with the SRD data."""
-    call_command("load_srd")
-
-
-@pytest.fixture
 def member_client(client, django_user_model):
     """A fake browser logged in as an ordinary (non-staff) user."""
     user = django_user_model.objects.create_user(
@@ -75,5 +69,5 @@ def test_class_detail_uses_the_engine(member_client, srd_loaded):
     rows = response.context["rows"]
 
     assert len(rows) == 20
-    assert rows[19]["bab"] == 20       # Fighter, level 20: full attack progression
+    assert rows[19]["bab"] == "+20/+15/+10/+5"  # Fighter, level 20: full progression, extra attacks
     assert rows[0]["fort"] == 2        # good save at level 1

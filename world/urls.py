@@ -1,6 +1,6 @@
 from django.urls import path
 
-from . import views
+from . import sheet_views, views
 
 app_name = "world"
 
@@ -15,5 +15,8 @@ urlpatterns = [
     path("<int:pk>/people/generate/", views.people_generate, name="people_generate"),
     # One person by their number (index + 1), light records included.
     path("<int:pk>/people/<int:number>/", views.person_detail, name="person_detail"),
+    path("<int:pk>/people/<int:number>/edit/", sheet_views.person_edit, name="person_edit"),
     path("<int:pk>/businesses/", views.business_list, name="business_list"),
+    path("<int:pk>/businesses/<int:business_id>/edit/", sheet_views.business_edit,
+         name="business_edit"),
 ]

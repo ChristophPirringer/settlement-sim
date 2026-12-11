@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% load i18n %}
+
+{% block title %}{% trans "Generate again?" %} | {{ settlement.name }} | Settlement Simulator{% endblock %}
+
+{% block content %}
+  <p><a href="{% url 'world:settlement_detail' settlement.pk %}">&larr; {{ settlement.name }}</a></p>
+  <h1>{% trans "Generate the people again?" %}</h1>
+  <p>
+    {% blocktrans count counter=edited_people %}{{ counter }} person was edited by hand.{% plural %}{{ counter }} people were edited by hand.{% endblocktrans %}
+    {% blocktrans count counter=edited_businesses %}{{ counter }} business was edited by hand.{% plural %}{{ counter }} businesses were edited by hand.{% endblocktrans %}
+  </p>
+  <p><strong>{% trans "Generating again replaces all people and businesses of this settlement: every hand edit is lost." %}</strong></p>
+  <form method="post" action="{% url 'world:people_generate' settlement.pk %}">
+    {% csrf_token %}
+    <input type="hidden" name="confirm" value="yes">
+    <p class="actions">
+      <button type="submit" class="button-danger">{% trans "Generate again and lose the edits" %}</button>
+      <a href="{% url 'world:settlement_detail' settlement.pk %}">{% trans "Cancel" %}</a>
+    </p>
+  </form>
+{% endblock %}

@@ -1,3 +1,4 @@
+import io
 import json
 import shutil
 
@@ -64,7 +65,7 @@ def test_rules_on_an_entry_that_cannot_have_rules_are_rejected(data_copy):
         call_command("load_srd")
 
 
-def test_an_invalid_rule_changes_nothing(data_copy):
+def test_an_invalid_rule_changes_nothing(data_copy, empty_rules):
     def add_two_conditions(businesses):
         # A rule must have exactly one condition.
         entry(businesses, "inns")["rules"] = [{"requires_tag": "water", "parameter": "wealth"}]
@@ -82,7 +83,6 @@ def test_an_invalid_rule_changes_nothing(data_copy):
 def test_class_and_deity_rules_come_from_their_own_files():
     from rules.models import CharacterClass, Deity
 
-    call_command("load_srd")
 
     fighter = CharacterClass.objects.get(slug="fighter").weight_rules.get()
     assert (fighter.parameter, fighter.strength) == ("militarization", 3.0)
@@ -92,7 +92,6 @@ def test_class_and_deity_rules_come_from_their_own_files():
 def test_race_traits_come_from_races_json_and_shared_traits_are_one_row():
     from rules.models import RacialTrait
 
-    call_command("load_srd")
 
     low_light = RacialTrait.objects.get(slug="low-light-vision")
     assert set(low_light.races.values_list("slug", flat=True)) >= {"elf", "gnome"}
@@ -116,3 +115,17 @@ def test_a_trait_without_a_slug_stops_the_loader(data_copy):
 
     with pytest.raises(CommandError, match="slug"):
         call_command("load_srd")
+
+
+def test_loading_again_changes_nothing():
+    """A second load_srd on top of the session's load creates no duplicates
+    and keeps every count."""
+    from rules import models
+
+    kinds = (models.Race, models.RacialTrait, models.CharacterClass, models.Domain,
+             models.Deity, models.Profession, models.BusinessType, models.Spell,
+             models.Feat, models.ClassWeightRule, models.DeityWeightRule,
+             models.BusinessWeightRule, models.Source)
+    before = {model: model.objects.count() for model in kinds}
+    call_command("load_srd", stdout=io.StringIO())
+    assert {model: model.objects.count() for model in kinds} == before

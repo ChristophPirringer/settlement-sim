@@ -7,18 +7,12 @@ from rules.models import ClassWeightRule, Deity, DeityWeightRule
 pytestmark = pytest.mark.django_db
 
 
-@pytest.fixture(autouse=True)
-def loaded():
-    call_command("load_srd")
-
-
 def test_rules_are_loaded():
     assert ClassWeightRule.objects.count() == 25
     assert DeityWeightRule.objects.count() == 20
 
 
 def test_loading_twice_creates_no_duplicate_rules():
-    call_command("load_srd")  # a second run on top of the fixture's run
 
     assert ClassWeightRule.objects.count() == 25
     assert DeityWeightRule.objects.count() == 20

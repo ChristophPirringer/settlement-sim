@@ -3,6 +3,8 @@ from django.test import Client
 from django.urls import reverse
 
 from engine.abilities import modifier
+from engine.effects import total_bonus
+from engine.feats import feat_effects
 from engine.progression import base_attack_bonus, base_save
 from rules.models import Race
 from world.generation import generate_people
@@ -45,7 +47,9 @@ def test_human_numbers_follow_class_and_abilities(owner_client, owner, srd_loade
     for person, stats in humans:
         cls = person.character_class
         assert stats["ac"] == 10 + modifier(person.dex_score)
-        assert stats["fort"] == base_save(person.level, cls.fort_progression) + modifier(person.con_score)
+        great_fortitude = total_bonus(feat_effects(person.feats), "save.fort")
+        assert stats["fort"] == (base_save(person.level, cls.fort_progression)
+                                 + modifier(person.con_score) + great_fortitude)
         assert stats["melee"] == base_attack_bonus(person.level, cls.bab_progression) + modifier(person.str_score)
 
 
@@ -58,7 +62,9 @@ def test_halfling_numbers_include_size_and_racial_effects(owner_client, owner, s
         cls = person.character_class
         bab = base_attack_bonus(person.level, cls.bab_progression)
         assert stats["ac"] == 10 + modifier(person.dex_score) + 1        # small
-        assert stats["fort"] == base_save(person.level, cls.fort_progression) + modifier(person.con_score) + 1  # lucky
+        great_fortitude = total_bonus(feat_effects(person.feats), "save.fort")
+        assert stats["fort"] == (base_save(person.level, cls.fort_progression)
+                                 + modifier(person.con_score) + 1 + great_fortitude)  # lucky
         assert stats["melee"] == bab + modifier(person.str_score) + 1    # small
         assert stats["ranged"] == bab + modifier(person.dex_score) + 1   # small; the thrown-weapon bonus is conditional
 

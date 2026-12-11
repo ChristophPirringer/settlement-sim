@@ -8,7 +8,7 @@ pytestmark = pytest.mark.django_db
 
 
 @pytest.fixture
-def source():
+def source(empty_rules):
     return Source.objects.create(
         name="System Reference Document 3.5", abbreviation="SRD", is_srd=True
     )

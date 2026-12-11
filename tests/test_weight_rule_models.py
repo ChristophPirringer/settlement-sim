@@ -10,7 +10,7 @@ pytestmark = pytest.mark.django_db
 
 
 @pytest.fixture
-def warrior(db):
+def warrior(empty_rules):
     """A minimal class to hang rules on."""
     source = Source.objects.create(name="SRD", abbreviation="SRD", is_srd=True)
     return CharacterClass.objects.create(

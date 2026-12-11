@@ -6,6 +6,11 @@
 {% block content %}
   <p><a href="{% url 'world:person_list' settlement.pk %}">&larr; {% trans "People of" %} {{ settlement.name }}</a></p>
   <h1>#{{ person.number }} {{ person.full_name }}</h1>
+  {% if person.is_resident %}
+    <p><a href="{% url 'world:person_edit' settlement.pk person.number %}">{% trans "Edit character sheet" %}</a>
+      {% if person.edited %}<span class="muted">&middot; {% trans "edited by hand" %}</span>{% endif %}</p>
+    {% include "world/_sheet_warnings.html" %}
+  {% endif %}
   {% if person.birth_family_name and person.birth_family_name != person.family_name %}
     <p class="muted">{% blocktrans with name=person.birth_family_name %}born {{ name }}{% endblocktrans %}</p>
   {% endif %}
@@ -15,11 +20,12 @@
     <dt>{% trans "Sex" %}</dt><dd>{{ person.get_sex_display }}</dd>
     <dt>{% trans "Status" %}</dt><dd>{{ status }} <span class="muted">({{ person.get_age_group_display }})</span></dd>
     {% if person.is_resident %}
-      <dt>{% trans "Class" %}</dt><dd>{{ person.character_class.name|default:"—" }} {% if person.character_class %}{{ person.level }}{% endif %}</dd>
+      <dt>{% trans "Class" %}</dt><dd>{% if person.character_class %}<a href="{% url 'rules:class_detail' person.character_class.slug %}">{{ person.character_class.name }}</a> {{ person.level }}{% else %}—{% endif %}</dd>
+      <dt>{% trans "Alignment" %}</dt><dd>{{ person.get_alignment_display|default:"—" }}</dd>
       <dt>{% trans "Marital status" %}</dt><dd>{{ person.get_marital_status_display }}</dd>
       <dt>{% trans "Profession" %}</dt><dd>{{ person.profession.name|default:"—" }}</dd>
       <dt>{% trans "Workplace" %}</dt><dd>{% if person.workplace %}{{ person.workplace }}{% else %}—{% endif %}</dd>
-      <dt>{% trans "Deity" %}</dt><dd>{{ person.deity.name|default:_("none") }}</dd>
+      <dt>{% trans "Deity" %}</dt><dd>{% if person.deity %}<a href="{% url 'rules:deity_detail' person.deity.slug %}">{{ person.deity.name }}</a>{% else %}{% trans "none" %}{% endif %}</dd>
     {% endif %}
   </dl>
 
@@ -52,16 +58,17 @@
     </div>
 
     <h2>{% trans "Skills" %}</h2>
-    <p class="muted">{% trans "Ranks from the class's skill points (plus Intelligence), spent mostly on the profession's skills, then on personal interests. The total adds the key ability modifier; racial and situational bonuses are not included yet." %}</p>
+    <p class="muted">{% trans "Ranks from the class's skill points (plus Intelligence), spent mostly on the profession's skills, then on personal interests. The total adds the key ability modifier and the always-on racial and feat bonuses; situational bonuses are left out." %}</p>
     {% if skills %}
       <table>
-        <thead><tr><th>{% trans "Skill" %}</th><th class="number">{% trans "Ranks" %}</th><th>{% trans "Ability" %}</th><th class="number">{% trans "Total" %}</th></tr></thead>
+        <thead><tr><th>{% trans "Skill" %}</th><th class="number">{% trans "Ranks" %}</th><th>{% trans "Ability" %}</th><th class="number">{% trans "Other" %}</th><th class="number">{% trans "Total" %}</th></tr></thead>
         <tbody>
           {% for skill in skills %}
             <tr>
               <td>{{ skill.name }}</td>
               <td class="number">{{ skill.ranks }}</td>
               <td>{{ skill.ability|capfirst }} {{ skill.modifier|stringformat:"+d" }}</td>
+              <td class="number">{% if skill.other %}{{ skill.other|stringformat:"+d" }}{% endif %}</td>
               <td class="number">{{ skill.total|stringformat:"+g" }}</td>
             </tr>
           {% endfor %}
@@ -69,6 +76,77 @@
       </table>
     {% else %}
       <p class="muted">{% trans "No skill ranks." %}</p>
+    {% endif %}
+
+    <h2>{% trans "Class features" %}</h2>
+    {% if person.class_features %}
+      <ul>
+        {% for feature in person.class_features %}
+          <li>{% if feature.slug %}<a href="{% url 'rules:class_detail' person.character_class.slug %}#{{ feature.slug }}">{{ feature.name }}</a>{% else %}{{ feature.name }}{% endif %}
+            <span class="muted">({% blocktrans with level=feature.level %}level {{ level }}{% endblocktrans %})</span></li>
+        {% endfor %}
+      </ul>
+    {% else %}
+      <p class="muted">{% trans "No special class features." %}</p>
+    {% endif %}
+
+    <h2>{% trans "Feats" %}</h2>
+    {% if feats %}
+      <table>
+        <thead><tr><th>{% trans "Feat" %}</th><th>{% trans "Choice" %}</th><th>{% trans "From" %}</th></tr></thead>
+        <tbody>
+          {% for row in feats %}
+            <tr>
+              <td>{% if row.feat %}<a href="{% url 'rules:feat_detail' row.slug %}">{{ row.feat.name }}</a>{% else %}{{ row.slug }}{% endif %}</td>
+              <td>{{ row.choice }}</td>
+              <td>{{ row.source }}</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    {% else %}
+      <p class="muted">{% trans "No feats." %}</p>
+    {% endif %}
+
+    {% if magic %}
+      <h2>{% trans "Spellcasting" %}</h2>
+      <dl class="facts">
+        <dt>{% trans "Caster level" %}</dt><dd>{{ magic.caster_level }} <span class="muted">({{ magic.kind }}, {{ magic.ability|upper }})</span></dd>
+        <dt>{% trans "Spell list" %}</dt><dd><a href="{% url 'rules:class_spells' person.character_class.slug %}">{{ person.character_class.name }}</a></dd>
+        {% if magic.domains %}
+          <dt>{% trans "Domains" %}</dt>
+          <dd>{% for domain in magic.domains %}<a href="{% url 'rules:domain_detail' domain.slug %}">{{ domain.name }}</a>{% if not forloop.last %}, {% endif %}{% endfor %}</dd>
+        {% endif %}
+      </dl>
+      <table>
+        <thead><tr><th class="number">{% trans "Spell level" %}</th><th class="number">{% trans "Per day" %}</th>{% if magic.has_domain_slots %}<th class="number">{% trans "Domain" %}</th>{% endif %}</tr></thead>
+        <tbody>
+          {% for row in magic.per_day %}
+            <tr><td class="number">{{ row.level }}</td><td class="number">{{ row.count }}</td>{% if magic.has_domain_slots %}<td class="number">{% if row.domain %}+{{ row.domain }}{% endif %}</td>{% endif %}</tr>
+          {% endfor %}
+        </tbody>
+      </table>
+      {% if magic.style == "prepared" %}
+        <p class="muted">{% trans "Prepares spells from the whole class list each day; only the slots are shown." %}</p>
+      {% endif %}
+      {% if magic.known %}
+        <h3>{% trans "Spells known" %}</h3>
+        <dl class="facts">
+          {% for level, spells in magic.known %}
+            <dt>{% blocktrans %}Level {{ level }}{% endblocktrans %}</dt>
+            <dd>{% for spell in spells %}<a href="{% url 'rules:spell_detail' spell.slug %}">{{ spell.name }}</a>{% if not forloop.last %}, {% endif %}{% endfor %}</dd>
+          {% endfor %}
+        </dl>
+      {% endif %}
+      {% if magic.spellbook %}
+        <h3>{% trans "Spellbook" %}</h3>
+        <dl class="facts">
+          {% for level, spells in magic.spellbook %}
+            <dt>{% blocktrans %}Level {{ level }}{% endblocktrans %}</dt>
+            <dd>{% for spell in spells %}<a href="{% url 'rules:spell_detail' spell.slug %}">{{ spell.name }}</a>{% if not forloop.last %}, {% endif %}{% endfor %}</dd>
+          {% endfor %}
+        </dl>
+      {% endif %}
     {% endif %}
   {% elif not person.is_resident %}
     <p class="muted">{% trans "Not an inhabitant counted in the population: a family member kept for the family tree, without class, skills or job." %}</p>

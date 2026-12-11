@@ -30,10 +30,12 @@ from rules.models import (
     Deity,
     DeityWeightRule,
     Domain,
+    Feat,
     Profession,
     Race,
     RacialTrait,
     Source,
+    Spell,
 )
 
 # rules/data/srd/, found relative to this file (parents[2] = the "rules" folder).
@@ -72,6 +74,17 @@ DEITY_RANK_WEIGHT = {
 HIDDEN_WORSHIP_FACTOR = 0.2
 
 
+def field_defaults(model):
+    """The default value of every plain field of a model (no id, slug, source,
+    timestamps, many-to-many links): what a reset writes before the file's values."""
+    skip = {"id", "slug", "source", "created_at", "updated_at"}
+    return {
+        field.name: field.get_default()
+        for field in model._meta.concrete_fields
+        if field.name not in skip and not field.primary_key
+    }
+
+
 def default_deity_weight(entry):
     """Base weight of a deity entry that does not give one: rank and worship style."""
     weight = DEITY_RANK_WEIGHT[entry["rank"]]
@@ -85,8 +98,16 @@ class Command(BaseCommand):
 
     # atomic: if anything fails halfway, nothing is saved. The database is
     # never left with half-loaded data.
+    def add_arguments(self, parser):
+        parser.add_argument(
+            "--reset", action="store_true",
+            help="Put every field of the entries in the files back to the file's value "
+                 "or the default, and drop weight rules the files do not have. "
+                 "Entries that are not in the files are left alone (see rules/reset.py).")
+
     @transaction.atomic
     def handle(self, *args, **options):
+        self.reset = options.get("reset", False)
         sources = {}
         for abbreviation, (name, is_srd) in SOURCES.items():
             sources[abbreviation], _ = Source.objects.get_or_create(
@@ -103,9 +124,14 @@ class Command(BaseCommand):
         self._load("deities.json", Deity, sources)
         self._load("professions.json", Profession, sources)
         self._load("businesses.json", BusinessType, sources)
+        self._load("spells.json", Spell, sources, quiet=True)
+        self._load("feats.json", Feat, sources, quiet=True)
 
-    def _load(self, filename, model, sources):
-        """Read one JSON file and create or update one row per entry."""
+    def _load(self, filename, model, sources, quiet=False):
+        """Read one JSON file and create or update one row per entry.
+
+        quiet: report only the total, not every entry (spells, feats).
+        """
         entries = json.loads((DATA_DIR / filename).read_text(encoding="utf-8"))
         rule_count = 0
         for entry in entries:
@@ -121,10 +147,21 @@ class Command(BaseCommand):
 
             # Entries without a "source" key (races, classes) default to SRD.
             source = sources[entry.get("source", "SRD")]
+            if self.reset:
+                # Fields the file does not mention go back to their default too.
+                fields = {**field_defaults(model), **fields}
             obj, created = model.objects.update_or_create(
                 slug=entry["slug"], defaults={**fields, "source": source}
             )
+            if self.reset and type(obj) in RULE_MODELS:
+                rule_model, link = RULE_MODELS[type(obj)]
+                rule_model.objects.filter(**{link: obj}).delete()
 
+            if self.reset:
+                # Links the file does not give are cleared.
+                for key in ("domains", "traits", "professions"):
+                    if key not in entry and hasattr(obj, key):
+                        getattr(obj, key).clear()
             # Many-to-many links and rules can only be set once the row exists.
             if "domains" in entry:
                 self._link_domains(obj, entry["domains"])
@@ -135,8 +172,9 @@ class Command(BaseCommand):
             if "rules" in entry:
                 rule_count += self._save_rules(obj, entry["rules"])
 
-            verb = "Created" if created else "Updated"
-            self.stdout.write(f"{verb} {model._meta.verbose_name}: {obj.name}")
+            if not quiet:
+                verb = "Created" if created else "Updated"
+                self.stdout.write(f"{verb} {model._meta.verbose_name}: {obj.name}")
 
         self.stdout.write(self.style.SUCCESS(
             f"Loaded {len(entries)} {model._meta.verbose_name_plural}."))
@@ -174,6 +212,8 @@ class Command(BaseCommand):
                 trait.full_clean(exclude=["slug"])
             except ValidationError as error:
                 raise CommandError(f"{race.name}: invalid trait {slug!r}: {error}")
+            if self.reset:
+                fields = {**field_defaults(RacialTrait), **fields}
             trait, _ = RacialTrait.objects.update_or_create(
                 slug=slug, defaults={**fields, "source": trait.source})
             traits.append(trait)

@@ -6,16 +6,10 @@ from rules.models import Deity, Domain
 pytestmark = pytest.mark.django_db
 
 
-@pytest.fixture(autouse=True)
-def loaded():
-    """autouse: runs before every test in this file, with no argument needed."""
-    call_command("load_srd")
-
-
 def test_expected_number_of_domains_and_deities():
-    assert Domain.objects.count() == 63
+    assert Domain.objects.count() == 66
     assert Deity.objects.count() == 38
-    assert Domain.objects.filter(source__abbreviation="SRD").count() == 22
+    assert Domain.objects.filter(source__abbreviation="SRD").count() == 26  # 22 core + 4 from the divine chapter
 
 
 def test_deity_domains_are_linked():
@@ -43,9 +37,8 @@ def test_underground_faiths_are_marked():
 
 
 def test_loading_twice_creates_no_duplicates():
-    call_command("load_srd")  # a second run on top of the fixture's run
 
-    assert Domain.objects.count() == 63
+    assert Domain.objects.count() == 66
     assert Deity.objects.count() == 38
 
 

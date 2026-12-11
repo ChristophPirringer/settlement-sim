@@ -1,0 +1,138 @@
+"""Forms of the character sheet and the business editor (world/sheet.py)."""
+from django import forms
+from django.utils.translation import gettext_lazy as _
+
+from rules.models import CharacterClass, Deity, Domain, Feat, Profession, Race, Spell
+
+from .models import Business, Person
+
+# How a feat was gained; "manual" for feats added on the sheet.
+FEAT_SOURCE_CHOICES = [
+    ("level", _("level")), ("class", _("class")), ("class bonus", _("class bonus")),
+    ("combat style", _("combat style")), ("fighter bonus", _("fighter bonus")),
+    ("wizard bonus", _("wizard bonus")), ("manual", _("added by hand")),
+]
+
+
+class PersonForm(forms.ModelForm):
+    class Meta:
+        model = Person
+        fields = [
+            "given_name", "family_name", "sex", "age", "race", "character_class", "level",
+            "alignment", "deity", "profession", "workplace", "marital_status", "hit_points",
+            "str_score", "dex_score", "con_score", "int_score", "wis_score", "cha_score",
+        ]
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        person = self.instance
+        # Active rules entries, plus the one the person has now (even if inactive).
+        for name, model in (("race", Race), ("character_class", CharacterClass),
+                            ("deity", Deity), ("profession", Profession)):
+            current = getattr(person, f"{name}_id", None)
+            self.fields[name].queryset = model.objects.filter(
+                is_active=True) | model.objects.filter(pk=current)
+        self.fields["workplace"].queryset = Business.objects.filter(
+            settlement=person.settlement).select_related("business_type", "deity")
+        self.fields["level"].min_value = 1
+        self.fields["level"].widget.attrs["min"] = 1
+
+
+class SkillRow(forms.Form):
+    name = forms.CharField(label=_("Skill"), max_length=60)
+    ranks = forms.DecimalField(label=_("Ranks"), min_value=0, max_digits=4, decimal_places=1)
+
+
+class FeatRow(forms.Form):
+    feat = forms.ChoiceField(label=_("Feat"))
+    choice = forms.CharField(label=_("Choice"), required=False, max_length=60,
+                             help_text=_("Weapon, skill or school, for feats that need one."))
+    source = forms.ChoiceField(label=_("From"), choices=FEAT_SOURCE_CHOICES, initial="manual")
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["feat"].choices = [("", "—")] + list(
+            Feat.objects.filter(is_active=True).values_list("slug", "name"))
+
+
+SkillFormSet = forms.formset_factory(SkillRow, extra=3, can_delete=True)
+FeatFormSet = forms.formset_factory(FeatRow, extra=2, can_delete=True)
+
+
+class MagicForm(forms.Form):
+    """Spells known or spellbook, and domains, of a spellcaster."""
+
+    spells = forms.MultipleChoiceField(
+        label=_("Spells"), required=False,
+        widget=forms.SelectMultiple(attrs={"size": 16}),
+        help_text=_("Hold Ctrl (or Cmd) to choose several."))
+    domains = forms.MultipleChoiceField(
+        label=_("Domains"), required=False, widget=forms.CheckboxSelectMultiple)
+
+    def __init__(self, *args, magic=None, domain_count=0, **kwargs):
+        super().__init__(*args, **kwargs)
+        magic = magic or {}
+        list_name = magic.get("list")
+        self.levels = {}
+        choices = []
+        if magic.get("style") in ("spontaneous", "spellbook"):
+            spells = sorted(
+                Spell.objects.filter(is_active=True, class_levels__has_key=list_name),
+                key=lambda spell: (spell.class_levels[list_name], spell.name))
+            for spell in spells:
+                level = spell.class_levels[list_name]
+                self.levels[spell.slug] = level
+                choices.append((spell.slug, f"{level}: {spell.name}"))
+            book = magic.get("known") or magic.get("spellbook") or {}
+            self.fields["spells"].initial = [slug for slugs in book.values() for slug in slugs]
+        else:
+            del self.fields["spells"]
+        if "spells" in self.fields:
+            self.fields["spells"].choices = choices
+        if domain_count:
+            self.fields["domains"].choices = list(
+                Domain.objects.filter(is_active=True).exclude(granted_power="")
+                .values_list("slug", "name"))
+            self.fields["domains"].initial = magic.get("domains") or []
+        else:
+            del self.fields["domains"]
+
+    def by_level(self):
+        """The chosen spells as {"level": [slugs]}, as stored."""
+        book = {}
+        for slug in self.cleaned_data.get("spells", ()):
+            book.setdefault(str(self.levels[slug]), []).append(slug)
+        return {level: sorted(slugs) for level, slugs in sorted(book.items(), key=lambda i: int(i[0]))}
+
+
+class PersonChoice(forms.ModelChoiceField):
+    def label_from_instance(self, person):
+        job = f" ({person.profession.name})" if person.profession_id else ""
+        return f"#{person.number} {person.full_name}{job}"
+
+
+class PeopleChoice(forms.ModelMultipleChoiceField):
+    def label_from_instance(self, person):
+        return PersonChoice.label_from_instance(None, person)
+
+
+class BusinessForm(forms.ModelForm):
+    owner = PersonChoice(label=_("Owner"), queryset=Person.objects.none(), required=False)
+    staff = PeopleChoice(
+        label=_("Staff"), queryset=Person.objects.none(), required=False,
+        widget=forms.SelectMultiple(attrs={"size": 12}),
+        help_text=_("The people who work here. Someone added here leaves their old workplace."))
+
+    class Meta:
+        model = Business
+        fields = ["business_type", "owner", "deity"]
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        people = Person.objects.filter(
+            settlement=self.instance.settlement).select_related("profession").order_by("index")
+        self.fields["owner"].queryset = people
+        self.fields["staff"].queryset = people
+        self.fields["staff"].initial = list(self.instance.staff.values_list("pk", flat=True))
+        self.fields["deity"].queryset = Deity.objects.filter(is_active=True) | Deity.objects.filter(
+            pk=self.instance.deity_id)

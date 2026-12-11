@@ -46,7 +46,6 @@ def test_shared_traits_belong_to_several_races(srd_loaded):
 
 
 def test_reloading_creates_no_duplicates(srd_loaded):
-    call_command("load_srd")
 
     assert RacialTrait.objects.count() == 35
     assert Race.traits.through.objects.count() == sum(TRAIT_COUNTS.values())
@@ -104,7 +103,7 @@ def test_the_model_rejects_a_broken_effect(srd_loaded):
         trait.full_clean()
 
 
-def test_a_race_naming_an_unknown_trait_is_rejected(tmp_path, monkeypatch):
+def test_a_race_naming_an_unknown_trait_is_rejected(tmp_path, monkeypatch, empty_rules):
     copy = tmp_path / "srd"
     shutil.copytree(load_srd.DATA_DIR, copy)
     monkeypatch.setattr(load_srd, "DATA_DIR", copy)

@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% load i18n srd %}
+
+{% block title %}{{ spell.name }} | Settlement Simulator{% endblock %}
+
+{% block content %}
+  <p><a href="{% url 'rules:spell_list' %}">&larr; {% trans "All spells" %}</a></p>
+  <h1>{{ spell.name }}</h1>
+  {% if user.is_superuser %}<p><a href="{% url 'rules:editor_edit' 'spells' spell.pk %}">{% trans "Edit" %}</a></p>{% endif %}
+  <p>{{ spell.school }}{% if spell.subschool %} ({{ spell.subschool }}){% endif %}{% if spell.descriptors %} [{{ spell.descriptors|join:", " }}]{% endif %}</p>
+
+  <dl class="facts">
+    <dt>{% trans "Level" %}</dt>
+    <dd>
+      {% for row in class_levels %}{% if row.cls %}<a href="{% url 'rules:class_spells' row.cls.slug %}#level-{{ row.level }}">{{ row.cls.name }} {{ row.level }}</a>{% else %}{{ row.name }} {{ row.level }}{% endif %}{% if not forloop.last or domain_levels %}, {% endif %}{% endfor %}
+      {% for row in domain_levels %}{% if row.domain %}<a href="{% url 'rules:domain_detail' row.domain.slug %}">{{ row.domain.name }} {{ row.level }}</a>{% else %}{{ row.name }} {{ row.level }}{% endif %}{% if not forloop.last %}, {% endif %}{% endfor %}
+    </dd>
+    {% if spell.components %}<dt>{% trans "Components" %}</dt><dd>{{ spell.components }}</dd>{% endif %}
+    {% if spell.casting_time %}<dt>{% trans "Casting time" %}</dt><dd>{{ spell.casting_time }}</dd>{% endif %}
+    {% if spell.range %}<dt>{% trans "Range" %}</dt><dd>{{ spell.range }}</dd>{% endif %}
+    {% for aim in spell.aim %}<dt>{{ aim.label }}</dt><dd>{% srd_inline aim.text %}</dd>{% endfor %}
+    {% if spell.duration %}<dt>{% trans "Duration" %}</dt><dd>{{ spell.duration }}</dd>{% endif %}
+    {% if spell.saving_throw %}<dt>{% trans "Saving throw" %}</dt><dd>{{ spell.saving_throw }}</dd>{% endif %}
+    {% if spell.spell_resistance %}<dt>{% trans "Spell resistance" %}</dt><dd>{{ spell.spell_resistance }}</dd>{% endif %}
+  </dl>
+
+  {% srd spell.description %}
+
+  <p class="muted">{% trans "Source" %}: {{ spell.source.name }} &middot;
+    <a href="{% url 'rules:license' %}">{% trans "Open Game License" %}</a></p>
+{% endblock %}

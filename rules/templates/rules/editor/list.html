@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% load i18n %}
+
+{% block title %}{{ kind.label }} | {% trans "Rules editor" %} | Settlement Simulator{% endblock %}
+
+{% block content %}
+  <p><a href="{% url 'rules:editor_index' %}">&larr; {% trans "Rules editor" %}</a></p>
+  <h1>{{ kind.label }}</h1>
+  <form method="get" class="filters">
+    <label>{% trans "Name" %} <input type="search" name="q" value="{{ query }}"></label>
+    <button type="submit">{% trans "Search" %}</button>
+    <a href="{% url 'rules:editor_add' kind.key %}">{% trans "Add" %}</a>
+  </form>
+  <table>
+    <thead><tr><th>{% trans "Name" %}</th><th>{% trans "Source" %}</th><th>{% trans "Active" %}</th><th></th></tr></thead>
+    <tbody>
+      {% for entry in entries %}
+        <tr>
+          <td><a href="{% url 'rules:editor_edit' kind.key entry.pk %}">{{ entry.name }}</a></td>
+          <td>{{ entry.source|default:"" }}</td>
+          <td>{% if entry.is_active is False %}{% trans "no" %}{% elif entry.is_active %}{% trans "yes" %}{% endif %}</td>
+          <td><a href="{% url 'rules:editor_delete' kind.key entry.pk %}">{% trans "Delete" %}</a></td>
+        </tr>
+      {% empty %}
+        <tr><td colspan="4" class="muted">{% trans "No entries." %}</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+{% endblock %}

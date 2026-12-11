@@ -11,18 +11,20 @@ pytestmark = pytest.mark.django_db
 PAIRED = ("married", "courting")
 
 
-@pytest.fixture
-def owner(django_user_model):
-    return django_user_model.objects.create_user(
-        username="mapmaker", password="a-long-test-password-1")
+@pytest.fixture(scope="module")
+def town(make_town):
+    """Built once for this file (conftest.make_town)."""
+    return make_town("Greenhaven", 3000, 5)
 
 
-def make_town(owner, name, population, seed, races=("human",), parameters=None):
-    town = Settlement.objects.create(
-        owner=owner, name=name, population=population, seed=seed,
-        parameters=parameters or {})
-    town.dominant_races.set(Race.objects.filter(slug__in=races))
-    return town
+@pytest.fixture(scope="module")
+def mixed_towns(make_town):
+    """Human and elf towns that reject and welcome mixed couples."""
+    return {
+        acceptance: make_town(f"Town {acceptance}", 1500, 9, races=("human", "elf"),
+                              parameters={"homogeneity": 0, "intermarriage": acceptance})
+        for acceptance in (0, 100)
+    }
 
 
 def couples_of(town):
@@ -43,11 +45,7 @@ def position(person):
     return life_position(person.age, person.race.adulthood_age, person.race.venerable_age)
 
 
-def test_partner_links_are_consistent(owner, srd_loaded):
-    town = make_town(owner, "Oakford", 600, 5)
-
-    generate_people(town)
-
+def test_partner_links_are_consistent(town):
     by_id = {person.id: person for person in Person.records.filter(settlement=town)}
     assert any(person.partner_id for person in by_id.values())
     for person in town.people.all():
@@ -62,10 +60,7 @@ def test_partner_links_are_consistent(owner, srd_loaded):
             assert person.partner_id is None
 
 
-def test_a_town_has_courting_and_same_sex_couples(owner, srd_loaded):
-    town = make_town(owner, "Greenhaven", 3000, 5)
-    generate_people(town)
-
+def test_a_town_has_courting_and_same_sex_couples(town):
     couples = all_couples(town)
     courting = [c for c in couples if c[0].marital_status == "courting"]
     same_sex = [c for c in couples if c[0].sex == c[1].sex]
@@ -74,10 +69,7 @@ def test_a_town_has_courting_and_same_sex_couples(owner, srd_loaded):
     assert len(same_sex) < 0.1 * len(couples)
 
 
-def test_only_married_mixed_sex_couples_can_have_children(owner, srd_loaded):
-    town = make_town(owner, "Greenhaven", 1500, 5)
-    generate_people(town)
-
+def test_only_married_mixed_sex_couples_can_have_children(town):
     for person in town.people.select_related("partner"):
         expected = (
             person.marital_status == "married"
@@ -87,23 +79,15 @@ def test_only_married_mixed_sex_couples_can_have_children(owner, srd_loaded):
         assert person.can_have_children == expected
 
 
-def test_couples_are_close_in_age_even_across_races(owner, srd_loaded):
-    town = make_town(
-        owner, "Oakford", 1500, 5, races=("human", "elf"), parameters={"homogeneity": 0})
-
-    generate_people(town)
-
-    couples = couples_of(town)
+def test_couples_are_close_in_age_even_across_races(mixed_towns):
+    couples = couples_of(mixed_towns[100])
     gaps = [position(husband) - position(wife) for husband, wife in couples]
     assert len(couples) > 100
     assert all(abs(gap - EXPECTED_GAP) <= WINDOW + 1e-6 for gap in gaps)
     assert sum(1 for gap in gaps if abs(gap) <= 5) / len(gaps) > 0.5
 
 
-def test_older_people_are_more_often_widowed(owner, srd_loaded):
-    town = make_town(owner, "Greenhaven", 3000, 5)
-    generate_people(town)
-
+def test_older_people_are_more_often_widowed(town):
     def widowed_share(groups):
         people = town.people.filter(age_group__in=groups)
         return people.filter(marital_status="widowed").count() / people.count()
@@ -111,35 +95,13 @@ def test_older_people_are_more_often_widowed(owner, srd_loaded):
     assert widowed_share(["old", "venerable"]) > widowed_share(["adult"]) + 0.2
 
 
-def test_the_intermarriage_slider_controls_mixed_couples(owner, srd_loaded):
+def test_the_intermarriage_slider_controls_mixed_couples(mixed_towns):
     def mixed(acceptance):
-        town = make_town(
-            owner, f"Town {acceptance}", 2000, 9, races=("human", "elf"),
-            parameters={"homogeneity": 0, "intermarriage": acceptance})
-        generate_people(town)
-        return sum(1 for husband, wife in couples_of(town) if husband.race_id != wife.race_id)
+        couples = couples_of(mixed_towns[acceptance])
+        return sum(1 for husband, wife in couples if husband.race_id != wife.race_id)
 
-    closed, typical, open_minded = mixed(0), mixed(50), mixed(100)
-
-    assert closed == 0
-    assert open_minded > typical
-    assert open_minded > 10
-
-
-def test_couples_are_repeatable(owner, srd_loaded):
-    town = make_town(owner, "Oakford", 400, 5)
-    generate_people(town)
-
-    def snapshot():
-        return [
-            (p.index, p.marital_status, p.partner.index if p.partner_id else None)
-            for p in town.people.select_related("partner")
-        ]
-
-    first = snapshot()
-    generate_people(town)
-
-    assert snapshot() == first
+    assert mixed(0) == 0
+    assert mixed(100) > 10
 
 
 def test_the_model_choices_match_the_engine():

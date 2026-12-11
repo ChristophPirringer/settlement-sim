@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% load i18n %}
+
+{% block title %}{% trans "Edit" %} {{ business }} | Settlement Simulator{% endblock %}
+
+{% block content %}
+  <p><a href="{% url 'world:business_list' settlement.pk %}">&larr; {% trans "Businesses of" %} {{ settlement.name }}</a></p>
+  <h1>{% trans "Edit" %} {{ business }}</h1>
+  <form method="post">
+    {% csrf_token %}
+    {{ form.non_field_errors }}
+    {% for field in form %}
+      <div class="field">{{ field.as_field_group }}</div>
+    {% endfor %}
+    <p class="muted">{% trans "The owner always works here too. Changing the business type gives the business the next free number of that type." %}</p>
+    <p class="actions">
+      <button type="submit">{% trans "Save" %}</button>
+      <a href="{% url 'world:business_list' settlement.pk %}">{% trans "Cancel" %}</a>
+    </p>
+  </form>
+{% endblock %}

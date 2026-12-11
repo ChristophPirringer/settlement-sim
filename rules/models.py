@@ -14,6 +14,20 @@ from engine.skills import validate_class_skills, validate_profession_data
 from engine.weights import Rule
 
 
+class Alignment(models.TextChoices):
+    """The nine D&D alignments. Used by deities now and by characters."""
+
+    LAWFUL_GOOD = "LG", _("Lawful Good")
+    NEUTRAL_GOOD = "NG", _("Neutral Good")
+    CHAOTIC_GOOD = "CG", _("Chaotic Good")
+    LAWFUL_NEUTRAL = "LN", _("Lawful Neutral")
+    TRUE_NEUTRAL = "N", _("True Neutral")
+    CHAOTIC_NEUTRAL = "CN", _("Chaotic Neutral")
+    LAWFUL_EVIL = "LE", _("Lawful Evil")
+    NEUTRAL_EVIL = "NE", _("Neutral Evil")
+    CHAOTIC_EVIL = "CE", _("Chaotic Evil")
+
+
 class Source(models.Model):
     """Where a piece of rules content comes from, e.g. the SRD or a
     splatbook. Each settlement will later choose which sources are enabled."""
@@ -206,6 +220,11 @@ class Race(RulesEntity):
     fertility = models.FloatField(
         default=1.0, validators=[MinValueValidator(0)],
         help_text="Family size of this race's women compared with humans (1.0).")
+    # The alignment members of this race usually have (blank: none). A
+    # tendency only: it makes that alignment and its neighbours more likely.
+    alignment_tendency = models.CharField(
+        max_length=2, choices=Alignment.choices, blank=True,
+        help_text="Usual alignment of this race; blank for none.")
 
     def clean(self):
         """Django calls this from full_clean() and in admin forms."""
@@ -297,6 +316,25 @@ class CharacterClass(RulesEntity):
     free_class_skills = models.PositiveSmallIntegerField(
         default=0, help_text="How many class skills of its own choice the class picks (expert: 10).")
 
+    # --- From the SRD class description (rules/data/srd/classes.json) ---
+    alignment = models.TextField(blank=True)  # the SRD text, e.g. "Any nonlawful."
+    # The alignments a member may have, as codes ("LG", "N", ...); empty: any.
+    allowed_alignments = models.JSONField(default=list, blank=True)
+    # One entry per level: {"level": 1, "special": ["Bonus feat"],
+    # "spells_per_day": [3, 1, null, ...], "spell_levels": [0, 1, ...],
+    # "spells_known": [...]}. null means the class cannot cast that level yet.
+    progression = models.JSONField(default=list, blank=True)
+    # The class features as the SRD describes them: [{"name", "slug", "text"}].
+    features = models.JSONField(default=list, blank=True)
+    # Further SRD sections (ex-members, animal companions, ...): [{"title", "text"}].
+    sections = models.JSONField(default=list, blank=True)
+    # How the class casts spells (engine/spellcasting.py), empty for none:
+    # {"kind": "arcane", "style": "spontaneous", "ability": "cha", "list": "bard"}.
+    spellcasting = models.JSONField(default=dict, blank=True)
+    # Feats the class grants or lets choose (engine/feats.py):
+    # {"granted": {"1": ["track"]}, "bonus": [{"levels": [1, 2], "from": "fighter"}]}.
+    feat_grants = models.JSONField(default=dict, blank=True)
+
     # The abilities this class needs most, most important first: all six
     # abilities exactly once. Empty = the default order (str, dex, con, int, wis, cha).
     ability_priority = models.JSONField(
@@ -324,20 +362,10 @@ class CharacterClass(RulesEntity):
             validate_class_skills(self.class_skills)
         except ValueError as error:
             raise ValidationError({"class_skills": str(error)})
-
-class Alignment(models.TextChoices):
-    """The nine D&D alignments. Used by deities now and by characters."""
-
-    LAWFUL_GOOD = "LG", _("Lawful Good")
-    NEUTRAL_GOOD = "NG", _("Neutral Good")
-    CHAOTIC_GOOD = "CG", _("Chaotic Good")
-    LAWFUL_NEUTRAL = "LN", _("Lawful Neutral")
-    TRUE_NEUTRAL = "N", _("True Neutral")
-    CHAOTIC_NEUTRAL = "CN", _("Chaotic Neutral")
-    LAWFUL_EVIL = "LE", _("Lawful Evil")
-    NEUTRAL_EVIL = "NE", _("Neutral Evil")
-    CHAOTIC_EVIL = "CE", _("Chaotic Evil")
-
+        codes = set(Alignment.values)
+        if not isinstance(self.allowed_alignments, list) or not all(
+                code in codes for code in self.allowed_alignments):
+            raise ValidationError({"allowed_alignments": "A list of alignment codes such as \"LG\"."})
 
 class DeityRank(models.TextChoices):
     GREATER = "greater", _("Greater deity")
@@ -594,6 +622,55 @@ class BusinessType(RulesEntity):
                 or not all(isinstance(n, int) and not isinstance(n, bool) for n in staff)
                 or not 1 <= staff[0] <= staff[1]):
             raise ValidationError({"staff": "Staff must be [fewest, most] with 1 <= fewest <= most."})
+
+
+class Spell(RulesEntity):
+    """A D&D 3.5 spell (SRD). The description holds the spell text (markdown)."""
+
+    school = models.CharField(max_length=20, blank=True)
+    subschool = models.CharField(max_length=40, blank=True)
+    descriptors = models.JSONField(default=list, blank=True)
+    # Spell levels: {"sorcerer": 3, "wizard": 3} and {"fire": 2} (class and domain slugs).
+    class_levels = models.JSONField(default=dict, blank=True)
+    domain_levels = models.JSONField(default=dict, blank=True)
+    components = models.CharField(max_length=100, blank=True)
+    casting_time = models.CharField(max_length=100, blank=True)
+    range = models.CharField(max_length=200, blank=True)
+    # Target, effect and/or area: [{"label": "Area", "text": "20-ft.-radius spread"}].
+    aim = models.JSONField(default=list, blank=True)
+    duration = models.CharField(max_length=200, blank=True)
+    saving_throw = models.CharField(max_length=200, blank=True)
+    spell_resistance = models.CharField(max_length=100, blank=True)
+
+    class Meta:
+        ordering = ["name"]
+
+    def clean(self):
+        for name in ("class_levels", "domain_levels"):
+            levels = getattr(self, name)
+            if not isinstance(levels, dict) or not all(
+                    isinstance(v, int) and not isinstance(v, bool) and 0 <= v <= 9
+                    for v in levels.values()):
+                raise ValidationError({name: 'Spell levels must be {"slug": 0 to 9}.'})
+
+
+class Feat(RulesEntity):
+    """A D&D 3.5 feat (SRD)."""
+
+    # "General", "Metamagic", "Item Creation", "Special".
+    types = models.JSONField(default=list, blank=True)
+    # Can be chosen as a fighter bonus feat.
+    fighter_bonus = models.BooleanField(default=False)
+    prerequisites_text = models.TextField(blank=True)
+    # Structured prerequisites (engine/feats.py), e.g. [{"ability": "str",
+    # "minimum": 13}, {"feat": "power-attack"}, {"base_attack": 1}].
+    prerequisites = models.JSONField(default=list, blank=True)
+    benefit = models.TextField(blank=True)
+    normal = models.TextField(blank=True)
+    special = models.TextField(blank=True)
+
+    class Meta:
+        ordering = ["name"]
 
 
 class BusinessWeightRule(WeightRule):

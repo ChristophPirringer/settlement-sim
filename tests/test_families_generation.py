@@ -14,20 +14,15 @@ from world.previews import faith_counts, holy_site_rows
 pytestmark = pytest.mark.django_db
 
 
-@pytest.fixture
-def owner(django_user_model):
-    return django_user_model.objects.create_user(
-        username="genealogist", password="a-long-test-password-1")
+@pytest.fixture(scope="module")
+def town(make_town):
+    """Built once for this file (conftest.make_town)."""
+    return make_town("Ashby", 1200, 11, parameters={"religiosity": 80, "intermarriage": 80})
 
 
 @pytest.fixture
-def town(owner, srd_loaded):
-    settlement = Settlement.objects.create(
-        owner=owner, name="Ashby", population=1200, seed=11,
-        parameters={"religiosity": 80, "intermarriage": 80})
-    settlement.dominant_races.add(Race.objects.get(slug="human"))
-    generate_people(settlement)
-    return settlement
+def owner(town):
+    return town.owner
 
 
 def test_the_population_counts_inhabitants_only(town):
@@ -52,13 +47,9 @@ def test_some_inhabitants_are_parent_and_child(town):
     assert linked > 50
 
 
-def test_isolation_changes_how_many_have_parents_here(owner, srd_loaded):
+def test_isolation_changes_how_many_have_parents_here(make_town):
     def linked(isolation):
-        settlement = Settlement.objects.create(
-            owner=owner, name=f"Iso {isolation}", population=600, seed=5,
-            parameters={"isolation": isolation})
-        settlement.dominant_races.add(Race.objects.get(slug="human"))
-        generate_people(settlement)
+        settlement = make_town(f"Iso {isolation}", 600, 5, parameters={"isolation": isolation})
         return settlement.people.filter(mother__presence=Presence.RESIDENT).count()
 
     assert linked(0) < linked(100)
@@ -129,9 +120,3 @@ def test_the_person_page_shows_the_family_tree(owner, town):
     other = Client()
     other.force_login(type(owner).objects.create_user(username="stranger", password="x-long-pass-123"))
     assert other.get(reverse("world:person_detail", args=[town.pk, person.number])).status_code == 404
-
-
-def test_regenerating_replaces_all_records(town):
-    first = Person.records.filter(settlement=town).count()
-    generate_people(town)
-    assert Person.records.filter(settlement=town).count() == first

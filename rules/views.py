@@ -1,9 +1,14 @@
+from django.conf import settings
 from django.contrib.auth.decorators import login_required
+from django.http import Http404
 from django.shortcuts import get_object_or_404, render
+from django.utils.translation import gettext as _
 
 from engine import progression
+from engine.class_features import feature_key, link_feature
 from engine.effects import describe_effect, summarize, target_label
-from .models import CharacterClass, ClassType, Deity, DeityRank, Race
+from .models import CharacterClass, ClassType, Deity, DeityRank, Domain, Feat, Race, Spell
+from .srd_text import default_linker
 
 
 @login_required
@@ -57,20 +62,267 @@ def class_list(request):
 @login_required
 def class_detail(request, slug):
     cls = get_object_or_404(CharacterClass, slug=slug, is_active=True)
+    casting = cls.spellcasting or {}
+    progression_rows = {row["level"]: row for row in cls.progression or ()}
+
+    # Which spell levels the table shows (0-9 for a wizard, 1-4 for a paladin).
+    spell_levels = next(
+        (row["spell_levels"] for row in progression_rows.values() if row.get("spell_levels")), []
+    )
+    extra_columns = next(
+        (list(row["extra"]) for row in progression_rows.values() if row.get("extra")), []
+    )
+    known = any(row.get("spells_known") for row in progression_rows.values())
 
     # This is where the engine is used: the model stores labels such as
     # "medium", and the engine turns them into numbers for levels 1 to 20.
-    rows = [
-        {
+    rows = []
+    for level in range(1, 21):
+        data = progression_rows.get(level, {})
+        rows.append({
             "level": level,
-            "bab": progression.base_attack_bonus(level, cls.bab_progression),
+            "bab": attack_bonuses(progression.base_attack_bonus(level, cls.bab_progression)),
             "fort": progression.base_save(level, cls.fort_progression),
             "ref": progression.base_save(level, cls.ref_progression),
             "will": progression.base_save(level, cls.will_progression),
-        }
-        for level in range(1, 21)
+            "special": [
+                {"name": entry, "anchor": link_feature(feature_key(entry), cls.features or [])}
+                for entry in data.get("special", ())
+            ],
+            "extra": [data.get("extra", {}).get(column, "") for column in extra_columns],
+            "per_day": _counts(data.get("spells_per_day"), len(spell_levels)),
+            "known": _counts(data.get("spells_known"), len(spell_levels)) if known else [],
+        })
+
+    context = {
+        "cls": cls,
+        "rows": rows,
+        "spell_levels": spell_levels,
+        "extra_columns": extra_columns,
+        "known": known,
+        "casting": casting,
+        "domain_slots": casting.get("domain_slots"),
+        "bonus_feats": _bonus_feat_groups(cls.feat_grants or {}),
+        "srd_linker": default_linker().for_page(request.path),
+    }
+    return render(request, "rules/class_detail.html", context)
+
+
+def attack_bonuses(bab):
+    """Base attack +11 is written "+11/+6/+1": one more attack per 5 points."""
+    return "/".join(f"+{value}" for value in range(bab, 0, -5)) if bab > 0 else "+0"
+
+
+def _counts(values, length):
+    """Spells per day or known for one level: "—" where the level has none yet."""
+    values = list(values or [])[:length]
+    values += [None] * (length - len(values))
+    return ["—" if value is None else value for value in values]
+
+
+def _bonus_feat_groups(grants):
+    """The feats a class grants or lets its members choose, for the class page."""
+    feats = {feat.slug: feat for feat in Feat.objects.filter(is_active=True)}
+    groups = []
+    for level, slugs in sorted((grants.get("granted") or {}).items(), key=lambda i: int(i[0])):
+        groups.append({"label": _("Granted at level %(level)s") % {"level": level},
+                       "feats": [feats[s] for s in slugs if s in feats]})
+    for bonus in grants.get("bonus", ()):
+        levels = ", ".join(str(level) for level in bonus["levels"])
+        if bonus.get("options"):
+            choices = [feats[s] for s in bonus["options"] if s in feats]
+        elif bonus.get("from") == "fighter":
+            choices = [f for f in feats.values() if f.fighter_bonus]
+        elif bonus.get("from") == "wizard":
+            choices = [f for f in feats.values()
+                       if {"Metamagic", "Item Creation"} & set(f.types)
+                       or f.slug == "spell-mastery"]
+        else:
+            choices = []
+        groups.append({"label": _("Bonus feat at level %(levels)s, one of") % {"levels": levels},
+                       "feats": sorted(choices, key=lambda f: f.name)})
+    for style, steps in sorted((grants.get("styles") or {}).items()):
+        groups.append({
+            "label": _("Combat style: %(style)s") % {"style": style.replace("-", " ")},
+            "feats": [feats[s] for _level, s in sorted(steps.items(), key=lambda i: int(i[0]))
+                      if s in feats],
+        })
+    return groups
+
+
+@login_required
+def class_spells(request, slug):
+    """A class's spell list, one section per spell level."""
+    cls = get_object_or_404(CharacterClass, slug=slug, is_active=True)
+    list_name = (cls.spellcasting or {}).get("list")
+    if not list_name:
+        raise Http404("This class casts no spells.")
+    by_level = {}
+    for spell in Spell.objects.filter(is_active=True, class_levels__has_key=list_name):
+        by_level.setdefault(spell.class_levels[list_name], []).append(spell)
+    levels = [(level, by_level[level]) for level in sorted(by_level)]
+    return render(request, "rules/class_spells.html", {"cls": cls, "levels": levels})
+
+
+# Short names for the spell levels column, as in the SRD ("Sor/Wiz 3").
+CLASS_ABBREVIATIONS = {
+    "adept": "Adp", "bard": "Brd", "cleric": "Clr", "druid": "Drd", "paladin": "Pal",
+    "ranger": "Rgr", "sorcerer": "Sor", "wizard": "Wiz",
+}
+
+
+def spell_levels_label(spell):
+    """"Sor/Wiz 3, Fire 3" from a spell's class and domain levels."""
+    levels = dict(spell.class_levels)
+    parts = []
+    if "sorcerer" in levels and levels.get("sorcerer") == levels.get("wizard"):
+        parts.append(f"Sor/Wiz {levels.pop('sorcerer')}")
+        levels.pop("wizard")
+    parts += [f"{CLASS_ABBREVIATIONS.get(c, c.title())} {lvl}" for c, lvl in sorted(levels.items())]
+    parts += [f"{d.replace('-', ' ').title()} {lvl}" for d, lvl in sorted(spell.domain_levels.items())]
+    return ", ".join(parts)
+
+
+@login_required
+def spell_list(request):
+    """All spells; can be narrowed to a class list, a spell level, a school or a name."""
+    spells = Spell.objects.filter(is_active=True)
+    lists = sorted({c for row in spells.values_list("class_levels", flat=True) for c in row})
+    schools = sorted(set(spells.values_list("school", flat=True)))
+    chosen_list = request.GET.get("list", "")
+    chosen_school = request.GET.get("school", "")
+    chosen_level = request.GET.get("level", "")
+    query = request.GET.get("q", "").strip()
+    if chosen_school in schools:
+        spells = spells.filter(school=chosen_school)
+    if query:
+        spells = spells.filter(name__icontains=query)
+    rows = []
+    for spell in spells:
+        if chosen_list in lists:
+            level = spell.class_levels.get(chosen_list)
+            if level is None or (chosen_level.isdigit() and level != int(chosen_level)):
+                continue
+        elif chosen_level.isdigit():
+            if int(chosen_level) not in spell.class_levels.values():
+                continue
+        rows.append({"spell": spell, "levels": spell_levels_label(spell)})
+    context = {
+        "rows": rows,
+        "lists": lists,
+        "schools": schools,
+        "spell_level_choices": range(10),
+        "chosen": {"list": chosen_list, "school": chosen_school,
+                   "level": chosen_level, "q": query},
+    }
+    return render(request, "rules/spell_list.html", context)
+
+
+@login_required
+def spell_detail(request, slug):
+    spell = get_object_or_404(Spell, slug=slug, is_active=True)
+    classes = {
+        (c.spellcasting or {}).get("list"): c
+        for c in CharacterClass.objects.filter(is_active=True) if c.spellcasting
+    }
+    domains = {d.slug: d for d in Domain.objects.filter(slug__in=list(spell.domain_levels))}
+    context = {
+        "spell": spell,
+        "class_levels": [
+            {"cls": classes.get(name), "name": name.title(), "level": level}
+            for name, level in sorted(spell.class_levels.items())
+        ],
+        "domain_levels": [
+            {"domain": domains.get(slug), "name": slug.replace("-", " ").title(), "level": level}
+            for slug, level in sorted(spell.domain_levels.items())
+        ],
+        "srd_linker": default_linker().for_page(request.path),
+    }
+    return render(request, "rules/spell_detail.html", context)
+
+
+@login_required
+def feat_list(request):
+    feats = Feat.objects.filter(is_active=True)
+    types = sorted({t for row in feats.values_list("types", flat=True) for t in row})
+    chosen = request.GET.get("type", "")
+    if chosen == "fighter":
+        feats = [feat for feat in feats if feat.fighter_bonus]
+    elif chosen in types:
+        feats = [feat for feat in feats if chosen in feat.types]
+    context = {
+        "feats": feats,
+        "types": types,
+        "chosen": chosen,
+        "srd_linker": default_linker(),
+    }
+    return render(request, "rules/feat_list.html", context)
+
+
+@login_required
+def feat_detail(request, slug):
+    feat = get_object_or_404(Feat, slug=slug, is_active=True)
+    # The feats that need this one: they lead on from it.
+    leads_to = [
+        other for other in Feat.objects.filter(is_active=True)
+        if any(p.get("feat") == feat.slug for p in other.prerequisites)
     ]
-    return render(request, "rules/class_detail.html", {"cls": cls, "rows": rows})
+    granted_by = [
+        cls for cls in CharacterClass.objects.filter(is_active=True)
+        if _class_grants(cls.feat_grants or {}, feat)
+    ]
+    context = {
+        "feat": feat,
+        "leads_to": leads_to,
+        "granted_by": granted_by,
+        "srd_linker": default_linker().for_page(request.path),
+    }
+    return render(request, "rules/feat_detail.html", context)
+
+
+def _class_grants(grants, feat):
+    """Whether a class grants this feat or offers it as a bonus feat."""
+    if any(feat.slug in slugs for slugs in (grants.get("granted") or {}).values()):
+        return True
+    for bonus in grants.get("bonus", ()):
+        if feat.slug in bonus.get("options", ()):
+            return True
+        if bonus.get("from") == "fighter" and feat.fighter_bonus:
+            return True
+        if bonus.get("from") == "wizard" and (
+                {"Metamagic", "Item Creation"} & set(feat.types) or feat.slug == "spell-mastery"):
+            return True
+    return any(feat.slug in steps.values() for steps in (grants.get("styles") or {}).values())
+
+
+@login_required
+def domain_list(request):
+    domains = Domain.objects.filter(is_active=True).prefetch_related("deities")
+    return render(request, "rules/domain_list.html", {
+        "domains": domains, "srd_linker": default_linker(),
+    })
+
+
+@login_required
+def domain_detail(request, slug):
+    domain = get_object_or_404(Domain, slug=slug, is_active=True)
+    spells = sorted(
+        Spell.objects.filter(is_active=True, domain_levels__has_key=domain.slug),
+        key=lambda spell: spell.domain_levels[domain.slug],
+    )
+    context = {
+        "domain": domain,
+        "spells": [(spell.domain_levels[domain.slug], spell) for spell in spells],
+        "deities": domain.deities.filter(is_active=True),
+        "srd_linker": default_linker().for_page(request.path),
+    }
+    return render(request, "rules/domain_detail.html", context)
+
+
+def license_page(request):
+    """The Open Game License the SRD material is used under. Open to everyone."""
+    text = (settings.BASE_DIR / "rules" / "data" / "srd" / "ogl.md").read_text(encoding="utf-8")
+    return render(request, "rules/license.html", {"text": text})
 
 
 @login_required

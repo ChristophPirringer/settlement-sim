@@ -8,6 +8,7 @@ from django.db import models
 from engine.demographics import community_size
 from engine.marriage import may_have_children
 from engine.parameters import MAX_POPULATION, MIN_POPULATION, TAGS, with_defaults
+from rules.models import Alignment
 
 # The largest seed we accept: it must fit in a PositiveIntegerField on every database.
 MAX_SEED = 2**31 - 1
@@ -228,8 +229,24 @@ class Person(models.Model):
     deity = models.ForeignKey(
         "rules.Deity", null=True, blank=True, on_delete=models.PROTECT, related_name="followers")
 
+    # Alignment code (engine/alignment.py): "LG", "N", ...; blank for light
+    # records, who are not generated in detail.
+    alignment = models.CharField(max_length=2, choices=Alignment.choices, blank=True)
+
     # Skill ranks (engine/skills.py): {"Profession (miller)": 4, "Spot": 1.5}.
     skills = models.JSONField(default=dict, blank=True)
+
+    # Feats (engine/feats.py): [{"slug": "weapon-focus", "choice": "longsword",
+    # "source": "level"}], in the order they were gained.
+    feats = models.JSONField(default=list, blank=True)
+    # Class features at the person's level (engine/class_features.py):
+    # [{"name": "Rage 2/day", "slug": "rage-ex", "level": 4}].
+    class_features = models.JSONField(default=list, blank=True)
+    # Spellcasting (engine/spellcasting.py), empty for non-casters:
+    # {"list": "cleric", "caster_level": 3, "ability": "wis", "per_day":
+    # [{"level": 0, "count": 4, "domain": 0}, ...], "known": {"1": [slugs]},
+    # "spellbook": {...}, "domains": ["sun", "healing"], "style": "prepared"}.
+    spellcasting = models.JSONField(default=dict, blank=True)
 
     # Job (engine/employment.py): a profession, and for business staff the
     # business they work at. Commoners without a business job farm or labour;
@@ -240,6 +257,10 @@ class Person(models.Model):
         related_name="people")
     workplace = models.ForeignKey(
         "Business", null=True, blank=True, on_delete=models.SET_NULL, related_name="staff")
+
+    # Changed by hand on the character sheet (world/sheet.py). Generating the
+    # settlement's people again asks first, because it replaces them.
+    edited = models.BooleanField(default=False)
 
     class Meta:
         ordering = ["index"]
@@ -303,6 +324,8 @@ class Business(models.Model):
     # follow it. PROTECT: a deity with holy sites cannot be deleted.
     deity = models.ForeignKey(
         "rules.Deity", null=True, blank=True, on_delete=models.PROTECT, related_name="holy_sites")
+    # Changed by hand (see Person.edited).
+    edited = models.BooleanField(default=False)
 
     class Meta:
         ordering = ["business_type__name", "number"]
