@@ -69,6 +69,13 @@ LABOUR = "labourer"
 # Only these classes take country work when they have no business job.
 COUNTRY_CLASSES = {"commoner"}
 
+# Warriors without a business job serve under arms anyway. Militia service
+# grows with the militarization slider (50 neutral, 0 to 100); hired swords
+# and retainers do not depend on it.
+MILITARY_CLASSES = {"warrior"}
+MILITIA = "militiaman"
+MILITARY_WORK = {MILITIA: 4, "hired-sword": 3, "retainer": 2}
+
 
 def class_weights(category, override=None):
     """The class weights of a profession: its own override, or its category's."""
@@ -186,3 +193,18 @@ def country_work(seed, index, size_name):
     if rng.random() < share:
         return weighted_choice(rng, FARM_WORK)
     return LABOUR
+
+
+def military_work(seed, index, militarization=50):
+    """The profession of a warrior without a business job.
+
+    Militia weight is 4 at the neutral 50 and grows linearly: 0 at slider 0,
+    8 at slider 100.
+    """
+    if not 0 <= militarization <= 100:
+        raise ValueError("Militarization must be between 0 and 100.")
+    weights = dict(MILITARY_WORK)
+    weights[MILITIA] = MILITARY_WORK[MILITIA] * militarization / 50
+    if weights[MILITIA] <= 0:
+        del weights[MILITIA]
+    return weighted_choice(make_rng(seed, "military-work", index), weights)

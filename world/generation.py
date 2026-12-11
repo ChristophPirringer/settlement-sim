@@ -19,8 +19,11 @@ from engine.employment import (
     COUNTRY_CLASSES,
     FARM_WORK,
     LABOUR,
+    MILITARY_CLASSES,
+    MILITARY_WORK,
     class_weights,
     country_work,
+    military_work,
     staff_businesses,
     staff_size,
 )
@@ -39,7 +42,7 @@ GENERATION_LIMIT = 10_000
 # Raise this number whenever a change to the engine makes the people of
 # existing settlements different. Their stored fingerprints then no longer
 # match, and the page marks them as outdated.
-GENERATION_VERSION = 11
+GENERATION_VERSION = 12
 
 
 class GenerationError(Exception):
@@ -309,5 +312,10 @@ def plan_jobs(settlement, class_of, level_of):
         for index, class_slug in class_of.items():
             if index not in jobs and class_slug in COUNTRY_CLASSES:
                 profession_of[index] = country_work(seed, index, size)
+    if Profession.objects.filter(slug__in=MILITARY_WORK).count() == len(MILITARY_WORK):
+        militarization = settlement.parameters.get("militarization", 50)
+        for index, class_slug in class_of.items():
+            if index not in jobs and class_slug in MILITARY_CLASSES:
+                profession_of[index] = military_work(seed, index, militarization)
     return businesses, jobs, owners, profession_of
 

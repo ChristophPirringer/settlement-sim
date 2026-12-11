@@ -7,8 +7,11 @@ from engine.employment import (
     FARMING_SHARE,
     FILL_ORDER,
     LABOUR,
+    MILITARY_WORK,
+    MILITIA,
     class_weights,
     country_work,
+    military_work,
     staff_businesses,
     staff_size,
     validate_class_weights,
@@ -133,3 +136,17 @@ def test_country_work_is_mostly_farming_in_small_places():
     assert farming("Metropolis") < 0.15
     assert country_work(1, 5, "Village") in set(FARM_WORK) | {LABOUR}
     assert set(FARMING_SHARE) == set(COMMUNITY_SIZE_NAMES)
+
+
+def test_military_work_follows_militarization():
+    def militia(value):
+        draws = [military_work(1, index, value) for index in range(2000)]
+        assert set(draws) <= set(MILITARY_WORK)
+        return draws.count(MILITIA) / 2000
+
+    assert militia(0) == 0
+    assert 0.35 < militia(50) < 0.5
+    assert militia(100) > 0.55
+    assert military_work(3, 7, 70) == military_work(3, 7, 70)
+    with pytest.raises(ValueError):
+        military_work(1, 1, 101)

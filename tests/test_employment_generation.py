@@ -4,7 +4,7 @@ import pytest
 from django.test import Client
 from django.urls import reverse
 
-from engine.employment import COUNTRY_CLASSES, class_weights
+from engine.employment import COUNTRY_CLASSES, MILITARY_CLASSES, MILITARY_WORK, class_weights
 from rules.models import Race
 from world.generation import generate_people
 from world.models import Settlement
@@ -57,6 +57,12 @@ def test_commoners_without_a_business_job_farm_or_labour(town):
     assert idle.exists()
     assert not idle.filter(profession__isnull=True).exists()
     assert set(idle.values_list("profession__category", flat=True)) <= {"farming", "labour"}
+
+
+def test_warriors_without_a_business_job_serve_under_arms(town):
+    idle = town.people.filter(workplace__isnull=True, character_class__slug__in=MILITARY_CLASSES)
+    assert idle.exists()
+    assert set(idle.values_list("profession__slug", flat=True)) <= set(MILITARY_WORK)
 
 
 def test_jobs_are_repeatable(town):

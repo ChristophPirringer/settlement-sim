@@ -174,3 +174,24 @@ def test_every_profession_has_a_category():
     assert set(Profession.objects.values_list("category", flat=True)) <= set(CATEGORIES)
     assert Profession.objects.get(slug="blacksmith").category == "craft"
     assert Profession.objects.get(slug="farmer").category == "farming"
+
+
+def test_garrisons_hold_soldiers_and_follow_militarization():
+    garrison = BusinessType.objects.get(slug="garrisons")
+    warlike = business_multipliers(with_defaults({"militarization": 100}), set())
+
+    assert garrison.owner_profession.slug == "garrison-captain"
+    assert {"sergeant", "soldier"} <= set(garrison.professions.values_list("slug", flat=True))
+    assert warlike["garrisons"] == pytest.approx(3.0)
+
+
+def test_guards_work_where_they_are_needed():
+    places = {
+        "town-guard": {"watch-houses"},
+        "caravan-guard": {"caravanserais", "trading-houses"},
+        "marine": {"shipping-companies"},
+    }
+    for slug, business_types in places.items():
+        guard = Profession.objects.get(slug=slug)
+        assert guard.category == "martial"
+        assert set(guard.business_types.values_list("slug", flat=True)) == business_types

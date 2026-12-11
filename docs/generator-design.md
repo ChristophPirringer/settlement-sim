@@ -146,8 +146,8 @@ do: 563 of them, each with its key `abilities` (most important first, e.g.
 name: Craft and Profession take any subject, Knowledge and Perform only the
 3.5 subjects. Each business type lists the professions it employs by slug; a
 profession can belong to several types (physicians: doctors and hospitals) or
-to none yet (farmers, servants of noble households, temple staff, garrison
-soldiers: those workplaces are not business types yet). `load_srd` fails on
+to none yet (farmers, servants of noble households, temple staff: those
+workplaces are not business types yet). `load_srd` fails on
 an unknown slug. A new profession goes into `professions.json` first.
 
 The abilities, skills and many workplaces come from a profession table
@@ -468,13 +468,20 @@ Python.
   empty.
 - Everyone else: commoners without a business job farm or labour; the share of
   farmers falls with size (`FARMING_SHARE`: thorp 95%, small town 60%,
-  metropolis 10%). Other classes without a fitting job have no profession yet
-  (soldiers until garrisons exist, temple clergy until temples exist).
+  metropolis 10%). Warriors without a business job serve under arms anyway
+  (`military_work`): militiaman, hired sword or retainer, weights 4/3/2; the
+  militia weight scales with the militarization slider (0 at 0, 8 at 100).
+  Other classes without a fitting job have no profession yet (temple clergy
+  until temples exist).
+- Soldiers: Garrisons and Barracks (SV 800, staff 6-30, militarization x3)
+  employ a garrison captain, sergeants, soldiers and military support staff.
+  Town guards work at watch houses, caravan guards at caravanserais and
+  trading houses, marines at shipping companies.
 - With the DMG class mix (experts are a few percent of the people) most craft
   places are still held by commoners: there are not enough experts to fill them.
 - The person list shows profession and workplace and a summary of who works
   where; the businesses page lists every business with its owner and staff.
-- All numbers are provisional (mine). `GENERATION_VERSION` is now 11.
+- All numbers are provisional (mine). `GENERATION_VERSION` is now 12.
 
 ## Planned
 - Race affinity rules (a deity or class depends on the settlement's races).
