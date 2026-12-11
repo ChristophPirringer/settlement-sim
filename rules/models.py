@@ -8,6 +8,7 @@ from engine.classes import parse_dice, validate_class_affinity
 from engine.demographics import COMMUNITY_SIZE_NAMES
 from engine.effects import validate_effects
 from engine.names import validate_profile
+from engine.employment import CATEGORIES, validate_class_weights
 from engine.parameters import PARAMETERS
 from engine.skills import validate_profession_data
 from engine.weights import Rule
@@ -478,6 +479,16 @@ class Profession(RulesEntity):
     profession and the matching skills.
     """
 
+    # Which classes can do this job (engine/employment.py): the category's
+    # class weights, or this profession's own weights in class_weights.
+    category = models.CharField(
+        max_length=12, choices=[(c, c) for c in CATEGORIES], default="craft",
+        help_text="Decides which classes can do this job (see engine/employment.py).")
+    class_weights = models.JSONField(
+        default=dict, blank=True,
+        help_text='Optional: replaces the category\'s class weights, e.g. {"expert": 5, "adept": 1}. '
+                  "A class not listed can never do this job.")
+
     # The key abilities, most important first: ["str", "wis"].
     abilities = models.JSONField(
         default=list, blank=True,
@@ -494,8 +505,14 @@ class Profession(RulesEntity):
         """JSON fields accept anything, so check the shape here."""
         try:
             validate_profession_data(self.abilities, self.skills)
+            if self.class_weights:
+                validate_class_weights(self.class_weights)
         except ValueError as error:
             raise ValidationError(str(error))
+
+
+def default_staff():
+    return [1, 3]
 
 
 class BusinessType(RulesEntity):
@@ -515,18 +532,34 @@ class BusinessType(RulesEntity):
         max_length=20, blank=True, choices=[(n, n) for n in COMMUNITY_SIZE_NAMES],
         help_text="Every settlement of this size or larger has at least one.")
 
-    # The professions this kind of business employs. Not used by the
-    # generator yet: people get professions in a later piece.
+    # How many people work at one business of this kind, owner included:
+    # [fewest, most].
+    staff = models.JSONField(
+        default=default_staff,
+        help_text="Fewest and most people working at one business, owner included, e.g. [2, 4].")
+
+    # The professions this kind of business employs. The owner has
+    # owner_profession (the first profession listed in businesses.json).
     professions = models.ManyToManyField(
         Profession,
         blank=True,
         related_name="business_types",
         help_text="The professions this kind of business employs.",
     )
+    owner_profession = models.ForeignKey(
+        Profession, null=True, blank=True, on_delete=models.SET_NULL, related_name="+",
+        help_text="The owner's profession, e.g. Miller for mills.")
 
     class Meta:
         ordering = ["name"]
         verbose_name_plural = "business types"
+
+    def clean(self):
+        staff = self.staff
+        if (not isinstance(staff, list) or len(staff) != 2
+                or not all(isinstance(n, int) and not isinstance(n, bool) for n in staff)
+                or not 1 <= staff[0] <= staff[1]):
+            raise ValidationError({"staff": "Staff must be [fewest, most] with 1 <= fewest <= most."})
 
 
 class BusinessWeightRule(WeightRule):

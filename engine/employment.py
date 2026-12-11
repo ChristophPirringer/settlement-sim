@@ -1,0 +1,188 @@
+"""Who works where: staffing a settlement's businesses. Pure Python, no Django.
+
+Each profession has a category; the category says which classes can do the
+job and how likely each one is (CATEGORY_CLASSES). A class missing from the
+table can never do it: a druid is never a blacksmith. A profession can
+replace its category's weights with its own ("classes" in professions.json).
+
+PROVISIONAL numbers (my assumptions): the class weights, the owner level
+preference and the share of farmers by community size. Change them here.
+"""
+import math
+
+from .rng import make_rng, weighted_choice
+
+# Category -> class slug -> weight. Skilled work is mostly experts, simple
+# work commoners, minor magic adepts; PC classes only where they fit.
+CATEGORY_CLASSES = {
+    "labour": {"commoner": 10, "warrior": 1, "expert": 0.2},
+    "farming": {"commoner": 10, "expert": 0.5, "druid": 0.1},
+    "service": {"commoner": 10, "expert": 1, "aristocrat": 0.2},
+    "craft": {"expert": 10, "commoner": 3},
+    "trade": {"expert": 10, "commoner": 2, "aristocrat": 1, "rogue": 0.3, "bard": 0.2},
+    "learned": {"expert": 10, "aristocrat": 1, "wizard": 0.3, "cleric": 0.3, "bard": 0.2},
+    "civic": {"expert": 6, "warrior": 4, "aristocrat": 2, "commoner": 1, "fighter": 0.5,
+              "cleric": 0.3, "paladin": 0.2},
+    "martial": {"warrior": 10, "fighter": 3, "expert": 2, "commoner": 1, "barbarian": 0.5,
+                "ranger": 0.5, "paladin": 0.3},
+    "wilderness": {"commoner": 6, "expert": 5, "ranger": 1.5, "warrior": 0.5, "druid": 0.5,
+                   "barbarian": 0.3},
+    "animal": {"expert": 6, "commoner": 4, "adept": 0.5, "druid": 0.5, "ranger": 0.5},
+    "healing": {"expert": 8, "adept": 3, "cleric": 1, "commoner": 1, "druid": 0.3},
+    "religious": {"adept": 5, "cleric": 5, "expert": 2, "commoner": 1, "monk": 0.5, "paladin": 0.2},
+    "magical": {"adept": 10, "wizard": 4, "sorcerer": 4, "expert": 1, "bard": 0.5, "cleric": 0.3},
+    "performance": {"expert": 6, "bard": 4, "commoner": 2, "rogue": 0.3},
+    "criminal": {"rogue": 6, "expert": 4, "commoner": 3, "warrior": 1, "bard": 0.3,
+                 "fighter": 0.3, "monk": 0.1},
+}
+CATEGORIES = tuple(CATEGORY_CLASSES)
+
+# The order in which places are filled, most skilled first, so that the few
+# experts, adepts and specialists are still free for the jobs that need them.
+FILL_ORDER = (
+    "magical", "healing", "learned", "religious", "craft", "trade", "civic", "martial",
+    "performance", "criminal", "animal", "wilderness", "service", "farming", "labour",
+)
+assert set(FILL_ORDER) == set(CATEGORIES)
+
+# The owner's profession is drawn this many times as often as each of the
+# business's other professions for the other places.
+OWNER_PROFESSION_WEIGHT = 2
+
+# Owners: CANDIDATES people of a fitting class are considered, and one is
+# picked with weight level ** OWNER_LEVEL_POWER, so owners tend to be the more
+# experienced people.
+CANDIDATES = 8
+OWNER_LEVEL_POWER = 2
+
+# The share of commoners without a business job who farm, by community size;
+# the others are labourers. The farming professions and their weights follow.
+FARMING_SHARE = {
+    "Thorp": 0.95, "Hamlet": 0.9, "Village": 0.85, "Small town": 0.6,
+    "Large town": 0.4, "Small city": 0.25, "Large city": 0.15, "Metropolis": 0.1,
+}
+FARM_WORK = {
+    "farmer": 10, "farmhand": 6, "ploughman": 2, "reaper": 2, "shepherd": 2,
+    "cowherd": 1, "swineherd": 1, "goatherd": 1, "poultry-keeper": 1, "orchardist": 1,
+}
+LABOUR = "labourer"
+# Only these classes take country work when they have no business job.
+COUNTRY_CLASSES = {"commoner"}
+
+
+def class_weights(category, override=None):
+    """The class weights of a profession: its own override, or its category's."""
+    if override:
+        return dict(override)
+    try:
+        return CATEGORY_CLASSES[category]
+    except KeyError:
+        raise ValueError(f"Unknown profession category: {category!r}")
+
+
+def validate_class_weights(weights):
+    """Raise ValueError unless weights is a dict of class slug -> number above 0."""
+    if not isinstance(weights, dict):
+        raise ValueError("Class weights must be a dictionary of class slug -> weight.")
+    for slug, weight in weights.items():
+        if not isinstance(slug, str) or not slug:
+            raise ValueError("Class weights need class slugs as keys.")
+        if isinstance(weight, bool) or not isinstance(weight, (int, float)) or weight <= 0:
+            raise ValueError(f"{slug}: the weight must be a number above 0.")
+
+
+def staff_size(seed, key, low, high):
+    """How many people work at one business (owner included), low to high."""
+    if not 1 <= low <= high:
+        raise ValueError("A staff range needs 1 <= low <= high.")
+    return make_rng(seed, "staff", key).randint(low, high)
+
+
+class _Pool:
+    """The people still without a job, by class, with O(1) random removal."""
+
+    def __init__(self, people):
+        self.by_class = {}
+        self.level = {}
+        for index, class_slug, level in sorted(people):
+            self.by_class.setdefault(class_slug, []).append(index)
+            self.level[index] = level
+
+    def count(self, class_slug):
+        return len(self.by_class.get(class_slug, ()))
+
+    def take(self, rng, class_slug, owner):
+        members = self.by_class[class_slug]
+        if owner:
+            # A few candidates; the more experienced are more likely.
+            picks = {
+                position: self.level[members[position]] ** OWNER_LEVEL_POWER
+                for position in {rng.randrange(len(members)) for _ in range(CANDIDATES)}
+            }
+            position = weighted_choice(rng, picks)
+        else:
+            position = rng.randrange(len(members))
+        members[position], members[-1] = members[-1], members[position]
+        return members.pop()
+
+
+def staff_businesses(seed, businesses, people, professions):
+    """Fill the places of every business with people of a fitting class.
+
+    businesses:  list of (key, owner profession slug, [profession slugs], staff size).
+                 key identifies the business, e.g. ("mills", 2).
+    people:      list of (index, class slug, level).
+    professions: dict of profession slug -> (category, class weights).
+    Returns (jobs, owners): jobs is a dict of person index -> (business key,
+    profession slug); owners a dict of business key -> person index.
+
+    First every place gets its profession. Then the places are filled owners
+    first, and within that the most skilled categories first (FILL_ORDER). A
+    class's chance is its weight times the square root of how many of its
+    people are still free, so a small class like experts gets a real share
+    of the jobs that suit it. A place nobody can fill stays empty.
+    """
+    pool = _Pool(people)
+    jobs, owners = {}, {}
+
+    places = []  # (is staff, fill rank, business key, place number, profession)
+    for key, owner_profession, all_professions, size in sorted(businesses):
+        places.append((False, FILL_ORDER.index(professions[owner_profession][0]), key, 0,
+                       owner_profession))
+        rng = make_rng(seed, "staff-places", *key)
+        weights = {
+            slug: OWNER_PROFESSION_WEIGHT if slug == owner_profession else 1
+            for slug in all_professions
+        }
+        for number in range(1, size):
+            profession = weighted_choice(rng, weights)
+            places.append((True, FILL_ORDER.index(professions[profession][0]), key, number,
+                           profession))
+    places.sort()
+
+    for is_staff, _, key, number, profession in places:
+        rng = make_rng(seed, "place", *key, number)
+        weights = {
+            class_slug: weight * math.sqrt(pool.count(class_slug))
+            for class_slug, weight in professions[profession][1].items()
+            if pool.count(class_slug)
+        }
+        if not weights:
+            continue
+        person = pool.take(rng, weighted_choice(rng, weights), owner=not is_staff)
+        jobs[person] = (key, profession)
+        if not is_staff:
+            owners[key] = person
+    return jobs, owners
+
+
+def country_work(seed, index, size_name):
+    """The profession of a commoner without a business job: farm work or labour."""
+    rng = make_rng(seed, "country-work", index)
+    try:
+        share = FARMING_SHARE[size_name]
+    except KeyError:
+        raise ValueError(f"Unknown community size: {size_name!r}")
+    if rng.random() < share:
+        return weighted_choice(rng, FARM_WORK)
+    return LABOUR

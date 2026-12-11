@@ -15,13 +15,22 @@ from engine.classes import (
     relative_age,
 )
 from engine.combat import roll_hit_points
+from engine.employment import (
+    COUNTRY_CLASSES,
+    FARM_WORK,
+    LABOUR,
+    class_weights,
+    country_work,
+    staff_businesses,
+    staff_size,
+)
 from engine.marriage import assign_marriages, life_position, mixed_marriage_weight
 from engine.names import person_name
 from engine.people import age_group_counts, age_group_order, person_traits, race_order
-from rules.models import CharacterClass, Race
+from rules.models import BusinessType, CharacterClass, Profession, Race
 
-from .models import Person, Settlement
-from .previews import class_counts, highest_levels, race_counts
+from .models import Business, Person, Settlement
+from .previews import business_rows, class_counts, highest_levels, race_counts
 
 # Settlements with more inhabitants cannot be generated yet. Larger ones need
 # lazy generation, which comes later.
@@ -30,7 +39,7 @@ GENERATION_LIMIT = 10_000
 # Raise this number whenever a change to the engine makes the people of
 # existing settlements different. Their stored fingerprints then no longer
 # match, and the page marks them as outdated.
-GENERATION_VERSION = 10
+GENERATION_VERSION = 11
 
 
 class GenerationError(Exception):
@@ -182,9 +191,19 @@ def generate_people(settlement):
         mixed_marriage_weight(parameters["intermarriage"]),
     )
 
+    # Step 8: jobs (engine/employment.py). The settlement's businesses (the
+    # same counts as on the settlement page) are staffed with people of a
+    # fitting class, owners first; commoners without a business job farm or
+    # labour; everyone else without a fitting job has no profession.
+    businesses, jobs, owners, profession_of = plan_jobs(settlement, class_of, level_of)
+    professions = {
+        p.slug: p for p in Profession.objects.filter(slug__in=set(profession_of.values()))
+    }
+
     people = [
         Person(
             settlement=settlement, index=index, race=races[slug],
+            profession=professions.get(profession_of.get(index)),
             sex=sex, age_group=group, age=age,
             given_name=given, family_name=family,
             character_class=classes[class_of[index]], level=level_of[index],
@@ -198,26 +217,97 @@ def generate_people(settlement):
     fingerprint = settlement_fingerprint(settlement)
     # atomic: if anything fails halfway, the old people are still there.
     with transaction.atomic():
+        settlement.businesses.all().delete()
         settlement.people.all().delete()
         Person.objects.bulk_create(people, batch_size=1000)
+        Business.objects.bulk_create(
+            [
+                Business(settlement=settlement, business_type=business_type, number=number)
+                for (slug, number), business_type in businesses.items()
+            ],
+            batch_size=1000,
+        )
 
-        # The partner links need the database ids, which exist only now. So
-        # the couples are linked in a second pass (both directions).
-        pairs = [
-            (index, partner_index)
-            for index, (status, partner_index) in marital.items()
-            if partner_index is not None
-        ]
-        if pairs:
-            by_index = {person.index: person for person in settlement.people.only("index")}
-            linked = []
-            for index, partner_index in pairs:
-                person = by_index[index]
+        # Partner links, workplaces and owners need the database ids, which
+        # exist only now. So they are set in a second pass.
+        by_index = {person.index: person for person in settlement.people.only("index")}
+        stored = {
+            (business.business_type.slug, business.number): business
+            for business in settlement.businesses.select_related("business_type")
+        }
+        changed = []
+        for index, person in by_index.items():
+            partner_index = marital[index][1]
+            if partner_index is not None:
                 person.partner = by_index[partner_index]
-                linked.append(person)
-            Person.objects.bulk_update(linked, ["partner"], batch_size=1000)
+            if index in jobs:
+                person.workplace = stored[jobs[index][0]]
+            if partner_index is not None or index in jobs:
+                changed.append(person)
+        Person.objects.bulk_update(changed, ["partner", "workplace"], batch_size=1000)
+
+        for key, owner_index in owners.items():
+            stored[key].owner = by_index[owner_index]
+        Business.objects.bulk_update(
+            [stored[key] for key in owners], ["owner"], batch_size=1000)
 
         # update() instead of save(), so "last changed" does not move.
         Settlement.objects.filter(pk=settlement.pk).update(people_fingerprint=fingerprint)
     settlement.people_fingerprint = fingerprint
     return len(people)
+
+
+def plan_jobs(settlement, class_of, level_of):
+    """Which businesses the settlement has and who works where.
+
+    class_of, level_of: dicts of person index -> class slug / level.
+    Returns (businesses, jobs, owners, profession_of):
+      businesses:    dict of (type slug, number) -> BusinessType, one per business;
+      jobs:          dict of person index -> ((type slug, number), profession slug);
+      owners:        dict of (type slug, number) -> person index;
+      profession_of: dict of person index -> profession slug, for everyone with a job.
+    """
+    seed = settlement.seed
+    rows, _ = business_rows(settlement)
+    types = {
+        business_type.slug: business_type
+        for business_type in BusinessType.objects.filter(
+            slug__in=[row["slug"] for row in rows]
+        ).select_related("owner_profession").prefetch_related("professions")
+    }
+
+    businesses = {}
+    staffing = []
+    weights = {}
+    for row in rows:
+        business_type = types[row["slug"]]
+        listed = sorted(business_type.professions.all(), key=lambda p: p.slug)
+        for profession in listed:
+            weights[profession.slug] = (
+                profession.category, class_weights(profession.category, profession.class_weights))
+        owner = business_type.owner_profession or (listed[0] if listed else None)
+        for number in range(1, row["count"] + 1):
+            key = (business_type.slug, number)
+            businesses[key] = business_type
+            if owner is None:
+                continue  # a business type without professions has no staff
+            if owner.slug not in weights:
+                weights[owner.slug] = (owner.category, class_weights(owner.category, owner.class_weights))
+            low, high = business_type.staff
+            staffing.append((
+                key, owner.slug, [p.slug for p in listed] or [owner.slug],
+                staff_size(seed, key, low, high),
+            ))
+
+    people = [(index, class_of[index], level_of[index]) for index in class_of]
+    jobs, owners = staff_businesses(seed, staffing, people, weights)
+
+    profession_of = {index: profession for index, (_, profession) in jobs.items()}
+    country = set(FARM_WORK) | {LABOUR}
+    if Profession.objects.filter(slug__in=country).count() == len(country):
+        size = settlement.size_class
+        for index, class_slug in class_of.items():
+            if index not in jobs and class_slug in COUNTRY_CLASSES:
+                profession_of[index] = country_work(seed, index, size)
+    return businesses, jobs, owners, profession_of
+

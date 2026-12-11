@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+{% load i18n %}
+
+{% block title %}{% trans "Businesses" %} | {{ settlement.name }} | Settlement Simulator{% endblock %}
+
+{% block content %}
+  <p><a href="{% url 'world:person_list' settlement.pk %}">&larr; {% trans "People of" %} {{ settlement.name }}</a></p>
+  <h1>{% trans "Businesses of" %} {{ settlement.name }}</h1>
+
+  {% if page.paginator.count %}
+    <p class="muted">{% trans "Generated together with the people. The owner is one of the staff. A place nobody of a fitting class was free for stays empty." %}</p>
+    <div class="table-scroll">
+      <table>
+        <thead>
+          <tr>
+            <th>{% trans "Business" %}</th>
+            <th>{% trans "Owner" %}</th>
+            <th class="number">{% trans "Staff" %}</th>
+            <th>{% trans "Staff (profession, class and level)" %}</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for business, staff in rows %}
+            <tr>
+              <td>{{ business }}</td>
+              <td>{% if business.owner %}#{{ business.owner.number }} {{ business.owner.full_name }} <span class="muted">({{ business.owner.profession.name }})</span>{% else %}—{% endif %}</td>
+              <td class="number">{{ business.staff_count }}</td>
+              <td>
+                {% for person in staff %}#{{ person.number }} {{ person.profession.name }} <span class="muted">({{ person.character_class.name }} {{ person.level }})</span>{% if not forloop.last %}, {% endif %}{% empty %}—{% endfor %}
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+
+    <p class="actions">
+      {% if page.has_previous %}
+        <a href="?page={{ page.previous_page_number }}">&larr; {% trans "Previous" %}</a>
+      {% endif %}
+      <span class="muted">{% blocktrans with number=page.number total=page.paginator.num_pages %}Page {{ number }} of {{ total }}{% endblocktrans %}</span>
+      {% if page.has_next %}
+        <a href="?page={{ page.next_page_number }}">{% trans "Next" %} &rarr;</a>
+      {% endif %}
+    </p>
+  {% else %}
+    <p>{% trans "No businesses yet: they are created when the people are generated." %}</p>
+    <p><a href="{% url 'world:settlement_detail' settlement.pk %}">{% trans "Back to the settlement." %}</a></p>
+  {% endif %}
+{% endblock %}

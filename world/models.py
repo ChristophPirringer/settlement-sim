@@ -175,6 +175,16 @@ class Person(models.Model):
     partner = models.OneToOneField(
         "self", null=True, blank=True, on_delete=models.SET_NULL, related_name="+")
 
+    # Job (engine/employment.py): a profession, and for business staff the
+    # business they work at. Commoners without a business job farm or labour;
+    # others without a fitting job have no profession. PROTECT: a profession
+    # that people still have cannot be deleted.
+    profession = models.ForeignKey(
+        "rules.Profession", null=True, blank=True, on_delete=models.PROTECT,
+        related_name="people")
+    workplace = models.ForeignKey(
+        "Business", null=True, blank=True, on_delete=models.SET_NULL, related_name="staff")
+
     class Meta:
         ordering = ["index"]
         constraints = [
@@ -202,3 +212,32 @@ class Person(models.Model):
 
     def __str__(self):
         return f"{self.settlement} #{self.number}"
+
+
+class Business(models.Model):
+    """One business of a generated settlement: "Mills #2", its owner and staff.
+
+    Generated together with the people (world/generation.py). The staff are
+    the people whose workplace it is; the owner is one of them.
+    """
+
+    settlement = models.ForeignKey(
+        Settlement, on_delete=models.CASCADE, related_name="businesses")
+    # PROTECT: a business type that settlements still use cannot be deleted.
+    business_type = models.ForeignKey(
+        "rules.BusinessType", on_delete=models.PROTECT, related_name="businesses")
+    # 1, 2, 3, ... within its type in this settlement.
+    number = models.PositiveIntegerField()
+    owner = models.ForeignKey(
+        Person, null=True, blank=True, on_delete=models.SET_NULL, related_name="owned_businesses")
+
+    class Meta:
+        ordering = ["business_type__name", "number"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["settlement", "business_type", "number"], name="unique_business_number"),
+        ]
+
+    def __str__(self):
+        return f"{self.business_type.name} #{self.number}"
+

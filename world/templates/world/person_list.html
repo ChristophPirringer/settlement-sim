@@ -60,6 +60,19 @@
       </tbody>
     </table>
 
+    <h2>{% trans "Work" %}</h2>
+    <p class="muted">{% trans "Every business is staffed with people whose class fits the job: skilled work mostly goes to experts, simple work to commoners, minor magic to adepts. Owners tend to be the more experienced. Commoners without a business job farm or labour; others without a fitting job (for example soldiers, until garrisons exist) have no profession." %}</p>
+    <dl class="facts">
+      <dt>{% trans "Businesses" %}</dt>
+      <dd>{{ work_stats.businesses }} <a href="{% url 'world:business_list' settlement.pk %}">{% trans "(list)" %}</a></dd>
+      <dt>{% trans "Working at a business" %}</dt>
+      <dd>{{ work_stats.at_business }} <span class="muted">({% trans "owners" %}: {{ work_stats.owners }})</span></dd>
+      <dt>{% trans "Farming or labour" %}</dt>
+      <dd>{{ work_stats.country }}</dd>
+      <dt>{% trans "No profession" %}</dt>
+      <dd>{{ work_stats.none }}</dd>
+    </dl>
+
     <h2>{% trans "Couples" %}</h2>
     {% if couple_stats %}
       <p class="muted">{% trans "Ages are compared in human-equivalent years: how far a person is through their own race's adult life, scaled to a human's. An elf of 175 and a human of 30 are at the same stage." %}</p>
@@ -128,6 +141,8 @@
             <th class="number">{% trans "Age" %}</th>
             <th>{% trans "Status" %}</th>
             <th>{% trans "Partner" %}</th>
+            <th>{% trans "Profession" %}</th>
+            <th>{% trans "Workplace" %}</th>
             <th class="number">Str</th>
             <th class="number">Dex</th>
             <th class="number">Con</th>
@@ -156,6 +171,8 @@
               <td class="number">{{ person.age }} <span class="muted">({{ person.get_age_group_display }})</span></td>
               <td>{{ person.get_marital_status_display }}</td>
               <td>{% if person.partner %}#{{ person.partner.number }} {{ person.partner.full_name }}{% else %}—{% endif %}</td>
+              <td>{{ person.profession.name|default:"—" }}</td>
+              <td>{% if person.workplace %}{{ person.workplace }}{% else %}—{% endif %}</td>
               <td class="number">{{ person.str_score }}</td>
               <td class="number">{{ person.dex_score }}</td>
               <td class="number">{{ person.con_score }}</td>

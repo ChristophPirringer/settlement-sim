@@ -78,3 +78,41 @@ def test_an_invalid_rule_changes_nothing(data_copy):
     # before the broken entry, were rolled back.
     assert Race.objects.count() == 0
     assert BusinessType.objects.count() == 0
+
+def test_class_and_deity_rules_come_from_their_own_files():
+    from rules.models import CharacterClass, Deity
+
+    call_command("load_srd")
+
+    fighter = CharacterClass.objects.get(slug="fighter").weight_rules.get()
+    assert (fighter.parameter, fighter.strength) == ("militarization", 3.0)
+    assert Deity.objects.filter(weight_rules__isnull=False).distinct().count() == 19
+
+
+def test_race_traits_come_from_races_json_and_shared_traits_are_one_row():
+    from rules.models import RacialTrait
+
+    call_command("load_srd")
+
+    low_light = RacialTrait.objects.get(slug="low-light-vision")
+    assert set(low_light.races.values_list("slug", flat=True)) >= {"elf", "gnome"}
+    assert RacialTrait.objects.count() == 35
+
+
+def test_a_shared_trait_that_differs_between_races_stops_the_loader(data_copy):
+    def change(races):
+        for trait in entry(races, "gnome")["traits"]:
+            if trait["slug"] == "low-light-vision":
+                trait["description"] = "Something else."
+
+    edit(data_copy / "races.json", change)
+
+    with pytest.raises(CommandError, match="low-light-vision"):
+        call_command("load_srd")
+
+
+def test_a_trait_without_a_slug_stops_the_loader(data_copy):
+    edit(data_copy / "races.json", lambda races: entry(races, "human")["traits"].append({"name": "X"}))
+
+    with pytest.raises(CommandError, match="slug"):
+        call_command("load_srd")

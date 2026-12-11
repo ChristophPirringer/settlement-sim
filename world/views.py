@@ -17,7 +17,7 @@ from rules.weighting import deity_weights
 
 from .forms import SettlementForm
 from .generation import GENERATION_LIMIT, GenerationError, generate_people, people_status
-from .models import AgeGroup, MaritalStatus, Settlement, Sex
+from .models import AgeGroup, MaritalStatus, Person, Settlement, Sex
 from .couples import couple_stats
 from .previews import business_rows, class_counts, highest_levels, race_counts
 
@@ -172,7 +172,8 @@ def person_list(request, pk):
 
     # Fifty people per page. get_page never crashes: a bad or too large
     # page number gives the first or last page.
-    people = settlement.people.select_related("race", "character_class", "partner")
+    people = settlement.people.select_related(
+        "race", "character_class", "partner", "profession", "workplace__business_type")
     page = Paginator(people, PEOPLE_PER_PAGE).get_page(request.GET.get("page"))
 
     # The always-on effects of each race's traits (engine/effects.py), loaded
@@ -249,56 +250,44 @@ def person_list(request, pk):
             (label, marital_counts.get(value, 0)) for value, label in MaritalStatus.choices
         ],
         "couple_stats": couple_stats(settlement),
+        "work_stats": work_stats(settlement),
     }
     return render(request, "world/person_list.html", context)
+
+
+def work_stats(settlement):
+    """How the people of a settlement earn their living (engine/employment.py)."""
+    people = settlement.people
+    at_business = people.filter(workplace__isnull=False).count()
+    return {
+        "businesses": settlement.businesses.count(),
+        "at_business": at_business,
+        "owners": settlement.businesses.filter(owner__isnull=False).count(),
+        "country": people.filter(workplace__isnull=True, profession__isnull=False).count(),
+        "none": people.filter(profession__isnull=True).count(),
+    }
+
+
+@login_required
+def business_list(request, pk):
+    """The generated businesses of a settlement, with owner and staff."""
     settlement = get_object_or_404(Settlement, pk=pk, owner=request.user)
-
-    # Fifty people per page. get_page never crashes: a bad or too large
-    # page number gives the first or last page.
-    people = settlement.people.select_related("race", "character_class")
-    page = Paginator(people, PEOPLE_PER_PAGE).get_page(request.GET.get("page"))
-
-    def counted(field):
-        """(value, number of people) pairs. order_by() clears the default
-        ordering, so the database groups the rows cleanly."""
-        return settlement.people.order_by().values_list(field).annotate(n=Count("id"))
-
-    race_summary = sorted(counted("race__name"), key=lambda pair: (-pair[1], pair[0]))
-    # People generated before classes existed have no class: shown as a dash.
-    class_summary = sorted(
-        ((name or "—", n) for name, n in counted("character_class__name")),
-        key=lambda pair: (-pair[1], pair[0]),
+    businesses = (
+        settlement.businesses.select_related("business_type", "owner__profession")
+        .annotate(staff_count=Count("staff"))
+        # An aggregate drops the model's default ordering; pagination needs one.
+        .order_by("business_type__name", "number")
     )
-    level_summary = sorted(counted("level"))
-    age_counts = dict(counted("age_group"))
-    sex_counts = dict(counted("sex"))
-
-    # The average of each ability score per age group, which shows the effect
-    # of aging. The aliases avg_str, avg_dex, ... avoid clashing with the
-    # model's own field names.
-    averages = {
-        row["age_group"]: row
-        for row in settlement.people.order_by().values("age_group").annotate(
-            **{f"avg_{ability}": Avg(f"{ability}_score") for ability in ABILITIES}
-        )
-    }
-    ability_averages = [
-        (label, [round(averages[value][f"avg_{ability}"], 1) for ability in ABILITIES])
-        for value, label in AgeGroup.choices
-        if value in averages
-    ]
-
-    context = {
-        "settlement": settlement,
-        "page": page,
-        "race_summary": race_summary,
-        "class_summary": class_summary,
-        "level_summary": level_summary,
-        "age_summary": [(label, age_counts.get(value, 0)) for value, label in AgeGroup.choices],
-        "sex_summary": [(label, sex_counts.get(value, 0)) for value, label in Sex.choices],
-        "ability_averages": ability_averages,
-    }
-    return render(request, "world/person_list.html", context)
+    page = Paginator(businesses, PEOPLE_PER_PAGE).get_page(request.GET.get("page"))
+    # The staff of the businesses on this page, in one query.
+    staff = {}
+    for person in Person.objects.filter(workplace__in=page.object_list).select_related(
+            "profession", "character_class").order_by("index"):
+        staff.setdefault(person.workplace_id, []).append(person)
+    rows = [(business, staff.get(business.pk, [])) for business in page.object_list]
+    return render(request, "world/business_list.html", {
+        "settlement": settlement, "page": page, "rows": rows,
+    })
 
 
 @login_required

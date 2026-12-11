@@ -32,9 +32,13 @@ building is in a settlement.
 - Slider names and tags live in `engine/parameters.py`.
 
 ## Seed rules and tags
-`rules/data/srd/weight_rules.json` holds the weight rules for classes and
-deities. Load them with `python manage.py load_srd`. The loader creates or
-updates rules but never deletes them: remove an unwanted rule in the admin.
+One file per kind of entry in `rules/data/srd/`: everything about a race is
+in `races.json` (its traits included), about a class in `classes.json`, about
+a deity in `deities.json`, about a business type in `businesses.json`. Weight
+rules sit under `"rules"` in the entry they belong to, e.g.
+`"rules": [{"parameter": "militarization", "strength": 3.0}]`. Load them with
+`python manage.py load_srd`. The loader creates or updates rules but never
+deletes them: remove an unwanted rule in the admin.
 
 Allowed tags are listed in `engine/parameters.py` (TAGS). A test fails if a
 seed rule uses a tag that is not in that list.
@@ -83,7 +87,7 @@ Demographics Made Easy": one business of a kind per SV inhabitants.
   settlement too small for a business of a kind often has none.
 - Counts never go down as the population grows, for a fixed seed.
 - Business types and their rules are data: edit them in the admin or in
-  `rules/data/srd/businesses.json` and `business_rules.json`, then run
+  `rules/data/srd/businesses.json` (rules under `"rules"`), then run
   `python manage.py load_srd`.
 
 Staff sizes and owners come when the people are generated.
@@ -333,9 +337,11 @@ A sizeable race has its own god among the established faiths
   +2 morale bonus against fear make +3.
 - A bonus with a condition is shown next to the number, not inside it:
   `conditional_extras` computes how much the total grows in each situation.
-- Racial traits (`RacialTrait`, loaded from `racial_traits.json`, linked from
-  `races.json` by slug) are text first; numeric ones also carry effects.
-  Shared traits (low-light vision) are one row linked to several races.
+- Racial traits (`RacialTrait`) are written out in full under `"traits"` in
+  each race's entry in `races.json`. They are text first; numeric ones also
+  carry effects. A shared trait (low-light vision) is written in every race
+  that has it and stored as one row linked to all of them; `load_srd` stops
+  if the copies differ.
 - Size modifiers (Small: +1 AC and attack, +4 Hide) are not traits: they will
   come from `Race.size` through a size table, so that they are not counted twice.
 - The trait data is from my memory of the SRD; please check it. Feats, class
@@ -432,6 +438,43 @@ second pass). Both partners have the same status.
 - Not yet: remarriage or courting by widowed people, a late spouse stored for
   widowed people, adoption, children and households (next).
 - All numbers are provisional (mine). `GENERATION_VERSION` is now 8.
+
+## Work: businesses and professions in a settlement
+Generating people also creates the settlement's businesses (`world.Business`:
+type, number, owner; the same counts as the business preview) and gives people
+a profession (`Person.profession`) and, for business staff, a workplace
+(`Person.workplace`). `engine/employment.py` does the matching; it is pure
+Python.
+
+- Which classes can do a job: every profession has a `category` in
+  `professions.json` (craft, trade, learned, labour, service, farming, civic,
+  martial, wilderness, animal, healing, religious, magical, performance,
+  criminal). `CATEGORY_CLASSES` gives each category's class weights: craft and
+  learned work is mostly experts, simple work commoners, minor magic adepts,
+  PC classes only where they fit (rogues in crime, wizards in magic, fighters
+  in martial jobs). A class not listed can never do the job: no druid
+  blacksmiths. A profession can replace its category's weights with its own
+  (`"class_weights": {"expert": 5, "adept": 1}`).
+- Staff: every business type has `"staff": [fewest, most]` (owner included:
+  a shoemaker 1-3, a mill 2-4, a shipyard 8-20) and an owner profession, the
+  first profession it lists (Miller for mills). The other places draw from
+  all its professions, the owner's twice as often.
+- Matching: first every place gets its profession. Then the places are filled
+  owners first and the most skilled categories first (`FILL_ORDER`), so the
+  few experts and adepts go to the jobs that need them. A class's chance is
+  its weight times the square root of how many of its people are still free.
+  Owners are picked from a few fitting candidates by level squared, so they
+  tend to be the experienced ones. A place nobody fitting is free for stays
+  empty.
+- Everyone else: commoners without a business job farm or labour; the share of
+  farmers falls with size (`FARMING_SHARE`: thorp 95%, small town 60%,
+  metropolis 10%). Other classes without a fitting job have no profession yet
+  (soldiers until garrisons exist, temple clergy until temples exist).
+- With the DMG class mix (experts are a few percent of the people) most craft
+  places are still held by commoners: there are not enough experts to fill them.
+- The person list shows profession and workplace and a summary of who works
+  where; the businesses page lists every business with its owner and staff.
+- All numbers are provisional (mine). `GENERATION_VERSION` is now 11.
 
 ## Planned
 - Race affinity rules (a deity or class depends on the settlement's races).

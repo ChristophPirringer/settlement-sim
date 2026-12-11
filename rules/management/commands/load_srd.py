@@ -6,9 +6,10 @@ class, deity or business type, create a new entry instead of editing the
 loaded one. Weight rules are created or updated, never deleted: rules added
 by hand in the admin survive a reload.
 
-An entry of a kind that can have weight rules (business types today; classes
-and deities too) may list them under "rules". Classes and deities still have
-theirs in weight_rules.json; both ways work.
+Everything about one kind of entry lives in its own file: a race's traits
+in races.json, the weight rules of a class, deity or business type under
+"rules" in its entry. A trait shared by several races (low-light vision) is
+written out in each of them; the copies must be identical.
 
 The command name is historical: it also loads content that is not SRD
 (the extended deity list and the business table from "Medieval Demographics
@@ -54,10 +55,6 @@ RULE_MODELS = {
     BusinessType: (BusinessWeightRule, "business_type"),
 }
 
-# For weight_rules.json, which still holds the rules of classes and deities:
-# (key in the file, target model).
-RULE_FILE_KEYS = [("classes", CharacterClass), ("deities", Deity)]
-
 # The fields that together identify one rule, with their "empty" values.
 RULE_IDENTITY_FIELDS = ("requires_tag", "forbids_tag", "boost_tag", "parameter")
 RULE_OTHER_FIELDS = ("strength", "note")
@@ -97,16 +94,15 @@ class Command(BaseCommand):
                 defaults={"name": name, "is_srd": is_srd},
             )
 
-        # Order matters: deities link to domains, and rules link to
-        # classes, deities and business types, so the targets must exist first.
-        self._load("racial_traits.json", RacialTrait, sources)
+        # Order matters: deities link to domains and business types to
+        # professions, so those must exist first.
+        self._traits_seen = {}  # trait slug -> its definition, for the copy check
         self._load("races.json", Race, sources)
         self._load("classes.json", CharacterClass, sources)
         self._load("domains.json", Domain, sources)
         self._load("deities.json", Deity, sources)
         self._load("professions.json", Profession, sources)
         self._load("businesses.json", BusinessType, sources)
-        self._load_rules("weight_rules.json")
 
     def _load(self, filename, model, sources):
         """Read one JSON file and create or update one row per entry."""
@@ -133,7 +129,7 @@ class Command(BaseCommand):
             if "domains" in entry:
                 self._link_domains(obj, entry["domains"])
             if "traits" in entry:
-                self._link_traits(obj, entry["traits"])
+                self._save_traits(obj, entry["traits"], sources)
             if "professions" in entry:
                 self._link_professions(obj, entry["professions"])
             if "rules" in entry:
@@ -156,12 +152,31 @@ class Command(BaseCommand):
             raise CommandError(f"{deity.name}: unknown domain slug(s) {sorted(missing)}")
         deity.domains.set(domains)  # replaces the links, so reruns stay correct
 
-    def _link_traits(self, race, slugs):
-        traits = RacialTrait.objects.filter(slug__in=slugs)
-        missing = set(slugs) - {t.slug for t in traits}
-        if missing:
-            # Fail loudly: a typo in the data file should never pass silently.
-            raise CommandError(f"{race.name}: unknown trait slug(s) {sorted(missing)}")
+    def _save_traits(self, race, definitions, sources):
+        """Create or update the race's traits (full definitions) and link them.
+
+        A shared trait is written out in every race that has it: all copies
+        must be identical, or loading stops.
+        """
+        traits = []
+        for definition in definitions:
+            if not isinstance(definition, dict) or "slug" not in definition:
+                raise CommandError(f"{race.name}: every trait must be a dictionary with a slug.")
+            slug = definition["slug"]
+            earlier = self._traits_seen.setdefault(slug, definition)
+            if earlier != definition:
+                raise CommandError(
+                    f"{race.name}: trait {slug!r} differs from its copy in another race. "
+                    "Shared traits must be identical everywhere.")
+            fields = {k: v for k, v in definition.items() if k not in ("slug", "source")}
+            trait = RacialTrait(slug=slug, source=sources[definition.get("source", "SRD")], **fields)
+            try:
+                trait.full_clean(exclude=["slug"])
+            except ValidationError as error:
+                raise CommandError(f"{race.name}: invalid trait {slug!r}: {error}")
+            trait, _ = RacialTrait.objects.update_or_create(
+                slug=slug, defaults={**fields, "source": trait.source})
+            traits.append(trait)
         race.traits.set(traits)  # replaces the links, so reruns stay correct
 
     def _link_professions(self, business_type, slugs):
@@ -172,26 +187,9 @@ class Command(BaseCommand):
             raise CommandError(
                 f"{business_type.name}: unknown profession slug(s) {sorted(missing)}")
         business_type.professions.set(professions)  # replaces the links
-
-    def _load_rules(self, filename):
-        """Create or update the weight rules listed in the file.
-
-        A file only needs the keys it has rules for.
-        """
-        data = json.loads((DATA_DIR / filename).read_text(encoding="utf-8"))
-
-        for key, model in RULE_FILE_KEYS:
-            if key not in data:
-                continue
-
-            count = 0
-            for slug, rules in data[key].items():
-                target = model.objects.filter(slug=slug).first()
-                if target is None:
-                    raise CommandError(f"Rule file names an unknown {key} slug: {slug!r}")
-                count += self._save_rules(target, rules)
-
-            self.stdout.write(self.style.SUCCESS(f"Loaded {count} {key} weight rules."))
+        # The first profession listed is the owner's.
+        business_type.owner_profession = professions.get(slug=slugs[0]) if slugs else None
+        business_type.save(update_fields=["owner_profession"])
 
     def _save_rules(self, target, rules):
         """Create or update the weight rules of one entry. Returns how many.

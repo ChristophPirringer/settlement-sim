@@ -158,3 +158,19 @@ def test_a_bad_skill_name_fails_validation():
     profession.skills = ["Profession (miller)", "Knowledge (cooking)"]
     with pytest.raises(ValidationError):
         profession.full_clean()
+
+
+def test_every_business_type_has_a_valid_staff_range_and_an_owner_profession():
+    for business in BusinessType.objects.select_related("owner_profession"):
+        low, high = business.staff
+        assert 1 <= low <= high, business.name
+        assert business.owner_profession is not None, business.name
+        assert business.professions.filter(pk=business.owner_profession.pk).exists()
+
+
+def test_every_profession_has_a_category():
+    from engine.employment import CATEGORIES
+
+    assert set(Profession.objects.values_list("category", flat=True)) <= set(CATEGORIES)
+    assert Profession.objects.get(slug="blacksmith").category == "craft"
+    assert Profession.objects.get(slug="farmer").category == "farming"
