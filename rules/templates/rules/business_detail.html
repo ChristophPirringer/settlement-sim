@@ -30,5 +30,30 @@
     <dd>{{ business_type.professions.all|join:", "|default:"—" }}</dd>
   </dl>
 
+  <h2>{% trans "Stock" %}</h2>
+  <p class="muted">{% trans "What a business of this kind may sell. Each business carries its own selection: plain goods nearly always, good and fine ones more often in larger and wealthier places and when the business does well. Prices vary from shop to shop; goods above the DMG gp limit of the community size are not stocked." %}</p>
+  {% for label, entries in stock_tiers %}
+    <h3>{{ label }}</h3>
+    <table>
+      <thead><tr><th>{% trans "Item" %}</th><th>{% trans "Kind" %}</th><th class="number">{% trans "Base price" %}</th><th>{% trans "Per" %}</th><th>{% trans "Skill (DC)" %}</th></tr></thead>
+      <tbody>
+        {% for entry in entries %}
+          <tr><td>{{ entry.name }}{% if entry.description %}<br><span class="muted">{{ entry.description }}</span>{% endif %}</td>
+            <td>{{ entry.kind_label }}</td><td class="number">{{ entry.price }}</td><td>{{ entry.unit }}</td>
+            <td>{{ entry.skill|default:"—" }}{% if entry.dc %} ({{ entry.dc }}){% endif %}</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  {% endfor %}
+  {% if stock_draws %}
+    <h3>{% trans "Drawn from the SRD items" %}</h3>
+    <ul>
+      {% for draw in stock_draws %}
+        <li>{{ draw.count }} {% trans "of" %} {{ draw.what }}{% if draw.masterwork %} <span class="muted">({% blocktrans with chance=draw.masterwork|floatformat:2 %}masterwork chance {{ chance }}{% endblocktrans %})</span>{% endif %}</li>
+      {% endfor %}
+    </ul>
+  {% endif %}
+  {% if not stock_tiers and not stock_draws %}<p class="muted">{% trans "Nothing for sale." %}</p>{% endif %}
+
   <p class="muted">{% trans "Source" %}: {{ business_type.source.name }}</p>
 {% endblock %}

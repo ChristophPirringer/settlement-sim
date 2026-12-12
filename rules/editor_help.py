@@ -204,6 +204,13 @@ HELP = {
     ("roles", "rules"): (_("Weight rules, as for classes: [{\"parameter\": \"magic\", \"strength\": 3}], "
                            "{\"boost_tag\": \"forest\", \"strength\": 2}, {\"requires_tag\": \"coastal\"}. "
                            "They change how likely an optional role is and how many seats it has."), []),
+    ("businesses", "stock"): (_("What a business of this kind may sell. A list of fixed entries {\"name\", "
+                                "\"description\", \"tier\": poor/average/rich, \"kind\": goods/menu/magic/service, "
+                                "\"price_cp\", \"unit\", \"skill\", \"dc\"} and draws from the SRD items: "
+                                "{\"items\": [slugs] or \"pool\": {\"category\", \"group\"}, \"count\": [fewest, most], "
+                                "\"masterwork\": chance, \"kind\": optional}. Each business carries its own "
+                                "selection and prices; goods above the DMG gp limit of the community size are left out."),
+                              []),
     ("businesses", "staff"): (_("Fewest and most people working at one business, owner included: "
                                 "[fewest, most], e.g. [2, 4]."), []),
     # --- items -----------------------------------------------------------------

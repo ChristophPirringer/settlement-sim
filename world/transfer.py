@@ -6,7 +6,11 @@ Files
   ...) as JSON in their cell. "key" is the person's number in the settlement
   they come from; partner, mother and father refer to other rows by that key,
   workplace to a business by "<business type>#<number>".
-- businesses.csv: one row per business: key, type, number, deity, owner.
+- businesses.csv: one row per business: key, type, number, deity, owner,
+  fortune (optional: older files have none).
+- stock.csv (business and settlement ZIPs, optional): one row per thing a
+  business has for sale; "business" is the business's key, "item" the
+  slug of the SRD item it came from (if any).
 - settlement.csv: one row: name, population, seed, terrain tags, sliders,
   dominant races and the generation fingerprint.
 - roles.csv (settlement ZIP only): one row per seat of a settlement role:
@@ -35,9 +39,11 @@ from django.db import transaction
 from django.db.models import Max
 from django.utils.translation import gettext as _
 
-from rules.models import BusinessType, CharacterClass, Deity, Profession, Race, Role
+from rules.models import BusinessType, CharacterClass, Deity, Item, Profession, Race, Role
 
-from .models import AgeGroup, Business, MaritalStatus, Office, Person, Presence, Settlement, Sex, Vacancy
+from .models import (
+    AgeGroup, Business, MaritalStatus, Office, Person, Presence, Settlement, Sex, StockEntry, Vacancy,
+)
 
 PEOPLE_COLUMNS = [
     "key", "given_name", "family_name", "birth_family_name", "sex", "age", "age_group",
@@ -50,7 +56,11 @@ PEOPLE_COLUMNS = [
 JSON_COLUMNS = {"skills": dict, "feats": list, "class_features": list, "spellcasting": dict,
                 "equipment": list, "personal_items": list, "languages": list}
 BUSINESS_COLUMNS = ["key", "business_type", "number", "deity", "owner"]
+# Read when present, not required: files from before they existed import too.
+BUSINESS_OPTIONAL = ["fortune"]
 ROLE_COLUMNS = ["role", "seat", "holder", "vacancy", "predecessor"]
+STOCK_COLUMNS = ["business", "name", "description", "tier", "kind", "unit", "price_cp", "quantity",
+                 "skill", "dc", "masterwork", "item"]
 SETTLEMENT_COLUMNS = ["name", "population", "seed", "tags", "parameters", "dominant_races",
                       "people_fingerprint"]
 MAX_UPLOAD_BYTES = 20 * 1024 * 1024
@@ -116,10 +126,24 @@ def people_csv(queryset):
 
 
 def businesses_csv(businesses):
-    return _csv(BUSINESS_COLUMNS, [{
+    return _csv(BUSINESS_COLUMNS + BUSINESS_OPTIONAL, [{
         "key": business_key(b), "business_type": b.business_type.slug, "number": b.number,
         "deity": b.deity.slug if b.deity else "", "owner": b.owner.number if b.owner else "",
+        "fortune": b.fortune,
     } for b in businesses])
+
+
+def stock_csv(businesses):
+    keys = {b.pk: business_key(b) for b in businesses}
+    entries = StockEntry.objects.filter(business_id__in=keys).select_related("item").order_by(
+        "business_id", "position")
+    return _csv(STOCK_COLUMNS, [{
+        "business": keys[e.business_id], "name": e.name, "description": e.description, "tier": e.tier,
+        "kind": e.kind, "unit": e.unit, "price_cp": e.price_cp,
+        "quantity": "" if e.quantity is None else e.quantity, "skill": e.skill,
+        "dc": "" if e.dc is None else e.dc, "masterwork": int(e.masterwork),
+        "item": e.item.slug if e.item else "",
+    } for e in entries])
 
 
 def _zip(files):
@@ -136,7 +160,8 @@ def businesses_zip(settlement, businesses):
     people = Person.records.filter(settlement=settlement).filter(
         workplace__in=businesses) | Person.records.filter(
         pk__in=[b.owner_id for b in businesses if b.owner_id])
-    return _zip({"businesses.csv": businesses_csv(businesses), "people.csv": people_csv(people.distinct())})
+    return _zip({"businesses.csv": businesses_csv(businesses), "stock.csv": stock_csv(businesses),
+                 "people.csv": people_csv(people.distinct())})
 
 
 def settlement_zip(settlement):
@@ -147,11 +172,12 @@ def settlement_zip(settlement):
         "dominant_races": " ".join(settlement.dominant_races.values_list("slug", flat=True)),
         "people_fingerprint": settlement.people_fingerprint,
     }
-    businesses = settlement.businesses.select_related("business_type", "deity", "owner")
+    businesses = list(settlement.businesses.select_related("business_type", "deity", "owner"))
     return _zip({
         "settlement.csv": _csv(SETTLEMENT_COLUMNS, [row]),
         "people.csv": people_csv(Person.records.filter(settlement=settlement)),
         "businesses.csv": businesses_csv(businesses),
+        "stock.csv": stock_csv(businesses),
         "roles.csv": _csv(ROLE_COLUMNS, [{
             "role": office.role.slug, "seat": office.seat,
             "holder": office.holder.number if office.holder else "",
@@ -196,6 +222,8 @@ def read_upload(upload):
             if "businesses.csv" in names:
                 content["businesses"] = _read_csv(archive.read("businesses.csv"), BUSINESS_COLUMNS,
                                                   "businesses.csv")
+            if "stock.csv" in names:
+                content["stock"] = _read_csv(archive.read("stock.csv"), STOCK_COLUMNS, "stock.csv")
             if "roles.csv" in names:
                 content["roles"] = _read_csv(archive.read("roles.csv"), ROLE_COLUMNS, "roles.csv")
             if "settlement.csv" in names:
@@ -265,7 +293,27 @@ def import_into(settlement, content, lookup=None):
                             % {"key": row["key"], "deity": row["deity"]})
         businesses[row["key"]] = (Business.objects.create(
             settlement=settlement, business_type=business_type, number=number, deity=deity,
+            fortune=_int(row.get("fortune"), 0, -2, 2),
             edited=True), row["owner"])
+
+    # Their stock: rows for businesses not in the file are left out.
+    items = dict(Item.objects.values_list("slug", "id"))
+    tiers, kinds = set(StockEntry.Tier.values), set(StockEntry.Kind.values)
+    stock, positions = [], {}
+    for row in content.get("stock") or []:
+        business = businesses.get(row["business"], (None, None))[0]
+        if business is None or not row["name"]:
+            continue
+        positions[business.pk] = positions.get(business.pk, -1) + 1
+        stock.append(StockEntry(
+            business=business, position=positions[business.pk], name=row["name"][:200],
+            description=row["description"], tier=_choice(row["tier"], tiers, "poor"),
+            kind=_choice(row["kind"], kinds, "goods"), unit=row["unit"][:50],
+            price_cp=_int(row["price_cp"], 0), skill=row["skill"][:100],
+            quantity=_int(row["quantity"], 0) if row["quantity"] else None,
+            dc=_int(row["dc"], 0, 0, 100) if row["dc"] else None, masterwork=row["masterwork"] == "1",
+            item_id=items.get(row["item"])))
+    StockEntry.objects.bulk_create(stock, batch_size=2000)
 
     next_index = (Person.records.filter(settlement=settlement).aggregate(Max("index"))["index__max"]
                   if Person.records.filter(settlement=settlement).exists() else None)

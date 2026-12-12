@@ -439,9 +439,10 @@ Sylvan; wizard: Draconic). Druids also speak Druidic.
 Which bonus languages are picked: the language of a spouse of another race
 (late spouses too) has weight 8, the languages of the settlement's
 prominent races (the dominant races and any race with at least 10 % of the
-inhabitants) weight 3, any other language on the list weight 1. Only
-languages on the person's bonus list can be picked, as in the SRD (a dwarf
-married to an elf does not learn Elven this way). Editable on the sheet.
+inhabitants) weight 3, any other language on the list weight 1. The
+choices are the person's bonus list (SRD) plus the spouse's languages, even
+off the list (the user's decision: a dwarf married to an elf may learn
+Elven); Druidic never. Editable on the sheet.
 
 ## Marriage and couples
 `engine/marriage.py` gives every adult a marital status and, if married or
@@ -930,7 +931,8 @@ download page says where to put it.
 with its filters); businesses as a ZIP with `businesses.csv` and the
 people.csv of their owners and staff; a whole settlement as a ZIP with
 `settlement.csv`, `people.csv` (light records included), `businesses.csv`
-and `roles.csv`. Rules entries are referenced by slug, the sheet's lists as
+(with each business's fortune), `stock.csv` and `roles.csv`; a businesses ZIP
+carries their `stock.csv` too. Files without fortune or stock import as well. Rules entries are referenced by slug, the sheet's lists as
 JSON cells; links between rows by the person's number and
 "<business type>#<number>".
 - Importing into a settlement (people.csv or a businesses ZIP) adds the
@@ -1020,6 +1022,53 @@ class or a profession, but a position an adult inhabitant holds
   `/settlements/<id>/roles/` (by category, holder or vacancy, edit link), the person page (roles held, former roles of the dead), the
   catalogue `/rules/roles/` (seats per size, carried-over ones marked *) and one page per role.
   Hand edits change the holder or the vacancy.
+
+## Business stock
+What each business has for sale (`engine/stock.py`; `rules.BusinessType.stock`,
+`world.StockEntry`, one row per entry; `Business.fortune`).
+- Data: the user's file "businesses_with_stock.json" (190 business types,
+  52 shared stock profiles, 3-5 items per tier poor/average/rich), merged by
+  a script outside the project with hand-written additions into the `stock`
+  list of `businesses.json` (house data, editable, part of the SRD reset).
+  The shared profiles gave many trades wrong goods (hatmakers sold tunics,
+  prisons full plate, sawmills silver ore): those were dropped per business
+  and replaced with the trade's own goods and services (a project decision,
+  2,318 fixed entries in all). The repeated tier sentences were cut from
+  the descriptions. The user's items keep the user's prices (in cp); the
+  additions use the SRD price where the SRD lists the item.
+- Draws from the SRD items (52): weapon, armour, bow, saddle, livestock,
+  gear, inn, alchemical, poison and magic shops draw a number of real items
+  ("items": a slug list, or "pool": a category and group, e.g. potions), so
+  their stock and prices follow the SRD and differ from shop to shop.
+- Fortune (`business_fortune`, `make_rng(seed, "stock", type, number)`):
+  (wealth - 50)/50 x 0.6 + (staffing - 0.5) x 0.8 + a normal draw (sd
+  0.6); below -1 failing, -0.35 struggling, 0.35 getting by, 1 doing well,
+  above thriving. Staffing is where the staff count lies within the type's
+  range. A project decision: well-staffed businesses in wealthy towns do
+  better.
+- Fixed entries are carried with a chance by tier: plain 80 % (less for a
+  thriving shop), good 30 % + 10 % per fortune step + 6 % per size step +
+  up to 15 % for wealth, fine 2 % + 7 % per size step + 12 % per fortune
+  step + up to 20 % for wealth (all clipped); services +10 %. At least
+  three entries: the cheapest skipped ones fill up.
+- DMG gp limit (DMG Table 5-2: thorp 40 gp, hamlet 100, village 200, small
+  town 800, large town 3,000, small city 15,000, large city 40,000,
+  metropolis 100,000): goods above it are not stocked; services and
+  commissions are made to order and have no limit.
+- Draws: the given count, one more for a business doing well, one fewer
+  for one doing badly; magic draws x magic/50. Weapons, armour and shields
+  may be masterwork (SRD +300 gp / +150 gp) at the entry's chance.
+- Prices: base x price level (wealth 0 x0.8, 100 x1.2) x markup by fortune
+  (x0.85, 0.93, 1, 1.07, 1.15) x the item's variation (x0.85-1.2; SRD and
+  magic items x0.95-1.08), rounded to cp under 1 gp, sp under 10 gp, 5 sp
+  under 100 gp, gp above. Price 0 means on request.
+- Quantities: goods and magic only: plain 6-30, good 2-10, fine 1-3, magic
+  1-2, x(1 + fortune/4); a struggling or failing shop has run out of some
+  items (12 % / 25 % chance each).
+- Pages: the business page lists the stock by kind (goods, food and drink,
+  magic, services) with quality, price, unit, how many and the skill; the
+  business list shows the fortune; the rules page of a business type shows
+  its catalogue stock and draws. The fortune can be edited by hand.
 
 ## Planned
 - Race affinity rules (a deity or class depends on the settlement's races).

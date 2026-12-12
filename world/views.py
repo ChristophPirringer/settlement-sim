@@ -16,7 +16,9 @@ from rules.models import BusinessType, CharacterClass, Deity, Domain, Feat, Race
 
 from .forms import SettlementForm
 from .generation import GENERATION_LIMIT, GenerationError, generate_people, people_status
-from .models import AgeGroup, Business, MaritalStatus, Person, Presence, Settlement, Sex
+from .models import AgeGroup, Business, MaritalStatus, Person, Presence, Settlement, Sex, StockEntry
+from engine.demographics import community_size
+from engine.stock import SIZE_GP_LIMIT
 from .sheet import character_sheet, equipment_summary, sheet_warnings
 from .sheet_pdf import SheetMissing, render_sheet
 from .couples import couple_stats
@@ -518,8 +520,15 @@ def business_detail(request, pk, business_id):
         pk=business_id, settlement=settlement)
     staff = (Person.objects.filter(workplace=business)
              .select_related("profession", "character_class", "race").order_by("index"))
+    # The stock by kind: goods, food and drink, magic, services.
+    labels = dict(StockEntry.Kind.choices)
+    sections = {}
+    for entry in business.stock.select_related("item"):
+        sections.setdefault(entry.kind, []).append(entry)
+    stock = [(labels.get(kind, kind), sections[kind]) for kind in StockEntry.Kind.values if kind in sections]
     return render(request, "world/business_detail.html", {
-        "settlement": settlement, "business": business, "staff": staff,
+        "settlement": settlement, "business": business, "staff": staff, "stock": stock,
+        "gp_limit": SIZE_GP_LIMIT[community_size(settlement.population)],
     })
 
 

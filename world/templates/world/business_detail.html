@@ -19,9 +19,48 @@
       <dt>{% trans "Deity" %}</dt>
       <dd><a href="{% url 'rules:deity_detail' business.deity.slug %}">{{ business.deity.name }}</a></dd>
     {% endif %}
+    <dt>{% trans "Fortune" %}</dt>
+    <dd>{{ business.get_fortune_display }}</dd>
     <dt>{% trans "Owner" %}</dt>
     <dd>{% if business.owner %}<a href="{% url 'world:person_detail' settlement.pk business.owner.number %}">{{ business.owner.full_name }}</a> <span class="muted">({{ business.owner.profession.name }})</span>{% else %}—{% endif %}</dd>
   </dl>
+
+  <h2>{% trans "For sale" %}</h2>
+  {% if stock %}
+    <p class="muted">{% blocktrans %}Prices are this business's own: they follow the settlement's wealth and how well the business does. Goods dearer than the settlement's limit of {{ gp_limit }} gp (DMG) are not stocked here; services and commissions are made to order.{% endblocktrans %}</p>
+    {% for label, entries in stock %}
+      <h3>{{ label }}</h3>
+      <div class="table-scroll">
+        <table>
+          <thead>
+            <tr>
+              <th>{% trans "Item" %}</th>
+              <th>{% trans "Quality" %}</th>
+              <th class="number">{% trans "Price" %}</th>
+              <th>{% trans "Per" %}</th>
+              <th class="number">{% trans "In stock" %}</th>
+              <th>{% trans "Skill (DC)" %}</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for entry in entries %}
+              <tr>
+                <td>{% if entry.item %}<a href="{% url 'rules:item_detail' entry.item.slug %}">{{ entry.name }}</a>{% else %}<span title="{{ entry.description }}">{{ entry.name }}</span>{% endif %}
+                  {% if entry.description %}<br><span class="muted">{{ entry.description }}</span>{% endif %}</td>
+                <td>{{ entry.get_tier_display }}</td>
+                <td class="number">{{ entry.price_text }}</td>
+                <td>{{ entry.unit }}</td>
+                <td class="number">{% if entry.quantity is None %}—{% elif entry.quantity == 0 %}<span class="muted">{% trans "sold out" %}</span>{% else %}{{ entry.quantity }}{% endif %}</td>
+                <td>{{ entry.skill|default:"—" }}{% if entry.dc %} ({{ entry.dc }}){% endif %}</td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% endfor %}
+  {% else %}
+    <p class="muted">{% trans "Nothing for sale." %}</p>
+  {% endif %}
 
   <h2>{% trans "Staff" %}</h2>
   <table>

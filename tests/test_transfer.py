@@ -115,7 +115,7 @@ def test_a_business_comes_with_its_owner_and_staff(owner_client, town, module_ow
     business = Business.objects.filter(settlement=town, owner__isnull=False, staff__isnull=False).first()
     data = owner_client.get(reverse("world:business_export", args=[town.pk, business.pk])).content
     names = zipfile.ZipFile(io.BytesIO(data)).namelist()
-    assert sorted(names) == ["businesses.csv", "people.csv"]
+    assert sorted(names) == ["businesses.csv", "people.csv", "stock.csv"]
     target = other_town(module_owner)
 
     owner_client.post(reverse("world:import_into_settlement", args=[target.pk]),

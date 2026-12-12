@@ -172,13 +172,19 @@ class BusinessForm(forms.ModelForm):
 
     class Meta:
         model = Business
-        fields = ["business_type", "owner", "deity"]
+        fields = ["business_type", "owner", "deity", "fortune"]
+
+    def clean_fortune(self):
+        value = self.cleaned_data.get("fortune")
+        return self.instance.fortune if value in (None, "") else value
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         people = Person.objects.filter(
             settlement=self.instance.settlement).select_related("profession").order_by("index")
         self.fields["owner"].queryset = people
+        # Left out of a form: the fortune stays as it is.
+        self.fields["fortune"].required = False
         self.fields["staff"].queryset = people
         self.fields["staff"].initial = list(self.instance.staff.values_list("pk", flat=True))
         self.fields["deity"].queryset = Deity.objects.filter(is_active=True) | Deity.objects.filter(

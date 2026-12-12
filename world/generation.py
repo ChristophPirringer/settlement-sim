@@ -41,6 +41,7 @@ from engine.equipment import (
 from engine.languages import choose_languages
 from engine.wealth import roll_wealth
 from engine.skills import allocate_skills, skill_points_by_level
+from engine.stock import business_fortune, stock_for
 from rules.models import (
     BusinessType, CharacterClass, Deity, Item, PersonalItem, Profession, Race, Role, RoleCategory, Spell,
 )
@@ -48,7 +49,7 @@ from engine.demographics import COMMUNITY_SIZES, community_size, size_minimum
 from engine.roles import SIZES as ROLE_SIZES, assign_holders, effective_seats, seat_counts, successor_stops
 
 from .character_build import Builder
-from .models import Business, MaritalStatus, Office, Person, Presence, Settlement
+from .models import Business, MaritalStatus, Office, Person, Presence, Settlement, StockEntry
 from .previews import (
     business_rows, class_counts, faith_counts, highest_levels, holy_site_rows, race_counts,
 )
@@ -60,7 +61,7 @@ GENERATION_LIMIT = 10_000
 # Raise this number whenever a change to the engine makes the people of
 # existing settlements different. Their stored fingerprints then no longer
 # match, and the page marks them as outdated.
-GENERATION_VERSION = 19
+GENERATION_VERSION = 21
 
 
 class GenerationError(Exception):
@@ -514,6 +515,18 @@ def generate_people(settlement):
             stored[key] = business
             new_businesses.append(business)
         Business.objects.bulk_create(new_businesses, batch_size=1000)
+        # Step 16: what each business has for sale (engine/stock.py).
+        fortunes, stock = plan_stock(settlement, parameters, businesses, jobs, catalog)
+        for key, fortune in fortunes.items():
+            stored[key].fortune = fortune
+        Business.objects.bulk_update(new_businesses, ["fortune"], batch_size=1000)
+        item_ids = dict(Item.objects.filter(slug__in={r["item"] for rows in stock.values()
+                                                      for r in rows if r["item"]}).values_list("slug", "id"))
+        StockEntry.objects.bulk_create([
+            StockEntry(business=stored[key], position=position, item_id=item_ids.get(row["item"]),
+                       **{field: row[field] for field in STOCK_FIELDS})
+            for key, rows in stock.items() for position, row in enumerate(rows)
+        ], batch_size=2000)
 
         saved = {}
         for level in sorted(generations):
@@ -559,6 +572,30 @@ def generate_people(settlement):
         Settlement.objects.filter(pk=settlement.pk).update(people_fingerprint=fingerprint)
     settlement.people_fingerprint = fingerprint
     return len(traits)
+
+
+STOCK_FIELDS = ("name", "description", "tier", "kind", "unit", "price_cp", "quantity", "skill", "dc", "masterwork")
+
+
+def plan_stock(settlement, parameters, businesses, jobs, catalog):
+    """The fortune and the stock of every business (engine/stock.py).
+
+    Returns ({key: fortune}, {key: rows}). Each business has its own random
+    generator, so one business's stock does not move when another changes."""
+    size = community_size(settlement.population)
+    staff = {}
+    for job in jobs.values():
+        staff[job[0]] = staff.get(job[0], 0) + 1
+    fortunes, stock = {}, {}
+    for key, (business_type, _deity) in businesses.items():
+        rng = make_rng(settlement.seed, "stock", *key)
+        low, high = business_type.staff
+        staffing = 0.5 if high == low else (staff.get(key, low) - low) / (high - low)
+        fortune = business_fortune(rng, parameters["wealth"], max(0.0, min(1.0, staffing)))
+        fortunes[key] = fortune
+        stock[key] = stock_for(rng, business_type.stock or [], catalog, size,
+                               parameters["wealth"], parameters["magic"], fortune)
+    return fortunes, stock
 
 
 def plan_roles(settlement, parameters, businesses, candidates, recent_deaths=()):

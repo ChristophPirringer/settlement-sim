@@ -12,6 +12,7 @@ from engine.names import validate_profile
 from engine.employment import CATEGORIES, validate_class_weights
 from engine.parameters import PARAMETERS, TAGS
 from engine.roles import validate_role_data
+from engine.stock import validate_stock
 from engine.skills import validate_class_skills, validate_profession_data
 from engine.weights import Rule
 
@@ -695,12 +696,21 @@ class BusinessType(RulesEntity):
     owner_profession = models.ForeignKey(
         Profession, null=True, blank=True, on_delete=models.SET_NULL, related_name="+",
         help_text="The owner's profession, e.g. Miller for mills.")
+    # What the business may have for sale (engine/stock.py): fixed entries
+    # and draws from the SRD items. Each business carries its own selection.
+    stock = models.JSONField(
+        default=list, blank=True,
+        help_text="Fixed entries {name, tier, kind, price_cp, unit, ...} and SRD draws {items or pool, count}.")
 
     class Meta:
         ordering = ["name"]
         verbose_name_plural = "business types"
 
     def clean(self):
+        try:
+            validate_stock(self.stock)
+        except ValueError as error:
+            raise ValidationError({"stock": str(error)})
         staff = self.staff
         if (not isinstance(staff, list) or len(staff) != 2
                 or not all(isinstance(n, int) and not isinstance(n, bool) for n in staff)

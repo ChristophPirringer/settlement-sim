@@ -259,9 +259,15 @@ def test_bonus_languages_favour_the_spouse_then_prominent_races():
     assert 0.38 < picks["Elven"] / 3000 < 0.5
 
 
-def test_only_languages_on_the_bonus_list_are_learned():
+def test_the_spouse_language_is_allowed_off_the_bonus_list():
     from engine.languages import choose_languages
 
-    spoken = choose_languages(random.Random(3), ["Common", "Dwarven"], ["Giant", "Orc"], 2,
-                              spouse=["Elven"], prominent=["Halfling"])
-    assert spoken == ["Common", "Dwarven", "Giant", "Orc"] or set(spoken[2:]) == {"Giant", "Orc"}
+    learned = set()
+    for seed in range(200):
+        spoken = choose_languages(random.Random(seed), ["Common", "Dwarven"], ["Giant", "Orc"], 1,
+                                  spouse=["Common", "Elven", "Druidic"], prominent=["Halfling"])
+        assert len(spoken) == 3
+        learned.add(spoken[2])
+    # Elven (the spouse's) comes in though the dwarf list lacks it; a
+    # prominent race's language and Druidic do not.
+    assert learned == {"Elven", "Giant", "Orc"}

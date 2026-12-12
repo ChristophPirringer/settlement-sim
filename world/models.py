@@ -335,6 +335,9 @@ class Business(models.Model):
     # follow it. PROTECT: a deity with holy sites cannot be deleted.
     deity = models.ForeignKey(
         "rules.Deity", null=True, blank=True, on_delete=models.PROTECT, related_name="holy_sites")
+    # How well it does (engine/stock.py): -2 failing to +2 thriving.
+    fortune = models.SmallIntegerField(default=0, choices=[
+        (-2, _("Failing")), (-1, _("Struggling")), (0, _("Getting by")), (1, _("Doing well")), (2, _("Thriving"))])
     # Changed by hand (see Person.edited).
     edited = models.BooleanField(default=False)
 
@@ -350,6 +353,49 @@ class Business(models.Model):
             return f"{self.business_type.name} #{self.number} ({self.deity.name})"
         return f"{self.business_type.name} #{self.number}"
 
+
+
+class StockEntry(models.Model):
+    """One thing a business has for sale (engine/stock.py). The text and
+    price are copied from the catalogue, so a business keeps its stock when
+    the catalogue changes; item links an SRD item it came from."""
+
+    class Tier(models.TextChoices):
+        POOR = "poor", _("Plain")
+        AVERAGE = "average", _("Good")
+        RICH = "rich", _("Fine")
+
+    class Kind(models.TextChoices):
+        GOODS = "goods", _("Goods")
+        MENU = "menu", _("Food and drink")
+        MAGIC = "magic", _("Magic")
+        SERVICE = "service", _("Services")
+
+    business = models.ForeignKey(Business, on_delete=models.CASCADE, related_name="stock")
+    position = models.PositiveIntegerField(default=0)
+    name = models.CharField(max_length=200)
+    description = models.TextField(blank=True)
+    tier = models.CharField(max_length=10, choices=Tier.choices, default=Tier.POOR)
+    kind = models.CharField(max_length=10, choices=Kind.choices, default=Kind.GOODS)
+    unit = models.CharField(max_length=50, blank=True)
+    price_cp = models.PositiveIntegerField(default=0)
+    # Goods and magic are counted; None for services and food.
+    quantity = models.PositiveIntegerField(null=True, blank=True)
+    skill = models.CharField(max_length=100, blank=True)
+    dc = models.PositiveSmallIntegerField(null=True, blank=True)
+    masterwork = models.BooleanField(default=False)
+    item = models.ForeignKey("rules.Item", null=True, blank=True, on_delete=models.SET_NULL, related_name="+")
+
+    class Meta:
+        ordering = ["business", "position"]
+
+    def __str__(self):
+        return self.name
+
+    @property
+    def price_text(self):
+        from engine.wealth import format_cp
+        return format_cp(self.price_cp) if self.price_cp else _("on request")
 
 
 class Vacancy(models.TextChoices):

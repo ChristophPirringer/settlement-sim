@@ -416,7 +416,28 @@ def business_detail(request, slug):
         BusinessType.objects.select_related("source", "owner_profession")
         .prefetch_related("professions"),
         slug=slug, is_active=True)
-    return render(request, "rules/business_detail.html", {"business_type": business_type})
+    from engine.stock import TIERS
+    from engine.wealth import format_cp
+    labels = {"poor": _("Plain"), "average": _("Good"), "rich": _("Fine")}
+    kinds = {"goods": _("goods"), "menu": _("food and drink"), "magic": _("magic"), "service": _("service")}
+    fixed = [e for e in business_type.stock or [] if "name" in e]
+    tiers = [(labels[tier], [dict(e, price=format_cp(e["price_cp"]) if e["price_cp"] else _("on request"),
+                                 kind_label=kinds.get(e["kind"], e["kind"]))
+                             for e in fixed if e["tier"] == tier]) for tier in TIERS]
+    names = dict(Item.objects.values_list("slug", "name"))
+    draws = []
+    for entry in business_type.stock or []:
+        if "items" in entry:
+            what = ", ".join(names.get(slug, slug) for slug in entry["items"])
+        elif "pool" in entry:
+            what = _("SRD %(category)s: %(group)s") % entry["pool"]
+        else:
+            continue
+        low, high = entry["count"]
+        draws.append({"what": what, "count": str(low) if low == high else f"{low}\u2013{high}",
+                      "masterwork": entry.get("masterwork", 0)})
+    return render(request, "rules/business_detail.html", {
+        "business_type": business_type, "stock_tiers": [t for t in tiers if t[1]], "stock_draws": draws})
 
 
 def _role_stops():

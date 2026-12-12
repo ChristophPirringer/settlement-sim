@@ -9,10 +9,10 @@ Druidic, their secret language.
 Which bonus languages: a mixed-race couple's language comes first (the
 spouse's race language, weight SPOUSE_WEIGHT), then the languages of the
 settlement's prominent races (PROMINENT_WEIGHT), and any other language on
-the list is least likely (weight 1). Only languages on the race's (and
-class's) bonus list can be picked, as in the SRD: a dwarf married to an elf
-does not learn Elven as a bonus language, since Elven is not on the dwarf
-list (humans and half-elves may pick any language).
+the list is least likely (weight 1). The choices are the race's (and
+class's) bonus list, as in the SRD, plus the spouse's languages (a project
+decision, the user's: a dwarf married to an elf may learn Elven, though it
+is not on the dwarf list). Druidic is never learned this way.
 """
 
 CLASS_BONUS_LANGUAGES = {
@@ -32,8 +32,8 @@ def choose_languages(rng, automatic, bonus, int_modifier, class_slug="", spouse=
     prominent: the automatic languages of the settlement's prominent races.
     """
     spoken = list(dict.fromkeys(list(automatic) + list(CLASS_AUTOMATIC_LANGUAGES.get(class_slug, ()))))
-    options = sorted(set(bonus) | set(CLASS_BONUS_LANGUAGES.get(class_slug, ())) - set(spoken))
-    spouse, prominent = set(spouse), set(prominent)
+    spouse, prominent = set(spouse) - {"Druidic"}, set(prominent)
+    options = sorted(set(bonus) | set(CLASS_BONUS_LANGUAGES.get(class_slug, ())) | spouse - set(spoken))
     for _ in range(max(0, int_modifier)):
         if not options:
             break
