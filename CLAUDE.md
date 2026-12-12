@@ -19,8 +19,11 @@ global rules data (and can reset it to the SRD).
   it up to date with each change to generation or rules data.
 
 ## Commands (Windows; Git Bash or PowerShell)
-- Tests: `.venv/Scripts/python -m pytest -q -p no:cacheprovider` (about 1:40;
-  keep it under 5 minutes).
+- Tests: `.venv/Scripts/python -m pytest -q -p no:cacheprovider -n 8 --dist loadfile`
+  (pytest-xdist, 8 workers: about 1 minute; one worker would take about 5).
+  `--dist loadfile` keeps a file's tests on one worker, so its shared towns
+  are built once. A single file: leave out `-n 8 --dist loadfile`. Keep the
+  parallel run under 5 minutes.
 - Server: `.venv/Scripts/python manage.py runserver`
 - After changing `rules/data/srd/*.json`: `.venv/Scripts/python manage.py load_srd`
 

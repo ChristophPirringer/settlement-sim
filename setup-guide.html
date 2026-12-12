@@ -250,8 +250,8 @@ python manage.py load_srd</code></pre>
     <p class="muted">Everything else works without it.</p>
 
     <h2>Running the tests</h2>
-    <pre><code>python -m pytest -q -p no:cacheprovider</code></pre>
-    <p>With the virtual environment active. The full run takes about four minutes.</p>
+    <pre><code>python -m pytest -q -p no:cacheprovider -n 8 --dist loadfile</code></pre>
+    <p>With the virtual environment active. The tests run in 8 parallel workers; the full run takes about a minute.</p>
 
     <h2>Updating</h2>
     <p>When there is a new version, in the project folder with the virtual environment active:</p>

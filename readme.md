@@ -50,9 +50,11 @@ Then open http://127.0.0.1:8000.
 
 ## Tests
 ```
-python -m pytest -q -p no:cacheprovider
+python -m pytest -q -p no:cacheprovider -n 8 --dist loadfile
 ```
-The full run takes about four minutes.
+The tests run in 8 parallel workers (pytest-xdist); the full run takes about
+a minute. `--dist loadfile` keeps each test file on one worker, so the towns
+a file shares are built once.
 
 ## Project layout
 | Folder | Contents |
