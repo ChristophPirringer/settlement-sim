@@ -23,6 +23,11 @@ def test_catalog_pages_require_login(client, srd_loaded):
         reverse("rules:race_detail", args=["human"]),
         reverse("rules:class_list"),
         reverse("rules:class_detail", args=["fighter"]),
+        reverse("rules:familiar_list"),
+        reverse("rules:personality_list"),
+        reverse("rules:guild_list"),
+        reverse("rules:role_list"),
+        reverse("rules:resource_list"),
     ]
     for url in urls:
         response = client.get(url)

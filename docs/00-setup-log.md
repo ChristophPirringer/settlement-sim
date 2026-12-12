@@ -108,6 +108,27 @@ uses a different server.
 | Activation script blocked by execution policy | PowerShell restricts scripts by default | `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned` |
 | Terminal shows `UCRT64` or `bash` in the prompt | Wrong shell (MSYS2/Git Bash) | Switch the terminal profile to PowerShell |
 | Project moved to another folder and the venv fails | A venv stores absolute paths | Delete `.venv` and repeat steps 1 to 3 of the first-time setup |
+| `pytest: error: unrecognized arguments: -n 8 --dist loadfile` | pytest-xdist (parallel tests) is not installed yet | `pip install -r requirements.txt` |
 
-## 7. Roles
+## 7. Running the tests
+
+With the virtual environment active, from the project folder:
+
+```powershell
+python -m pytest
+```
+
+The tests run in 8 parallel workers (pytest-xdist, set in `pytest.ini` as
+`-n 8 --dist loadfile`); the full suite takes about a minute instead of
+about five in one process. `--dist loadfile` keeps each test file on one
+worker, so the sample towns a file shares are built only once.
+
+Running a single file or test is the exception; run it in one process,
+which starts faster:
+
+```powershell
+python -m pytest -n 0 tests/test_roles.py
+```
+
+## 8. Roles
 User is a normal account. Moderator is an account with Staff status ticked and the Moderator group. Superadmin is an account with Superuser status. Roles are defined in accounts/roles.py. To make a moderator, open /admin/, go to Users, then Staff status and the Moderator group.

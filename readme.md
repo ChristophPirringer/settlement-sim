@@ -50,11 +50,12 @@ Then open http://127.0.0.1:8000.
 
 ## Tests
 ```
-python -m pytest -q -p no:cacheprovider -n 8 --dist loadfile
+python -m pytest
 ```
-The tests run in 8 parallel workers (pytest-xdist); the full run takes about
-a minute. `--dist loadfile` keeps each test file on one worker, so the towns
-a file shares are built once.
+The tests run in 8 parallel workers (pytest-xdist, set in `pytest.ini`); the
+full run takes about a minute. Each test file stays on one worker, so the
+towns a file shares are built once. For a single file, run it in one
+process: `python -m pytest -n 0 tests/test_roles.py`.
 
 ## Project layout
 | Folder | Contents |

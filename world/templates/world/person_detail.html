@@ -311,21 +311,23 @@
   {% if person.is_resident and person.age_group != "child" %}
     <h2>{% trans "Relationships" %}</h2>
     {% if relationships %}
-      <p class="muted">{% trans "How this person sees others, and how those see them in turn: the two views can differ by one step." %}</p>
+      {% with name=person.given_name|default:person.full_name %}
+      <p class="muted">{% blocktrans %}Both directions of each relationship: how {{ name }} sees the other person ("Sees them as"), and how that person sees {{ name }} in return ("Seen by them as"). Each side leans a little their own way, so the two can differ by one step (a close friend on one side, amicable on the other), but never run from friendly to hostile.{% endblocktrans %}</p>
       <table>
-        <thead><tr><th>{% trans "Sees them as" %}</th><th>{% trans "Name" %}</th><th>{% trans "Known through" %}</th><th>{% trans "Who they are" %}</th><th>{% trans "Sees this person as" %}</th></tr></thead>
+        <thead><tr><th>{% trans "Name" %}</th><th>{% trans "Who they are" %}</th><th>{% trans "Known through" %}</th><th>{% trans "Sees them as" %}</th><th>{% trans "Seen by them as" %}</th></tr></thead>
         <tbody>
           {% for relation in relationships %}
             <tr class="relation-{{ relation.category }}">
-              <td>{{ relation.get_category_display }}</td>
               <td><a href="{% url 'world:person_detail' settlement.pk relation.other.number %}">#{{ relation.other.number }} {{ relation.other.full_name }}</a></td>
-              <td>{{ relation.get_source_display }}</td>
               <td class="muted">{% if relation.other.character_class %}{{ relation.other.class_label }}{% endif %}{% if relation.other.profession %}, {{ relation.other.profession.name }}{% endif %}{% if relation.other.personality %}, {{ relation.other.personality.code }}{% endif %}</td>
+              <td>{{ relation.get_source_display }}</td>
+              <td>{{ relation.get_category_display }}</td>
               <td>{% if relation.their_view %}{{ relation.their_view }}{% else %}<span class="muted">{% trans "no strong feelings" %}</span>{% endif %}</td>
             </tr>
           {% endfor %}
         </tbody>
       </table>
+      {% endwith %}
     {% elif person.detailed %}
       <p class="muted">{% trans "No relationships." %}</p>
     {% else %}

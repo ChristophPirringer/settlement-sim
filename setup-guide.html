@@ -250,8 +250,8 @@ python manage.py load_srd</code></pre>
     <p class="muted">Everything else works without it.</p>
 
     <h2>Running the tests</h2>
-    <pre><code>python -m pytest -q -p no:cacheprovider -n 8 --dist loadfile</code></pre>
-    <p>With the virtual environment active. The tests run in 8 parallel workers; the full run takes about a minute.</p>
+    <pre><code>python -m pytest</code></pre>
+    <p>With the virtual environment active. The tests run in 8 parallel workers; the full run takes about a minute. For a single file, add <code>-n 0</code> to run it in one process.</p>
 
     <h2>Updating</h2>
     <p>When there is a new version, in the project folder with the virtual environment active:</p>
@@ -275,6 +275,9 @@ python manage.py load_srd</code></pre>
         <tr><td><code>That port is already in use</code></td>
           <td>Another server runs on port 8000. Stop it, or start this one on another port:
             <code>python manage.py runserver 8001</code>.</td></tr>
+        <tr><td><code>pytest: error: unrecognized arguments: -n 8 --dist loadfile</code></td>
+          <td>pytest-xdist, which runs the tests in parallel, is not installed yet:
+            <code>pip install -r requirements.txt</code>.</td></tr>
         <tr><td>Rules pages are empty</td>
           <td>The rules data is not loaded: <code>python manage.py load_srd</code>.</td></tr>
         <tr><td><code>DisallowedHost</code> when opening the site by another name</td>

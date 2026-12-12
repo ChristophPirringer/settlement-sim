@@ -185,7 +185,7 @@ def test_the_person_page_shows_personality_and_relationships(owner_client, town)
     html = owner_client.get(reverse("world:person_detail", args=[town.pk, person.number])).content.decode()
     assert person.personality.name in html and "Relationships" in html
     first = person.relationships.select_related("other").first()
-    assert first.other.full_name in html and "Sees this person as" in html
+    assert first.other.full_name in html and "Seen by them as" in html
 
 
 @pytest.mark.django_db

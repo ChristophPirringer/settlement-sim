@@ -567,6 +567,7 @@ def personality_list(request):
     return render(request, "rules/personality_list.html", {"types": types, "alignments": alignments})
 
 
+@login_required
 def familiar_list(request):
     """The familiars with their stat blocks, standard ones first."""
     from engine.familiars import FAMILIAR_CHANCE, MASTER_LEVEL

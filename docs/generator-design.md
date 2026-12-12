@@ -1435,9 +1435,10 @@ friend, amicable, adverse or hostile.
   make everyone's details at once and everyone's relationships would cost
   them over a minute. They follow only from stored facts, so they are the
   same whenever they are made (`tests/test_relationships.py`).
-- Pages: the person page shows the personality and a "Relationships" table
-  (how they see each one, through which source, who the other is, and how
-  the other sees them in turn, worked out from the same affinity).
+- Pages: the person page shows the personality and a "Relationships" table:
+  the other person, who they are, the source, then both directions side by
+  side, "Sees them as" and "Seen by them as" (the second worked out from
+  the same affinity).
 - Hand edits: the sheet editor lists the relationships by the other
   person's number and category; the source is worked out on saving. The
   sheet warns (on edited sheets) about immediate family, someone who is not
