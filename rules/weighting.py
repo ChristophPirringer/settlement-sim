@@ -7,7 +7,7 @@ which classes, deities and businesses appear.
 from engine.affinity import affinity_multiplier
 from engine.weights import effective_weight
 
-from .models import BusinessType, CharacterClass, Deity, Race
+from .models import BusinessType, CharacterClass, ClassType, Deity, Race
 
 
 def _weights(candidates, parameters, tags, default_base=100):
@@ -32,9 +32,19 @@ def class_weights(parameters, tags):
     parameters: dict of slider values (use engine.parameters.with_defaults)
     tags:       set of settlement tags
     """
-    classes = CharacterClass.objects.filter(class_type__isnull=False, is_active=True)
+    # Prestige classes are not chosen here: people enter them later in their
+    # career (world/generation.py, class paths).
+    classes = CharacterClass.objects.filter(class_type__isnull=False, is_active=True).exclude(
+        class_type=ClassType.PRESTIGE)
     classes = classes.prefetch_related("weight_rules")
     return _weights(classes, parameters, tags)
+
+
+def prestige_weights(parameters, tags):
+    """How readily people take each active prestige class in a settlement
+    with these inputs (its base weight and weight rules)."""
+    classes = CharacterClass.objects.filter(class_type=ClassType.PRESTIGE, is_active=True)
+    return _weights(classes.prefetch_related("weight_rules"), parameters, tags)
 
 
 def deity_weights(parameters, tags, race_shares=None):

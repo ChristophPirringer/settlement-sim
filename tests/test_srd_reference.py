@@ -14,7 +14,7 @@ def test_the_core_rules_are_loaded(srd_loaded):
     assert Spell.objects.count() == 616
     assert Feat.objects.count() == 110
     assert Feat.objects.filter(fighter_bonus=True).count() == 48
-    assert CharacterClass.objects.count() == 16
+    assert CharacterClass.objects.count() == 31
 
 
 def test_spells_are_on_the_right_lists(srd_loaded):
@@ -51,8 +51,11 @@ def test_feat_prerequisites_name_existing_feats(srd_loaded):
 
 
 def test_class_tables_have_twenty_levels(srd_loaded):
+    """Base classes have 20 levels, prestige classes 10 or 5."""
     for cls in CharacterClass.objects.all():
-        assert [row["level"] for row in cls.progression] == list(range(1, 21)), cls.slug
+        top = 20 if cls.class_type != "prestige" else len(cls.progression)
+        assert top in (5, 10, 20), cls.slug
+        assert [row["level"] for row in cls.progression] == list(range(1, top + 1)), cls.slug
     wizard = CharacterClass.objects.get(slug="wizard")
     assert wizard.progression[0]["spells_per_day"][:2] == [3, 1]
     sorcerer = CharacterClass.objects.get(slug="sorcerer")

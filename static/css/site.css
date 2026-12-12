@@ -732,7 +732,6 @@ table.compact th, table.compact td { padding: 0.2rem 0.5rem; }
   -webkit-user-select: none; user-select: none;
 }
 .d20-body { position: absolute; inset: 0; transform-style: preserve-3d; }
-.d20-body.idle { animation: d20-idle 30s linear infinite; }
 .d20-face {
   position: absolute; left: 50%; top: 50%; transform-origin: 0 0;
   clip-path: polygon(50% 0, 100% 100%, 0 100%);
@@ -742,29 +741,26 @@ table.compact th, table.compact td { padding: 0.2rem 0.5rem; }
 }
 .d20-face span {
   position: absolute; left: 50%; top: 66.7%; transform: translate(-50%, -50%);
-  color: var(--bg); font: bold 34px/1 Georgia, "Times New Roman", serif;
+  color: var(--bg); font: bold calc(var(--edge, 130px) * 0.26)/1 Georgia, "Times New Roman", serif;
 }
 .d20-face span.underlined { text-decoration: underline; }
-@keyframes d20-idle {
-  from { transform: rotateX(-20deg) rotateY(0deg) rotateZ(10deg); }
-  to { transform: rotateX(-20deg) rotateY(360deg) rotateZ(10deg); }
-}
-@media (prefers-reduced-motion: reduce) { .d20-body.idle { animation: none; } }
 
-/* The progress view while people are generated (static/js/generate_progress.js). */
+/* The progress view while people are generated (static/js/generate_progress.js).
+   Nothing in it may scroll: the box sizes include the padding, the 3D die
+   turns inside a fixed stage, and the status line is cut to two lines. */
 .generate-progress {
-  width: min(28rem, 90vw); padding: 1.5rem 2rem; text-align: center;
+  box-sizing: border-box; width: min(28rem, 90vw); max-height: none; overflow: hidden;
+  padding: 1.5rem 2rem; text-align: center;
   border: 2px solid var(--accent); border-radius: 8px; background: var(--bg); color: var(--text);
 }
 .generate-progress::backdrop { background: rgb(0 0 0 / 0.45); }
-.generate-progress h2 { margin: 0.5rem 0 1rem; color: var(--accent); }
-.generate-progress progress { width: 100%; height: 0.9rem; accent-color: var(--accent); }
-.generate-progress-text { min-height: 1.4em; color: var(--muted); }
-.generate-progress-die { color: var(--accent); animation: progress-die 1.6s ease-in-out infinite; }
-.generate-progress.failed .generate-progress-die { animation: none; color: var(--danger); }
-@keyframes progress-die {
-  0% { transform: rotate(0deg) scale(1); }
-  50% { transform: rotate(180deg) scale(1.12); }
-  100% { transform: rotate(360deg) scale(1); }
+.generate-progress h2 { margin: 0.5rem 0 1rem; color: var(--accent); overflow-wrap: anywhere; }
+.generate-progress progress { display: block; box-sizing: border-box; width: 100%; height: 0.9rem; accent-color: var(--accent); }
+.generate-progress-text {
+  height: 2.8em; line-height: 1.4; margin: 0.75rem 0 0; overflow: hidden; color: var(--muted);
+  display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2;
 }
-@media (prefers-reduced-motion: reduce) { .generate-progress-die { animation: none; } }
+.generate-progress-die {
+  position: relative; width: 96px; height: 96px; margin: 0 auto; perspective: 400px; overflow: hidden;
+}
+.generate-progress.failed .generate-progress-die { --accent: var(--danger); }

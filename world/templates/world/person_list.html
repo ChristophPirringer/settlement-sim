@@ -32,6 +32,19 @@
           {% endfor %}
         </tbody>
       </table>
+      {% if multiclass_count %}
+        <table>
+          <thead><tr><th>{% trans "Prestige class" %}</th><th class="number">{% trans "People" %}</th></tr></thead>
+          <tbody>
+            {% for slug, name, count in prestige_summary %}
+              <tr><td>{{ name }}</td><td class="number"><a href="?class={{ slug }}#inhabitants">{{ count }}</a></td></tr>
+            {% empty %}
+              <tr><td colspan="2" class="muted">{% trans "None" %}</td></tr>
+            {% endfor %}
+          </tbody>
+          <tfoot><tr><td>{% trans "More than one class" %}</td><td class="number">{{ multiclass_count }}</td></tr></tfoot>
+        </table>
+      {% endif %}
       <table>
         <thead><tr><th>{% trans "Level" %}</th><th class="number">{% trans "People" %}</th></tr></thead>
         <tbody>
@@ -146,7 +159,7 @@
           <tr>
             <td><a href="{% url 'world:person_detail' settlement.pk person.number %}">{{ person.full_name|default:"?" }}</a></td>
             <td>{{ person.race.name }}</td>
-            <td>{{ person.character_class.name|default:"—" }}</td>
+            <td>{% if person.is_multiclass %}{{ person.class_label }}{% else %}{{ person.character_class.name|default:"—" }}{% endif %}</td>
             <td class="number">{% if person.character_class %}{{ person.level }}{% else %}—{% endif %}</td>
             <td class="number">{{ person.age }}</td>
             <td>{{ person.profession.name|default:"—" }}</td>

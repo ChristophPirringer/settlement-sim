@@ -30,7 +30,7 @@
                   <td>
                     {% if office.holder %}
                       <a href="{% url 'world:person_detail' settlement.pk office.holder.number %}">{{ office.holder.full_name }}</a>
-                      <span class="muted">{% if office.holder.character_class %}{{ office.holder.character_class.name }} {{ office.holder.level }}{% endif %}{% if office.holder.profession %}, {{ office.holder.profession.name }}{% endif %}</span>
+                      <span class="muted">{% if office.holder.character_class %}{{ office.holder.class_label }}{% endif %}{% if office.holder.profession %}, {{ office.holder.profession.name }}{% endif %}</span>
                     {% else %}
                       <span class="muted">{% trans "Vacant" %}{% if office.vacancy %} ({{ office.get_vacancy_display }}){% endif %}</span>
                     {% endif %}

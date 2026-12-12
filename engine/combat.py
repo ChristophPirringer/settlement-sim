@@ -23,13 +23,17 @@ SIZE_MODIFIER = {
 def roll_hit_points(seed, index, hit_die, level, con_modifier):
     """The hit points of one person.
 
+    hit_die: one die for every level, or a list with the die of each level
+    (a multiclass character: engine/multiclass.hit_dice).
     The first level is the full hit die; every further level is rolled.
     The Constitution modifier is added every level, and a level never gives
     less than 1 hit point. The order of the draws below must not change.
     """
     rng = make_rng(seed, "hp", index)
+    dice = hit_die if isinstance(hit_die, (list, tuple)) else [hit_die] * level
     total = 0
     for current in range(1, level + 1):
-        roll = hit_die if current == 1 else rng.randint(1, hit_die)
+        die = dice[current - 1]
+        roll = die if current == 1 else rng.randint(1, die)
         total += max(1, roll + con_modifier)
     return total

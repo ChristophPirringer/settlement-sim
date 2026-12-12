@@ -527,3 +527,8 @@ def _spells(spellcasting, mods):
         })
     return {"ability": ability, "modifier": mod, "rows": rows,
             "caster_level": spellcasting.get("caster_level"), "kind": spellcasting.get("kind")}
+
+
+# The spell table of one casting entry (a multiclass person's other casting
+# classes: world/sheet.character_sheet).
+spell_table = _spells

@@ -18,14 +18,16 @@ from engine.effects import total_bonus
 from engine.equipment import (
     RACE_WEAPON_TRAITS, choose_equipment, choose_personal_items, weapon_slug,
 )
-from engine.familiars import choose_familiar
+from engine.familiars import choose_familiar, familiar_master
 from engine.guilds import with_guild_skill
 from engine.languages import choose_languages
 from engine.rng import make_rng
-from engine.skills import allocate_skills, skill_points_by_level
+from engine.multiclass import class_totals
+from engine.skills import allocate_skills
 from rules.models import CharacterClass, Deity, Familiar, Item, PersonalItem, Profession, Race, Spell
 
 from .character_build import Builder
+from .class_path import path_class_skills, path_skill_points
 
 
 def item_catalog():
@@ -112,18 +114,40 @@ class DetailContext:
                 if (levels or {}).get(magic["list"], 99) <= highest]
 
 
+def required_of(plan):
+    """What a person's planned prestige classes need, for steering their
+    details (engine/class_paths.py): (skills {name: (ranks, by)}, feats
+    [{"slug", "choice", "by"}], spells [slugs], language or None). by is
+    the character level of the entry."""
+    skills, feats, spells, language = {}, [], [], None
+    for entry, _slug, needs in (plan or {}).get("entries", ()):
+        for name, ranks in needs["skills"].items():
+            old = skills.get(name, (0, entry))
+            skills[name] = (max(old[0], ranks), min(old[1], entry))
+        feats += [dict(feat, by=entry) for feat in needs["feats"]]
+        spells += [slug for slug in needs["spells"] if slug not in spells]
+        language = language or needs.get("language")
+    return skills, feats, spells, language
+
+
 def person_details(ctx, base):
     """The details of one inhabitant.
 
-    base: {"index", "race", "sex", "age_group", "class", "level", "scores",
+    base: {"index", "race", "sex", "age_group", "class" (the starting class),
+    "level" (the character level), "path" (the class path; the class alone
+    if missing), "scores",
     "profession" (slug or None), "guild_skill", "deity" (slug or None),
     "alignment", "wealth", "owner", "marital" (status), "partner_name",
-    "spouse_race"}.
+    "spouse_race", "plan" (planned prestige classes, or missing)}.
     Returns {"skills", "feats", "spellcasting", "extra_hp", "familiar",
     "equipment", "personal_items", "languages"}.
     """
     seed, index = ctx.seed, base["index"]
     character_class = ctx.classes[base["class"]]
+    path = base.get("path") or [{"class": base["class"], "levels": base["level"]}]
+    path_classes = {step["class"]: ctx.classes[step["class"]] for step in path}
+    class_skills, free_class_skills = path_class_skills(path, path_classes)
+    required_skills, required_feats, required_spells, required_language = required_of(base.get("plan"))
     race = ctx.races[base["race"]]
     scores = base["scores"]
     modifiers = {ability: modifier(scores[ability]) for ability in ABILITIES}
@@ -136,23 +160,24 @@ def person_details(ctx, base):
     profession_skills = profession.skills if profession else ()
     skills = allocate_skills(
         make_rng(seed, "skills", index),
-        skill_points_by_level(character_class.skill_points_per_level, modifiers["int"], base["level"],
-                              ctx.race_skill_bonus[base["race"]]),
-        character_class.class_skills,
+        path_skill_points(path, path_classes, modifiers["int"], ctx.race_skill_bonus[base["race"]]),
+        class_skills,
         with_guild_skill(profession_skills, guild_skill) if guild_skill else profession_skills,
         modifiers,
-        character_class.free_class_skills,
+        free_class_skills,
         guild_skill,
+        required_skills or None,
     )
 
     # Step 12: class features, feats and spells (world/character_build.py).
     _features, feats, spellcasting, extra_hp = ctx.builder.build(
-        seed, index, base["class"], base["level"], scores, skills, base["race"], profession,
-        base["deity"], base["alignment"])
+        seed, index, path, scores, skills, base["race"], profession,
+        base["deity"], base["alignment"], required_feats or None, required_spells)
 
     # Step 12b: a familiar (engine/familiars.py).
+    master = familiar_master(class_totals(path)) or (base["class"], base["level"])
     familiar = choose_familiar(
-        make_rng(seed, "familiar", index), base["class"], base["level"], base["alignment"],
+        make_rng(seed, "familiar", index), master[0], master[1], base["alignment"],
         {feat["slug"] for feat in feats}, ctx.tags, ctx.familiars) or ""
 
     # Step 14: equipment, personal items and languages (engine/equipment.py,
@@ -190,6 +215,14 @@ def person_details(ctx, base):
         spouse=[language for language in ctx.races[spouse_race].languages or ()]
         if spouse_race and spouse_race != base["race"] and spouse_race in ctx.races else (),
         prominent=ctx.prominent)
+    if required_language and required_language not in languages:
+        # A prestige class needs it: it takes the place of the last bonus
+        # language (the plan asks for Intelligence enough for one).
+        own = set(race.languages or ["Common"])
+        bonus = [position for position, name in enumerate(languages) if name not in own]
+        if bonus:
+            languages = list(languages)
+            languages[bonus[-1]] = required_language
     return {"skills": skills, "feats": feats, "spellcasting": spellcasting, "extra_hp": extra_hp,
             "familiar": familiar, "equipment": equipment, "personal_items": personal,
             "languages": languages}
@@ -204,6 +237,7 @@ def base_of(person):
     return {
         "index": person.index, "race": person.race.slug, "sex": person.sex,
         "age_group": person.age_group, "class": person.character_class.slug, "level": person.level,
+        "path": person.class_path,
         "scores": {ability: getattr(person, f"{ability}_score") for ability in ABILITIES},
         "profession": person.profession.slug if person.profession_id else None,
         "guild_skill": guild_office.guild.skill if guild_office else None,
@@ -226,8 +260,8 @@ def ensure_details(person, ctx=None):
     them. Returns True if it made them."""
     if person.detailed or not person.is_resident or person.character_class_id is None:
         return False
-    if person.character_class.slug not in (ctx.classes if ctx else
-                                           {c.slug for c in CharacterClass.objects.filter(is_active=True)}):
+    active = ctx.classes if ctx else {c.slug for c in CharacterClass.objects.filter(is_active=True)}
+    if any(step["class"] not in active for step in person.class_path):
         return False
     ctx = ctx or DetailContext(person.settlement)
     details = person_details(ctx, base_of(person))

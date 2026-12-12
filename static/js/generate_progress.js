@@ -2,24 +2,18 @@
 // "generate-form": world/_people_panel.html, world/generate_confirm.html).
 // The form is sent in the background (header X-Generate-Progress); meanwhile
 // its progress URL is asked twice a second and a dialog shows a bar, what is
-// being done and a turning d20. The answer is JSON: where to go next, or
-// that hand edits need confirming first (then the form is sent the plain
-// way, which shows the confirmation page). Without JavaScript the form works
-// as a plain form.
+// being done and a d20 tumbling in 3D (static/js/d20.js). The answer is
+// JSON: where to go next, or that hand edits need confirming first (then the
+// form is sent the plain way, which shows the confirmation page). Without
+// JavaScript the form works as a plain form.
 (function () {
   if (window.generateProgressReady) { return; }
   window.generateProgressReady = true;
 
-  var D20 = '<svg viewBox="0 0 24 24" width="64" height="64" aria-hidden="true">' +
-    '<polygon points="12,1.5 21.5,7 21.5,17 12,22.5 2.5,17 2.5,7" fill="currentColor"/>' +
-    '<polygon points="12,6.5 17.5,15.5 6.5,15.5" fill="none" style="stroke: var(--bg)" stroke-width="1"/>' +
-    '<path d="M12 1.5V6.5M21.5 7L17.5 15.5M2.5 7L6.5 15.5M12 22.5L17.5 15.5M12 22.5L6.5 15.5M21.5 17L17.5 15.5M2.5 17L6.5 15.5" ' +
-    'fill="none" style="stroke: var(--bg)" stroke-width="0.8"/></svg>';
-
   function dialogFor(form) {
     var dialog = document.createElement('dialog');
     dialog.className = 'generate-progress';
-    dialog.innerHTML = '<div class="generate-progress-die">' + D20 + '</div>' +
+    dialog.innerHTML = '<div class="generate-progress-die" aria-hidden="true"><div class="d20-body"></div></div>' +
       '<h2></h2><progress max="100" value="0"></progress>' +
       '<p class="generate-progress-text" aria-live="polite"></p>';
     dialog.querySelector('h2').textContent = form.dataset.title;
@@ -27,6 +21,11 @@
     // The dialog cannot be closed while the work runs.
     dialog.addEventListener('cancel', function (event) { event.preventDefault(); });
     document.body.appendChild(dialog);
+    if (window.makeD20) {
+      // Faster than the landing die, and its axis drifts: a tumble.
+      dialog.die = window.makeD20(dialog.querySelector('.d20-body'),
+                                  { edge: 40, lazy: 2 * Math.PI / 2.5, wander: 0.9, axis: [0.6, 1, 0.3] });
+    }
     return dialog;
   }
 
@@ -73,6 +72,7 @@
         finished = true;
         text.textContent = form.dataset.failed;
         dialog.classList.add('failed');
+        if (dialog.die) { dialog.die.stop(); }
       });
   });
 })();

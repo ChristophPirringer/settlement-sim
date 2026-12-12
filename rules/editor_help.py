@@ -76,6 +76,33 @@ HELP = {
                      "\"options\": [\"stunning-fist\", ...]} (one of these feats, no prerequisites).")),
          ("styles", _("Ranger combat styles: style name -> {level: feat slug}; one style is chosen "
                       "per person."))]),
+    ("classes", "requirements"): (
+        _("A prestige class's requirements, all of which a character must meet before its first "
+          "level: a list of entries; empty [] for base classes. Its alignment is its allowed "
+          "alignments. A progression row may add \"casting\": [\"arcane\"] (the level adds a "
+          "spellcasting level to an arcane class taken before; \"divine\", \"any\") or "
+          "\"caster_level\": [\"divine\"] (caster level only)."),
+        [("race", _("{\"race\": [\"elf\", \"half-elf\"]}: one of these races.")),
+         ("base_attack", _("{\"base_attack\": 6}: base attack bonus.")),
+         ("skill", _("{\"skill\": \"Hide\", \"ranks\": 8}; a subject skill without subject "
+                     "(\"Knowledge\") is met by any, \"count\": 2 asks for that many subjects.")),
+         ("feat", _("{\"feat\": \"dodge\"}; optional \"choice\": [...] (one of these), "
+                    "\"choice_prefix\": \"Knowledge\", \"count\": 2.")),
+         ("feat_type", _("{\"feat_type\": [\"Metamagic\"], \"count\": 1}: feats of these types.")),
+         ("casts", _("{\"casts\": \"arcane\", \"spell_level\": 3}: casts spells of that level; "
+                     "optional \"style\": \"spontaneous\".")),
+         ("spell", _("{\"spell\": \"mage-hand\"}: can cast that spell.")),
+         ("school", _("{\"school\": \"divination\", \"count\": 7, \"min_level\": 3}.")),
+         ("schools", _("{\"schools\": 5, \"spell_level\": 5}: spells of that level from that "
+                       "many schools.")),
+         ("class_feature", _("{\"class_feature\": \"sneak-attack\", \"dice\": 2}.")),
+         ("language", _("{\"language\": \"Draconic\"}.")),
+         ("proficiency", _("{\"proficiency\": \"martial\"}: all martial weapons."))]),
+    ("classes", "next_classes"): (
+        _("Which base classes people of this class take up as a second class, and how readily "
+          "(only the ratios matter): {\"rogue\": 2, \"wizard\": 1.5}. Empty {}: none. For "
+          "prestige classes, how readily people take them is the base weight and weight rules."),
+        []),
     ("classes", "ability_priority"): (
         _("All six abilities, most important first: the best rolls go to the first."),
         [(_("each entry"), ABILITIES)]),

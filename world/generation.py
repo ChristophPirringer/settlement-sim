@@ -17,6 +17,7 @@ from engine.classes import (
     relative_age,
 )
 from engine.combat import roll_hit_points
+from engine.multiclass import hit_dice
 from engine.employment import (
     COUNTRY_CLASSES,
     FARM_WORK,
@@ -48,6 +49,7 @@ from rules.models import (
 from engine.demographics import COMMUNITY_SIZES, community_size, size_minimum
 from engine.roles import SIZES as ROLE_SIZES, assign_holders, effective_seats, seat_counts, successor_stops
 
+from .class_planning import Planner, blended_priority, meet_ability_needs
 from .details import DETAIL_FIELDS, DetailContext, person_details
 from .models import (
     Business, MaritalStatus, Office, Person, Presence, Settlement, StockEntry, Vacancy, stored_spellcasting,
@@ -67,7 +69,7 @@ GENERATION_LIMIT = 10_000
 # Raise this number whenever a change to the engine makes the people of
 # existing settlements different. Their stored fingerprints then no longer
 # match, and the page marks them as outdated.
-GENERATION_VERSION = 27
+GENERATION_VERSION = 28
 
 
 class GenerationError(Exception):
@@ -212,6 +214,21 @@ def generate_people(settlement, progress=None):
             scores[index] = career_score(seed, index, relative_age(age, adulthood, venerable))
         level_of.update(match_levels(scores, counts_by_level))
 
+    # Step 4b: class paths (engine/class_paths.py, world/class_planning.py).
+    # The class and level above stay the starting class and the character
+    # level; some people took levels in a second base class or a prestige
+    # class on the way, planned backwards from its requirements.
+    planner = Planner(settlement, classes)
+    path_of, plan_of = {}, {}
+    for index in sorted(class_of):
+        path_of[index], plan = planner.plan(
+            make_rng(seed, "class path", index), class_of[index], level_of[index], traits[index][0])
+        if plan:
+            plan_of[index] = plan
+    # The class each multiclass person aims at shapes their abilities too.
+    aim_of = {index: (plan_of[index]["entries"][0][1] if index in plan_of else path[1]["class"])
+              for index, path in path_of.items() if len(path) > 1}
+
     report(0.2, _("Ability scores and hit points"))
     # Step 5: ability scores, from the method the owner chose on the settings
     # page, the class, race, age and level.
@@ -219,19 +236,27 @@ def generate_people(settlement, progress=None):
     ability_scores = {}
     for index, (slug, sex, group, age, given, family) in enumerate(traits):
         character_class = classes[class_of[index]]
+        priority = character_class.ability_priority
+        needs = {}
+        if index in aim_of:
+            for _entry, _slug, entry_needs in (plan_of.get(index) or {}).get("entries", ()):
+                needs.update(entry_needs["abilities"])
+            priority = blended_priority(priority, classes[aim_of[index]].ability_priority, needs)
         ability_scores[index] = person_abilities(
             seed, index, method, character_class.class_type,
-            character_class.ability_priority, racial[slug], group, level_of[index],
+            priority, racial[slug], group, level_of[index],
         )
+        if needs:
+            meet_ability_needs(ability_scores[index], needs)
 
-    # Step 6: hit points, from the hit die, the level and the Constitution.
-    hit_points = {
-        index: roll_hit_points(
-            seed, index, classes[class_of[index]].hit_die, level_of[index],
-            modifier(ability_scores[index]["con"]),
-        )
-        for index in range(len(traits))
-    }
+    # Step 6: hit points, from the hit die of each level and the Constitution.
+    die_of = {slug: cls.hit_die for slug, cls in classes.items()}
+
+    def hit_points_of(index):
+        return roll_hit_points(seed, index, hit_dice(path_of[index], die_of), level_of[index],
+                               modifier(ability_scores[index]["con"]))
+
+    hit_points = {index: hit_points_of(index) for index in range(len(traits))}
 
     report(0.27, _("Couples and families"))
     # Step 7: marital status and couples, married or courting, of mixed or the
@@ -301,14 +326,26 @@ def generate_people(settlement, progress=None):
             related.append(marital[index][1])
         relatives[index] = [other for other in related if other is not None and other < len(traits)]
     deity_alignment = dict(Deity.objects.values_list("slug", "alignment"))
+    # A multiclass person counts with all their classes: the alignments
+    # they all allow (and their prestige classes need).
+    allowed_of = {index: planner.allowed_alignments(path_of[index], plan_of.get(index))
+                  for index in aim_of}
+    class_key = {index: tuple(dict.fromkeys(step["class"] for step in path_of[index]))
+                 if index in aim_of else class_of[index] for index in range(len(traits))}
+
+    def allowed_and_bound(key):
+        slugs = key if isinstance(key, tuple) else (key,)
+        allowed = (planner.allowed_alignments([{"class": s, "levels": 1} for s in slugs])
+                   if len(slugs) > 1 else classes[key].allowed_alignments)
+        return allowed, any(slug in DEITY_BOUND_CLASSES for slug in slugs)
+
     deity_of = assign_faiths(
         seed,
-        [(index, traits[index][0], class_of[index], families.born[index])
+        [(index, traits[index][0], class_key[index], families.born[index])
          for index in range(len(traits))],
         faiths["counts"], deity_affinities, relatives,
-        compatible=lambda class_slug, deity: compatible_deity(
-            classes[class_slug].allowed_alignments, deity_alignment.get(deity),
-            class_slug in DEITY_BOUND_CLASSES),
+        compatible=lambda key, deity: compatible_deity(
+            allowed_and_bound(key)[0], deity_alignment.get(deity), allowed_and_bound(key)[1]),
     )
 
     # Step 9b: alignment (engine/alignment.py). The class's rules (paladin
@@ -316,10 +353,11 @@ def generate_people(settlement, progress=None):
     # deity are fixed; within them race tendency, deity and noise decide.
     alignment_of = {
         index: choose_alignment(
-            seed, index, classes[class_of[index]].allowed_alignments,
+            seed, index,
+            allowed_of[index] if index in allowed_of else classes[class_of[index]].allowed_alignments,
             races[traits[index][0]].alignment_tendency or None,
             deity_alignment.get(deity_of[index]),
-            class_of[index] in DEITY_BOUND_CLASSES,
+            allowed_and_bound(class_key[index])[1],
         )
         for index in range(len(traits))
     }
@@ -392,6 +430,7 @@ def generate_people(settlement, progress=None):
     notable.update(holder for _slug, _seat, holder, _vacancy, _pred in office_seats
                    if holder is not None and holder < len(traits))
     notable.update(master for master in guild_masters.values() if master is not None)
+    notable.update(plan_of)  # everyone with a prestige class
     for members in members_of.values():
         top = sorted({level_of[index] for index in members}, reverse=True)[:2]
         notable.update(index for index in members if level_of[index] in top)
@@ -410,10 +449,10 @@ def generate_people(settlement, progress=None):
                    % {"done": done, "total": len(notable)})
         status, spouse = marital[index]
         late = families.late_spouse.get(index)
-        details[index] = person_details(detail_context, {
+        base = {
             "index": index, "race": traits[index][0], "sex": traits[index][1],
             "age_group": traits[index][2], "class": class_of[index], "level": level_of[index],
-            "scores": ability_scores[index], "profession": profession_of.get(index),
+            "path": path_of[index], "scores": ability_scores[index], "profession": profession_of.get(index),
             "guild_skill": guild_skill.get(index), "deity": deity_of[index],
             "alignment": alignment_of[index], "wealth": wealth_of[index],
             "owner": index in owner_indexes, "marital": status,
@@ -421,7 +460,17 @@ def generate_people(settlement, progress=None):
                 MaritalStatus.MARRIED, MaritalStatus.COURTING) else None,
             "spouse_race": traits[spouse][0] if spouse is not None
             else record_race.get(late) if late is not None else None,
-        })
+            "plan": plan_of.get(index),
+        }
+        details[index] = person_details(detail_context, base)
+        if index in plan_of and planner.missing(path_of[index], traits[index][0], alignment_of[index],
+                                                ability_scores[index], details[index]):
+            # The planned prestige class did not work out (an ability, a
+            # feat or a spell fell short): the levels go to the base classes.
+            path_of[index] = planner.without_prestige(path_of[index])
+            plan_of.pop(index)
+            hit_points[index] = hit_points_of(index)
+            details[index] = person_details(detail_context, {**base, "path": path_of[index], "plan": None})
     catalog = detail_context.catalog
 
     # The records to store: inhabitants first, then the light records.
@@ -434,6 +483,7 @@ def generate_people(settlement, progress=None):
             given_name=given, family_name=family_names[index],
             birth_family_name=birth_names[index],
             character_class=classes[class_of[index]], level=level_of[index],
+            class_levels=path_of[index],
             hit_points=hit_points[index] + (details[index]["extra_hp"] if index in details else 0),
             wealth_gp=wealth_of[index],
             marital_status=marital[index][0],

@@ -1356,7 +1356,11 @@ people already stored.
 ## Progress view
 `static/js/generate_progress.js`. The generate buttons send their form in
 the background; a dialog shows a progress bar, the current step and a
-turning d20. `generate_people(progress=...)` reports the share done and the
+small 3D d20 (the landing page's die, below) that tumbles: it turns once in
+2.5 seconds about an axis that itself drifts. On failure it stops and turns
+red. The dialog never scrolls: its box includes the padding, the die turns
+inside a fixed 96 px stage that clips it, and the status line is cut to
+two lines. `generate_people(progress=...)` reports the share done and the
 step; the view keeps it in Django's cache (the default local-memory cache,
 shared by the requests of one server process), and
 `people/generate/progress/` returns it as JSON twice a second. The
@@ -1365,13 +1369,209 @@ need confirming, which then goes the plain way). Without JavaScript the
 forms work as before.
 
 ## Landing page die and favicon
-`static/js/big_d20.js` builds a real icosahedron from its twelve corners:
+`static/js/d20.js` (shared with the progress view; `static/js/big_d20.js`
+places it on the landing page) builds a real icosahedron from its twelve corners:
 twenty triangular faces placed with `matrix3d`, numbered so opposite faces
-add up to 21, shaded from the accent colour. Decoration only: it turns
-slowly on its own, and a click makes it spin faster for a moment (the CSS
-animation's playback rate, eased back to normal over a few seconds).
-Reduced motion: it stands still. The favicon
+add up to 21, shaded from the accent colour. Decoration only: it keeps an
+orientation and a spin (axis and speed), turned a little each frame. It
+turns lazily on its own (one turn in 30 seconds). A click pushes the
+clicked side away from the viewer: the push's axis lies in the screen,
+across the line from the centre to the click, and is stronger further out.
+It is added to the current spin, so the die turns faster in the new
+direction. The extra speed dies away over a few seconds, and the die keeps
+turning lazily along the new axis. Reduced motion: it stands still. The favicon
 (`static/img/favicon.svg`) is a d20 in the accent colour.
+
+## Multiclassing and prestige classes
+Decided with the user (2026-12-12). Built in steps; each step ends with
+the tests passing. Status per step below.
+
+Rules: the SRD multiclass rules (no experience penalties): base attack
+bonus and base saves added up per class; hit die and skill points by the
+class of each level (four times at first character level, from the first
+class); class skills are those of every class; feats by character level,
+class bonus feats by class level; class features by class level. SRD class
+restrictions hold (a paladin or monk who multiclasses takes no further
+levels in it; a barbarian who becomes lawful loses rage).
+
+Model:
+- `Person.class_levels`: the class path in the order taken,
+  `[{"class": "wizard", "levels": 7}, {"class": "loremaster", "levels": 3}]`.
+  `Person.character_class` stays the starting class and `Person.level` the
+  total character level: the settlement page, the DMG class quotas, the
+  highest level per class and jobs all go by the starting class (prestige
+  classes count under it); jobs and roles may prefer prestige classes.
+- Prestige classes are `CharacterClass` rows of type "prestige" with
+  structured requirements (base attack bonus, skill ranks, feats, arcane or
+  divine spell level, specific spells, spontaneous casting, race,
+  alignment, class features such as sneak attack +2d6, languages).
+  Requirements that cannot be checked (fluff) are left out. The 15 SRD
+  prestige classes; their own spell lists (assassin, blackguard) join the
+  spell data. A prestige level that adds a spellcasting level advances the
+  base class's spellcasting.
+- Multiclass guidelines are editable data: each class's likely next
+  classes, and weights for prestige classes (level, settlement size, trade
+  access, tags, sliders).
+
+Generation:
+- The class path is planned right after levels, before ability scores
+  (planning backwards): a person's race and alignment limit which paths
+  they may aim for; the chance of a second class or a prestige class grows
+  with level, settlement size and trade access. Entry into a prestige class
+  at the earliest level its requirements can be met, plus noise; then its
+  levels up to its maximum; then maybe another prestige class or a base
+  class. NPC classes may multiclass and enter prestige classes, rarely.
+- Ability scores follow mostly the starting class's priority, partly the
+  target class's. Skills and feats are steered toward each requirement in
+  time.
+- Notable people tend to be higher level: owners and office holders are
+  chosen much more strongly by level (the DMG level counts stay exact).
+  Everyone with a prestige class is notable.
+- Existing settlements: migration to the class path; `GENERATION_VERSION`
+  raised. Exports get a `class_levels` column; old files (class and level)
+  still import.
+
+Steps:
+1. Class path model, migration, export and import. Status: done.
+2. Multiclass maths on the sheet and in generation (BAB, saves, hit points,
+   skill points, class skills, features, feats, spellcasting per class).
+   Status: done. `engine/multiclass.py` does the path maths,
+   `world/class_path.py` applies it to the class rows; the sheet
+   (`world/sheet.py`), the builder (`world/character_build.py`), details
+   and generation use it. Single-class people come out exactly as before (a
+   town of 3174 people compared field by field), so the generation version
+   stays. Details of the rules as built:
+   - Feat grants of all classes are mapped to the character level each
+     class level was taken at (`combined_grants`); the starting class still
+     decides which feats a person likes. A prerequisite of "fighter level 4"
+     looks at the fighter levels only.
+   - Each casting class gets its own spells: `Person.spellcasting` holds the
+     class with the most levels (the first taken among equals), the others
+     under `"more"` in the same shape. Stored are the choices of each.
+   - Familiar classes stack (SRD): the master level is the sum of the
+     levels in every class that grants one.
+   - Deviation: a skill that is a class skill for any of the person's
+     classes costs 1 point per rank at every level (the SRD charges by the
+     class of the level the rank was bought at). The class an expert picks
+     makes every skill a class skill, as for a single-class expert.
+   - The sheet warns when the class levels don't add up to the character
+     level, and checks each class's alignment and table length.
+3. Prestige class data and structured requirements; spell lists.
+   Status: done. The 15 SRD prestige classes are `CharacterClass` rows of
+   type "prestige" in `rules/data/srd/classes.json` (converted from the SRD
+   markdown by a script outside the project; requirements, weights and
+   ability priorities written by hand from the SRD text).
+   - `CharacterClass.requirements`: structured, checked by
+     `engine/prestige.py` (kinds listed there: race, base attack, skill
+     ranks, feats with choices or counts, feat types, casting a spell level
+     (optionally spontaneous), a given spell, spells of a school, spells
+     from several schools, sneak attack dice, a language, martial weapon
+     proficiency). Left out as fluff: the assassin's kill, the
+     blackguard's contact with an outsider, the dragon disciple's
+     "nondragon" and dragon variety. The alignment a class needs is its
+     `allowed_alignments`.
+   - Spellcasting: a progression row with `"casting": ["arcane"]`
+     (`"divine"`, `"any"`, or both for the mystic theurge) adds a
+     spellcasting level to a casting class taken before; the hierophant's
+     `"caster_level": ["divine"]` adds to the caster level only. The SRD
+     lets the player pick the class to advance; the generator always takes
+     the class of that kind with the most levels (the first taken among
+     equals).
+   - Assassin (arcane, spontaneous, Intelligence) and blackguard (divine,
+     prepared, Wisdom) cast from their own lists, added to `spells.json`.
+     Two SRD list entries are missing: corrupt weapon (not among the SRD
+     spells) and protection from elements (a 3.0 spell; 3.5 has no such
+     spell).
+   - Weapon and armor proficiency of the arcane archer, assassin,
+     blackguard, duelist and dwarven defender are in their `equipment`, for
+     requirements such as "all martial weapons"; gear is still chosen by the
+     starting class.
+   - `base_weight` and the weight rules of a prestige class say how readily
+     people take it (used from step 4). Prestige classes are never a
+     starting class: class weights, quotas and highest levels leave them
+     out, and the sheet's class field offers base classes only.
+   - The sheet warns when a prestige class's requirements are not met,
+     checked against the person as they are now (the SRD asks for them at
+     entry; ranks, feats and spells only grow, so this is close enough).
+4. Path planning in generation (multiclassing and prestige).
+   Status: done. `GENERATION_VERSION` 28. Step 4b of generation, right
+   after levels (`engine/class_paths.py`, `world/class_planning.py`); the
+   starting class and character level from steps 3 and 4 stay, so the DMG
+   counts are exact.
+   - Chances (PROVISIONAL, in `engine/class_paths.py`): a prestige class
+     from 5th level, 6% a level above 4th (at most 70%); a second base class
+     3% + 1.5% a level (at most 35%), its square root scaled by size and
+     trade. Both scale with settlement size (thorp 0.4 to metropolis 1.6)
+     and trade access (0.5 at none, 1.5 at 100). NPC classes have 15% of
+     those chances. A person who aims at a prestige class but finds none in
+     reach may still take up a second class.
+   - Second base class: drawn from the starting class's `next_classes`
+     (editable data, e.g. a fighter: rogue 2, barbarian 1.5, ...). It takes
+     1 to 40% of the levels, picked up along the way (fighter 3, rogue 2,
+     fighter 4); a paladin or monk who leaves never returns, so those paths
+     have two blocks.
+   - Prestige class: among those the person could reach (race, alignment),
+     weighted by the class's `base_weight` and weight rules in this
+     settlement. Planned backwards: for the starting class alone and with
+     each second class of its `next_classes`, the lowest character level
+     at which the requirements can be met (base attack, spell levels by the
+     class tables, skill ranks against the rank cap and a share of the skill
+     points, feats with their prerequisite chains against the feat slots,
+     sneak attack dice, martial weapons). Cheaper options are more likely
+     (each extra level halves the weight); then 0 to 2 levels of noise in
+     the starting class. Then prestige levels up to the class's maximum,
+     maybe (25%) a second prestige class the path already qualifies for,
+     and the rest back in the starting class (or the second class, if the
+     starting class allows no return). The planner's checks are cached per
+     settlement.
+   - Steering (the plan's needs): skills raised before anything else at
+     each level before the entry, feats taken at the first slot that can
+     take them (fighter bonus feats only fighter feats, wizard bonus feats
+     only metamagic and item creation), required spells put into the spells
+     known or the spellbook, a required language added. Abilities: the
+     priority blends the starting class's (65%) and the target class's
+     (35%), abilities a requirement needs come first, and if one still
+     falls short it swaps scores with an ability nothing needs.
+   - Check: after the details, the requirements are checked; a person who
+     still misses one (about 2% in a probe of 440 high-level plans, mostly
+     loremasters short of skill points) keeps those levels in the base
+     classes instead (hit points and details made again).
+   - Alignment and faith: a multiclass person's alignment is chosen among
+     those all their classes allow (and their prestige classes need); they
+     are devout and deity-bound if any of their classes is.
+   - Everyone with a prestige class is notable (stored in full).
+   - In a small city of 10,000 (highest PC level 7) about 30 people have a
+     second class and one has a prestige class: prestige classes need the
+     high levels that large settlements have.
+5. Notable people chosen more strongly by level.
+   Status: done. The levels themselves stay as the DMG counts give them;
+   who gets the posts changes. Business owners: from 200 random candidates
+   of a fitting class (was 8), weighted by level cubed (was squared).
+   Office holders: the role score grows with (1 + level) ** 2.5 (was 1.3;
+   3.5 would let a 3rd-level expert outrank the mill's owner for the
+   Miller seat, and the job is meant to count most). Measured on towns of
+   2,500 and 6,000: owners average level 1.9 and 1.7, office holders 2.6
+   and 2.8, everyone 1.2 (before: owners 1.5, holders 2.5). Owners cannot rise much further: most businesses need classes
+   (commoners, experts) that are nearly all 1st level.
+6. Pages (class path, people list filter, PDF) and the rules editor.
+   Status: done.
+   - `Person.class_label` ("Fighter 3 / Rogue 2"; a class taken again later
+     counts together) wherever class and level are shown: person page
+     (each class linked, the character level, and the path in the order
+     taken), people list, business staff, roles, settlement page, the PDF
+     sheet's class field.
+   - The person page has a spells section per casting class; class
+     features link to the class that gives them.
+   - People page: a table of prestige classes (people with levels in each,
+     linked to the list filtered by it) and the number with more than one
+     class. `?class=assassin` filters on the path; base classes still filter
+     on the starting class, so the class counts and the filter agree.
+   - Sheet editing: a "Class levels" field ("Fighter 1, Wizard 5, Eldritch
+     Knight 2", by name or slug); it sets the starting class and the level.
+     The first class must be a base class; at most 40 levels. Empty: the
+     class and level fields as before.
+   - Rules editor: `requirements` and `next_classes` are editable on every
+     class, with help texts.
 
 ## Planned
 - Race affinity rules (a deity or class depends on the settlement's races).

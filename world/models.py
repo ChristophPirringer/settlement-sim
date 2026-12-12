@@ -11,7 +11,7 @@ from engine.marriage import may_have_children
 from engine.parameters import (
     DERIVED_TAGS, MAX_POPULATION, MIN_POPULATION, TAG_GROUPS, TAGS, full_tags, shift_parameters, with_defaults,
 )
-from rules.models import Alignment
+from rules.models import Alignment, CharacterClass
 
 # The largest seed we accept: it must fit in a PositiveIntegerField on every database.
 MAX_SEED = 2**31 - 1
@@ -167,11 +167,15 @@ STORED_SPELLCASTING = ("list", "known", "spellbook", "domains")
 
 
 def stored_spellcasting(magic):
-    """Person.spellcasting as stored: only the list and the choices."""
+    """Person.spellcasting as stored: only the list and the choices, of the
+    main casting class and of the others under "more" (multiclass)."""
     magic = magic or {}
-    if not any(magic.get(key) for key in ("known", "spellbook", "domains")):
-        return {}
-    return {key: magic[key] for key in STORED_SPELLCASTING if magic.get(key)}
+    more = [kept for kept in map(stored_spellcasting, magic.get("more") or ()) if kept]
+    kept = ({key: magic[key] for key in STORED_SPELLCASTING if magic.get(key)}
+            if any(magic.get(key) for key in ("known", "spellbook", "domains")) else {})
+    if more:
+        kept = {"list": magic.get("list", ""), **kept, "more": more}
+    return kept
 
 
 class Person(models.Model):
@@ -218,6 +222,12 @@ class Person(models.Model):
         related_name="people",
     )
     level = models.PositiveSmallIntegerField(default=1)
+    # The class path in the order taken (multiclassing, prestige classes):
+    # [{"class": "wizard", "levels": 7}, {"class": "loremaster", "levels": 3}].
+    # character_class is the first class (the starting class: quotas, jobs and
+    # the settlement page go by it) and level the total character level.
+    # Empty for light records.
+    class_levels = models.JSONField(default=list, blank=True)
 
     # Final ability scores (engine/abilities.py): method, class, race, age and
     # level included. 10 for people generated before abilities existed;
@@ -317,6 +327,9 @@ class Person(models.Model):
         # features, and of spellcasting all but the spell list and the
         # person's choices (world/sheet.py recompute works them out). The
         # object keeps them in memory.
+        # A single-class path follows class and level (hand edits change those).
+        if self.character_class_id and len(self.class_levels or ()) <= 1:
+            self.class_levels = [{"class": self.character_class.slug, "levels": self.level}]
         derived = (self.class_features, self.spellcasting)
         self.class_features = []
         self.spellcasting = stored_spellcasting(self.spellcasting)
@@ -324,6 +337,47 @@ class Person(models.Model):
             super().save(*args, **kwargs)
         finally:
             self.class_features, self.spellcasting = derived
+
+    @property
+    def class_path(self):
+        """The class path ([{"class", "levels"}]), also for people stored
+        before class paths existed."""
+        if len(self.class_levels or ()) > 1:
+            return self.class_levels
+        # A single class: as the class and level fields are now (a sheet
+        # edit may have changed them since the path was saved).
+        if self.character_class_id:
+            return [{"class": self.character_class.slug, "levels": self.level}]
+        return []
+
+    @property
+    def is_multiclass(self):
+        return len(self.class_path) > 1
+
+    @property
+    def class_steps(self):
+        """[(CharacterClass, levels)]: the levels in each class, in the order
+        first taken (a class taken again later counts together)."""
+        if not self.character_class_id:
+            return []
+        if not self.is_multiclass:
+            return [(self.character_class, self.level)]
+        totals = {}
+        for step in self.class_path:
+            totals[step["class"]] = totals.get(step["class"], 0) + step["levels"]
+        found = {cls.slug: cls for cls in CharacterClass.objects.filter(slug__in=totals)}
+        return [(found[slug], levels) for slug, levels in totals.items() if slug in found]
+
+    @property
+    def class_path_named(self):
+        """[(class name, levels)] in the order the levels were taken."""
+        names = {cls.slug: cls.name for cls, _levels in self.class_steps}
+        return [(names.get(step["class"], step["class"]), step["levels"]) for step in self.class_path]
+
+    @property
+    def class_label(self):
+        """"Fighter 3" or "Fighter 3 / Rogue 2"."""
+        return " / ".join(f"{cls.name} {levels}" for cls, levels in self.class_steps)
 
     class Meta:
         ordering = ["index"]

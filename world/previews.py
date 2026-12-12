@@ -9,7 +9,7 @@ from engine.quotas import seeded_quotas
 from engine.races import noisy_dominant_share, race_weights
 from engine.resources import business_factors, draw_resources, needs_and_surplus
 from engine.rng import make_rng
-from rules.models import BusinessType, CharacterClass, Deity, Guild, Race, Resource
+from rules.models import BusinessType, CharacterClass, ClassType, Deity, Guild, Race, Resource
 from rules.weighting import business_multipliers, class_weights, deity_weights, race_base_weights
 
 
@@ -49,7 +49,8 @@ def highest_levels(settlement):
     class's dice plus the community modifier). 0 or less: no members."""
     return {
         slug: highest_level(settlement.seed, slug, dice, settlement.size_class)
-        for slug, dice in CharacterClass.objects.filter(is_active=True).values_list(
+        for slug, dice in CharacterClass.objects.filter(is_active=True).exclude(
+            class_type=ClassType.PRESTIGE).values_list(
             "slug", "highest_level_dice")
     }
 

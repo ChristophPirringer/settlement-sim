@@ -8,13 +8,13 @@ pytestmark = pytest.mark.django_db
 
 
 def test_rules_are_loaded():
-    assert ClassWeightRule.objects.count() == 75
+    assert ClassWeightRule.objects.count() == 75 + 37
     assert DeityWeightRule.objects.count() == 40
 
 
 def test_loading_twice_creates_no_duplicate_rules():
 
-    assert ClassWeightRule.objects.count() == 75
+    assert ClassWeightRule.objects.count() == 75 + 37
     assert DeityWeightRule.objects.count() == 40
 
 

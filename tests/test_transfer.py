@@ -202,3 +202,33 @@ def test_the_people_page_takes_only_people_and_the_business_page_only_businesses
     assert 'name="kind" value="people"' in html and 'accept=".csv"' in html
     html = owner_client.get(reverse("world:business_list", args=[target.pk])).content.decode()
     assert 'name="kind" value="businesses"' in html and 'accept=".zip"' in html
+
+
+def test_a_class_path_travels_with_the_person(town, module_owner):
+    person = classed(town)
+    person.class_levels = [{"class": "fighter", "levels": 3}, {"class": "rogue", "levels": 2}]
+    person.save()
+    content = read_upload(upload("people.csv", people_csv(town.people.filter(pk=person.pk))))
+    target = other_town(module_owner)
+    import_into(target, content)
+
+    copy = target.people.get()
+    assert copy.class_levels == person.class_levels
+    assert copy.character_class.slug == "fighter" and copy.level == 5 and copy.is_multiclass
+
+
+def test_old_files_without_class_paths_still_import(town, module_owner):
+    person = classed(town)
+    text = people_csv(town.people.filter(pk=person.pk)).decode("utf-8-sig")
+    header, row = text.splitlines()[:2]
+    columns = header.split(",")
+    keep = [i for i, name in enumerate(columns) if name != "class_levels"]
+    import csv as csv_module
+    values = next(csv_module.reader([row]))
+    old = ",".join(columns[i] for i in keep) + "\n" + ",".join(
+        '"' + values[i].replace('"', '""') + '"' for i in keep) + "\n"
+    target = other_town(module_owner)
+    import_into(target, read_upload(upload("people.csv", old)))
+
+    copy = target.people.get()
+    assert copy.class_levels == [{"class": person.character_class.slug, "levels": person.level}]

@@ -82,7 +82,7 @@
           <td><a href="{% url 'world:person_detail' settlement.pk person.number %}">{{ person.full_name|default:"?" }}</a>{% if person.pk == business.owner_id %} <span class="muted">({% trans "owner" %})</span>{% endif %}</td>
           <td>{{ person.profession.name|default:"—" }}</td>
           <td>{{ person.race.name }}</td>
-          <td>{{ person.character_class.name|default:"—" }}</td>
+          <td>{{ person.class_label|default:"—" }}</td>
           <td class="number">{{ person.level }}</td>
           <td class="number">{{ person.age }}</td>
         </tr>

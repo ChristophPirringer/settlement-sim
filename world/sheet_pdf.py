@@ -109,8 +109,7 @@ def render_sheet(person, sheet, feats, magic, equipment, settlement_name):
 def _page_one(page, person, sheet):
     # Header: name, class and level, race, alignment, deity, size, age, gender.
     page.text(80, 115.8, person.full_name, 9, width=163)
-    cls = person.character_class
-    page.text(80, 135.2, f"{cls.name} {person.level}", 8, width=165)
+    page.text(80, 135.2, person.class_label, 8, width=165)
     page.text(252, 135.2, person.race.name, 8, width=58)
     page.text(314.5, 135.2, person.get_alignment_display() if person.alignment else "", 6.5, width=52)
     page.text(370, 135.2, person.deity.name if person.deity else "", 7, width=50)

@@ -121,6 +121,12 @@ def distribute_faiths(seed, label, followers, weights, patrons=()):
 # Classes whose members always follow a deity (their magic comes from one).
 DEVOUT_CLASSES = ("adept", "cleric", "paladin")
 
+
+def _devout(classes):
+    if isinstance(classes, tuple):
+        return any(slug in DEVOUT_CLASSES for slug in classes)
+    return classes in DEVOUT_CLASSES
+
 # A person of a race the deity is tied to is this much more likely to follow
 # it; a person of another race this much less (universal deities: neither).
 OWN_RACE_FACTOR = 5.0
@@ -134,7 +140,9 @@ FAMILY_FACTOR = 8.0
 def assign_faiths(seed, people, quotas, affinities, relatives, compatible=None):
     """Which deity each inhabitant follows (None: no deity).
 
-    people:     list of (index, race slug, class slug, years since birth).
+    people:     list of (index, race slug, class slug, years since birth); for
+                a person with more than one class, a tuple of class slugs
+                (devout if any of them is a devout class).
     quotas:     dict of deity slug -> number of followers (distribute_faiths);
                 their sum is the number of devout people.
     affinities: dict of deity slug -> race slugs it is tied to (empty: universal).
@@ -158,8 +166,8 @@ def assign_faiths(seed, people, quotas, affinities, relatives, compatible=None):
         return result
 
     rng = make_rng(seed, "faith", "devout")
-    forced = sorted(index for index, race, class_slug, born in people if class_slug in DEVOUT_CLASSES)
-    others = sorted(index for index, race, class_slug, born in people if class_slug not in DEVOUT_CLASSES)
+    forced = sorted(index for index, race, class_slug, born in people if _devout(class_slug))
+    others = sorted(index for index, race, class_slug, born in people if not _devout(class_slug))
     rng.shuffle(others)
     devout = set(forced) | set(others[:max(0, total - len(forced))])
 

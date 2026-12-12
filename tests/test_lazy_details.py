@@ -93,3 +93,10 @@ def test_a_caster_without_a_familiar_says_so(owner_client, towns):
             assert "could call a familiar, but has not" in html
             return
     pytest.skip("every possible master has a familiar")
+
+
+def test_everyone_has_a_class_path(towns):
+    full, _lazy = towns
+    for person in Person.objects.filter(settlement=full).select_related("character_class"):
+        assert person.class_levels[0]["class"] == person.character_class.slug
+        assert sum(step["levels"] for step in person.class_levels) == person.level

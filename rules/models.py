@@ -9,6 +9,7 @@ from engine.classes import parse_dice, validate_class_affinity
 from engine.demographics import COMMUNITY_SIZE_NAMES
 from engine.effects import validate_effects
 from engine.names import validate_profile
+from engine.prestige import validate_requirements
 from engine.employment import CATEGORIES, validate_class_weights, validate_guards
 from engine.parameters import PARAMETERS, TAGS
 from engine.roles import validate_role_data
@@ -354,6 +355,16 @@ class CharacterClass(RulesEntity):
     # How the class casts spells (engine/spellcasting.py), empty for none:
     # {"kind": "arcane", "style": "spontaneous", "ability": "cha", "list": "bard"}.
     spellcasting = models.JSONField(default=dict, blank=True)
+    # Which base classes people of this class take up as a second class, and
+    # how readily (engine/class_paths.py): {"rogue": 2, "wizard": 1.5}. Only
+    # the ratios matter.
+    next_classes = models.JSONField(default=dict, blank=True)
+    # A prestige class's requirements (engine/prestige.py), all of which a
+    # character must meet before the first level: [{"base_attack": 6},
+    # {"skill": "Hide", "ranks": 8}, {"feat": "dodge"}, ...]. Its progression
+    # rows may say "casting": ["arcane"] (the level adds a spellcasting level
+    # to an arcane class taken before) or "caster_level": ["divine"].
+    requirements = models.JSONField(default=list, blank=True)
     # Feats the class grants or lets choose (engine/feats.py):
     # {"granted": {"1": ["track"]}, "bonus": [{"levels": [1, 2], "from": "fighter"}]}.
     feat_grants = models.JSONField(default=dict, blank=True)
@@ -385,6 +396,14 @@ class CharacterClass(RulesEntity):
             validate_class_skills(self.class_skills)
         except ValueError as error:
             raise ValidationError({"class_skills": str(error)})
+        if not isinstance(self.next_classes, dict) or not all(
+                isinstance(slug, str) and isinstance(weight, (int, float)) and weight >= 0
+                for slug, weight in self.next_classes.items()):
+            raise ValidationError({"next_classes": "A dictionary of class slug -> weight (0 or more)."})
+        try:
+            validate_requirements(self.requirements)
+        except ValueError as error:
+            raise ValidationError({"requirements": str(error)})
         codes = set(Alignment.values)
         if not isinstance(self.allowed_alignments, list) or not all(
                 code in codes for code in self.allowed_alignments):

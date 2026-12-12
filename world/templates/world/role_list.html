@@ -23,7 +23,7 @@
                   {% if office.holder %}
                     <td><a href="{% url 'world:person_detail' settlement.pk office.holder.number %}">#{{ office.holder.number }} {{ office.holder.full_name }}</a></td>
                     <td>{{ office.holder.profession.name|default:"—" }}</td>
-                    <td>{% if office.holder.character_class %}{{ office.holder.character_class.name }} {{ office.holder.level }}{% else %}—{% endif %}</td>
+                    <td>{% if office.holder.character_class %}{{ office.holder.class_label }}{% else %}—{% endif %}</td>
                   {% else %}
                     <td colspan="3"><em>{% trans "Vacant" %}</em>: {{ office.get_vacancy_display }}{% if office.predecessor %} (<a href="{% url 'world:person_detail' settlement.pk office.predecessor.number %}">{{ office.predecessor.full_name }}</a>){% endif %}</td>
                   {% endif %}

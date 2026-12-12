@@ -67,6 +67,8 @@ def test_casters_get_slots_and_spells_from_their_list(town):
         character_class__slug__in=["wizard", "sorcerer", "bard", "cleric", "druid", "adept"])
     assert casters.exists()
     for person in casters.select_related("character_class", "deity"):
+        if person.is_multiclass:
+            continue  # tests/test_multiclass.py and test_prestige.py
         recompute(person)  # spells per day and caster level are worked out, not stored
         magic = person.spellcasting
         if not magic:  # ability score too low for any spell

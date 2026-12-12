@@ -254,9 +254,12 @@ def general_feat_levels(level):
 class Character:
     """What a feat's prerequisites look at, for one person at one level."""
 
-    def __init__(self, class_slug, level, scores, bab, skills, caster_level, features):
-        self.class_slug = class_slug
-        self.level = level
+    def __init__(self, class_slug, level, scores, bab, skills, caster_level, features,
+                 class_levels=None):
+        self.class_slug = class_slug  # the starting class
+        self.level = level  # the character level
+        # {class: class level}; a single class by default.
+        self.class_levels = class_levels or {class_slug: level}
         self.scores = scores
         self.bab = bab
         self.skills = skills
@@ -295,7 +298,7 @@ def meets(character, prerequisites, choice=None):
             if character.level < need["character_level"]:
                 return False
         elif "class" in need:
-            if character.class_slug != need["class"] or character.level < need["level"]:
+            if character.class_levels.get(need["class"], 0) < need["level"]:
                 return False
         elif "skill" in need:
             if _ranks(character, need["skill"]) < need["ranks"]:
@@ -414,7 +417,7 @@ def _feat_tables(class_slug, category, feats):
 
 
 def plan_feats(rng, class_slug, level, feats, feat_grants, state_at, options,
-               category=None, extra_first_level=0):
+               category=None, extra_first_level=0, required=None):
     """All feats of a person, level by level.
 
     feats:        dict of slug -> {"prerequisites", "fighter_bonus", "types"}.
@@ -423,6 +426,10 @@ def plan_feats(rng, class_slug, level, feats, feat_grants, state_at, options,
     options:      see choose_feat.
     category:     the profession's category (CATEGORY_FEATS), or None.
     extra_first_level: extra general feats at 1st level (humans: 1).
+    required:     feats a planned prestige class needs, in the order to take
+                  them: [{"slug", "choice", "by"}] (by: the character level
+                  they are needed at). Each feat slot before that takes the
+                  first of them it can (engine/class_paths.py).
     Returns [{"slug", "choice", "source", "level"}] in the order they were
     gained; level is the character level each one came at. The human's extra
     feat at 1st level has the source "race".
@@ -435,9 +442,28 @@ def plan_feats(rng, class_slug, level, feats, feat_grants, state_at, options,
     general_levels = set(general_feat_levels(level))
 
     taken = []
+    pending = [dict(need) for need in required or ()]
     for current in range(1, level + 1):
         character = state_at(current)
         character.feats = [dict(f) for f in taken]
+
+        def planned(pool):
+            """The next required feat this slot can take, or None."""
+            for need in list(pending):
+                slug = need["slug"]
+                if current >= need.get("by", level + 1) or slug not in pool or slug not in feats:
+                    continue
+                if character.has(slug, need.get("choice")) and slug not in REPEATABLE:
+                    pending.remove(need)
+                    continue
+                choice = need.get("choice")
+                if choice is None and slug in CHOICES:
+                    choice = _choice(rng, CHOICES[slug], slug, character, options)
+                if not meets(character, feats[slug]["prerequisites"], choice):
+                    continue
+                pending.remove(need)
+                return {"slug": slug, "choice": choice}
+            return None
 
         def add(feat, source):
             if feat:
@@ -458,12 +484,16 @@ def plan_feats(rng, class_slug, level, feats, feat_grants, state_at, options,
                 add(choose_feat(rng, character, feats, pool, weights, options, check=False),
                     "class bonus")
             elif grant.get("from") == "fighter":
-                add(choose_feat(rng, character, feats, fighter, weights, options), "fighter bonus")
+                add((pending and planned(fighter))
+                    or choose_feat(rng, character, feats, fighter, weights, options), "fighter bonus")
             elif grant.get("from") == "wizard":
-                add(choose_feat(rng, character, feats, wizard, weights, options), "wizard bonus")
+                add((pending and planned(wizard))
+                    or choose_feat(rng, character, feats, wizard, weights, options), "wizard bonus")
         if current in general_levels:
-            add(choose_feat(rng, character, feats, general, weights, options), "level")
+            add((pending and planned(general))
+                or choose_feat(rng, character, feats, general, weights, options), "level")
             if current == 1:
                 for _ in range(extra_first_level):
-                    add(choose_feat(rng, character, feats, general, weights, options), "race")
+                    add((pending and planned(general))
+                        or choose_feat(rng, character, feats, general, weights, options), "race")
     return taken

@@ -146,7 +146,7 @@ def _candidates(rng, profession_skills):
 
 
 def allocate_skills(rng, points_by_level, class_skills, profession_skills=(),
-                    ability_modifiers=None, free_class_skills=0, second=None):
+                    ability_modifiers=None, free_class_skills=0, second=None, required=None):
     """Spend a person's skill points. Returns {skill name: ranks}.
 
     rng:               the person's own random stream.
@@ -162,6 +162,10 @@ def allocate_skills(rng, points_by_level, class_skills, profession_skills=(),
                        rank) right after the main skill: a guildmaster's
                        guild skill (engine/guilds.py).
 
+    required:          ranks a planned prestige class needs:
+                       {skill: (ranks, by)}; raised before anything else at
+                       every level before `by` (engine/class_paths.py).
+
     The profession's main skill (the first listed) is raised to its cap
     every level before anything else; the other points are weighted draws.
     3.5 rules: a class skill costs 1 point per rank, up to level + 3 ranks; a
@@ -170,6 +174,8 @@ def allocate_skills(rng, points_by_level, class_skills, profession_skills=(),
     """
     modifiers = ability_modifiers or {}
     candidates = _candidates(rng, profession_skills)
+    if required:
+        candidates = sorted(set(candidates) | set(required))
     noise = {name: math.exp(rng.gauss(0, NOISE_SIGMA)) for name in candidates}
 
     def pull(name):
@@ -211,6 +217,11 @@ def allocate_skills(rng, points_by_level, class_skills, profession_skills=(),
     for level, points in enumerate(points_by_level, start=1):
         cap = {name: (level + 3) * (2 if in_class[name] else 1) for name in candidates}
         step = {name: 2 if in_class[name] else 1 for name in candidates}
+        for name, (ranks, by) in (required or {}).items():
+            while (points and level < by and halves[name] < ranks * 2
+                   and halves[name] + step[name] <= cap[name]):
+                halves[name] += step[name]
+                points -= 1
         # The profession's main skill comes first: raised to its cap each level.
         if profession_skills:
             focus = profession_skills[0]

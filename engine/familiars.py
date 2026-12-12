@@ -76,6 +76,20 @@ def can_have_familiar(class_slug, level):
     return level >= MASTER_LEVEL.get(class_slug, 99)
 
 
+def familiar_master(totals):
+    """(class, master level) for a familiar, or None: of a multiclass
+    character the familiar class with the most levels, with the levels of all
+    familiar classes added up (SRD: they stack for the familiar's abilities).
+
+    totals: {class: class level}."""
+    masters = [(slug, levels) for slug, levels in totals.items() if slug in MASTER_LEVEL]
+    if not masters:
+        return None
+    slug = max(masters, key=lambda pair: pair[1])[0]
+    level = sum(levels for _, levels in masters)
+    return (slug, level) if can_have_familiar(slug, level) else None
+
+
 def choose_familiar(rng, class_slug, level, alignment, feat_slugs, tags, familiars):
     """The slug of a person's familiar, or None.
 

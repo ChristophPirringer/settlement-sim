@@ -51,9 +51,9 @@ OWNER_PROFESSION_WEIGHT = 2
 
 # Owners: CANDIDATES people of a fitting class are considered, and one is
 # picked with weight level ** OWNER_LEVEL_POWER, so owners tend to be the more
-# experienced people.
-CANDIDATES = 8
-OWNER_LEVEL_POWER = 2
+# experienced people (the levels themselves stay as the DMG counts give them).
+CANDIDATES = 200
+OWNER_LEVEL_POWER = 3
 
 # The share of commoners without a business job who farm, by community size;
 # the others are labourers. The farming professions and their weights follow.

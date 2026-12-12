@@ -1,3 +1,5 @@
+from collections import Counter
+
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.paginator import Paginator
@@ -13,16 +15,17 @@ from django.utils.translation import gettext_lazy
 from django.views.decorators.http import require_POST
 
 from engine.character_sheet import sheet_skill_rows
-from engine.familiars import can_have_familiar
+from engine.familiars import familiar_master
+from engine.multiclass import class_totals
 from engine.parameters import PARAMETERS, TAG_GROUPS
-from rules.models import BusinessType, CharacterClass, Deity, Domain, Feat, Race, Spell
+from rules.models import BusinessType, CharacterClass, ClassType, Deity, Domain, Feat, Race, Spell
 
 from .forms import SettlementForm
 from .generation import GENERATION_LIMIT, GenerationError, generate_people, people_status
 from .models import AgeGroup, Business, MaritalStatus, Person, Presence, Settlement, Sex, StockEntry
 from engine.demographics import community_size
 from engine.stock import SIZE_GP_LIMIT
-from .sheet import character_sheet, equipment_summary, prepare, sheet_warnings
+from .sheet import casting_entries, character_sheet, equipment_summary, prepare, sheet_warnings
 from .sheet_pdf import SheetMissing, render_sheet
 from .couples import couple_stats
 from .previews import (
@@ -231,6 +234,27 @@ def people_filters(request):
     return {key: request.GET[key] for key in PEOPLE_FILTERS if request.GET.get(key)}
 
 
+def path_summary(settlement):
+    """How many people have more than one class, and how many have levels in
+    each prestige class: {"multiclass_count", "prestige_summary": [(slug,
+    name, n)]}."""
+    paths = settlement.people.filter(class_levels__icontains="}, {").values_list("class_levels", flat=True)
+    prestige = dict(CharacterClass.objects.filter(class_type=ClassType.PRESTIGE).values_list("slug", "name"))
+    counts = Counter()
+    multiclass = 0
+    for path in paths:
+        if len(path) > 1:
+            multiclass += 1
+            counts.update({step["class"] for step in path if step["class"] in prestige})
+    return {"multiclass_count": multiclass,
+            "prestige_summary": sorted(((slug, prestige[slug], n) for slug, n in counts.items()),
+                                       key=lambda row: (-row[2], row[1]))}
+
+
+def prestige_slugs():
+    return set(CharacterClass.objects.filter(class_type=ClassType.PRESTIGE).values_list("slug", flat=True))
+
+
 def filter_people(people, filters):
     for key, value in filters.items():
         field = PEOPLE_FILTERS[key][0]
@@ -238,6 +262,9 @@ def filter_people(people, filters):
             people = people.filter(**{field.split("__")[0] + "__isnull": True})
         elif key == "level":
             people = people.filter(level=int(value)) if value.isdigit() else people.none()
+        elif key == "class" and value in prestige_slugs():
+            # A prestige class is never the starting class: look in the paths.
+            people = people.filter(class_levels__icontains=f'"class": "{value}"')
         else:
             people = people.filter(**{field: value})
     return people
@@ -313,6 +340,7 @@ def person_list(request, pk):
         "race_summary": by_name(counted("race__slug", "race__name")),
         # People generated before classes existed have no class: shown as a dash.
         "class_summary": by_name(counted("character_class__slug", "character_class__name")),
+        **path_summary(settlement),
         "level_summary": sorted(counted("level")),
         "age_summary": [(value, label, age_counts.get(value, 0))
                         for value, label in AgeGroup.choices if value != AgeGroup.CHILD],
@@ -420,18 +448,26 @@ def person_detail(request, pk, number):
         Q(mother__in=children) | Q(father__in=children)).order_by("index")]
 
     sheet = character_sheet(person)
+    castings = []
     if sheet:
         sheet["sheet_skills"] = sheet_skill_rows(sheet["skills"])
+        # One spells section per casting class (a multiclass person may have two).
+        by_list = {cls.spellcasting.get("list"): cls for cls, _levels in person.class_steps
+                   if cls.spellcasting}
+        tables = [sheet.get("spells")] + sheet.get("more_spells", [])
+        castings = [{"magic": magic_view(entry), "table": table, "class": by_list.get(entry["list"])}
+                    for entry, table in zip(casting_entries(person.spellcasting), tables)]
 
     return render(request, "world/person_detail.html", {
         "settlement": settlement, "person": person, "family": family,
         "sheet": sheet, "status": life_status(person),
         "could_have_familiar": bool(person.is_resident and person.character_class
-                                    and can_have_familiar(person.character_class.slug, person.level)),
+                                    and familiar_master(class_totals(person.class_path))),
         "offices": person.offices.select_related("role", "guild").order_by("role__name", "seat"),
         "former_offices": person.former_offices.select_related("role", "guild").order_by("role__name"),
         "feats": feat_rows(person.feats or []),
         "magic": magic_view(person.spellcasting or {}),
+        "castings": castings,
         "warnings": sheet_warnings(person),
         "equipment": equipment_summary(person) if person.is_resident else None,
     })

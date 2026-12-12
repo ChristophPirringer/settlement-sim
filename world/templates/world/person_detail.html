@@ -21,7 +21,8 @@
       <dt>{% trans "Sex" %}</dt><dd>{{ person.get_sex_display }}</dd>
       <dt>{% trans "Status" %}</dt><dd>{{ status }} <span class="muted">({{ person.get_age_group_display }})</span></dd>
       {% if person.is_resident %}
-        <dt>{% trans "Class" %}</dt><dd>{% if person.character_class %}<a href="{% url 'rules:class_detail' person.character_class.slug %}">{{ person.character_class.name }}</a> {{ person.level }}{% else %}—{% endif %}</dd>
+        <dt>{% trans "Class" %}</dt><dd>{% if person.character_class %}{% for cls, levels in person.class_steps %}<a href="{% url 'rules:class_detail' cls.slug %}">{{ cls.name }}</a> {{ levels }}{% if not forloop.last %} / {% endif %}{% endfor %}{% if person.is_multiclass %} <span class="muted">({% blocktrans with level=person.level %}character level {{ level }}{% endblocktrans %})</span>{% endif %}{% else %}—{% endif %}</dd>
+        {% if person.is_multiclass %}<dt>{% trans "Class path" %}</dt><dd>{% for name, levels in person.class_path_named %}{{ name }} {{ levels }}{% if not forloop.last %} → {% endif %}{% endfor %}</dd>{% endif %}
         <dt>{% trans "Alignment" %}</dt><dd>{{ person.get_alignment_display|default:"—" }}</dd>
         <dt>{% trans "Deity" %}</dt><dd>{% if person.deity %}<a href="{% url 'rules:deity_detail' person.deity.slug %}">{{ person.deity.name }}</a>{% else %}{% trans "none" %}{% endif %}</dd>
         <dt>{% trans "Size" %}</dt><dd>{{ person.race.get_size_display }}</dd>
@@ -161,7 +162,7 @@
         {% if sheet.special_abilities %}
           <ul>
             {% for ability in sheet.special_abilities %}
-              <li>{% if ability.slug %}<a href="{% url 'rules:class_detail' person.character_class.slug %}#{{ ability.slug }}">{{ ability.name }}</a>{% else %}{{ ability.name }}{% endif %} <span class="muted">({{ ability.source }})</span></li>
+              <li>{% if ability.slug %}<a href="{% url 'rules:class_detail' ability.class_slug %}#{{ ability.slug }}">{{ ability.name }}</a>{% else %}{{ ability.name }}{% endif %} <span class="muted">({{ ability.source }})</span></li>
             {% endfor %}
           </ul>
         {% else %}
@@ -241,21 +242,21 @@
       </ul>
     {% endif %}
 
-    {% if magic %}
-      <h2>{% trans "Spells" %}</h2>
+    {% for casting in castings %}{% with magic=casting.magic %}
+      <h2>{% if castings|length > 1 %}{% blocktrans with cls=casting.class.name %}Spells: {{ cls }}{% endblocktrans %}{% else %}{% trans "Spells" %}{% endif %}</h2>
       <dl class="facts">
         <dt>{% trans "Caster level" %}</dt><dd>{{ magic.caster_level }} <span class="muted">({{ magic.kind }}, {{ magic.ability|upper }})</span></dd>
-        <dt>{% trans "Spell list" %}</dt><dd><a href="{% url 'rules:class_spells' person.character_class.slug %}">{{ person.character_class.name }}</a></dd>
+        <dt>{% trans "Spell list" %}</dt><dd>{% if casting.class %}<a href="{% url 'rules:class_spells' casting.class.slug %}">{{ casting.class.name }}</a>{% else %}{{ magic.list }}{% endif %}</dd>
         {% if magic.domains %}
           <dt>{% trans "Domains" %}</dt>
           <dd>{% for domain in magic.domains %}<a href="{% url 'rules:domain_detail' domain.slug %}">{{ domain.name }}</a>{% if not forloop.last %}, {% endif %}{% endfor %}</dd>
         {% endif %}
-        {% if sheet.spell_failure %}<dt>{% trans "Arcane spell failure" %}</dt><dd>{{ sheet.spell_failure }}%</dd>{% endif %}
+        {% if sheet.spell_failure and magic.kind == "arcane" %}<dt>{% trans "Arcane spell failure" %}</dt><dd>{{ sheet.spell_failure }}%</dd>{% endif %}
       </dl>
       <table>
         <thead><tr><th class="number">{% trans "Spell level" %}</th><th class="number">{% trans "Spells known" %}</th><th class="number">{% trans "Save DC" %}</th><th class="number">{% trans "Per day" %}</th><th class="number">{% trans "Bonus spells" %}</th>{% if magic.has_domain_slots %}<th class="number">{% trans "Domain" %}</th>{% endif %}</tr></thead>
         <tbody>
-          {% for row in sheet.spells.rows %}{% if row.per_day is not None %}
+          {% for row in casting.table.rows %}{% if row.per_day is not None %}
             <tr><td class="number">{{ row.level }}</td><td class="number">{{ row.known|default_if_none:"—" }}</td><td class="number">{{ row.dc }}</td><td class="number">{{ row.per_day }}</td><td class="number">{{ row.bonus }}</td>{% if magic.has_domain_slots %}<td class="number">{% if row.domain %}+{{ row.domain }}{% endif %}</td>{% endif %}</tr>
           {% endif %}{% endfor %}
         </tbody>
@@ -281,7 +282,7 @@
           {% endfor %}
         </dl>
       {% endif %}
-    {% endif %}
+    {% endwith %}{% endfor %}
     {% if sheet.familiar %}{% include "world/_familiar.html" with familiar=sheet.familiar %}{% endif %}
   {% elif not person.is_resident %}
     <p class="muted">{% trans "Not an inhabitant counted in the population: a family member kept for the family tree, without class, skills or job." %}</p>

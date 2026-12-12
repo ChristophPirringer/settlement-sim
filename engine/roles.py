@@ -49,6 +49,7 @@ VACANCY_CHANCE = 0.05
 ROLE_LIMIT = {"thorp": 3, "hamlet": 3, "village": 2}   # elsewhere 1
 SHORTLIST = 6                        # the holder is drawn among the best this many
 CLASS_POOL = 40                      # per class, the highest-level candidates looked at
+LEVEL_POWER = 2.5                    # a holder's score grows with (1 + level) ** this
 
 # Score factors.
 PROFESSION_MATCH = 25.0
@@ -230,7 +231,7 @@ def role_score(role, candidate, held):
         # Another class counts against only those whose job does not fit
         # either: the miller is the Miller whatever his class.
         score *= OTHER_CLASS
-    score *= (1 + candidate.get("level", 1)) ** 1.3
+    score *= (1 + candidate.get("level", 1)) ** LEVEL_POWER
     qualities = role.get("qualities") or ()
     if "elder" in qualities:
         score *= ELDER.get(candidate.get("age_group"), 1.0)

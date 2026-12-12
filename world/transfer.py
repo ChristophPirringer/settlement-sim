@@ -58,7 +58,9 @@ JSON_COLUMNS = {"skills": dict, "feats": list, "class_features": list, "spellcas
 # Read when present (files from before familiars existed import too).
 # "detailed": 0 for a person exported before their details were made; the
 # importing settlement makes them when the sheet is first opened.
-PEOPLE_OPTIONAL = ["familiar", "detailed"]
+# "class_levels": the class path as JSON ([{"class", "levels"}]); files
+# without it use "class" and "level".
+PEOPLE_OPTIONAL = ["familiar", "detailed", "class_levels"]
 BUSINESS_COLUMNS = ["key", "business_type", "number", "deity", "owner"]
 # Read when present, not required: files from before they existed import too.
 BUSINESS_OPTIONAL = ["fortune", "name"]
@@ -124,6 +126,7 @@ def person_row(person, numbers):
            for column, kind in JSON_COLUMNS.items()},
         "familiar": person.familiar,
         "detailed": int(person.detailed),
+        "class_levels": json.dumps(person.class_path, ensure_ascii=False),
     }
 
 
@@ -275,6 +278,25 @@ def _choice(value, choices, default):
     return value if value in choices else default
 
 
+def _class_path(value, classes):
+    """A class path from a file, or None if it is missing or not valid (then
+    the class and level columns count)."""
+    path = _json(value, list)
+    if not path or len(path) > 40:
+        return None
+    clean = []
+    for step in path:
+        if not isinstance(step, dict) or step.get("class") not in classes:
+            return None
+        levels = step.get("levels")
+        if not isinstance(levels, int) or not 1 <= levels <= 40:
+            return None
+        clean.append({"class": step["class"], "levels": levels})
+    if sum(step["levels"] for step in clean) > 40:
+        return None
+    return clean
+
+
 def _json(value, kind):
     try:
         parsed = json.loads(value) if value else kind()
@@ -374,6 +396,11 @@ def import_into(settlement, content, lookup=None):
             familiar=(row.get("familiar") or "")[:100],
             detailed=row.get("detailed") != "0",
         )
+        path = _class_path(row.get("class_levels"), lookup.classes)
+        if path:
+            person.class_levels = path
+            person.character_class = lookup.classes[path[0]["class"]]
+            person.level = sum(step["levels"] for step in path)
         workplace = businesses.get(row["workplace"], (None, None))[0] if row["workplace"] else None
         person.workplace = workplace
         person.save()

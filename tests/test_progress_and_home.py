@@ -23,6 +23,8 @@ def test_the_generate_form_has_the_progress_view(client, village):
     assert 'class="generate-form"' in html
     assert reverse("world:people_generate_progress", args=[village.pk]) in html
     assert "js/generate_progress.js" in html
+    # The tumbling 3D die comes from the shared d20 script, loaded first.
+    assert 0 <= html.index("js/d20.js") < html.index("js/generate_progress.js")
 
 
 def test_generating_in_the_background_answers_where_to_go(client, village):
@@ -57,4 +59,5 @@ def test_progress_is_only_for_the_owner(village, django_user_model):
 def test_the_landing_page_has_a_big_d20_and_every_page_a_favicon(client):
     html = client.get(reverse("core:home")).content.decode()
     assert 'class="big-d20"' in html and "js/big_d20.js" in html
+    assert html.index("js/d20.js") < html.index("js/big_d20.js")
     assert 'rel="icon"' in html and "img/favicon.svg" in html

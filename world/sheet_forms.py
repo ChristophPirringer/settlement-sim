@@ -3,7 +3,7 @@ from django import forms
 from django.utils.translation import gettext_lazy as _
 
 from rules.models import (
-    CharacterClass, Deity, Domain, Feat, Item, ItemCategory, PersonalItem, Profession, Race, Spell,
+    CharacterClass, ClassType, Deity, Domain, Feat, Item, ItemCategory, PersonalItem, Profession, Race, Spell,
 )
 
 from .models import Business, Office, Person, Vacancy
@@ -29,6 +29,11 @@ class PersonForm(forms.ModelForm):
 
     languages = forms.CharField(label=_("Languages"), required=False, max_length=500,
                                 help_text=_("Separated by commas."))
+    class_path = forms.CharField(
+        label=_("Class levels"), required=False, max_length=300,
+        help_text=_('For more than one class: the levels in the order taken, e.g. "Fighter 1, '
+                    'Wizard 5, Eldritch Knight 2". It sets the class and level above. Empty: '
+                    'the class and level above only.'))
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
@@ -39,17 +44,63 @@ class PersonForm(forms.ModelForm):
             current = getattr(person, f"{name}_id", None)
             self.fields[name].queryset = model.objects.filter(
                 is_active=True) | model.objects.filter(pk=current)
+        # The starting class is a base class; prestige classes come later on
+        # the class path.
+        self.fields["character_class"].queryset = self.fields["character_class"].queryset.exclude(
+            class_type=ClassType.PRESTIGE)
         self.fields["workplace"].queryset = Business.objects.filter(
             settlement=person.settlement).select_related("business_type", "deity")
         self.fields["level"].min_value = 1
         self.fields["level"].widget.attrs["min"] = 1
         self.fields["languages"].initial = ", ".join(person.languages or ())
+        if person.pk and person.is_multiclass:
+            self.fields["class_path"].initial = ", ".join(
+                f"{name} {levels}" for name, levels in person.class_path_named)
+
+    def clean_class_path(self):
+        """"Fighter 1, Wizard 5" -> [{"class": "fighter", "levels": 1}, ...] (or [])."""
+        text = self.cleaned_data["class_path"].strip()
+        if not text:
+            return []
+        classes = {}
+        for cls in CharacterClass.objects.all():
+            classes[cls.slug] = classes[cls.name.lower()] = cls
+        path = []
+        for part in [p.strip() for p in text.split(",") if p.strip()]:
+            name, _space, levels = part.rpartition(" ")
+            cls = classes.get(name.strip().lower()) or classes.get(name.strip().lower().replace(" ", "-"))
+            if cls is None or not levels.isdigit() or int(levels) < 1:
+                raise forms.ValidationError(
+                    _("%(part)s: give a class and its levels, e.g. \"Rogue 2\".") % {"part": part})
+            if path and path[-1]["class"] == cls.slug:
+                path[-1]["levels"] += int(levels)
+            else:
+                path.append({"class": cls.slug, "levels": int(levels)})
+        if classes[path[0]["class"]].class_type == ClassType.PRESTIGE:
+            raise forms.ValidationError(_("The first class must be a base class."))
+        if sum(step["levels"] for step in path) > 40:
+            raise forms.ValidationError(_("At most 40 levels in all."))
+        return path
+
+    def clean(self):
+        data = super().clean()
+        path = data.get("class_path")
+        if path:
+            # The path decides the starting class and the character level.
+            data["character_class"] = CharacterClass.objects.get(slug=path[0]["class"])
+            data["level"] = sum(step["levels"] for step in path)
+        return data
 
     def clean_languages(self):
         return [part.strip() for part in self.cleaned_data["languages"].split(",") if part.strip()]
 
     def save(self, commit=True):
         self.instance.languages = self.cleaned_data["languages"]
+        path = self.cleaned_data.get("class_path") or []
+        self.instance.class_levels = path if len(path) > 1 else []
+        if path:
+            self.instance.character_class = self.cleaned_data["character_class"]
+            self.instance.level = self.cleaned_data["level"]
         return super().save(commit)
 
 

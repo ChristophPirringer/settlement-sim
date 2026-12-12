@@ -11,50 +11,83 @@ from django.utils.translation import gettext_lazy as _lazy
 
 from engine.abilities import ABILITIES, modifier
 from engine.alignment import DEITY_BOUND_CLASSES, allowed_for, domain_allowed
-from engine.class_features import features_at
 from engine.effects import total_bonus
 from engine.feats import REPEATABLE, Character, feat_effects, general_feat_levels, meets
-from engine.progression import base_attack_bonus, base_save
-from engine.skills import is_class_skill, skill_points_by_level
 from engine.spellcasting import caster_level, highest_castable, spells_per_day
-from engine.character_sheet import build_sheet
+from engine.character_sheet import build_sheet, spell_table
 from engine.equipment import RACE_WEAPON_TRAITS, can_use_weapon, can_wear, entry_value_cp, is_good
 from engine.wealth import format_cp
-from engine.familiars import familiar_block
-from rules.models import Familiar, Feat, Item, PersonalItem, Spell
+from engine.familiars import familiar_block, familiar_master
+from engine.multiclass import class_totals, combined_grants, total_level
+from engine.prestige import unmet
+from rules.models import ClassType, Familiar, Feat, Item, PersonalItem, Spell
+
+from .class_path import (
+    class_skill_test,
+    classes_of,
+    known_path,
+    path_bab,
+    path_caster_level,
+    path_casting,
+    path_features,
+    path_saves,
+    path_skill_points,
+    requirement_state,
+    requirement_text,
+)
 
 
 def scores_of(person):
     return {ability: getattr(person, f"{ability}_score") for ability in ABILITIES}
 
 
+def _casting_entry(cls, class_level, scores, extra=0):
+    """The worked-out spellcasting of one class at a (spellcasting) class
+    level, or None. extra: caster levels from a prestige class (hierophant)."""
+    config = cls.spellcasting or {}
+    progression = cls.progression or []
+    if not config or not progression:
+        return None
+    row = progression[max(1, min(class_level, len(progression))) - 1]
+    return {
+        "list": config["list"], "style": config["style"], "kind": config["kind"],
+        "ability": config["ability"], "caster_level": caster_level(class_level, config) + extra,
+        "per_day": spells_per_day(row, scores[config["ability"]], config),
+    }
+
+
+def casting_entries(magic):
+    """A person's spellcasting entries: the main one and the "more" of a
+    character with more than one casting class."""
+    magic = magic or {}
+    return ([magic] if magic.get("list") else []) + list(magic.get("more") or ())
+
+
 def recompute(person):
-    """Work out the rules-derived parts of the sheet again (not saved here)."""
-    cls = person.character_class
-    if cls is None:
+    """Work out the rules-derived parts of the sheet again (not saved here):
+    class features and, for each class that casts spells, caster level and
+    spells per day. The first spellcasting entry is the class with the most
+    levels; the others are under "more"."""
+    if person.character_class is None:
         person.class_features, person.spellcasting = [], {}
         return
-    progression = cls.progression or []
-    level = max(1, min(person.level, len(progression) or person.level))
-    person.class_features = (features_at(progression, level, cls.features or [])
-                             if progression else [])
-    config = cls.spellcasting or {}
-    if not config or not progression:
-        person.spellcasting = {}
-        return
-    old = person.spellcasting or {}
-    same_list = old.get("list") == config["list"]
-    row = progression[level - 1]
-    magic = {
-        "list": config["list"], "style": config["style"], "kind": config["kind"],
-        "ability": config["ability"], "caster_level": caster_level(person.level, config),
-        "per_day": spells_per_day(row, scores_of(person)[config["ability"]], config),
-    }
+    classes = classes_of(person)
+    path = known_path(person.class_path, classes)
+    person.class_features = path_features(path, classes)
+    scores = scores_of(person)
     # The person's own choices stay while they keep the same spell list.
-    for key in ("known", "spellbook", "domains"):
-        if same_list and old.get(key):
-            magic[key] = old[key]
-    person.spellcasting = magic
+    old = {entry["list"]: entry for entry in casting_entries(person.spellcasting)}
+    entries = []
+    for cls, levels, extra in path_casting(path, classes):
+        magic = _casting_entry(cls, levels, scores, extra)
+        if magic is None:
+            continue
+        for key in ("known", "spellbook", "domains"):
+            if old.get(magic["list"], {}).get(key):
+                magic[key] = old[magic["list"]][key]
+        entries.append(magic)
+    person.spellcasting = dict(entries[0], **({"more": entries[1:]} if entries[1:] else {})) \
+        if entries else {}
 
 
 def prepare(person):
@@ -66,12 +99,15 @@ def prepare(person):
     recompute(person)
 
 
-def _expected_feats(person, race_effects):
+def _expected_feats(person, race_effects, path=None, classes=None):
     """How many feats the rules give at this level: general feats, the human
-    extra feat and the class's bonus and granted feats."""
+    extra feat and the classes' bonus and granted feats."""
+    if classes is None:
+        classes = classes_of(person)
+        path = known_path(person.class_path, classes)
     count = len(general_feat_levels(person.level))
     count += total_bonus(race_effects, "bonus_feats")
-    grants = person.character_class.feat_grants or {}
+    grants = combined_grants(path, {slug: classes[slug].feat_grants for slug in class_totals(path)})
     count += sum(len(slugs) for level, slugs in (grants.get("granted") or {}).items()
                  if int(level) <= person.level)
     for bonus in grants.get("bonus", ()):
@@ -86,22 +122,25 @@ def skill_budget(person, race_effects=None):
     """What a person's skill ranks cost (3.5): a class skill 1 point per rank,
     a cross-class skill 1 point per half rank; at most level + 3 ranks, half
     that cross-class. Classes that pick their class skills (the expert) count
-    every skill as a class skill. Returns a dict:
+    every skill as a class skill. A multiclass character's class skills are
+    those of all their classes, and their skill points those of the class of
+    each level. Returns a dict:
     class_skill and cost and limits ({skill: ...}), spent, available."""
-    cls = person.character_class
     if race_effects is None:
         race_effects = [e for trait in person.race.traits.all() for e in trait.effects]
-    experts_choose = bool(cls.free_class_skills)
+    classes = classes_of(person)
+    path = known_path(person.class_path, classes)
+    own_skill = class_skill_test(path, classes)
     cap = person.level + 3
     class_skill, cost, limits = {}, {}, {}
     for name, ranks in (person.skills or {}).items():
-        own = experts_choose or is_class_skill(name, cls.class_skills)
+        own = own_skill(name)
         class_skill[name] = own
         cost[name] = ranks if own else ranks * 2
         limits[name] = cap if own else cap / 2
-    available = sum(skill_points_by_level(
-        cls.skill_points_per_level, modifier(scores_of(person)["int"]), max(1, person.level),
-        total_bonus(race_effects, "skill_points")))
+    available = sum(path_skill_points(
+        path, classes, modifier(scores_of(person)["int"]),
+        total_bonus(race_effects, "skill_points"))) if path else 0
     return {"class_skill": class_skill, "cost": cost, "limits": limits,
             "spent": sum(cost.values()), "available": available}
 
@@ -116,22 +155,44 @@ def sheet_warnings(person):
     warnings = []
     scores = scores_of(person)
     race_effects = [e for trait in person.race.traits.all() for e in trait.effects]
+    classes = classes_of(person)
+    path = known_path(person.class_path, classes)
+    totals = class_totals(path)
 
     # Alignment: class rules, and one step from the deity for clerics and paladins.
-    if person.alignment:
-        if cls.allowed_alignments and person.alignment not in cls.allowed_alignments:
+    for slug in totals:
+        each = classes[slug]
+        if not person.alignment:
+            break
+        if each.allowed_alignments and person.alignment not in each.allowed_alignments:
             warnings.append(_("A %(cls)s cannot be %(alignment)s.") % {
-                "cls": cls.name, "alignment": person.get_alignment_display()})
-        elif (cls.slug in DEITY_BOUND_CLASSES and person.deity
+                "cls": each.name, "alignment": person.get_alignment_display()})
+        elif (slug in DEITY_BOUND_CLASSES and person.deity
               and person.alignment not in allowed_for(
-                  cls.allowed_alignments, person.deity.alignment, devout=True)):
+                  each.allowed_alignments, person.deity.alignment, devout=True)):
             warnings.append(_("A %(cls)s's alignment must be within one step of their "
                               "deity's (%(deity)s).") % {
-                "cls": cls.name, "deity": person.deity.get_alignment_display()})
+                "cls": each.name, "deity": person.deity.get_alignment_display()})
 
-    progression = cls.progression or []
-    if progression and person.level > len(progression):
-        warnings.append(_("The class table goes up to level %(max)s.") % {"max": len(progression)})
+    for slug, levels in totals.items():
+        progression = classes[slug].progression or []
+        if progression and levels > len(progression):
+            warnings.append(_("The %(cls)s class table goes up to level %(max)s.") % {
+                "cls": classes[slug].name, "max": len(progression)})
+    # Prestige classes: their requirements, checked against the person now.
+    prestige = [slug for slug in totals if classes[slug].class_type == ClassType.PRESTIGE]
+    if prestige:
+        state = requirement_state(person, path, classes)
+        for slug in prestige:
+            missing = unmet(state, classes[slug].requirements or [],
+                            classes[slug].allowed_alignments or ())
+            if missing:
+                warnings.append(_("%(cls)s needs: %(list)s.") % {
+                    "cls": classes[slug].name,
+                    "list": "; ".join(requirement_text(need) for need in missing)})
+    if path and total_level(path) != person.level:
+        warnings.append(_("The class levels add up to %(sum)s, not the character level %(level)s.")
+                        % {"sum": total_level(path), "level": person.level})
 
     # Skills: ranks per skill and points spent.
     if person.skills:
@@ -148,8 +209,8 @@ def sheet_warnings(person):
     feats = {feat.slug: feat for feat in Feat.objects.filter(
         slug__in={f["slug"] for f in person.feats})}
     character = Character(
-        cls.slug, person.level, scores, base_attack_bonus(person.level, cls.bab_progression),
-        person.skills or {}, caster_level(person.level, cls.spellcasting), set(),
+        cls.slug, person.level, scores, path_bab(path, classes),
+        person.skills or {}, path_caster_level(path, classes), set(), totals,
     )
     character.feats = [dict(f) for f in person.feats]
     seen = set()
@@ -168,56 +229,66 @@ def sheet_warnings(person):
         if not meets(character, checkable, feat.get("choice")):
             warnings.append(_("%(feat)s: prerequisites not met (%(text)s).") % {
                 "feat": rules.name, "text": rules.prerequisites_text or "—"})
-    expected = _expected_feats(person, race_effects)
+    expected = _expected_feats(person, race_effects, path, classes)
     if len(person.feats) != expected:
         warnings.append(_("%(count)s feats; the rules give %(expected)s at this level.")
                         % {"count": len(person.feats), "expected": expected})
 
     # Spells: on the class list, castable, as many as the table allows.
-    magic = person.spellcasting or {}
-    if magic:
-        config = cls.spellcasting or {}
-        list_name = magic.get("list")
-        row = progression[min(person.level, len(progression)) - 1] if progression else {}
-        score = scores.get(magic.get("ability", ""), 10)
-        top = highest_castable(row, score) if row else -1
-        chosen = {"known": magic.get("known") or {}, "spellbook": magic.get("spellbook") or {}}
-        slugs = {s for book in chosen.values() for spells in book.values() for s in spells}
-        spells = {spell.slug: spell for spell in Spell.objects.filter(slug__in=slugs)}
-        for key, book in chosen.items():
-            for level, picked in book.items():
-                for slug in picked:
-                    spell = spells.get(slug)
-                    if spell is None:
-                        warnings.append(_("Unknown spell: %(slug)s.") % {"slug": slug})
-                    elif spell.class_levels.get(list_name) != int(level):
-                        warnings.append(_("%(spell)s is not a level %(level)s %(list)s spell.")
-                                        % {"spell": spell.name, "level": level, "list": list_name})
-                    elif int(level) > top:
-                        warnings.append(_("%(spell)s: level %(level)s spells cannot be cast yet.")
-                                        % {"spell": spell.name, "level": level})
-        known_table = dict(zip(row.get("spell_levels", ()), row.get("spells_known") or ()))
-        for level, picked in chosen["known"].items():
-            allowed = known_table.get(int(level)) or 0
-            if len(picked) > allowed:
-                warnings.append(_("%(count)s level %(level)s spells known; the table allows "
-                                  "%(allowed)s.") % {"count": len(picked), "level": level,
-                                                     "allowed": allowed})
-        domains = magic.get("domains") or []
-        if config.get("domains"):
-            if len(domains) != config["domains"]:
-                warnings.append(_("%(count)s domains; a %(cls)s has %(expected)s.") % {
-                    "count": len(domains), "cls": cls.name, "expected": config["domains"]})
-            deity_domains = (set(person.deity.domains.values_list("slug", flat=True))
-                             if person.deity else set())
-            for slug in domains:
-                if person.deity and slug not in deity_domains:
-                    warnings.append(_("The %(domain)s domain is not one of %(deity)s's.")
-                                    % {"domain": slug, "deity": person.deity.name})
-                if not domain_allowed(slug, person.alignment):
-                    warnings.append(_("The %(domain)s domain needs a matching alignment.")
-                                    % {"domain": slug})
+    casting = {each.spellcasting["list"]: (each, levels)
+               for each, levels, _extra in path_casting(path, classes)}
+    for magic in casting_entries(person.spellcasting):
+        if magic.get("list") in casting:
+            warnings += _spell_warnings(person, magic, *casting[magic["list"]], scores)
     warnings += equipment_warnings(person)
+    return warnings
+
+
+def _spell_warnings(person, magic, cls, class_level, scores):
+    """Rules problems with the spells of one casting class."""
+    warnings = []
+    progression = cls.progression or []
+    config = cls.spellcasting or {}
+    list_name = magic.get("list")
+    row = progression[max(1, min(class_level, len(progression))) - 1] if progression else {}
+    score = scores.get(magic.get("ability", ""), 10)
+    top = highest_castable(row, score) if row else -1
+    chosen = {"known": magic.get("known") or {}, "spellbook": magic.get("spellbook") or {}}
+    slugs = {s for book in chosen.values() for spells in book.values() for s in spells}
+    spells = {spell.slug: spell for spell in Spell.objects.filter(slug__in=slugs)}
+    for key, book in chosen.items():
+        for level, picked in book.items():
+            for slug in picked:
+                spell = spells.get(slug)
+                if spell is None:
+                    warnings.append(_("Unknown spell: %(slug)s.") % {"slug": slug})
+                elif spell.class_levels.get(list_name) != int(level):
+                    warnings.append(_("%(spell)s is not a level %(level)s %(list)s spell.")
+                                    % {"spell": spell.name, "level": level, "list": list_name})
+                elif int(level) > top:
+                    warnings.append(_("%(spell)s: level %(level)s spells cannot be cast yet.")
+                                    % {"spell": spell.name, "level": level})
+    known_table = dict(zip(row.get("spell_levels", ()), row.get("spells_known") or ()))
+    for level, picked in chosen["known"].items():
+        allowed = known_table.get(int(level)) or 0
+        if len(picked) > allowed:
+            warnings.append(_("%(count)s level %(level)s spells known; the table allows "
+                              "%(allowed)s.") % {"count": len(picked), "level": level,
+                                                 "allowed": allowed})
+    domains = magic.get("domains") or []
+    if config.get("domains"):
+        if len(domains) != config["domains"]:
+            warnings.append(_("%(count)s domains; a %(cls)s has %(expected)s.") % {
+                "count": len(domains), "cls": cls.name, "expected": config["domains"]})
+        deity_domains = (set(person.deity.domains.values_list("slug", flat=True))
+                         if person.deity else set())
+        for slug in domains:
+            if person.deity and slug not in deity_domains:
+                warnings.append(_("The %(domain)s domain is not one of %(deity)s's.")
+                                % {"domain": slug, "deity": person.deity.name})
+            if not domain_allowed(slug, person.alignment):
+                warnings.append(_("The %(domain)s domain needs a matching alignment.")
+                                % {"domain": slug})
     return warnings
 
 
@@ -370,36 +441,43 @@ def character_sheet(person):
     settings = cls.equipment or {}
     race_weapons = [w for trait in traits for w in RACE_WEAPON_TRAITS.get(trait.slug, ())]
     budget = skill_budget(person, race_effects)
-    experts_choose = bool(cls.free_class_skills)
+    classes = classes_of(person)
+    path = known_path(person.class_path, classes)
     summary_total = sum(entry_value_cp(e, catalog.get(e["slug"])) for e in person.equipment or [])
     sheet = build_sheet({
         "level": person.level, "class_slug": cls.slug,
-        "bab": base_attack_bonus(person.level, cls.bab_progression),
-        "saves": tuple(base_save(person.level, p) for p in
-                       (cls.fort_progression, cls.ref_progression, cls.will_progression)),
+        "bab": path_bab(path, classes),
+        "saves": path_saves(path, classes),
         "scores": scores_of(person), "size": person.race.size, "base_speed": person.race.base_speed,
         "hit_points": person.hit_points, "effects": effects, "feats": person.feats or [],
         "proficient": (lambda slug, item: can_use_weapon(slug, item, settings, race_weapons))
         if settings else None,
         "armor_speed_unaffected": any(trait.slug == "dwarf-armor-speed" for trait in traits),
         "skills": person.skills or {},
-        "class_skill": lambda name: experts_choose or is_class_skill(name, cls.class_skills),
+        "class_skill": class_skill_test(path, classes),
         "equipment": person.equipment or [],
         "coins_cp": (person.wealth_gp or 0) * 100 - summary_total,
         "languages": person.languages or [], "spellcasting": person.spellcasting or {},
     }, catalog)
     sheet["skill_budget"] = budget
+    # The spell tables of a multiclass person's other casting classes.
+    sheet["more_spells"] = [spell_table(entry, sheet["mods"])
+                            for entry in (person.spellcasting or {}).get("more", ())]
     if familiar:
+        master = familiar_master(class_totals(path))
         sheet["familiar"] = familiar_block(familiar_fields(familiar), {
-            "level": person.level, "hp": sheet["hp"], "bab": sheet["bab"],
+            "level": master[1] if master else person.level, "hp": sheet["hp"], "bab": sheet["bab"],
             "saves": {save["key"]: save["base"] for save in sheet["saves"]},
             "skills": person.skills or {},
         })
         sheet["familiar"]["familiar_abilities"] = [
             FAMILIAR_ABILITY_TEXT[key] for key in sheet["familiar"]["familiar_abilities"]]
     sheet["special_abilities"] = (
-        [{"name": f["name"], "slug": f.get("slug", ""),
-          "source": _("class, level %(level)s") % {"level": f.get("level", "?")}}
+        [{"name": f["name"], "slug": f.get("slug", ""), "class_slug": f.get("class") or cls.slug,
+          "source": (_("%(cls)s, level %(level)s") % {
+              "cls": classes[f["class"]].name, "level": f.get("level", "?")}
+              if len(path) > 1 and f.get("class") in classes
+              else _("class, level %(level)s") % {"level": f.get("level", "?")})}
          for f in person.class_features or []]
         + [{"name": trait.name, "source": _("race"), "slug": ""} for trait in traits])
     return sheet

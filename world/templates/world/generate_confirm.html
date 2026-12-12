@@ -23,5 +23,6 @@
       <a href="{% url 'world:settlement_detail' settlement.pk %}">{% trans "Cancel" %}</a>
     </p>
   </form>
+  <script src="{% versioned_static 'js/d20.js' %}" defer></script>
   <script src="{% versioned_static 'js/generate_progress.js' %}" defer></script>
 {% endblock %}

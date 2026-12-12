@@ -6,9 +6,10 @@ from rules.models import CharacterClass
 pytestmark = pytest.mark.django_db
 
 
-def test_load_srd_creates_sixteen_classes():
+def test_load_srd_creates_sixteen_base_and_fifteen_prestige_classes():
 
-    assert CharacterClass.objects.count() == 16
+    assert CharacterClass.objects.count() == 31
+    assert CharacterClass.objects.filter(class_type="prestige").count() == 15
     assert CharacterClass.objects.filter(class_type="npc").count() == 5
     assert CharacterClass.objects.filter(class_type="pc").count() == 11
 
@@ -26,7 +27,7 @@ def test_srd_class_values_match_the_srd():
 
 def test_loading_classes_twice_creates_no_duplicates():
 
-    assert CharacterClass.objects.count() == 16
+    assert CharacterClass.objects.count() == 31
 
 
 def test_srd_classes_pass_model_validation():

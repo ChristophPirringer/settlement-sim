@@ -25,6 +25,7 @@
       {% if people_count %}{% trans "Generate again" %}{% else %}{% trans "Generate people" %}{% endif %}
     </button>
   </form>
+  <script src="{% versioned_static 'js/d20.js' %}" defer></script>
   <script src="{% versioned_static 'js/generate_progress.js' %}" defer></script>
   {% if people_count %}
     <p class="muted">{% trans "Generating again replaces all people." %}</p>
