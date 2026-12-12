@@ -11,8 +11,7 @@ bonus:     a whole number other than 0 (below 0 is a penalty)
 type:      the bonus type; bonuses of the same type do not stack (BONUS_TYPES)
 condition: optional text saying when the effect applies; without it, always
 
-Racial traits use this today; feats, class features and magic items will use
-the same format later.
+Racial traits, feats and magic items use this format.
 """
 import re
 
@@ -29,8 +28,12 @@ STACKING_TYPES = frozenset({"untyped", "dodge", "circumstance", "synergy"})
 SAVES = ("save.fort", "save.ref", "save.will")
 
 # Targets that are not skills. "save.all" stands for all three saves.
+ABILITY_TARGETS = ("ability.str", "ability.dex", "ability.con",
+                   "ability.int", "ability.wis", "ability.cha")
+
 FIXED_TARGETS = frozenset({
     *SAVES, "save.all", "ac", "attack", "initiative", "skill_points", "bonus_feats",
+    *ABILITY_TARGETS, "speed",
 })
 
 _SKILL_TARGET = re.compile(r"skill\.[a-z0-9]+(-[a-z0-9]+)*")
@@ -47,6 +50,9 @@ _LABELS = {
     "skill_points": "skill points per level",
     "bonus_feats": "bonus feats",
     "initiative": "initiative",
+    "ability.str": "Strength", "ability.dex": "Dexterity", "ability.con": "Constitution",
+    "ability.int": "Intelligence", "ability.wis": "Wisdom", "ability.cha": "Charisma",
+    "speed": "speed (feet)",
 }
 
 

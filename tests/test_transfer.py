@@ -1,0 +1,179 @@
+"""The PDF character sheet and the CSV exports and imports (world/sheet_pdf.py, world/transfer.py)."""
+import io
+import zipfile
+
+import pytest
+from django.core.files.uploadedfile import SimpleUploadedFile
+from django.urls import reverse
+from pypdf import PdfReader
+from reportlab.pdfgen import canvas
+
+from world.models import Business, Person, Settlement
+from world.transfer import TransferError, import_into, people_csv, read_upload
+
+pytestmark = pytest.mark.django_db
+
+
+@pytest.fixture(scope="module")
+def town(make_town):
+    return make_town("Exportville", 600, 5, parameters={"magic": 80})
+
+
+@pytest.fixture
+def owner_client(client, module_owner):
+    client.force_login(module_owner)
+    return client
+
+
+@pytest.fixture
+def blank_template(tmp_path, settings):
+    """A two-page stand-in for the (private) WotC sheet, the same page size."""
+    path = tmp_path / "sheet.pdf"
+    pdf = canvas.Canvas(str(path), pagesize=(702, 891))
+    pdf.showPage()
+    pdf.showPage()
+    pdf.save()
+    settings.CHARACTER_SHEET_PDF = path
+    return path
+
+
+def classed(town):
+    return town.people.filter(character_class__isnull=False).order_by("index").first()
+
+
+def upload(name, data):
+    return SimpleUploadedFile(name, data if isinstance(data, bytes) else data.encode("utf-8"))
+
+
+# PDF -------------------------------------------------------------------------
+
+def test_the_sheet_is_filled_in(owner_client, town, blank_template):
+    person = classed(town)
+    response = owner_client.get(reverse("world:person_sheet_pdf", args=[town.pk, person.number]))
+
+    assert response.status_code == 200
+    assert response["Content-Type"] == "application/pdf"
+    reader = PdfReader(io.BytesIO(response.content))
+    assert len(reader.pages) == 2
+    text = reader.pages[0].extract_text()
+    assert person.full_name in text and person.character_class.name in text
+    assert town.name in reader.pages[1].extract_text()
+
+
+def test_a_missing_template_says_where_it_belongs(owner_client, town, settings, tmp_path):
+    settings.CHARACTER_SHEET_PDF = tmp_path / "nowhere.pdf"
+    person = classed(town)
+    response = owner_client.get(reverse("world:person_sheet_pdf", args=[town.pk, person.number]))
+
+    assert response.status_code == 503
+    assert "nowhere.pdf" in response.content.decode()
+
+
+def test_only_the_owner_gets_the_sheet(member_client, town, blank_template):
+    person = classed(town)
+    response = member_client.get(reverse("world:person_sheet_pdf", args=[town.pk, person.number]))
+
+    assert response.status_code == 404
+
+
+# CSV -------------------------------------------------------------------------
+
+def other_town(owner, name="Elsewhere"):
+    return Settlement.objects.create(owner=owner, name=name, population=50, seed=9)
+
+
+def test_a_person_moves_to_another_settlement(owner_client, town, module_owner):
+    person = classed(town)
+    data = owner_client.get(reverse("world:person_export", args=[town.pk, person.number])).content
+    target = other_town(module_owner)
+
+    response = owner_client.post(reverse("world:import_into_settlement", args=[target.pk]),
+                                 {"file": upload("person.csv", data)})
+
+    assert response.status_code == 302
+    moved = target.people.get()
+    assert (moved.full_name, moved.race, moved.character_class, moved.level) == (
+        person.full_name, person.race, person.character_class, person.level)
+    assert (moved.skills, moved.feats, moved.equipment, moved.languages) == (
+        person.skills, person.feats, person.equipment, person.languages)
+    assert moved.hit_points == person.hit_points and moved.str_score == person.str_score
+    assert moved.edited and moved.index == 0
+    assert moved.partner is None and moved.workplace is None
+
+
+def test_imported_people_get_numbers_after_the_existing_ones(town, module_owner):
+    content = read_upload(upload("people.csv", people_csv(town.people.filter(index__lt=3))))
+    target = other_town(module_owner)
+    import_into(target, content)
+    report = import_into(target, content)
+
+    assert report["people"] == 3
+    assert sorted(target.people.values_list("index", flat=True)) == list(range(6))
+
+
+def test_a_business_comes_with_its_owner_and_staff(owner_client, town, module_owner):
+    business = Business.objects.filter(settlement=town, owner__isnull=False, staff__isnull=False).first()
+    data = owner_client.get(reverse("world:business_export", args=[town.pk, business.pk])).content
+    names = zipfile.ZipFile(io.BytesIO(data)).namelist()
+    assert sorted(names) == ["businesses.csv", "people.csv"]
+    target = other_town(module_owner)
+
+    owner_client.post(reverse("world:import_into_settlement", args=[target.pk]),
+                      {"file": upload("business.zip", data)})
+
+    copy = target.businesses.get()
+    assert copy.business_type == business.business_type and copy.number == 1
+    assert copy.owner.full_name == business.owner.full_name
+    assert copy.staff.count() == business.staff.count()
+    assert target.people.filter(workplace=copy).count() >= business.staff.count()
+
+
+def test_a_whole_settlement_round_trips(owner_client, town, module_owner):
+    data = owner_client.get(reverse("world:settlement_export", args=[town.pk])).content
+
+    response = owner_client.post(reverse("world:settlement_import"), {"file": upload("town.zip", data)})
+
+    copy = Settlement.objects.filter(owner=module_owner, name=town.name).exclude(pk=town.pk).get()
+    assert response.status_code == 302 and response["Location"].endswith(f"/{copy.pk}/")
+    assert Person.records.filter(settlement=copy).count() == Person.records.filter(settlement=town).count()
+    assert copy.businesses.count() == town.businesses.count()
+    assert set(copy.dominant_races.all()) == set(town.dominant_races.all())
+    assert (copy.population, copy.seed, copy.parameters) == (town.population, town.seed, town.parameters)
+    couples = town.people.filter(partner__isnull=False).count()
+    assert copy.people.filter(partner__isnull=False).count() == couples
+    assert not copy.people.filter(edited=True).exists()
+
+
+def test_the_people_export_follows_the_list_filters(owner_client, town):
+    url = reverse("world:people_export", args=[town.pk])
+    everyone = owner_client.get(url).content.decode().count("\n")
+    warriors = owner_client.get(url, {"class": "warrior"}).content.decode().count("\n")
+
+    assert 1 < warriors < everyone
+
+
+def test_exports_and_imports_belong_to_the_owner(member_client, town):
+    person = classed(town)
+    assert member_client.get(reverse("world:person_export", args=[town.pk, person.number])).status_code == 404
+    assert member_client.get(reverse("world:settlement_export", args=[town.pk])).status_code == 404
+    response = member_client.post(reverse("world:import_into_settlement", args=[town.pk]),
+                                  {"file": upload("x.csv", "a,b\n")})
+    assert response.status_code == 404
+
+
+@pytest.mark.parametrize("name, data", [
+    ("notes.csv", "name,colour\nAnna,blue\n"),
+    ("broken.zip", b"PK\x03\x04 not really a zip"),
+    ("empty.zip", b""),
+])
+def test_bad_uploads_are_refused(name, data):
+    with pytest.raises(TransferError):
+        read_upload(upload(name, data))
+
+
+def test_a_settlement_import_needs_a_settlement_file(owner_client, town):
+    data = people_csv(town.people.filter(index__lt=2))
+    response = owner_client.post(reverse("world:settlement_import"), {"file": upload("p.csv", data)},
+                                 follow=True)
+
+    assert "no settlement" in response.content.decode()

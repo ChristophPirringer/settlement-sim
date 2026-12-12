@@ -96,7 +96,7 @@ def test_the_model_rejects_a_broken_effect(srd_loaded):
     source = Source.objects.get(abbreviation="SRD")
     trait = RacialTrait(
         name="Broken", slug="broken", source=source, kind="bonus",
-        effects=[{"target": "speed", "bonus": 2, "type": "racial"}],
+        effects=[{"target": "flight", "bonus": 2, "type": "racial"}],
     )
 
     with pytest.raises(ValidationError):

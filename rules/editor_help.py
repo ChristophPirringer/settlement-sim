@@ -182,6 +182,28 @@ HELP = {
         _("Variants, one chosen per person, e.g. [\"tied with a faded ribbon\"]. {deity}, {partner} and "
           "{profession} are filled in; a variant whose value is missing is skipped."), []),
     ("personal-items", "base_weight"): (_("How common it is compared with the others (3 is usual)."), []),
+    # --- settlement roles ---------------------------------------------------------
+    ("roles", "seats"): (_("How many people hold the role in each settlement size: {size: [fewest, most]}. "
+                           "A range from 0 makes the role optional (there by chance and the rules below). "
+                           "Sizes: thorp, hamlet, village, small-town, large-town, small-city, large-city, "
+                           "metropolis. Sizes left out take over the nearest smaller size, growing (see successor)."), []),
+    ("roles", "successor"): (_("Slug of the role that replaces this one in larger settlements (the headman's is "
+                               "mayor). Roles are cumulative: a role carries over to the larger sizes it is not "
+                               "listed for, growing, until the size where its successor is first listed."), []),
+    ("roles", "importance"): (_("1 leading figure (shown at the top of the settlement page), 2 notable, 3 other. "
+                                "Leading figures are filled first within their section."), []),
+    ("roles", "npc_classes"): (_("Class slugs of the likely NPC classes, e.g. [\"aristocrat\", \"expert\"]."), []),
+    ("roles", "pc_classes"): (_("Class slugs of the likely player classes (exceptional holders)."), []),
+    ("roles", "professions"): (_("Profession slugs that fit best: a holder with one of them is much likelier."),
+                               []),
+    ("roles", "profession_categories"): (_("Job categories that fit, e.g. [\"craft\"] for a master craftsman."),
+                                         []),
+    ("roles", "businesses"): (_("Business type slugs whose owner (or, less so, staff) fit the role."), []),
+    ("roles", "qualities"): (_("Who is preferred: \"elder\" (middle-aged and older), \"wealthy\", "
+                               "\"devout\" (worships a deity)."), []),
+    ("roles", "rules"): (_("Weight rules, as for classes: [{\"parameter\": \"magic\", \"strength\": 3}], "
+                           "{\"boost_tag\": \"forest\", \"strength\": 2}, {\"requires_tag\": \"coastal\"}. "
+                           "They change how likely an optional role is and how many seats it has."), []),
     ("businesses", "staff"): (_("Fewest and most people working at one business, owner included: "
                                 "[fewest, most], e.g. [2, 4]."), []),
     # --- items -----------------------------------------------------------------

@@ -16,10 +16,18 @@ pay for it:
    more than one of each, no metal for druids, no shield with a two-handed
    or ranged weapon: the best protection the budget allows.
 5. A mount for those who ride, travelling gear for adventurers and people
-   of the wilds, alchemical items for adventurers, poison only for
+   of the wilds (only while the gear stays within a light load), alchemical items for adventurers, poison only for
    non-good people who would use it, a cart or wagon for farmers and
    traders who own a business.
 6. Masterwork weapons and armor when money is left.
+7. Magic items (choose_magic), from 50 gp of budget left: potions of cure
+   light wounds, scrolls and a wand of spells the person can cast, then
+   upgrades one step at a time (+1 weapon, armor or shield and higher, a
+   cloak of resistance, ring of protection, amulet of natural armor,
+   bracers without armor, an item for the key ability), each paying the
+   price difference, then up to two rings or wondrous items of the person's
+   treasure tier. No single magic or enhanced item may be worth more than
+   half the person's wealth; two rings at most.
 The essentials (1, 2 and a weapon for the always armed) may use all the
 person's wealth; everything else comes out of the share of wealth the class
 spends on gear (class equipment "spend", with personal variation). What is
@@ -30,6 +38,8 @@ Catalog entries (from rules.Item): {"slug": {"name", "category", "cost_cp",
 """
 import math
 import re
+
+from .character_sheet import carrying_capacity
 
 # The keys of a class's equipment settings.
 CLASS_KEYS = {
@@ -50,6 +60,8 @@ CLASS_KEYS = {
 }
 
 MASTERWORK_CP = {"weapon": 30000, "armor": 15000, "shield": 15000}
+# Enhancement +N costs N squared times this (2,000 gp a weapon, 1,000 gp armor).
+ENHANCEMENT_CP = {"weapon": 200000, "armor": 100000, "shield": 100000}
 SPEND_SIGMA = 0.25
 OTHER_WEAPON_WEIGHT = 0.02
 
@@ -154,6 +166,21 @@ def weapon_slug(name, catalog):
     return None
 
 
+def entry_value_cp(entry, item):
+    """The price of one equipment entry: count x price, plus masterwork and
+    enhancement (an enhanced item is masterwork too)."""
+    if not item or item.get("cost_cp") is None:
+        return 0
+    value = item["cost_cp"] * entry.get("count", 1)
+    category = item.get("category")
+    enhancement = entry.get("enhancement") or 0
+    if entry.get("masterwork") or enhancement:
+        value += MASTERWORK_CP.get(category, 0)
+    if enhancement:
+        value += ENHANCEMENT_CP.get(category, 0) * enhancement * enhancement
+    return value
+
+
 def is_good(alignment):
     return len(alignment or "") == 2 and alignment[1] == "G"
 
@@ -166,6 +193,7 @@ class _Purse:
     """Spending: essentials may use all the wealth, other gear only the budget."""
 
     def __init__(self, wealth_cp, budget_cp, catalog):
+        self.wealth = wealth_cp
         self.left = wealth_cp
         self.budget = min(budget_cp, wealth_cp)
         self.catalog = catalog
@@ -196,6 +224,14 @@ class _Purse:
         if masterwork:
             entry["masterwork"] = True
         self.items.append(entry)
+        return True
+
+    def spend(self, cost):
+        """Pay from the budget; False (and nothing paid) if it is too little."""
+        if cost > min(self.left, self.budget):
+            return False
+        self.left -= cost
+        self.budget -= cost
         return True
 
     def has(self, slug):
@@ -260,11 +296,12 @@ def _ammunition(slug, catalog):
 
 
 def choose_equipment(rng, person, settings, catalog):
-    """A person's equipment: [{"slug", "count", "masterwork"?}].
+    """A person's equipment: [{"slug", "count", "masterwork"?, "enhancement"?}].
 
     person: {"class", "level", "alignment", "wealth_gp", "owner", "size",
              "str_mod", "dex_mod", "category", "skills", "tools",
-             "deity_weapon", "focus_weapons", "race_weapons"}
+             "deity_weapon", "focus_weapons", "race_weapons",
+             "magic": {"kind", "castable"}, "key_ability"}
     settings: the class's equipment settings (CLASS_KEYS).
     """
     wealth_cp = int(person["wealth_gp"]) * 100
@@ -355,10 +392,13 @@ def choose_equipment(rng, person, settings, catalog):
     if (rng.random() < settings.get("mounted", 0) or (rides and rng.random() < 0.3)):
         _buy_mount(rng, cls, small, purse)
     if cls in PC_CLASSES or category == "wilderness":
+        # Travel gear only as long as it stays a light load.
+        light = carrying_capacity(person.get("str_score", 10), person.get("size", "medium"))[0]
         for slug in TRAVEL_GEAR:
             if rng.random() < 0.6:
                 count = rng.randint(2, 6) if slug in ("torch", "rations-trail-per-day") else 1
-                purse.buy(slug, count)
+                if _carried_weight(purse.items, catalog) + _item_weight(catalog.get(slug), count, small) <= light:
+                    purse.buy(slug, count)
     if cls in PC_CLASSES and level >= 2:
         for _ in range(rng.randint(0, min(4, level // 2))):
             pool = list(ADVENTURE_SUBSTANCES)
@@ -381,7 +421,34 @@ def choose_equipment(rng, person, settings, catalog):
         for slug in ([main] if main else []) + worn:
             if rng.random() < min(0.9, 0.2 + level * 0.08):
                 purse.upgrade(slug)
+
+    # 7. Magic items (choose_magic), from what the budget still allows.
+    choose_magic(rng, person, settings, catalog, purse, main)
     return purse.items
+
+
+def _item_weight(item, count, small):
+    try:
+        weight = float((item or {}).get("weight_lb") or 0)
+    except (TypeError, ValueError):
+        weight = 0
+    if small and item and item["category"] in ("weapon", "armor", "shield"):
+        weight /= 2
+    return weight * count
+
+
+def _carried_weight(entries, catalog):
+    """What a person carries, without the clothes they wear, mounts and vehicles."""
+    total, dressed = 0, False
+    for entry in entries:
+        item = catalog[entry["slug"]]
+        if item["category"] in ("mount", "transport", "service"):
+            continue
+        if item["category"] == "clothing" and not dressed:
+            dressed = True
+            continue
+        total += _item_weight(item, entry.get("count", 1), False)
+    return total
 
 
 def job_tools(person, catalog):
@@ -587,3 +654,176 @@ def choose_personal_items(rng, person, catalog):
             continue
         chosen.append({"slug": slug, "detail": rng.choice(details) if details else ""})
     return chosen
+
+
+# --- Magic items ---------------------------------------------------------------
+
+# Magic items a person buys when the budget allows, after the mundane gear.
+# A project rule, after the DMG's advice for characters' wealth: no single
+# item costs more than half of a person's wealth; enhancement and the common
+# protective items come first, by the person's role; upgrading an item costs
+# the difference in price (SRD); some extra rings and wondrous items follow.
+MAGIC_SHARE_LIMIT = 0.5
+MAGIC_MIN_BUDGET_CP = 5000          # below 50 gp left, no magic at all
+POTION = "potion-of-cure-light-wounds"
+# Bonus ladders of the protective and ability items: slug prefix -> bonuses.
+LADDERS = {
+    "cloak": ("cloak-of-resistance-", (1, 2, 3, 4, 5)),
+    "ring": ("ring-of-protection-", (1, 2, 3, 4, 5)),
+    "amulet": ("amulet-of-natural-armor-", (1, 2, 3, 4, 5)),
+    "bracers": ("bracers-of-armor-", (1, 2, 3, 4, 5, 6, 7, 8)),
+}
+ABILITY_LADDERS = {
+    "str": ("belt-of-giant-strength-", (4, 6)), "dex": ("gloves-of-dexterity-", (2, 4, 6)),
+    "con": ("amulet-of-health-", (2, 4, 6)), "int": ("headband-of-intellect-", (2, 4, 6)),
+    "wis": ("periapt-of-wisdom-", (2, 4, 6)), "cha": ("cloak-of-charisma-", (2, 4, 6)),
+}
+# How much each role cares for each upgrade.
+ROLE_WEIGHTS = {
+    "martial": {"weapon": 4, "armor": 3, "shield": 1, "cloak": 2, "ring": 2, "amulet": 1, "ability": 2},
+    "arcane": {"cloak": 2, "ring": 2, "bracers": 2, "ability": 3},
+    "divine": {"armor": 2, "shield": 1, "weapon": 1, "cloak": 2, "ring": 1, "ability": 3},
+    "skilled": {"weapon": 1, "armor": 1, "cloak": 2, "ring": 1, "ability": 1},
+}
+SKIP_EXTRAS = tuple(prefix for prefix, _b in list(LADDERS.values()) + list(ABILITY_LADDERS.values()))
+# Treasure tier by level: which table columns a person draws extras from.
+TIERS = ((15, ("minor", "medium", "major")), (8, ("minor", "medium")), (1, ("minor",)))
+
+
+def magic_role(person, settings):
+    magic = person.get("magic") or {}
+    if magic.get("kind") == "arcane" and "medium" not in (settings.get("armor") or ()):
+        return "arcane"
+    if magic.get("kind") == "divine" and person["class"] not in ("paladin", "ranger"):
+        return "divine"
+    if settings.get("armed", 0) >= 1 and set(settings.get("armor") or ()) & {"medium", "heavy"}:
+        return "martial"
+    return "skilled"
+
+
+def choose_magic(rng, person, settings, catalog, purse, main=None):
+    """Add magic items to the purse (see the notes above)."""
+    level = person["level"]
+    cap = int(purse.wealth * MAGIC_SHARE_LIMIT)
+    if min(purse.left, purse.budget) < MAGIC_MIN_BUDGET_CP:
+        return
+    cls = person["class"]
+    adventurer = cls in PC_CLASSES or cls == "warrior"
+    if adventurer or rng.random() < 0.2:
+        for _ in range(rng.randint(1, 1 + level // 3) if adventurer else 1):
+            if POTION in catalog and catalog[POTION]["cost_cp"] <= min(cap, purse.budget):
+                purse.buy(POTION)
+
+    magic = person.get("magic") or {}
+    castable = sorted(magic.get("castable") or ())
+    if castable:
+        _buy_spell_items(rng, magic, castable, catalog, purse, cap)
+
+    role = magic_role(person, settings)
+    weights = ROLE_WEIGHTS[role]
+    owned = {category: next((e for e in purse.items if catalog[e["slug"]]["category"] == category
+                             and (category != "weapon" or e["slug"] == main)), None)
+             for category in ("weapon", "armor", "shield")}
+    key_ability = person.get("key_ability")
+    # Upgrades, one at a time, while affordable (and the person keeps going).
+    for _ in range(40):
+        options = {}
+        for kind, weight in weights.items():
+            option = _next_upgrade(kind, owned, purse, catalog, key_ability, cap)
+            if option and option[0] <= min(cap, purse.budget, purse.left):
+                options[kind] = (weight, option)
+        if not options or rng.random() < 0.12:
+            break
+        kind = _weighted(rng, {k: w for k, (w, _o) in options.items()})
+        cost, apply = options[kind][1]
+        if purse.spend(cost):
+            apply()
+
+    # Extras: rings and wondrous items of the person's treasure tier.
+    tiers = next(t for lowest, t in TIERS if level >= lowest)
+    for _ in range(2):
+        if rng.random() > min(0.8, 0.1 * level):
+            break
+        pool = {slug: sum(item["stats"].get("tiers", {}).get(t, 0) for t in tiers)
+                for slug, item in catalog.items()
+                if item["category"] == "magic" and item.get("group") in ("ring", "wondrous")
+                and not slug.startswith(SKIP_EXTRAS) and not purse.has(slug)
+                and item["cost_cp"] is not None and item["cost_cp"] <= min(cap, purse.budget)}
+        pool = {slug: weight for slug, weight in pool.items() if weight}
+        rings = sum(1 for e in purse.items if catalog[e["slug"]].get("group") == "ring")
+        if rings >= 2:
+            pool = {slug: w for slug, w in pool.items() if catalog[slug].get("group") != "ring"}
+        slug = _weighted(rng, pool)
+        if slug:
+            purse.buy(slug)
+
+
+def _buy_spell_items(rng, magic, castable, catalog, purse, cap):
+    """A caster's wand and scrolls of spells they can cast."""
+    kind = magic.get("kind")
+    spells = set(castable)
+    scrolls = sorted(slug for slug, item in catalog.items()
+                     if item.get("group") == "scroll" and item["stats"].get("magic") == kind
+                     and item["stats"].get("spell") in spells)
+    for _ in range(rng.randint(0, 4)):
+        affordable = [s for s in scrolls if catalog[s]["cost_cp"] <= min(cap, purse.budget)]
+        if not affordable:
+            break
+        purse.buy(rng.choice(affordable))
+    wands = sorted(slug for slug, item in catalog.items()
+                   if item.get("group") == "wand" and item["stats"].get("spell") in spells
+                   and item["cost_cp"] <= min(cap, purse.budget))
+    if wands and rng.random() < 0.5:
+        healing = [w for w in wands if "cure" in w]
+        purse.buy(rng.choice(healing) if healing and kind == "divine" else rng.choice(wands))
+
+
+def _next_upgrade(kind, owned, purse, catalog, key_ability, cap):
+    """(cost, apply) for the next step of one kind of upgrade, or None.
+
+    The cost is the price difference; the upgraded item itself may not be
+    worth more than cap."""
+    if kind in ("weapon", "armor", "shield"):
+        entry = owned.get(kind)
+        if not entry or entry.get("count", 1) != 1:
+            return None
+        bonus = entry.get("enhancement", 0)
+        if bonus >= 5:
+            return None
+        item = catalog[entry["slug"]]
+        old = entry_value_cp(entry, item)
+        new = entry_value_cp({**entry, "enhancement": bonus + 1}, item)
+        if new > cap:
+            return None
+
+        def apply():
+            entry["enhancement"] = bonus + 1
+            entry.pop("masterwork", None)
+        return new - old, apply
+    if kind == "ability":
+        if not key_ability or key_ability not in ABILITY_LADDERS:
+            return None
+        prefix, bonuses = ABILITY_LADDERS[key_ability]
+    else:
+        prefix, bonuses = LADDERS[kind]
+        if kind == "bracers" and owned.get("armor"):
+            return None
+    current = next((e for e in purse.items if e["slug"].startswith(prefix)), None)
+    have = int(current["slug"][len(prefix):]) if current else 0
+    higher = [b for b in bonuses if b > have and f"{prefix}{b}" in catalog]
+    if not higher:
+        return None
+    new_slug = f"{prefix}{higher[0]}"
+    if catalog[new_slug]["cost_cp"] > cap:
+        return None
+    old_cost = catalog[current["slug"]]["cost_cp"] if current else 0
+    cost = catalog[new_slug]["cost_cp"] - old_cost
+    if kind == "ring" and not current and sum(
+            1 for e in purse.items if catalog[e["slug"]].get("group") == "ring") >= 2:
+        return None
+
+    def apply():
+        if current:
+            purse.items.remove(current)
+        purse.items.append({"slug": new_slug, "count": 1})
+    return cost, apply

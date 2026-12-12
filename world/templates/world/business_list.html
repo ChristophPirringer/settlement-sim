@@ -16,6 +16,7 @@
         <a href="{% url 'world:business_list' settlement.pk %}">{% trans "Show all" %}</a>
       </p>
     {% endif %}
+    <p class="actions"><a class="button" href="{% url 'world:businesses_export' settlement.pk %}{% if filter_query %}?{{ filter_query }}{% endif %}">{% if filter_labels %}{% trans "Export these businesses (ZIP)" %}{% else %}{% trans "Export all businesses (ZIP)" %}{% endif %}</a></p>
     <div class="table-scroll">
       <table>
         <thead>

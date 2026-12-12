@@ -7,7 +7,7 @@ Deleting entries (the rules editor) and resetting to the SRD (rules/reset.py)
 both ask here first.
 """
 from .models import (
-    BusinessType, CharacterClass, Deity, Domain, Feat, Item, PersonalItem, Profession, Race, Spell,
+    BusinessType, CharacterClass, Deity, Domain, Feat, Item, PersonalItem, Profession, Race, Role, Spell,
 )
 
 
@@ -35,6 +35,8 @@ def settlements_using(entry):
         people = Person.records.filter(profession=entry)
     elif isinstance(entry, BusinessType):
         businesses = Business.objects.filter(business_type=entry)
+    elif isinstance(entry, Role):
+        settlements = Settlement.objects.filter(offices__role=entry)
     elif isinstance(entry, Feat):
         people = Person.records.filter(feats__icontains=f'"slug": {_quoted(entry.slug)}')
     elif isinstance(entry, Item):

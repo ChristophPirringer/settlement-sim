@@ -10,7 +10,8 @@ from engine.demographics import COMMUNITY_SIZE_NAMES
 from engine.effects import validate_effects
 from engine.names import validate_profile
 from engine.employment import CATEGORIES, validate_class_weights
-from engine.parameters import PARAMETERS
+from engine.parameters import PARAMETERS, TAGS
+from engine.roles import validate_role_data
 from engine.skills import validate_class_skills, validate_profession_data
 from engine.weights import Rule
 
@@ -116,6 +117,14 @@ class Race(RulesEntity):
 
     # Level adjustment (LA): a race's strength as a character-level penalty.
     level_adjustment = models.SmallIntegerField(default=0)
+
+    # Languages every member speaks, and those an Intelligence bonus can add.
+    languages = models.JSONField(
+        default=list, blank=True,
+        help_text="Automatic languages, e.g. [\"Common\", \"Dwarven\"].")
+    bonus_languages = models.JSONField(
+        default=list, blank=True,
+        help_text="Languages to choose from with an Intelligence bonus.")
 
     # How common this race is as a MINORITY in a settlement dominated by
     # another race. Only the ratios matter. Dominant races ignore this.
@@ -580,6 +589,66 @@ class Profession(RulesEntity):
             raise ValidationError(str(error))
 
 
+class RoleCategory(models.TextChoices):
+    """The sections of the roles page, in this order."""
+    GOVERNMENT = "government", _("Government")
+    LAW = "law", _("Law and security")
+    MILITARY = "military", _("Military")
+    DIPLOMACY = "diplomacy", _("Diplomacy")
+    RELIGION = "religion", _("Religion")
+    HEALTH = "health", _("Health and welfare")
+    TRADE = "trade", _("Trade and finance")
+    PRODUCTION = "production", _("Farming and crafts")
+    EDUCATION = "education", _("Education and knowledge")
+    MAGIC = "magic", _("Magic")
+    NATURE = "nature", _("Nature")
+    SERVICES = "services", _("Public works and services")
+    CULTURE = "culture", _("Culture")
+    UNDERWORLD = "underworld", _("Underworld")
+    INFORMAL = "informal", _("Informal power")
+
+
+class Role(RulesEntity):
+    """A position of note in a settlement: mayor, council member, parish
+    priest, captain of the watch... Not a class or a profession: held by an
+    inhabitant (engine/roles.py), or vacant."""
+
+    category = models.CharField(max_length=12, choices=RoleCategory.choices, default=RoleCategory.GOVERNMENT)
+    # Seats per community size: {"village": [1, 1], "small-town": [5, 9]}.
+    seats = models.JSONField(default=dict, help_text='Seats per size, e.g. {"village": [1, 3]}.')
+    npc_classes = models.JSONField(default=list, blank=True, help_text="Likely NPC classes (slugs).")
+    pc_classes = models.JSONField(default=list, blank=True, help_text="Likely player classes (slugs).")
+    professions = models.JSONField(default=list, blank=True, help_text="Professions that fit best (slugs).")
+    profession_categories = models.JSONField(
+        default=list, blank=True, help_text='Profession categories that fit, e.g. ["craft"].')
+    businesses = models.JSONField(
+        default=list, blank=True, help_text="Business types whose owner or staff fit (slugs).")
+    requires_business = models.BooleanField(
+        default=False, help_text="Only in settlements with one of these businesses, at most one seat each.")
+    qualities = models.JSONField(default=list, blank=True, help_text='Any of "elder", "wealthy", "devout".')
+    # The role that takes over in larger settlements (Headman -> Mayor): this
+    # role carries over to larger sizes until the successor is listed.
+    successor = models.SlugField(
+        max_length=100, blank=True,
+        help_text="Slug of the role that replaces this one in larger settlements, e.g. mayor for the headman.")
+    importance = models.PositiveSmallIntegerField(
+        choices=[(1, _("Leading figure")), (2, _("Notable")), (3, _("Other"))], default=3,
+        help_text="Leading figures are shown at the top of a settlement.")
+    rules = models.JSONField(
+        default=list, blank=True,
+        help_text='Weight rules, e.g. [{"parameter": "magic", "strength": 3}, {"boost_tag": "forest", '
+                  '"strength": 2}].')
+
+    class Meta:
+        ordering = ["name"]
+
+    def clean(self):
+        try:
+            validate_role_data(self.seats, self.qualities or [], self.rules or [], PARAMETERS, TAGS)
+        except ValueError as error:
+            raise ValidationError(str(error))
+
+
 def default_staff():
     return [1, 3]
 
@@ -759,6 +828,7 @@ class ItemCategory(models.TextChoices):
     POISON = "poison", _("Poison")
     TRADE_GOOD = "trade_good", _("Trade good")
     MATERIAL = "material", _("Special material or masterwork")
+    MAGIC = "magic", _("Magic item")
 
 
 class Item(RulesEntity):

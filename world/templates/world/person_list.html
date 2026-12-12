@@ -95,6 +95,7 @@
         <thead><tr><th>{% trans "Work" %}</th><th class="number">{% trans "People" %}</th></tr></thead>
         <tbody>
           <tr><td>{% trans "Businesses" %} <a href="{% url 'world:business_list' settlement.pk %}">{% trans "(list)" %}</a></td><td class="number"><a href="{% url 'world:business_list' settlement.pk %}">{{ work_stats.businesses }}</a></td></tr>
+          <tr><td>{% trans "Roles (seats)" %} <a href="{% url 'world:role_list' settlement.pk %}">{% trans "(list)" %}</a></td><td class="number"><a href="{% url 'world:role_list' settlement.pk %}">{{ settlement.offices.count }}</a></td></tr>
           <tr><td>{% trans "Working at a business" %}</td><td class="number">{{ work_stats.at_business }}</td></tr>
           <tr><td>{% trans "of them owners" %}</td><td class="number">{{ work_stats.owners }}</td></tr>
           <tr><td>{% trans "Farming or labour" %}</td><td class="number">{{ work_stats.country }}</td></tr>
@@ -117,6 +118,18 @@
     </div>
 
     <h2 id="inhabitants">{% trans "Inhabitants" %}</h2>
+    <p class="actions">
+      <a class="button" href="{% url 'world:people_export' settlement.pk %}{% if filter_query %}?{{ filter_query }}{% endif %}">{% if filter_labels %}{% trans "Export these people (CSV)" %}{% else %}{% trans "Export all people (CSV)" %}{% endif %}</a>
+    </p>
+    <details class="import-box">
+      <summary>{% trans "Import people or businesses" %}</summary>
+      <form method="post" action="{% url 'world:import_into_settlement' settlement.pk %}" enctype="multipart/form-data">
+        {% csrf_token %}
+        <p><input type="file" name="file" accept=".csv,.zip" required>
+          <button type="submit">{% trans "Import" %}</button></p>
+        <p class="muted">{% trans "A people CSV file or a businesses ZIP file exported from any settlement. The people join this settlement with new numbers; family links and workplaces are kept when both ends are in the file. Imported people count as edited by hand." %}</p>
+      </form>
+    </details>
     <p class="muted">{% trans "Click a column heading to sort by it, again to reverse. Click a name for the full character sheet. Click a number in the summary to list those people." %}</p>
     {% if filter_labels %}
       <p class="filter-note">

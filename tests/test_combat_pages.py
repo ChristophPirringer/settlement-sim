@@ -36,49 +36,61 @@ def make_town(owner, race, seed=3):
 
 
 def sheets(client, town, race, count=25):
-    """(person, stats) from the character sheets of the first people of a race."""
+    """(person, sheet) from the character pages of the first people of a race."""
     people = town.people.filter(race__slug=race).order_by("index")[:count]
     return [(person, client.get(reverse("world:person_detail", args=[town.pk, person.number])
-                                ).context["stats"]) for person in people]
+                                ).context["sheet"]) for person in people]
 
 
-def test_human_numbers_follow_class_and_abilities(owner_client, owner, srd_loaded):
+def ac_parts(ac):
+    return 10 + ac["armor"] + ac["shield"] + ac["dex"] + ac["size"] + ac["natural"] + ac["deflection"] + ac["misc"]
+
+
+def test_human_numbers_follow_class_abilities_and_gear(owner_client, owner, srd_loaded):
     humans = sheets(owner_client, make_town(owner, "human"), "human")
 
     assert len(humans) == 25
-    for person, stats in humans:
+    for person, sheet in humans:
         cls = person.character_class
-        assert stats["ac"] == 10 + modifier(person.dex_score)
+        ac = sheet["ac"]
+        assert ac["total"] == ac_parts(ac)
+        assert ac["size"] == 0 and ac["dex"] <= modifier(person.dex_score)
+        assert ac["armor"] >= (sheet["armor"]["bonus"] if sheet["armor"] else 0)
+        assert ac["touch"] == ac["total"] - ac["armor"] - ac["shield"] - ac["natural"]
+        fort = sheet["saves"][0]
         great_fortitude = total_bonus(feat_effects(person.feats), "save.fort")
-        assert stats["fort"] == (base_save(person.level, cls.fort_progression)
-                                 + modifier(person.con_score) + great_fortitude)
-        assert stats["melee"] == base_attack_bonus(person.level, cls.bab_progression) + modifier(person.str_score)
+        assert fort["base"] == base_save(person.level, cls.fort_progression)
+        assert fort["total"] == fort["base"] + modifier(person.con_score) + fort["magic"] + great_fortitude
+        bab = base_attack_bonus(person.level, cls.bab_progression)
+        assert sheet["grapple"]["total"] == bab + modifier(person.str_score)
+        assert sheet["attacks"], "everyone has at least an unarmed strike"
 
 
 def test_halfling_numbers_include_size_and_racial_effects(owner_client, owner, srd_loaded):
     halflings = sheets(owner_client, make_town(owner, "halfling"), "halfling")
 
     assert len(halflings) == 25
-    for person, stats in halflings:
+    for person, sheet in halflings:
         cls = person.character_class
         bab = base_attack_bonus(person.level, cls.bab_progression)
-        assert stats["ac"] == 10 + modifier(person.dex_score) + 1        # small
+        ac = sheet["ac"]
+        assert ac["size"] == 1 and ac["total"] == ac_parts(ac)
+        fort = sheet["saves"][0]
         great_fortitude = total_bonus(feat_effects(person.feats), "save.fort")
-        assert stats["fort"] == (base_save(person.level, cls.fort_progression)
-                                 + modifier(person.con_score) + 1 + great_fortitude)  # lucky
-        assert stats["melee"] == bab + modifier(person.str_score) + 1    # small
-        assert stats["ranged"] == bab + modifier(person.dex_score) + 1   # small; the thrown-weapon bonus is conditional
+        assert fort["total"] == (base_save(person.level, cls.fort_progression) + modifier(person.con_score)
+                                 + 1 + fort["magic"] + great_fortitude)  # lucky
+        assert sheet["grapple"]["total"] == bab + modifier(person.str_score) - 4  # small
 
 
-def test_the_sheet_shows_the_combat_columns(owner_client, owner, srd_loaded):
+def test_the_sheet_shows_the_combat_boxes(owner_client, owner, srd_loaded):
     town = make_town(owner, "human")
     person = town.people.first()
 
     html = owner_client.get(
         reverse("world:person_detail", args=[town.pk, person.number])).content.decode()
 
-    for label in ("HP", "AC", "Init", "Melee", "Ranged", "Fort", "Ref", "Will"):
-        assert f">{label}<" in html
+    for label in ("Hit points", "Armor class", "Initiative", "Speed", "Grapple", "Attacks", "Fortitude"):
+        assert label in html
 
 
 def test_people_without_a_class_show_no_numbers(owner_client, owner, srd_loaded):
@@ -89,4 +101,4 @@ def test_people_without_a_class_show_no_numbers(owner_client, owner, srd_loaded)
 
     assert response.status_code == 200
     assert response.context["person"].character_class is None
-    assert response.context["stats"] is None
+    assert response.context["sheet"] is None

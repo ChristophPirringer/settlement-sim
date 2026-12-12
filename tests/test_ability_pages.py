@@ -37,6 +37,6 @@ def test_the_sheet_shows_the_ability_columns(owner_client, town):
     html = response.content.decode()
 
     assert response.status_code == 200
-    for label in ("Str", "Dex", "Con", "Int", "Wis", "Cha"):
+    for label in ("STR", "DEX", "CON", "INT", "WIS", "CHA"):  # as on the 3.5 sheet
         assert f">{label}<" in html
     assert person.str_score >= 1

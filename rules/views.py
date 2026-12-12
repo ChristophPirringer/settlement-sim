@@ -8,8 +8,9 @@ from engine import progression
 from engine.class_features import feature_key, link_feature
 from engine.effects import describe_effect, summarize, target_label
 from .models import (
+    Role, RoleCategory,
     BusinessType, CharacterClass, ClassType, Deity, DeityRank, Domain, Feat, Item, ItemCategory, PersonalItem,
-    PersonalItemCategory, Race, Spell,
+    PersonalItemCategory, Profession, Race, Spell,
 )
 from .srd_text import default_linker
 
@@ -416,3 +417,70 @@ def business_detail(request, slug):
         .prefetch_related("professions"),
         slug=slug, is_active=True)
     return render(request, "rules/business_detail.html", {"business_type": business_type})
+
+
+def _role_stops():
+    """{role slug: where its successor takes over} for the active roles."""
+    from engine.roles import successor_stops
+    return successor_stops([{"slug": r.slug, "seats": r.seats, "successor": r.successor}
+                            for r in Role.objects.filter(is_active=True)])
+
+
+def _seat_columns(role, stops):
+    """The role's seats for each size, smallest first: [(size name, "1-3" or
+    "", carried)]. Roles are cumulative (engine.roles.effective_seats):
+    carried marks seats taken over from a smaller size rather than listed."""
+    from engine.roles import SIZES, effective_seats
+    cells = []
+    for name, key in SIZES.items():
+        span = effective_seats(role.seats, key, stops.get(role.slug))
+        if not span:
+            cells.append((name, "", False))
+            continue
+        low, high, carried = span
+        cells.append((name, str(low) if low == high else f"{low}\u2013{high}", carried))
+    return cells
+
+
+@login_required
+def role_list(request):
+    """The settlement roles catalogue: every role and its seats per size."""
+    from engine.roles import SIZES
+    labels = dict(RoleCategory.choices)
+    roles = Role.objects.filter(is_active=True).order_by("importance", "name")
+    stops = _role_stops()
+    sections = []
+    for key in RoleCategory.values:
+        rows = [(role, _seat_columns(role, stops)) for role in roles if role.category == key]
+        if rows:
+            sections.append((labels[key], rows))
+    return render(request, "rules/role_list.html", {"sections": sections, "sizes": list(SIZES)})
+
+
+@login_required
+def role_detail(request, slug):
+    role = get_object_or_404(Role, slug=slug, is_active=True)
+    classes = {c.slug: c for c in CharacterClass.objects.all()}
+    professions = {p.slug: p.name for p in Profession.objects.filter(slug__in=role.professions or [])}
+    businesses = {b.slug: b for b in BusinessType.objects.filter(slug__in=role.businesses or [])}
+    return render(request, "rules/role_detail.html", {
+        "role": role, "seats": [cell for cell in _seat_columns(role, _role_stops()) if cell[1]],
+        "successor": Role.objects.filter(slug=role.successor, is_active=True).first() if role.successor else None,
+        "npc_classes": [classes[s] for s in role.npc_classes or () if s in classes],
+        "pc_classes": [classes[s] for s in role.pc_classes or () if s in classes],
+        "professions": [professions.get(s, s) for s in role.professions or ()],
+        "businesses": [businesses[s] for s in role.businesses or () if s in businesses],
+        "rules": [describe_role_rule(rule) for rule in role.rules or ()],
+    })
+
+
+def describe_role_rule(rule):
+    if rule.get("parameter"):
+        return _("more likely the higher the %(slider)s slider (\u00d7%(strength)s at 100)") % {
+            "slider": rule["parameter"].replace("_", " "), "strength": rule.get("strength", 1)}
+    if rule.get("boost_tag"):
+        return _("\u00d7%(strength)s with the tag %(tag)s") % {"tag": rule["boost_tag"],
+                                                              "strength": rule.get("strength", 1)}
+    if rule.get("requires_tag"):
+        return _("only with the tag %(tag)s") % {"tag": rule["requires_tag"]}
+    return _("never with the tag %(tag)s") % {"tag": rule.get("forbids_tag", "")}

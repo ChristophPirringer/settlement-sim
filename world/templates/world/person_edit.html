@@ -60,19 +60,20 @@
     {{ equipment.management_form }}
     {{ equipment.non_form_errors }}
     <table>
-      <thead><tr><th>{% trans "Item" %}</th><th>{% trans "Count" %}</th><th>{% trans "Masterwork" %}</th><th>{% trans "Remove" %}</th></tr></thead>
+      <thead><tr><th>{% trans "Item" %}</th><th>{% trans "Count" %}</th><th>{% trans "Masterwork" %}</th><th>{% trans "Enhancement" %}</th><th>{% trans "Remove" %}</th></tr></thead>
       <tbody>
         {% for row in equipment %}
           <tr>
             <td>{{ row.item.errors }}{{ row.item }}</td>
             <td>{{ row.count.errors }}{{ row.count }}</td>
             <td>{{ row.masterwork }}</td>
+            <td>{{ row.enhancement.errors }}{{ row.enhancement }}</td>
             <td>{{ row.DELETE }}</td>
           </tr>
         {% endfor %}
       </tbody>
     </table>
-    <p class="muted">{% trans "Masterwork adds 300 gp to a weapon and 150 gp to armor or a shield. What the equipment does not cost of the wealth is coins and savings. Save to get more empty rows." %}</p>
+    <p class="muted">{% trans "Masterwork adds 300 gp to a weapon and 150 gp to armor or a shield; an enhancement of +N adds N² × 2,000 gp to a weapon and N² × 1,000 gp to armor or a shield. What the equipment does not cost of the wealth is coins and savings. Save to get more empty rows." %}</p>
 
     <h3>{% trans "Personal items" %}</h3>
     {{ personal.management_form }}

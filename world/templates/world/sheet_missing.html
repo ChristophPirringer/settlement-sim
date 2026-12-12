@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% load i18n %}
+
+{% block title %}{% trans "Character sheet" %} | Settlement Simulator{% endblock %}
+
+{% block content %}
+  <p><a href="{% url 'world:person_detail' settlement.pk person.number %}">&larr; {{ person.full_name }}</a></p>
+  <h1>{% trans "The blank character sheet is missing" %}</h1>
+  <p>{% trans "The PDF export fills in the official D&D 3.5 character record sheet. Wizards of the Coast allows copying it for personal use only, so it is not part of the project: put your copy of the two-page sheet here and try again:" %}</p>
+  <p><code>{{ path }}</code></p>
+  <p class="muted">{% trans "Another place can be set with CHARACTER_SHEET_PDF in the .env file." %}</p>
+{% endblock %}

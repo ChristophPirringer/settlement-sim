@@ -12,11 +12,12 @@ from engine.abilities import ABILITIES, modifier
 from engine.alignment import DEITY_BOUND_CLASSES, allowed_for, domain_allowed
 from engine.class_features import features_at
 from engine.effects import total_bonus
-from engine.feats import REPEATABLE, Character, general_feat_levels, meets
-from engine.progression import base_attack_bonus
+from engine.feats import REPEATABLE, Character, feat_effects, general_feat_levels, meets
+from engine.progression import base_attack_bonus, base_save
 from engine.skills import is_class_skill, skill_points_by_level
 from engine.spellcasting import caster_level, highest_castable, spells_per_day
-from engine.equipment import MASTERWORK_CP, RACE_WEAPON_TRAITS, can_use_weapon, can_wear, is_good
+from engine.character_sheet import build_sheet
+from engine.equipment import RACE_WEAPON_TRAITS, can_use_weapon, can_wear, entry_value_cp, is_good
 from engine.wealth import format_cp
 from rules.models import Feat, Item, PersonalItem, Spell
 
@@ -220,18 +221,15 @@ def equipment_summary(person):
     for entry in entries:
         item = items.get(entry["slug"])
         count = entry.get("count", 1)
-        value = 0
-        if item and item.cost_cp is not None:
-            value = item.cost_cp * count
-            if entry.get("masterwork"):
-                value += MASTERWORK_CP.get(item.category, 0)
+        value = entry_value_cp(entry, item_info(item)) if item else 0
         total += value
         rows.append({"item": item, "slug": entry["slug"], "count": count,
-                     "masterwork": bool(entry.get("masterwork")), "value_cp": value,
+                     "masterwork": bool(entry.get("masterwork")),
+                     "enhancement": entry.get("enhancement") or 0, "value_cp": value,
                      "value": format_cp(value) if value else "—"})
     order = {category: n for n, category in enumerate(
         ["clothing", "weapon", "ammunition", "armor", "shield", "tool", "gear", "substance", "poison",
-         "mount", "mount_gear", "transport"])}
+         "magic", "mount", "mount_gear", "transport"])}
     rows.sort(key=lambda row: (order.get(row["item"].category if row["item"] else "", 99),
                                row["item"].name if row["item"] else row["slug"]))
     personal_entries = person.personal_items or []
@@ -273,8 +271,16 @@ def equipment_warnings(person):
                 not can_use_weapon(item.slug, info, settings, race_weapons):
             warnings.append(_("%(item)s: a %(cls)s is not proficient with it (-4 on attacks).")
                             % {"item": item.name, "cls": person.character_class.name})
+        enhancement = entry.get("enhancement") or 0
+        if enhancement and (item.category not in ("weapon", "armor", "shield") or not 1 <= enhancement <= 5):
+            warnings.append(_("%(item)s: an enhancement bonus must be +1 to +5, on a weapon, armor or a shield.")
+                            % {"item": item.name})
         if item.category == "poison" and is_good(person.alignment):
             warnings.append(_("%(item)s: a good person would not carry poison.") % {"item": item.name})
+    rings = sum(entry.get("count", 1) for entry in entries
+                if items.get(entry["slug"]) and items[entry["slug"]].group == "ring")
+    if rings > 2:
+        warnings.append(_("%(count)s magic rings: only two work at a time.") % {"count": rings})
     for category, label in (("armor", _("suits of armor")), ("shield", _("shields"))):
         if counts[category] > 1:
             warnings.append(_("%(count)s %(what)s: only one can be worn at a time.")
@@ -285,3 +291,50 @@ def equipment_warnings(person):
                         % {"total": summary["total"], "wealth": person.wealth_gp})
     return warnings
 
+
+
+def item_info(item):
+    """An Item as the plain dictionary the engine works with."""
+    return {"name": item.name, "slug": item.slug, "category": item.category, "group": item.group,
+            "stats": item.stats or {}, "weight_lb": item.weight_lb, "cost_cp": item.cost_cp}
+
+
+def character_sheet(person):
+    """Every number of the standard character sheet (engine/character_sheet.py),
+    or None for a person without a class."""
+    cls = person.character_class
+    if cls is None or not person.is_resident:
+        return None
+    traits = list(person.race.traits.all())
+    race_effects = [e for trait in traits for e in trait.effects]
+    effects = race_effects + feat_effects(person.feats or [])
+    slugs = {e["slug"] for e in person.equipment or []} | {"unarmed-strike"}
+    catalog = {item.slug: item_info(item) for item in Item.objects.filter(slug__in=slugs)}
+    settings = cls.equipment or {}
+    race_weapons = [w for trait in traits for w in RACE_WEAPON_TRAITS.get(trait.slug, ())]
+    budget = skill_budget(person, race_effects)
+    experts_choose = bool(cls.free_class_skills)
+    summary_total = sum(entry_value_cp(e, catalog.get(e["slug"])) for e in person.equipment or [])
+    sheet = build_sheet({
+        "level": person.level, "class_slug": cls.slug,
+        "bab": base_attack_bonus(person.level, cls.bab_progression),
+        "saves": tuple(base_save(person.level, p) for p in
+                       (cls.fort_progression, cls.ref_progression, cls.will_progression)),
+        "scores": scores_of(person), "size": person.race.size, "base_speed": person.race.base_speed,
+        "hit_points": person.hit_points, "effects": effects, "feats": person.feats or [],
+        "proficient": (lambda slug, item: can_use_weapon(slug, item, settings, race_weapons))
+        if settings else None,
+        "armor_speed_unaffected": any(trait.slug == "dwarf-armor-speed" for trait in traits),
+        "skills": person.skills or {},
+        "class_skill": lambda name: experts_choose or is_class_skill(name, cls.class_skills),
+        "equipment": person.equipment or [],
+        "coins_cp": (person.wealth_gp or 0) * 100 - summary_total,
+        "languages": person.languages or [], "spellcasting": person.spellcasting or {},
+    }, catalog)
+    sheet["skill_budget"] = budget
+    sheet["special_abilities"] = (
+        [{"name": f["name"], "slug": f.get("slug", ""),
+          "source": _("class, level %(level)s") % {"level": f.get("level", "?")}}
+         for f in person.class_features or []]
+        + [{"name": trait.name, "source": _("race"), "slug": ""} for trait in traits])
+    return sheet

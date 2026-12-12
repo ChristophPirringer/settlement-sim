@@ -63,7 +63,9 @@ def person_edit(request, pk, number):
                 magic = dict(magic, domains=sorted(spells.cleaned_data["domains"]))
             person.spellcasting = magic
             person.equipment = [
-                {"slug": row["item"], "count": row["count"], **({"masterwork": True} if row.get("masterwork") else {})}
+                {"slug": row["item"], "count": row["count"],
+                 **({"masterwork": True} if row.get("masterwork") else {}),
+                 **({"enhancement": row["enhancement"]} if row.get("enhancement") else {})}
                 for row in equipment.cleaned_data
                 if row and not row.get("DELETE") and row.get("item")
             ]
@@ -88,7 +90,8 @@ def person_edit(request, pk, number):
             for f in person.feats or ()])
         spells = MagicForm(magic=magic, domain_count=domain_count, prefix="magic")
         equipment = EquipmentFormSet(prefix="equipment", initial=[
-            {"item": e["slug"], "count": e.get("count", 1), "masterwork": e.get("masterwork", False)}
+            {"item": e["slug"], "count": e.get("count", 1), "masterwork": e.get("masterwork", False),
+             "enhancement": e.get("enhancement")}
             for e in person.equipment or ()])
         personal = PersonalFormSet(prefix="personal", initial=[
             {"item": e["slug"], "detail": e.get("detail", "")} for e in person.personal_items or ()])

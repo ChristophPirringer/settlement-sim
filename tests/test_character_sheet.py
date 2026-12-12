@@ -189,12 +189,13 @@ def test_skills_show_their_cost_and_half_ranks_add_nothing(owner_client, town):
     warrior.int_score = 10
     warrior.save()
     response = owner_client.get(reverse("world:person_detail", args=[town.pk, warrior.number]))
-    rows = {row["name"]: row for row in response.context["skills"]}
+    sheet = response.context["sheet"]
+    rows = {row["name"]: row for row in sheet["skills"]}
     assert rows["Ride"]["class_skill"] and rows["Ride"]["cost"] == 2
     assert not rows["Diplomacy"]["class_skill"] and rows["Diplomacy"]["cost"] == 3
     # 1.5 ranks count as 1 in a check.
-    assert rows["Diplomacy"]["total"] == 1 + rows["Diplomacy"]["modifier"] + rows["Diplomacy"]["other"]
-    budget = response.context["skill_budget"]
+    assert rows["Diplomacy"]["total"] == 1 + rows["Diplomacy"]["modifier"] + rows["Diplomacy"]["misc"]
+    budget = sheet["skill_budget"]
     assert budget["spent"] == 5
     assert budget["available"] == 2 * 4 + 2 * (warrior.level - 1) + (
         warrior.level + 3 if warrior.race.slug == "human" else 0)

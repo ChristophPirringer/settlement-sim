@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% load i18n %}
+
+{% block title %}{{ role.name }} | Settlement Simulator{% endblock %}
+
+{% block content %}
+  <p><a href="{% url 'rules:role_list' %}">&larr; {% trans "All roles" %}</a></p>
+  <h1>{{ role.name }}</h1>
+  {% if user.is_superuser %}<p><a href="{% url 'rules:editor_edit' 'roles' role.pk %}">{% trans "Edit" %}</a></p>{% endif %}
+  <p class="muted">{{ role.get_category_display }}</p>
+  {{ role.description|linebreaks }}
+
+  <dl class="facts">
+    <dt>{% trans "Seats" %}</dt>
+    <dd>{% for size, text, carried in seats %}{% trans size %} {{ text }}{% if carried %}*{% endif %}{% if not forloop.last %}; {% endif %}{% endfor %}
+      <br><span class="muted">{% trans "* carried over from a smaller size" %}</span></dd>
+    <dt>{% trans "Importance" %}</dt>
+    <dd>{{ role.get_importance_display }}</dd>
+    {% if successor %}<dt>{% trans "Succeeded in larger settlements by" %}</dt>
+    <dd><a href="{% url 'rules:role_detail' successor.slug %}">{{ successor.name }}</a></dd>{% endif %}
+    <dt>{% trans "Likely NPC classes" %}</dt>
+    <dd>{% for cls in npc_classes %}<a href="{% url 'rules:class_detail' cls.slug %}">{{ cls.name }}</a>{% if not forloop.last %}, {% endif %}{% empty %}—{% endfor %}</dd>
+    <dt>{% trans "Likely player classes" %}</dt>
+    <dd>{% for cls in pc_classes %}<a href="{% url 'rules:class_detail' cls.slug %}">{{ cls.name }}</a>{% if not forloop.last %}, {% endif %}{% empty %}—{% endfor %}</dd>
+    <dt>{% trans "Fitting professions" %}</dt>
+    <dd>{{ professions|join:", "|default:"—" }}{% if role.profession_categories %}{% if professions %}; {% endif %}{% trans "any job in" %} {{ role.profession_categories|join:", " }}{% endif %}</dd>
+    <dt>{% trans "Fitting workplaces" %}</dt>
+    <dd>{% for business in businesses %}<a href="{% url 'rules:business_detail' business.slug %}">{{ business.name }}</a>{% if not forloop.last %}, {% endif %}{% empty %}—{% endfor %}{% if role.requires_business %} <span class="muted">({% trans "only where there is one; at most one seat per workplace" %})</span>{% endif %}</dd>
+    {% if role.qualities %}<dt>{% trans "Prefers" %}</dt><dd>{{ role.qualities|join:", " }}</dd>{% endif %}
+    {% if rules %}<dt>{% trans "Settlement" %}</dt><dd>{{ rules|join:"; " }}</dd>{% endif %}
+  </dl>
+{% endblock %}

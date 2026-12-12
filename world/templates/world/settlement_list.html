@@ -6,6 +6,15 @@
 {% block content %}
   <h1>{% trans "My settlements" %}</h1>
   <p><a class="button" href="{% url 'world:settlement_create' %}">{% trans "New settlement" %}</a></p>
+  <details class="import-box">
+    <summary>{% trans "Import a settlement" %}</summary>
+    <form method="post" action="{% url 'world:settlement_import' %}" enctype="multipart/form-data">
+      {% csrf_token %}
+      <p><input type="file" name="file" accept=".zip" required>
+        <button type="submit">{% trans "Import" %}</button></p>
+      <p class="muted">{% trans "A ZIP file from \"Export settlement\": the settlement with all its people, families and businesses becomes a new settlement of yours." %}</p>
+    </form>
+  </details>
 
   {% if settlements %}
     <table>

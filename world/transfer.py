@@ -1,0 +1,384 @@
+"""Exporting and importing people, businesses and settlements as CSV.
+
+Files
+- people.csv: one row per person. Rules entries (race, class, deity,
+  profession) by slug; the sheet's lists (skills, feats, spells, equipment,
+  ...) as JSON in their cell. "key" is the person's number in the settlement
+  they come from; partner, mother and father refer to other rows by that key,
+  workplace to a business by "<business type>#<number>".
+- businesses.csv: one row per business: key, type, number, deity, owner.
+- settlement.csv: one row: name, population, seed, terrain tags, sliders,
+  dominant races and the generation fingerprint.
+- roles.csv (settlement ZIP only): one row per seat of a settlement role:
+  role slug, seat, holder and predecessor (person keys), vacancy.
+
+A single person or a list of people is exported as people.csv; businesses as
+a ZIP with businesses.csv and the people.csv of their owners and staff; a
+whole settlement as a ZIP with all three, the light records (children,
+relatives elsewhere, the dead) included.
+
+Importing adds to a settlement (people.csv, or a businesses ZIP) or creates
+a new one (a settlement ZIP). Imported people get new numbers after the
+existing ones and businesses the next free number of their type. Links
+between rows are kept when both ends are in the file; links to anyone not
+in the file are dropped. Unknown rules entries: a row without a known race
+is skipped, other unknown entries are left empty; the import reports both.
+Imported people and businesses count as edited by hand (generating again
+asks first).
+"""
+import csv
+import io
+import json
+import zipfile
+
+from django.db import transaction
+from django.db.models import Max
+from django.utils.translation import gettext as _
+
+from rules.models import BusinessType, CharacterClass, Deity, Profession, Race, Role
+
+from .models import AgeGroup, Business, MaritalStatus, Office, Person, Presence, Settlement, Sex, Vacancy
+
+PEOPLE_COLUMNS = [
+    "key", "given_name", "family_name", "birth_family_name", "sex", "age", "age_group",
+    "presence", "died_years_ago", "race", "class", "level",
+    "str", "dex", "con", "int", "wis", "cha", "hit_points", "wealth_gp", "alignment",
+    "deity", "profession", "marital_status", "partner", "mother", "father", "workplace",
+    "skills", "feats", "class_features", "spellcasting", "equipment", "personal_items",
+    "languages",
+]
+JSON_COLUMNS = {"skills": dict, "feats": list, "class_features": list, "spellcasting": dict,
+                "equipment": list, "personal_items": list, "languages": list}
+BUSINESS_COLUMNS = ["key", "business_type", "number", "deity", "owner"]
+ROLE_COLUMNS = ["role", "seat", "holder", "vacancy", "predecessor"]
+SETTLEMENT_COLUMNS = ["name", "population", "seed", "tags", "parameters", "dominant_races",
+                      "people_fingerprint"]
+MAX_UPLOAD_BYTES = 20 * 1024 * 1024
+MAX_ROWS = 20000
+
+
+class TransferError(Exception):
+    """The file cannot be imported at all (wrong kind, broken, too big)."""
+
+
+def business_key(business):
+    return f"{business.business_type.slug}#{business.number}"
+
+
+# --- Export ------------------------------------------------------------------------
+
+def _csv(columns, rows):
+    out = io.StringIO()
+    writer = csv.DictWriter(out, fieldnames=columns, lineterminator="\n")
+    writer.writeheader()
+    for row in rows:
+        writer.writerow(row)
+    # A byte order mark lets spreadsheet programs read the file as UTF-8.
+    return ("﻿" + out.getvalue()).encode("utf-8")
+
+
+def person_row(person, numbers):
+    """One person as a CSV row. numbers: {pk: number} of everyone exported."""
+    def ref(pk):
+        return numbers.get(pk, "") if pk else ""
+
+    return {
+        "key": person.number, "given_name": person.given_name, "family_name": person.family_name,
+        "birth_family_name": person.birth_family_name, "sex": person.sex, "age": person.age,
+        "age_group": person.age_group, "presence": person.presence,
+        "died_years_ago": "" if person.died_years_ago is None else person.died_years_ago,
+        "race": person.race.slug,
+        "class": person.character_class.slug if person.character_class else "",
+        "level": person.level,
+        **{ability: getattr(person, f"{ability}_score")
+           for ability in ("str", "dex", "con", "int", "wis", "cha")},
+        "hit_points": person.hit_points, "wealth_gp": person.wealth_gp,
+        "alignment": person.alignment, "deity": person.deity.slug if person.deity else "",
+        "profession": person.profession.slug if person.profession else "",
+        "marital_status": person.marital_status, "partner": ref(person.partner_id),
+        "mother": ref(person.mother_id), "father": ref(person.father_id),
+        "workplace": business_key(person.workplace) if person.workplace else "",
+        **{column: json.dumps(getattr(person, column) or kind(), ensure_ascii=False)
+           for column, kind in JSON_COLUMNS.items()},
+    }
+
+
+def _people(queryset):
+    return list(queryset.select_related(
+        "race", "character_class", "deity", "profession", "workplace__business_type")
+        .order_by("index"))
+
+
+def people_csv(queryset):
+    people = _people(queryset)
+    numbers = {person.pk: person.number for person in people}
+    return _csv(PEOPLE_COLUMNS, [person_row(person, numbers) for person in people])
+
+
+def businesses_csv(businesses):
+    return _csv(BUSINESS_COLUMNS, [{
+        "key": business_key(b), "business_type": b.business_type.slug, "number": b.number,
+        "deity": b.deity.slug if b.deity else "", "owner": b.owner.number if b.owner else "",
+    } for b in businesses])
+
+
+def _zip(files):
+    out = io.BytesIO()
+    with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as archive:
+        for name, data in files.items():
+            archive.writestr(name, data)
+    return out.getvalue()
+
+
+def businesses_zip(settlement, businesses):
+    """The businesses with their owners and staff."""
+    businesses = list(businesses.select_related("business_type", "deity", "owner"))
+    people = Person.records.filter(settlement=settlement).filter(
+        workplace__in=businesses) | Person.records.filter(
+        pk__in=[b.owner_id for b in businesses if b.owner_id])
+    return _zip({"businesses.csv": businesses_csv(businesses), "people.csv": people_csv(people.distinct())})
+
+
+def settlement_zip(settlement):
+    row = {
+        "name": settlement.name, "population": settlement.population, "seed": settlement.seed,
+        "tags": json.dumps(settlement.tags or [], ensure_ascii=False),
+        "parameters": json.dumps(settlement.parameters or {}, ensure_ascii=False),
+        "dominant_races": " ".join(settlement.dominant_races.values_list("slug", flat=True)),
+        "people_fingerprint": settlement.people_fingerprint,
+    }
+    businesses = settlement.businesses.select_related("business_type", "deity", "owner")
+    return _zip({
+        "settlement.csv": _csv(SETTLEMENT_COLUMNS, [row]),
+        "people.csv": people_csv(Person.records.filter(settlement=settlement)),
+        "businesses.csv": businesses_csv(businesses),
+        "roles.csv": _csv(ROLE_COLUMNS, [{
+            "role": office.role.slug, "seat": office.seat,
+            "holder": office.holder.number if office.holder else "",
+            "vacancy": office.vacancy,
+            "predecessor": office.predecessor.number if office.predecessor else "",
+        } for office in settlement.offices.select_related("role", "holder", "predecessor")]),
+    })
+
+
+# --- Import ------------------------------------------------------------------------
+
+def _read_csv(data, columns, name):
+    try:
+        text = data.decode("utf-8-sig")
+    except UnicodeDecodeError:
+        raise TransferError(_("%(file)s is not a UTF-8 text file.") % {"file": name})
+    reader = csv.DictReader(io.StringIO(text))
+    missing = [c for c in columns if c not in (reader.fieldnames or ())]
+    if missing:
+        raise TransferError(_("%(file)s lacks the columns: %(columns)s.")
+                           % {"file": name, "columns": ", ".join(missing)})
+    rows = list(reader)
+    if len(rows) > MAX_ROWS:
+        raise TransferError(_("%(file)s has more than %(max)s rows.") % {"file": name, "max": MAX_ROWS})
+    return rows
+
+
+def read_upload(upload):
+    """{"people": rows, "businesses": rows?, "settlement": row?} from an uploaded
+    .csv (people) or .zip file."""
+    if upload.size > MAX_UPLOAD_BYTES:
+        raise TransferError(_("The file is larger than 20 MB."))
+    data = upload.read()
+    if zipfile.is_zipfile(io.BytesIO(data)):
+        with zipfile.ZipFile(io.BytesIO(data)) as archive:
+            names = set(archive.namelist())
+            if "people.csv" not in names:
+                raise TransferError(_("The ZIP file has no people.csv."))
+            if sum(info.file_size for info in archive.infolist()) > 10 * MAX_UPLOAD_BYTES:
+                raise TransferError(_("The ZIP file unpacks to more than 200 MB."))
+            content = {"people": _read_csv(archive.read("people.csv"), PEOPLE_COLUMNS, "people.csv")}
+            if "businesses.csv" in names:
+                content["businesses"] = _read_csv(archive.read("businesses.csv"), BUSINESS_COLUMNS,
+                                                  "businesses.csv")
+            if "roles.csv" in names:
+                content["roles"] = _read_csv(archive.read("roles.csv"), ROLE_COLUMNS, "roles.csv")
+            if "settlement.csv" in names:
+                rows = _read_csv(archive.read("settlement.csv"), SETTLEMENT_COLUMNS, "settlement.csv")
+                if len(rows) != 1:
+                    raise TransferError(_("settlement.csv must have exactly one row."))
+                content["settlement"] = rows[0]
+            return content
+    return {"people": _read_csv(data, PEOPLE_COLUMNS, upload.name)}
+
+
+class _Lookup:
+    """Rules entries by slug, loaded once per import."""
+
+    def __init__(self):
+        self.races = {r.slug: r for r in Race.objects.all()}
+        self.classes = {c.slug: c for c in CharacterClass.objects.all()}
+        self.deities = {d.slug: d for d in Deity.objects.all()}
+        self.professions = {p.slug: p for p in Profession.objects.all()}
+        self.business_types = {b.slug: b for b in BusinessType.objects.all()}
+
+
+def _int(value, default=0, low=0, high=10**9):
+    try:
+        number = int(float(value))
+    except (TypeError, ValueError):
+        return default
+    return max(low, min(high, number))
+
+
+def _choice(value, choices, default):
+    return value if value in choices else default
+
+
+def _json(value, kind):
+    try:
+        parsed = json.loads(value) if value else kind()
+    except (TypeError, ValueError):
+        return kind()
+    return parsed if isinstance(parsed, kind) else kind()
+
+
+@transaction.atomic
+def import_into(settlement, content, lookup=None):
+    """Add the people (and businesses) of an upload to a settlement.
+
+    Returns {"people": n, "businesses": n, "warnings": [text]}.
+    """
+    lookup = lookup or _Lookup()
+    warnings = []
+    business_rows = content.get("businesses") or []
+    people_rows = content["people"]
+
+    # Businesses first (people point to them), each with the next free number.
+    businesses = {}
+    for row in business_rows:
+        business_type = lookup.business_types.get(row["business_type"])
+        if business_type is None:
+            warnings.append(_("Business %(key)s skipped: unknown business type %(type)s.")
+                            % {"key": row["key"], "type": row["business_type"]})
+            continue
+        top = settlement.businesses.filter(business_type=business_type).aggregate(Max("number"))
+        number = (top["number__max"] or 0) + 1
+        deity = lookup.deities.get(row["deity"]) if row["deity"] else None
+        if row["deity"] and deity is None:
+            warnings.append(_("Business %(key)s: unknown deity %(deity)s left out.")
+                            % {"key": row["key"], "deity": row["deity"]})
+        businesses[row["key"]] = (Business.objects.create(
+            settlement=settlement, business_type=business_type, number=number, deity=deity,
+            edited=True), row["owner"])
+
+    next_index = (Person.records.filter(settlement=settlement).aggregate(Max("index"))["index__max"]
+                  if Person.records.filter(settlement=settlement).exists() else None)
+    next_index = 0 if next_index is None else next_index + 1
+    created = {}
+    links = []
+    for row in people_rows:
+        key = row["key"]
+        race = lookup.races.get(row["race"])
+        if race is None:
+            warnings.append(_("Person %(key)s skipped: unknown race %(race)s.")
+                            % {"key": key, "race": row["race"]})
+            continue
+        fields = {}
+        for column, model_field, table in (("class", "character_class", lookup.classes),
+                                           ("deity", "deity", lookup.deities),
+                                           ("profession", "profession", lookup.professions)):
+            value = row[column]
+            fields[model_field] = table.get(value) if value else None
+            if value and fields[model_field] is None:
+                warnings.append(_("Person %(key)s: unknown %(what)s %(slug)s left out.")
+                                % {"key": key, "what": column, "slug": value})
+        person = Person(
+            settlement=settlement, index=next_index, race=race,
+            given_name=row["given_name"][:40], family_name=row["family_name"][:40],
+            birth_family_name=row["birth_family_name"][:40],
+            sex=_choice(row["sex"], Sex.values, Sex.FEMALE),
+            age=_int(row["age"], 30, 0, 2000),
+            age_group=_choice(row["age_group"], AgeGroup.values, AgeGroup.ADULT),
+            presence=_choice(row["presence"], Presence.values, Presence.RESIDENT),
+            died_years_ago=_int(row["died_years_ago"], None, 0, 2000) if row["died_years_ago"] else None,
+            level=_int(row["level"], 1, 1, 40),
+            hit_points=_int(row["hit_points"], 0, 0, 30000),
+            wealth_gp=_int(row["wealth_gp"], 0),
+            alignment=row["alignment"] if len(row["alignment"]) <= 2 else "",
+            marital_status=_choice(row["marital_status"], MaritalStatus.values, MaritalStatus.SINGLE),
+            edited=True, **fields,
+            **{f"{a}_score": _int(row[a], 10, 1, 99) for a in ("str", "dex", "con", "int", "wis", "cha")},
+            **{column: _json(row[column], kind) for column, kind in JSON_COLUMNS.items()},
+        )
+        workplace = businesses.get(row["workplace"], (None, None))[0] if row["workplace"] else None
+        person.workplace = workplace
+        person.save()
+        created[key] = person
+        links.append((person, row))
+        next_index += 1
+
+    # Links inside the file: partners, parents, owners.
+    dropped = 0
+    for person, row in links:
+        changed = False
+        for column in ("mother", "father", "partner"):
+            if not row[column]:
+                continue
+            other = created.get(row[column])
+            if other is None:
+                dropped += 1
+                continue
+            if column == "partner" and Person.records.filter(partner=other).exclude(pk=person.pk).exists():
+                dropped += 1
+                continue
+            setattr(person, column, other)
+            changed = True
+        if changed:
+            person.save(update_fields=["mother", "father", "partner"])
+    for business, owner_key in businesses.values():
+        owner = created.get(owner_key) if owner_key else None
+        if owner:
+            business.owner = owner
+            business.save(update_fields=["owner"])
+    if dropped:
+        warnings.append(_("%(count)s family links to people outside the file were left out.")
+                        % {"count": dropped})
+    return {"people": len(created), "businesses": len(businesses), "warnings": warnings,
+            "created": created}
+
+
+@transaction.atomic
+def import_settlement(owner, content):
+    """A new settlement from a settlement ZIP. Returns (settlement, report)."""
+    row = content.get("settlement")
+    if row is None:
+        raise TransferError(_("This file holds no settlement (settlement.csv is missing)."))
+    lookup = _Lookup()
+    settlement = Settlement.objects.create(
+        owner=owner, name=(row["name"] or _("Imported settlement"))[:100],
+        population=_int(row["population"], 100, 1, 10**7), seed=_int(row["seed"], 1),
+        tags=_json(row["tags"], list), parameters=_json(row["parameters"], dict),
+        people_fingerprint=row["people_fingerprint"][:64],
+    )
+    races = [lookup.races[slug] for slug in row["dominant_races"].split() if slug in lookup.races]
+    settlement.dominant_races.set(races)
+    report = import_into(settlement, content, lookup)
+    created = report.pop("created")
+    roles = {role.slug: role for role in Role.objects.all()}
+    vacancies = set(Vacancy.values)
+    offices, skipped = [], set()
+    for row in content.get("roles") or []:
+        role = roles.get(row["role"])
+        if role is None:
+            skipped.add(row["role"])
+            continue
+        offices.append(Office(
+            settlement=settlement, role=role, seat=_int(row["seat"], 1, 1, 1000),
+            holder=created.get(row["holder"]), predecessor=created.get(row["predecessor"]),
+            vacancy=row["vacancy"] if row["vacancy"] in vacancies else ""))
+    for office in offices:
+        if office.holder is None and not office.vacancy:
+            office.vacancy = Vacancy.UNFILLED
+    Office.objects.bulk_create(offices, ignore_conflicts=True)
+    if skipped:
+        report["warnings"].append(_("Unknown roles left out: %(roles)s.") % {"roles": ", ".join(sorted(skipped))})
+    # A whole settlement comes as it was: not marked as edited by hand.
+    Person.records.filter(settlement=settlement).update(edited=False)
+    settlement.businesses.update(edited=False)
+    return settlement, report

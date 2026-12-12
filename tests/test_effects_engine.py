@@ -47,7 +47,7 @@ def test_valid_effects_pass_validation():
 @pytest.mark.parametrize("bad", [
     "bonus",                                                            # not a dictionary
     {"bonus": 2, "type": "racial"},                                     # no target
-    {"target": "speed", "bonus": 2, "type": "racial"},                  # unknown target
+    {"target": "flight", "bonus": 2, "type": "racial"},                  # unknown target
     {"target": "skill.Listen", "bonus": 2, "type": "racial"},           # capital letter
     {"target": "skill.", "bonus": 2, "type": "racial"},                 # empty skill name
     {"target": "ac", "bonus": 0, "type": "racial"},                     # zero

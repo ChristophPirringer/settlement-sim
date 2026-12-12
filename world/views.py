@@ -1,26 +1,24 @@
-import math
-
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.paginator import Paginator
 from django.db.models import Count, F, Q
+from django.http import Http404, HttpResponse
 from django.utils.http import urlencode
+from django.utils.text import slugify
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils.translation import gettext as _
 from django.utils.translation import gettext_lazy
 from django.views.decorators.http import require_POST
 
-from engine.abilities import ABILITIES, modifier
-from engine.combat import derived_stats
+from engine.character_sheet import sheet_skill_rows
 from engine.parameters import PARAMETERS
-from engine.feats import feat_effects, skill_bonus
-from engine.skills import SKILL_ABILITIES, base_skill
 from rules.models import BusinessType, CharacterClass, Deity, Domain, Feat, Race, Spell
 
 from .forms import SettlementForm
 from .generation import GENERATION_LIMIT, GenerationError, generate_people, people_status
 from .models import AgeGroup, Business, MaritalStatus, Person, Presence, Settlement, Sex
-from .sheet import equipment_summary, sheet_warnings, skill_budget
+from .sheet import character_sheet, equipment_summary, sheet_warnings
+from .sheet_pdf import SheetMissing, render_sheet
 from .couples import couple_stats
 from .previews import (
     business_rows, class_counts, faith_counts, highest_levels, holy_site_rows, race_counts,
@@ -118,8 +116,14 @@ def settlement_detail(request, pk):
     # The stored people: how many exist, and whether they still match the inputs.
     people_count = settlement.people.count()
 
+    # Leading figures (importance 1) go at the top of the page.
+    leaders = list(settlement.offices.filter(role__importance=1)
+                   .select_related("role", "holder__character_class", "holder__profession")
+                   .order_by("role__category", "role__name", "seat"))
+
     context = {
         "settlement": settlement,
+        "leaders": leaders,
         "sliders": [(PARAMETERS[name], value) for name, value in parameters.items()],
         "race_rows": race_rows,
         "business_rows": businesses,
@@ -368,44 +372,43 @@ def person_detail(request, pk, number):
     family += [_relative("grandchild", grandchild) for grandchild in records.filter(
         Q(mother__in=children) | Q(father__in=children)).order_by("index")]
 
-    stats = None
-    skills = []
-    budget = None
-    if person.character_class:
-        scores = {ability: getattr(person, f"{ability}_score") for ability in ABILITIES}
-        # Racial traits and feats (Alertness, Iron Will, Skill Focus, ...).
-        effects = [e for trait in person.race.traits.all() for e in trait.effects]
-        effects += feat_effects(person.feats or [])
-        character_class = person.character_class
-        stats = derived_stats(
-            person.level, character_class.bab_progression,
-            (character_class.fort_progression, character_class.ref_progression,
-             character_class.will_progression),
-            scores, person.race.size, effects,
-        )
-        budget = skill_budget(person)
-        for name, ranks in sorted(person.skills.items(), key=lambda item: (-item[1], item[0])):
-            ability = SKILL_ABILITIES.get(base_skill(name))
-            bonus = modifier(scores[ability]) if ability else 0
-            other = skill_bonus(effects, name)
-            # A half rank (cross-class) adds nothing to a check: whole ranks only.
-            skills.append({"name": name, "ranks": ranks, "ability": ability or "",
-                           "modifier": bonus, "other": other,
-                           "class_skill": budget["class_skill"][name],
-                           "cost": budget["cost"][name],
-                           "total": math.floor(ranks) + bonus + other})
+    sheet = character_sheet(person)
+    if sheet:
+        sheet["sheet_skills"] = sheet_skill_rows(sheet["skills"])
 
     return render(request, "world/person_detail.html", {
         "settlement": settlement, "person": person, "family": family,
-        "stats": stats, "skills": skills, "skill_budget": budget,
-        "status": life_status(person),
-        "abilities": [(ability.capitalize(), getattr(person, f"{ability}_score"))
-                      for ability in ABILITIES],
+        "sheet": sheet, "status": life_status(person),
+        "offices": person.offices.select_related("role").order_by("role__name", "seat"),
+        "former_offices": person.former_offices.select_related("role").order_by("role__name"),
         "feats": feat_rows(person.feats or []),
         "magic": magic_view(person.spellcasting or {}),
         "warnings": sheet_warnings(person),
         "equipment": equipment_summary(person) if person.is_resident else None,
     })
+
+
+@login_required
+def person_sheet_pdf(request, pk, number):
+    """The person as a filled-in D&D 3.5 character record sheet (PDF)."""
+    settlement = get_object_or_404(Settlement, pk=pk, owner=request.user)
+    person = get_object_or_404(
+        Person.objects.select_related("race", "character_class", "deity"),
+        settlement=settlement, index=number - 1)
+    sheet = character_sheet(person)
+    if sheet is None:
+        raise Http404("This person has no character sheet.")
+    try:
+        data = render_sheet(person, sheet, feat_rows(person.feats or []),
+                            magic_view(person.spellcasting or {}), equipment_summary(person),
+                            settlement.name)
+    except SheetMissing as missing:
+        return render(request, "world/sheet_missing.html",
+                      {"settlement": settlement, "person": person, "path": str(missing)}, status=503)
+    response = HttpResponse(data, content_type="application/pdf")
+    filename = slugify(person.full_name or f"person-{person.number}") or "character"
+    response["Content-Disposition"] = f'attachment; filename="{filename}-character-sheet.pdf"'
+    return response
 
 
 # How a feat was gained, as shown on the person page.
@@ -527,10 +530,11 @@ def people_generate(request, pk):
     # Hand edits are lost when the people are generated again: ask first.
     edited_people = Person.records.filter(settlement=settlement, edited=True).count()
     edited_businesses = settlement.businesses.filter(edited=True).count()
-    if (edited_people or edited_businesses) and request.POST.get("confirm") != "yes":
+    edited_offices = settlement.offices.filter(edited=True).count()
+    if (edited_people or edited_businesses or edited_offices) and request.POST.get("confirm") != "yes":
         return render(request, "world/generate_confirm.html", {
             "settlement": settlement, "edited_people": edited_people,
-            "edited_businesses": edited_businesses,
+            "edited_businesses": edited_businesses, "edited_offices": edited_offices,
         })
     try:
         count = generate_people(settlement)

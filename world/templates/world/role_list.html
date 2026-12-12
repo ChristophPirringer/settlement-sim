@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% load i18n %}
+
+{% block title %}{% trans "Roles" %} | {{ settlement.name }} | Settlement Simulator{% endblock %}
+
+{% block content %}
+  <p><a href="{% url 'world:settlement_detail' settlement.pk %}">&larr; {{ settlement.name }}</a></p>
+  <h1>{% trans "Roles in" %} {{ settlement.name }}</h1>
+
+  {% if seat_count %}
+    <p class="muted">{% blocktrans with size=size_name %}The offices and positions of note of a {{ size }}, from the settlement roles catalogue. A role is not a class or a profession: it is held by an inhabitant whose profession, workplace, class, level and standing fit, or it is vacant. In small places one person may hold several roles.{% endblocktrans %}</p>
+    <p>{% blocktrans with held=held vacant=vacant total=seat_count %}{{ total }} seats: {{ held }} held, {{ vacant }} vacant.{% endblocktrans %}</p>
+    {% for label, rows in sections %}
+      <h2>{{ label }}</h2>
+      <div class="table-scroll">
+        <table>
+          <thead><tr><th>{% trans "Role" %}</th><th>{% trans "Holder" %}</th><th>{% trans "Profession" %}</th><th>{% trans "Class" %}</th><th></th></tr></thead>
+          <tbody>
+            {% for role, offices in rows %}
+              {% for office in offices %}
+                <tr>
+                  <td>{% if forloop.first %}<a href="{% url 'rules:role_detail' role.slug %}" title="{{ role.description }}">{{ role.name }}</a>{% endif %}{% if offices|length > 1 %} <span class="muted">{{ office.seat }}</span>{% endif %}</td>
+                  {% if office.holder %}
+                    <td><a href="{% url 'world:person_detail' settlement.pk office.holder.number %}">#{{ office.holder.number }} {{ office.holder.full_name }}</a></td>
+                    <td>{{ office.holder.profession.name|default:"—" }}</td>
+                    <td>{% if office.holder.character_class %}{{ office.holder.character_class.name }} {{ office.holder.level }}{% else %}—{% endif %}</td>
+                  {% else %}
+                    <td colspan="3"><em>{% trans "Vacant" %}</em>: {{ office.get_vacancy_display }}{% if office.predecessor %} (<a href="{% url 'world:person_detail' settlement.pk office.predecessor.number %}">{{ office.predecessor.full_name }}</a>){% endif %}</td>
+                  {% endif %}
+                  <td><a href="{% url 'world:office_edit' settlement.pk office.pk %}">{% trans "Edit" %}</a>{% if office.edited %} <span class="muted">({% trans "edited" %})</span>{% endif %}</td>
+                </tr>
+              {% endfor %}
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% endfor %}
+  {% else %}
+    <p>{% trans "No roles yet: they are generated together with the people." %}</p>
+  {% endif %}
+{% endblock %}

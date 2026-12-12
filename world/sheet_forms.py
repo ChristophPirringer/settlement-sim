@@ -6,7 +6,7 @@ from rules.models import (
     CharacterClass, Deity, Domain, Feat, Item, ItemCategory, PersonalItem, Profession, Race, Spell,
 )
 
-from .models import Business, Person
+from .models import Business, Office, Person, Vacancy
 
 # How a feat was gained; "manual" for feats added on the sheet.
 FEAT_SOURCE_CHOICES = [
@@ -27,6 +27,9 @@ class PersonForm(forms.ModelForm):
             "str_score", "dex_score", "con_score", "int_score", "wis_score", "cha_score",
         ]
 
+    languages = forms.CharField(label=_("Languages"), required=False, max_length=500,
+                                help_text=_("Separated by commas."))
+
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         person = self.instance
@@ -40,6 +43,14 @@ class PersonForm(forms.ModelForm):
             settlement=person.settlement).select_related("business_type", "deity")
         self.fields["level"].min_value = 1
         self.fields["level"].widget.attrs["min"] = 1
+        self.fields["languages"].initial = ", ".join(person.languages or ())
+
+    def clean_languages(self):
+        return [part.strip() for part in self.cleaned_data["languages"].split(",") if part.strip()]
+
+    def save(self, commit=True):
+        self.instance.languages = self.cleaned_data["languages"]
+        return super().save(commit)
 
 
 class SkillRow(forms.Form):
@@ -66,6 +77,8 @@ class EquipmentRow(forms.Form):
     count = forms.IntegerField(label=_("Count"), min_value=1, initial=1)
     masterwork = forms.BooleanField(label=_("Masterwork"), required=False,
                                     help_text=_("Weapons, armor and shields only."))
+    enhancement = forms.IntegerField(label=_("Enhancement"), required=False, min_value=0, max_value=5,
+                                     help_text=_("+1 to +5, weapons, armor and shields only."))
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
@@ -170,3 +183,29 @@ class BusinessForm(forms.ModelForm):
         self.fields["staff"].initial = list(self.instance.staff.values_list("pk", flat=True))
         self.fields["deity"].queryset = Deity.objects.filter(is_active=True) | Deity.objects.filter(
             pk=self.instance.deity_id)
+
+
+class OfficeForm(forms.ModelForm):
+    """One seat of a settlement role: who holds it, or why it is vacant."""
+
+    class Meta:
+        model = Office
+        fields = ["holder", "vacancy"]
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["holder"].queryset = Person.objects.filter(
+            settlement=self.instance.settlement).select_related("profession").order_by("index")
+        self.fields["holder"].label_from_instance = lambda p: f"#{p.number} {p.full_name}" + (
+            f" ({p.profession.name})" if p.profession else "")
+        self.fields["holder"].help_text = _("Empty: the seat is vacant.")
+
+    def clean(self):
+        data = super().clean()
+        if data.get("holder"):
+            data["vacancy"] = ""
+        elif not data.get("vacancy"):
+            data["vacancy"] = Vacancy.UNFILLED
+        if data.get("vacancy") != Vacancy.DIED:
+            self.instance.predecessor = None
+        return data

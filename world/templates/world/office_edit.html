@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% load i18n %}
+
+{% block title %}{{ office.role.name }} | {{ settlement.name }} | Settlement Simulator{% endblock %}
+
+{% block content %}
+  <p><a href="{% url 'world:role_list' settlement.pk %}">&larr; {% trans "Roles in" %} {{ settlement.name }}</a></p>
+  <h1>{{ office.role.name }}{% if office.seat > 1 %} <span class="muted">{{ office.seat }}</span>{% endif %}</h1>
+  <p class="muted">{{ office.role.description }}</p>
+  <form method="post">
+    {% csrf_token %}
+    {{ form.non_field_errors }}
+    {% for field in form %}<div class="field">{{ field.as_field_group }}</div>{% endfor %}
+    <p class="muted">{% trans "Anyone may hold the role, fitting or not, and a person may hold several roles; regenerating the people asks first, as with edited character sheets." %}</p>
+    <button type="submit">{% trans "Save" %}</button>
+  </form>
+{% endblock %}

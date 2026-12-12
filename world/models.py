@@ -4,6 +4,7 @@ from django.conf import settings
 from django.core.exceptions import ValidationError
 from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models
+from django.utils.translation import gettext_lazy as _
 
 from engine.demographics import community_size
 from engine.marriage import may_have_children
@@ -209,6 +210,8 @@ class Person(models.Model):
     # equipment is coins and savings.
     equipment = models.JSONField(default=list, blank=True)
     personal_items = models.JSONField(default=list, blank=True)
+    # Languages spoken: the race's own plus bonus languages for Intelligence.
+    languages = models.JSONField(default=list, blank=True)
 
     # Marital status and partner (engine/marriage.py). A married or courting
     # person has a partner with the same status, and the link goes both ways.
@@ -347,3 +350,39 @@ class Business(models.Model):
             return f"{self.business_type.name} #{self.number} ({self.deity.name})"
         return f"{self.business_type.name} #{self.number}"
 
+
+
+class Vacancy(models.TextChoices):
+    """Why a seat has no holder (engine/roles.py)."""
+    NONE = "", _("Held")
+    DIED = "died", _("The previous holder died recently")
+    LEFT = "left", _("The previous holder left")
+    CONTESTED = "contested", _("The office is contested")
+    UNFILLED = "unfilled", _("No suitable candidate")
+
+
+class Office(models.Model):
+    """One seat of a settlement role (rules.Role): "Village council, seat 3"
+    and who holds it, or why it is vacant. Generated with the people."""
+
+    settlement = models.ForeignKey(Settlement, on_delete=models.CASCADE, related_name="offices")
+    # PROTECT: a role that settlements still use cannot be deleted.
+    role = models.ForeignKey("rules.Role", on_delete=models.PROTECT, related_name="offices")
+    seat = models.PositiveSmallIntegerField(default=1)
+    holder = models.ForeignKey(
+        Person, null=True, blank=True, on_delete=models.SET_NULL, related_name="offices")
+    vacancy = models.CharField(max_length=10, choices=Vacancy.choices, blank=True)
+    # For "died": the late holder (a deceased record).
+    predecessor = models.ForeignKey(
+        Person, null=True, blank=True, on_delete=models.SET_NULL, related_name="former_offices")
+    # Changed by hand (see Person.edited).
+    edited = models.BooleanField(default=False)
+
+    class Meta:
+        ordering = ["role__name", "seat"]
+        constraints = [
+            models.UniqueConstraint(fields=["settlement", "role", "seat"], name="unique_office_seat"),
+        ]
+
+    def __str__(self):
+        return f"{self.role.name} #{self.seat}"

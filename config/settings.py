@@ -170,3 +170,7 @@ EMAIL_BACKEND = "django.core.mail.backends.console.EmailBackend"
 
 # Adds our invite-code field to allauth's signup form (see accounts/forms.py).
 ACCOUNT_SIGNUP_FORM_CLASS = "accounts.forms.InviteSignupForm"
+# The blank D&D 3.5 character record sheet (2 pages) that the PDF export
+# fills in. Wizards of the Coast allows photocopying it for personal use
+# only, so it is not part of the repository: put your copy here.
+CHARACTER_SHEET_PDF = env.path("CHARACTER_SHEET_PDF", default=BASE_DIR / "private" / "dnd35-character-sheet.pdf")

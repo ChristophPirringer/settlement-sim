@@ -36,6 +36,7 @@ from rules.models import (
     Profession,
     Race,
     RacialTrait,
+    Role,
     Source,
     Spell,
 )
@@ -96,7 +97,7 @@ def default_deity_weight(entry):
 
 
 class Command(BaseCommand):
-    help = "Load rules content (races, classes, domains, deities, professions, businesses, weight rules)."
+    help = "Load rules content (races, classes, domains, deities, professions, businesses, roles, weight rules)."
 
     # atomic: if anything fails halfway, nothing is saved. The database is
     # never left with half-loaded data.
@@ -129,7 +130,9 @@ class Command(BaseCommand):
         self._load("spells.json", Spell, sources, quiet=True)
         self._load("feats.json", Feat, sources, quiet=True)
         self._load("items.json", Item, sources, quiet=True)
+        self._load("magic_items.json", Item, sources, quiet=True)
         self._load("personal_items.json", PersonalItem, sources, quiet=True)
+        self._load("roles.json", Role, sources, quiet=True)
 
     def _load(self, filename, model, sources, quiet=False):
         """Read one JSON file and create or update one row per entry.
@@ -138,13 +141,19 @@ class Command(BaseCommand):
         """
         entries = json.loads((DATA_DIR / filename).read_text(encoding="utf-8"))
         rule_count = 0
+        # Keys handled apart from the plain fields: links (only where the
+        # model has them; a role's "professions" and "rules" are plain JSON).
+        links = [key for key in ("domains", "traits", "professions") if _is_m2m(model, key)]
+        has_rules = model in RULE_MODELS
+        special = {"slug", "source", *links, *(["rules"] if has_rules else [])}
         for entry in entries:
             # "slug" identifies the entry; "source", "domains" and "rules" need
             # special handling; everything else is plain data to write.
-            fields = {
-                k: v for k, v in entry.items()
-                if k not in ("slug", "source", "domains", "rules", "traits", "professions")
-            }
+            fields = {k: v for k, v in entry.items() if k not in special}
+            unknown = sorted(k for k in fields if not _is_field(model, k))
+            if unknown:
+                # e.g. "rules" on a race: fail loudly instead of ignoring it.
+                raise CommandError(f"{filename}: {entry.get('slug')}: unknown key(s) {unknown}")
             # Deities without an explicit base weight get one from rank and style.
             if model is Deity and "base_weight" not in fields:
                 fields["base_weight"] = default_deity_weight(entry)
@@ -163,17 +172,17 @@ class Command(BaseCommand):
 
             if self.reset:
                 # Links the file does not give are cleared.
-                for key in ("domains", "traits", "professions"):
-                    if key not in entry and hasattr(obj, key):
+                for key in links:
+                    if key not in entry:
                         getattr(obj, key).clear()
             # Many-to-many links and rules can only be set once the row exists.
-            if "domains" in entry:
+            if "domains" in links and "domains" in entry:
                 self._link_domains(obj, entry["domains"])
-            if "traits" in entry:
+            if "traits" in links and "traits" in entry:
                 self._save_traits(obj, entry["traits"], sources)
-            if "professions" in entry:
+            if "professions" in links and "professions" in entry:
                 self._link_professions(obj, entry["professions"])
-            if "rules" in entry:
+            if has_rules and "rules" in entry:
                 rule_count += self._save_rules(obj, entry["rules"])
 
             if not quiet:
@@ -272,3 +281,18 @@ class Command(BaseCommand):
             rule_model.objects.update_or_create(**{link: target}, **identity, defaults=other)
 
         return len(rules)
+
+
+def _is_m2m(model, name):
+    try:
+        return model._meta.get_field(name).many_to_many
+    except Exception:
+        return False
+
+
+def _is_field(model, name):
+    try:
+        model._meta.get_field(name)
+        return True
+    except Exception:
+        return False

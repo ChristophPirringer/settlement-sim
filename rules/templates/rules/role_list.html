@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% load i18n %}
+
+{% block title %}{% trans "Settlement roles" %} | Settlement Simulator{% endblock %}
+
+{% block content %}
+  <h1>{% trans "Settlement roles" %}</h1>
+  <p class="muted">{% trans "The offices and positions of note a settlement has, by size: how many people hold each role (a range from 0 means the role may be missing). These are worldbuilding estimates, not D&D 3.5 rules. Each settlement's roles are filled when its people are generated." %}</p>
+  <p class="muted">{% trans "Roles are cumulative: a role carries over to the larger sizes, growing with them, until the role that succeeds it (the headman's mayor) takes over. Numbers marked * are carried over rather than listed. Within a section the leading figures come first." %}</p>
+  {% for label, rows in sections %}
+    <h2>{{ label }}</h2>
+    <div class="table-scroll">
+      <table>
+        <thead><tr><th>{% trans "Role" %}</th>{% for size in sizes %}<th class="number">{% trans size %}</th>{% endfor %}</tr></thead>
+        <tbody>
+          {% for role, cells in rows %}
+            <tr><td><a href="{% url 'rules:role_detail' role.slug %}" title="{{ role.description }}">{{ role.name }}</a></td>
+              {% for size, text, carried in cells %}<td class="number">{% if carried %}<span class="muted" title="{% trans 'carried over from a smaller size' %}">{{ text }}*</span>{% else %}{{ text|default:"—" }}{% endif %}</td>{% endfor %}</tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% endfor %}
+{% endblock %}

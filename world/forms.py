@@ -126,3 +126,12 @@ class SettlementForm(forms.ModelForm):
             if f"param_{name}" in cleaned
         }
         return cleaned
+
+class ImportForm(forms.Form):
+    """An uploaded export: people.csv, or a ZIP with businesses or a settlement."""
+
+    file = forms.FileField(
+        label=_("File"),
+        help_text=_("A people CSV file, or a ZIP file exported here (businesses or a settlement)."),
+        widget=forms.ClearableFileInput(attrs={"accept": ".csv,.zip"}),
+    )

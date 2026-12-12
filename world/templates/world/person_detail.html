@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% load i18n %}
+{% load i18n static %}
 
 {% block title %}{{ person.full_name|default:person.number }} | {{ settlement.name }} | Settlement Simulator{% endblock %}
 
@@ -15,104 +15,227 @@
     <p class="muted">{% blocktrans with name=person.birth_family_name %}born {{ name }}{% endblocktrans %}</p>
   {% endif %}
 
-  <dl class="facts">
-    <dt>{% trans "Race" %}</dt><dd>{{ person.race.name }}</dd>
-    <dt>{% trans "Sex" %}</dt><dd>{{ person.get_sex_display }}</dd>
-    <dt>{% trans "Status" %}</dt><dd>{{ status }} <span class="muted">({{ person.get_age_group_display }})</span></dd>
-    {% if person.is_resident %}
-      <dt>{% trans "Class" %}</dt><dd>{% if person.character_class %}<a href="{% url 'rules:class_detail' person.character_class.slug %}">{{ person.character_class.name }}</a> {{ person.level }}{% else %}—{% endif %}</dd>
-      <dt>{% trans "Alignment" %}</dt><dd>{{ person.get_alignment_display|default:"—" }}</dd>
-      <dt>{% trans "Marital status" %}</dt><dd>{{ person.get_marital_status_display }}</dd>
-      <dt>{% trans "Profession" %}</dt><dd>{{ person.profession.name|default:"—" }}</dd>
-      <dt>{% trans "Workplace" %}</dt><dd>{% if person.workplace %}{{ person.workplace }}{% else %}—{% endif %}</dd>
-      <dt>{% trans "Wealth" %}</dt><dd>{{ person.wealth_gp|floatformat:"0g" }} gp <span class="muted">({% trans "gear, goods and savings" %})</span></dd>
-      <dt>{% trans "Deity" %}</dt><dd>{% if person.deity %}<a href="{% url 'rules:deity_detail' person.deity.slug %}">{{ person.deity.name }}</a>{% else %}{% trans "none" %}{% endif %}</dd>
-    {% endif %}
-  </dl>
+  <div class="sheet-header">
+    <dl class="facts">
+      <dt>{% trans "Race" %}</dt><dd>{{ person.race.name }}</dd>
+      <dt>{% trans "Sex" %}</dt><dd>{{ person.get_sex_display }}</dd>
+      <dt>{% trans "Status" %}</dt><dd>{{ status }} <span class="muted">({{ person.get_age_group_display }})</span></dd>
+      {% if person.is_resident %}
+        <dt>{% trans "Class" %}</dt><dd>{% if person.character_class %}<a href="{% url 'rules:class_detail' person.character_class.slug %}">{{ person.character_class.name }}</a> {{ person.level }}{% else %}—{% endif %}</dd>
+        <dt>{% trans "Alignment" %}</dt><dd>{{ person.get_alignment_display|default:"—" }}</dd>
+        <dt>{% trans "Deity" %}</dt><dd>{% if person.deity %}<a href="{% url 'rules:deity_detail' person.deity.slug %}">{{ person.deity.name }}</a>{% else %}{% trans "none" %}{% endif %}</dd>
+        <dt>{% trans "Size" %}</dt><dd>{{ person.race.get_size_display }}</dd>
+        <dt>{% trans "Marital status" %}</dt><dd>{{ person.get_marital_status_display }}</dd>
+        <dt>{% trans "Profession" %}</dt><dd>{{ person.profession.name|default:"—" }}</dd>
+        {% if offices or former_offices %}<dt>{% trans "Roles" %}</dt><dd>{% for office in offices %}<a href="{% url 'world:role_list' settlement.pk %}" title="{{ office.role.description }}">{{ office.role.name }}</a>{% if not forloop.last %}, {% endif %}{% endfor %}{% for office in former_offices %}{% if forloop.first and offices %}; {% endif %}{% blocktrans with role=office.role.name %}formerly {{ role }} (the seat is vacant){% endblocktrans %}{% if not forloop.last %}, {% endif %}{% endfor %}</dd>{% endif %}
+        <dt>{% trans "Workplace" %}</dt><dd>{% if person.workplace %}<a href="{% url 'world:business_detail' settlement.pk person.workplace.pk %}">{{ person.workplace }}</a>{% else %}—{% endif %}</dd>
+        <dt>{% trans "Wealth" %}</dt><dd>{{ person.wealth_gp|floatformat:"0g" }} gp <span class="muted">({% trans "gear, goods and savings" %})</span></dd>
+        <dt>{% trans "Height, weight, eyes, hair, skin" %}</dt><dd class="muted">{% trans "not described yet" %}</dd>
+      {% endif %}
+    </dl>
+    <figure class="portrait">
+      <img src="{% static 'img/portrait-placeholder.svg' %}" alt="{% trans 'Portrait placeholder' %}" width="180" height="225">
+      <figcaption class="muted">{% trans "Portrait: coming in a later version" %}</figcaption>
+    </figure>
+  </div>
+  {% if person.is_resident and sheet %}
+    <p class="actions">
+      <a class="button" href="{% url 'world:person_sheet_pdf' settlement.pk person.number %}">{% trans "Character sheet (PDF)" %}</a>
+      <a class="button" href="{% url 'world:person_export' settlement.pk person.number %}">{% trans "Export (CSV)" %}</a>
+    </p>
+  {% endif %}
 
-  {% if person.is_resident and stats %}
-    <h2>{% trans "Abilities and combat" %}</h2>
+  {% if person.is_resident and sheet %}
+    <div class="sheet-grid">
+      <section class="sheet-box">
+        <h2>{% trans "Abilities" %}</h2>
+        <table>
+          <thead><tr><th>{% trans "Ability" %}</th><th class="number">{% trans "Score" %}</th><th class="number">{% trans "Modifier" %}</th><th class="number">{% trans "With items" %}</th></tr></thead>
+          <tbody>
+            {% for ability in sheet.abilities %}
+              <tr>
+                <th scope="row" title="{{ ability.name }}">{{ ability.label }}</th>
+                <td class="number">{{ ability.score }}</td>
+                <td class="number">{{ ability.modifier|stringformat:"+d" }}</td>
+                <td class="number">{% if ability.temp_score %}{{ ability.temp_score }} ({{ ability.temp_modifier|stringformat:"+d" }}){% endif %}</td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </section>
+
+      <section class="sheet-box">
+        <h2>{% trans "Combat" %}</h2>
+        <dl class="facts">
+          <dt>{% trans "Hit points" %}</dt><dd>{{ sheet.hp }}</dd>
+          <dt>{% trans "Armor class" %}</dt>
+          <dd><strong>{{ sheet.ac.total }}</strong> <span class="muted">= 10 + {{ sheet.ac.armor }} {% trans "armor" %} + {{ sheet.ac.shield }} {% trans "shield" %} {{ sheet.ac.dex|stringformat:"+d" }} {% trans "Dex" %} {{ sheet.ac.size|stringformat:"+d" }} {% trans "size" %} + {{ sheet.ac.natural }} {% trans "natural" %} + {{ sheet.ac.deflection }} {% trans "deflection" %} {{ sheet.ac.misc|stringformat:"+d" }} {% trans "misc" %}</span></dd>
+          <dt>{% trans "Touch / flat-footed" %}</dt><dd>{{ sheet.ac.touch }} / {{ sheet.ac.flat_footed }}</dd>
+          <dt>{% trans "Initiative" %}</dt><dd>{{ sheet.initiative.total|stringformat:"+d" }} <span class="muted">({{ sheet.initiative.dex|stringformat:"+d" }} {% trans "Dex" %}{% if sheet.initiative.misc %}, {{ sheet.initiative.misc|stringformat:"+d" }} {% trans "misc" %}{% endif %})</span></dd>
+          <dt>{% trans "Speed" %}</dt><dd>{{ sheet.speed }} ft.{% if sheet.load != "light" %} <span class="muted">({% blocktrans with load=sheet.load %}{{ load }} load{% endblocktrans %})</span>{% endif %}</dd>
+          <dt>{% trans "Base attack bonus" %}</dt><dd>{{ sheet.bab_text }}</dd>
+          <dt>{% trans "Grapple" %}</dt><dd>{{ sheet.grapple.total|stringformat:"+d" }} <span class="muted">= {{ sheet.grapple.bab|stringformat:"+d" }} {% trans "BAB" %} {{ sheet.grapple.str|stringformat:"+d" }} {% trans "Str" %} {{ sheet.grapple.size|stringformat:"+d" }} {% trans "size" %}</span></dd>
+          <dt>{% trans "Spell resistance" %}</dt><dd>—</dd>
+        </dl>
+        <table>
+          <thead><tr><th>{% trans "Save" %}</th><th class="number">{% trans "Total" %}</th><th class="number">{% trans "Base" %}</th><th class="number">{% trans "Ability" %}</th><th class="number">{% trans "Magic" %}</th><th class="number">{% trans "Misc" %}</th></tr></thead>
+          <tbody>
+            {% for save in sheet.saves %}
+              <tr><th scope="row">{{ save.label }}</th><td class="number"><strong>{{ save.total|stringformat:"+d" }}</strong></td><td class="number">{{ save.base|stringformat:"+d" }}</td><td class="number">{{ save.ability|stringformat:"+d" }}</td><td class="number">{{ save.magic|stringformat:"+d" }}</td><td class="number">{{ save.misc|stringformat:"+d" }}</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </section>
+    </div>
+
+    <h2>{% trans "Attacks" %}</h2>
+    <div class="attack-grid">
+      {% for attack in sheet.attacks %}
+        <div class="attack-card">
+          <div class="attack-title">{{ attack.name }}</div>
+          <dl>
+            <dt>{% trans "Attack bonus" %}</dt><dd>{{ attack.attack }}</dd>
+            <dt>{% trans "Damage" %}</dt><dd>{{ attack.damage }}</dd>
+            <dt>{% trans "Critical" %}</dt><dd>{{ attack.critical }}</dd>
+            <dt>{% trans "Range" %}</dt><dd>{{ attack.range }}</dd>
+            <dt>{% trans "Type" %}</dt><dd>{{ attack.type|default:"—" }}</dd>
+          </dl>
+          {% if attack.notes %}<p class="muted">{{ attack.notes }}</p>{% endif %}
+          {% if attack.ammunition %}<p class="muted">{% trans "Ammunition" %}: {{ attack.ammunition.count }} &times; {{ attack.ammunition.name }}</p>{% endif %}
+        </div>
+      {% endfor %}
+    </div>
+    <p class="muted">{% trans "Attack bonuses include Strength (melee, Dexterity with Weapon Finesse) or Dexterity (ranged), size, masterwork or enhancement, Weapon Focus and a -4 penalty without proficiency; several numbers are the iterative attacks of a full attack. Damage adds Strength (one and a half times with two hands, also for thrown weapons and slings). Off-hand attacks are not shown." %}</p>
+
+    <h2>{% trans "Skills" %}</h2>
+    <p class="muted">{% trans "Ranks from the class's skill points (plus Intelligence), spent mostly on the profession's skills, then on personal interests. A class skill (✓) costs 1 point per rank; any other skill 1 point per half rank, and half ranks add nothing to a check. Misc adds the always-on racial, feat and magic item bonuses and the armor check penalty (double for Swim); situational bonuses are left out. Skills that need training are only listed with ranks." %}</p>
+    {% if sheet.skill_budget %}<p>{% blocktrans with spent=sheet.skill_budget.spent available=sheet.skill_budget.available max=person.level|add:3 %}Skill points: {{ spent }} spent of {{ available }}. Maximum ranks {{ max }} (class skill), half that cross-class.{% endblocktrans %}{% if sheet.check_penalty %} {% blocktrans with penalty=sheet.check_penalty %}Armor check penalty {{ penalty }}.{% endblocktrans %}{% endif %}</p>{% endif %}
     <div class="table-scroll">
-      <table>
-        <thead>
-          <tr>
-            {% for label, score in abilities %}<th class="number">{{ label }}</th>{% endfor %}
-            <th class="number">HP</th><th class="number">AC</th><th class="number">Init</th>
-            <th class="number">Melee</th><th class="number">Ranged</th>
-            <th class="number">Fort</th><th class="number">Ref</th><th class="number">Will</th>
-          </tr>
-        </thead>
+      <table class="skill-table">
+        <thead><tr><th>{% trans "Skill" %}</th><th>{% trans "Class" %}</th><th>{% trans "Key ability" %}</th><th class="number">{% trans "Total" %}</th><th class="number">{% trans "Ability" %}</th><th class="number">{% trans "Ranks" %}</th><th class="number">{% trans "Misc" %}</th></tr></thead>
         <tbody>
-          <tr>
-            {% for label, score in abilities %}<td class="number">{{ score }}</td>{% endfor %}
-            <td class="number">{{ person.hit_points }}</td>
-            <td class="number">{{ stats.ac }}</td>
-            <td class="number">{{ stats.initiative|stringformat:"+d" }}</td>
-            <td class="number">{{ stats.melee|stringformat:"+d" }}</td>
-            <td class="number">{{ stats.ranged|stringformat:"+d" }}</td>
-            <td class="number">{{ stats.fort|stringformat:"+d" }}</td>
-            <td class="number">{{ stats.ref|stringformat:"+d" }}</td>
-            <td class="number">{{ stats.will|stringformat:"+d" }}</td>
-          </tr>
+          {% for skill in sheet.skills %}
+            <tr{% if not skill.ranks %} class="muted"{% endif %}>
+              <td>{{ skill.name }}</td>
+              <td>{% if skill.class_skill %}✓{% endif %}</td>
+              <td>{{ skill.ability|upper }}{% if skill.penalty %}*{% endif %}</td>
+              <td class="number"><strong>{{ skill.total|stringformat:"+d" }}</strong></td>
+              <td class="number">{{ skill.modifier|stringformat:"+d" }}</td>
+              <td class="number">{{ skill.ranks|stringformat:"g" }}</td>
+              <td class="number">{% if skill.misc %}{{ skill.misc|stringformat:"+d" }}{% endif %}</td>
+            </tr>
+          {% endfor %}
         </tbody>
       </table>
     </div>
 
-    <h2>{% trans "Skills" %}</h2>
-    <p class="muted">{% trans "Ranks from the class's skill points (plus Intelligence), spent mostly on the profession's skills, then on personal interests. A class skill costs 1 point per rank; any other skill (cross-class, marked *) 1 point per half rank, and half ranks add nothing to a check. The total adds the key ability modifier and the always-on racial and feat bonuses; situational bonuses are left out." %}</p>
-    {% if skill_budget %}<p>{% blocktrans with spent=skill_budget.spent available=skill_budget.available %}Skill points: {{ spent }} spent of {{ available }}.{% endblocktrans %}</p>{% endif %}
-    {% if skills %}
+    <div class="sheet-grid">
+      <section class="sheet-box">
+        <h2>{% trans "Feats" %}</h2>
+        {% if feats %}
+          <table>
+            <thead><tr><th class="number">{% trans "Level" %}</th><th>{% trans "Feat" %}</th><th>{% trans "From" %}</th></tr></thead>
+            <tbody>
+              {% for row in feats %}
+                <tr>
+                  <td class="number">{{ row.level|default:"—" }}</td>
+                  <td>{% if row.feat %}<a href="{% url 'rules:feat_detail' row.slug %}">{{ row.feat.name }}</a>{% else %}{{ row.slug }}{% endif %}{% if row.choice %} ({{ row.choice }}){% endif %}</td>
+                  <td>{{ row.source }}</td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        {% else %}
+          <p class="muted">{% trans "No feats." %}</p>
+        {% endif %}
+      </section>
+      <section class="sheet-box">
+        <h2>{% trans "Special abilities" %}</h2>
+        {% if sheet.special_abilities %}
+          <ul>
+            {% for ability in sheet.special_abilities %}
+              <li>{% if ability.slug %}<a href="{% url 'rules:class_detail' person.character_class.slug %}#{{ ability.slug }}">{{ ability.name }}</a>{% else %}{{ ability.name }}{% endif %} <span class="muted">({{ ability.source }})</span></li>
+            {% endfor %}
+          </ul>
+        {% else %}
+          <p class="muted">{% trans "No special abilities." %}</p>
+        {% endif %}
+        <h2>{% trans "Languages" %}</h2>
+        <p>{{ sheet.languages|join:", "|default:"—" }}</p>
+      </section>
+    </div>
+
+    <h2>{% trans "Gear" %}</h2>
+    <div class="sheet-grid">
+      <section class="sheet-box">
+        <h3>{% trans "Armor" %}</h3>
+        {% if sheet.armor %}
+          <p><a href="{% url 'rules:item_detail' sheet.armor.slug %}">{{ sheet.armor.name }}</a> <span class="muted">({{ sheet.armor.type }})</span></p>
+          <p class="muted">{% blocktrans with bonus=sheet.armor.bonus max_dex=sheet.armor.max_dex|default_if_none:"—" penalty=sheet.armor.check_penalty failure=sheet.armor.spell_failure speed=sheet.armor.speed|default_if_none:"—" weight=sheet.armor.weight|floatformat:"-1" %}AC +{{ bonus }}, max Dex {{ max_dex }}, check penalty {{ penalty }}, spell failure {{ failure }}%, speed {{ speed }} ft., {{ weight }} lb.{% endblocktrans %}{% if sheet.armor.properties %} {{ sheet.armor.properties }}{% endif %}</p>
+        {% else %}
+          <p class="muted">{% trans "No armor." %}</p>
+        {% endif %}
+        <h3>{% trans "Shield" %}</h3>
+        {% if sheet.shield %}
+          <p><a href="{% url 'rules:item_detail' sheet.shield.slug %}">{{ sheet.shield.name }}</a></p>
+          <p class="muted">{% blocktrans with bonus=sheet.shield.bonus penalty=sheet.shield.check_penalty failure=sheet.shield.spell_failure weight=sheet.shield.weight|floatformat:"-1" %}AC +{{ bonus }}, check penalty {{ penalty }}, spell failure {{ failure }}%, {{ weight }} lb.{% endblocktrans %}{% if sheet.shield.properties %} {{ sheet.shield.properties }}{% endif %}</p>
+        {% else %}
+          <p class="muted">{% trans "No shield." %}</p>
+        {% endif %}
+        {% if sheet.protective %}
+          <h3>{% trans "Protective and other worn magic items" %}</h3>
+          <ul>
+            {% for item in sheet.protective %}<li><a href="{% url 'rules:item_detail' item.slug %}">{{ item.name }}</a> <span class="muted">— {{ item.properties }}</span></li>{% endfor %}
+          </ul>
+        {% endif %}
+      </section>
+      <section class="sheet-box">
+        <h3>{% trans "Load" %}</h3>
+        <p>{% blocktrans with weight=sheet.weight|floatformat:"-1" load=sheet.load %}{{ weight }} lb. carried: a {{ load }} load.{% endblocktrans %}</p>
+        <table>
+          <thead><tr><th class="number">{% trans "Light" %}</th><th class="number">{% trans "Medium" %}</th><th class="number">{% trans "Heavy" %}</th><th class="number">{% trans "Lift over head" %}</th><th class="number">{% trans "Lift off ground" %}</th><th class="number">{% trans "Push or drag" %}</th></tr></thead>
+          <tbody><tr>
+            <td class="number">{{ sheet.loads.light }}</td><td class="number">{{ sheet.loads.medium }}</td><td class="number">{{ sheet.loads.heavy }}</td>
+            <td class="number">{{ sheet.loads.over_head }}</td><td class="number">{{ sheet.loads.off_ground }}</td><td class="number">{{ sheet.loads.drag }}</td>
+          </tr></tbody>
+        </table>
+        <h3>{% trans "Money" %}</h3>
+        <p>{{ sheet.money.pp }} pp, {{ sheet.money.gp }} gp, {{ sheet.money.sp }} sp, {{ sheet.money.cp }} cp <span class="muted">({% trans "wealth not spent on equipment" %})</span></p>
+      </section>
+    </div>
+
+    <h3>{% trans "Possessions" %}</h3>
+    {% if equipment.rows %}
       <table>
-        <thead><tr><th>{% trans "Skill" %}</th><th class="number">{% trans "Ranks" %}</th><th class="number">{% trans "Points" %}</th><th>{% trans "Ability" %}</th><th class="number">{% trans "Other" %}</th><th class="number">{% trans "Total" %}</th></tr></thead>
+        <thead><tr><th>{% trans "Item" %}</th><th class="number">{% trans "Count" %}</th><th class="number">{% trans "Value" %}</th></tr></thead>
         <tbody>
-          {% for skill in skills %}
+          {% for row in equipment.rows %}
             <tr>
-              <td>{{ skill.name }}{% if not skill.class_skill %} <span title="{% trans 'Cross-class skill' %}">*</span>{% endif %}</td>
-              <td class="number">{{ skill.ranks }}</td>
-              <td class="number">{{ skill.cost|stringformat:"g" }}</td>
-              <td>{{ skill.ability|capfirst }} {{ skill.modifier|stringformat:"+d" }}</td>
-              <td class="number">{% if skill.other %}{{ skill.other|stringformat:"+d" }}{% endif %}</td>
-              <td class="number">{{ skill.total|stringformat:"+d" }}</td>
+              <td>{% if row.item %}<a href="{% url 'rules:item_detail' row.slug %}">{{ row.item.name }}</a>{% else %}{{ row.slug }}{% endif %}{% if row.enhancement %} +{{ row.enhancement }}{% elif row.masterwork %} <span class="muted">({% trans "masterwork" %})</span>{% endif %}</td>
+              <td class="number">{{ row.count }}</td>
+              <td class="number">{{ row.value }}</td>
             </tr>
           {% endfor %}
         </tbody>
+        <tfoot>
+          <tr><td colspan="2">{% trans "Equipment value" %}</td><td class="number">{{ equipment.total }}</td></tr>
+          <tr><td colspan="2">{% trans "Coins and savings" %}</td><td class="number">{{ equipment.coins }}</td></tr>
+        </tfoot>
       </table>
     {% else %}
-      <p class="muted">{% trans "No skill ranks." %}</p>
+      <p class="muted">{% trans "No equipment yet (generated with an older version: generate the people again)." %}</p>
     {% endif %}
-
-    <h2>{% trans "Class features" %}</h2>
-    {% if person.class_features %}
+    {% if equipment.personal %}
+      <h3>{% trans "Personal items" %}</h3>
       <ul>
-        {% for feature in person.class_features %}
-          <li>{% if feature.slug %}<a href="{% url 'rules:class_detail' person.character_class.slug %}#{{ feature.slug }}">{{ feature.name }}</a>{% else %}{{ feature.name }}{% endif %}
-            <span class="muted">({% blocktrans with level=feature.level %}level {{ level }}{% endblocktrans %})</span></li>
+        {% for row in equipment.personal %}
+          <li>{% if row.item %}{{ row.item.name }}{% else %}{{ row.slug }}{% endif %}{% if row.detail %} <span class="muted">— {{ row.detail }}</span>{% endif %}</li>
         {% endfor %}
       </ul>
-    {% else %}
-      <p class="muted">{% trans "No special class features." %}</p>
-    {% endif %}
-
-    <h2>{% trans "Feats" %}</h2>
-    {% if feats %}
-      <table>
-        <thead><tr><th class="number">{% trans "Level" %}</th><th>{% trans "Feat" %}</th><th>{% trans "From" %}</th></tr></thead>
-        <tbody>
-          {% for row in feats %}
-            <tr>
-              <td class="number">{{ row.level|default:"—" }}</td>
-              <td>{% if row.feat %}<a href="{% url 'rules:feat_detail' row.slug %}">{{ row.feat.name }}</a>{% else %}{{ row.slug }}{% endif %}{% if row.choice %} ({{ row.choice }}){% endif %}</td>
-              <td>{{ row.source }}</td>
-            </tr>
-          {% endfor %}
-        </tbody>
-      </table>
-    {% else %}
-      <p class="muted">{% trans "No feats." %}</p>
     {% endif %}
 
     {% if magic %}
-      <h2>{% trans "Spellcasting" %}</h2>
+      <h2>{% trans "Spells" %}</h2>
       <dl class="facts">
         <dt>{% trans "Caster level" %}</dt><dd>{{ magic.caster_level }} <span class="muted">({{ magic.kind }}, {{ magic.ability|upper }})</span></dd>
         <dt>{% trans "Spell list" %}</dt><dd><a href="{% url 'rules:class_spells' person.character_class.slug %}">{{ person.character_class.name }}</a></dd>
@@ -120,13 +243,14 @@
           <dt>{% trans "Domains" %}</dt>
           <dd>{% for domain in magic.domains %}<a href="{% url 'rules:domain_detail' domain.slug %}">{{ domain.name }}</a>{% if not forloop.last %}, {% endif %}{% endfor %}</dd>
         {% endif %}
+        {% if sheet.spell_failure %}<dt>{% trans "Arcane spell failure" %}</dt><dd>{{ sheet.spell_failure }}%</dd>{% endif %}
       </dl>
       <table>
-        <thead><tr><th class="number">{% trans "Spell level" %}</th><th class="number">{% trans "Per day" %}</th>{% if magic.has_domain_slots %}<th class="number">{% trans "Domain" %}</th>{% endif %}</tr></thead>
+        <thead><tr><th class="number">{% trans "Spell level" %}</th><th class="number">{% trans "Spells known" %}</th><th class="number">{% trans "Save DC" %}</th><th class="number">{% trans "Per day" %}</th><th class="number">{% trans "Bonus spells" %}</th>{% if magic.has_domain_slots %}<th class="number">{% trans "Domain" %}</th>{% endif %}</tr></thead>
         <tbody>
-          {% for row in magic.per_day %}
-            <tr><td class="number">{{ row.level }}</td><td class="number">{{ row.count }}</td>{% if magic.has_domain_slots %}<td class="number">{% if row.domain %}+{{ row.domain }}{% endif %}</td>{% endif %}</tr>
-          {% endfor %}
+          {% for row in sheet.spells.rows %}{% if row.per_day is not None %}
+            <tr><td class="number">{{ row.level }}</td><td class="number">{{ row.known|default_if_none:"—" }}</td><td class="number">{{ row.dc }}</td><td class="number">{{ row.per_day }}</td><td class="number">{{ row.bonus }}</td>{% if magic.has_domain_slots %}<td class="number">{% if row.domain %}+{{ row.domain }}{% endif %}</td>{% endif %}</tr>
+          {% endif %}{% endfor %}
         </tbody>
       </table>
       {% if magic.style == "prepared" %}
@@ -150,36 +274,6 @@
           {% endfor %}
         </dl>
       {% endif %}
-    {% endif %}
-
-    <h2>{% trans "Equipment" %}</h2>
-    {% if equipment.rows %}
-      <table>
-        <thead><tr><th>{% trans "Item" %}</th><th class="number">{% trans "Count" %}</th><th class="number">{% trans "Value" %}</th></tr></thead>
-        <tbody>
-          {% for row in equipment.rows %}
-            <tr>
-              <td>{% if row.item %}<a href="{% url 'rules:item_detail' row.slug %}">{{ row.item.name }}</a>{% else %}{{ row.slug }}{% endif %}{% if row.masterwork %} <span class="muted">({% trans "masterwork" %})</span>{% endif %}</td>
-              <td class="number">{{ row.count }}</td>
-              <td class="number">{{ row.value }}</td>
-            </tr>
-          {% endfor %}
-        </tbody>
-        <tfoot>
-          <tr><td colspan="2">{% trans "Equipment value" %}</td><td class="number">{{ equipment.total }}</td></tr>
-          <tr><td colspan="2">{% trans "Coins and savings" %} <span class="muted">({% trans "wealth not spent on equipment" %})</span></td><td class="number">{{ equipment.coins }}</td></tr>
-        </tfoot>
-      </table>
-    {% else %}
-      <p class="muted">{% trans "No equipment yet (generated with an older version: generate the people again)." %}</p>
-    {% endif %}
-    {% if equipment.personal %}
-      <h3>{% trans "Personal items" %}</h3>
-      <ul>
-        {% for row in equipment.personal %}
-          <li>{% if row.item %}{{ row.item.name }}{% else %}{{ row.slug }}{% endif %}{% if row.detail %} <span class="muted">— {{ row.detail }}</span>{% endif %}</li>
-        {% endfor %}
-      </ul>
     {% endif %}
   {% elif not person.is_resident %}
     <p class="muted">{% trans "Not an inhabitant counted in the population: a family member kept for the family tree, without class, skills or job." %}</p>

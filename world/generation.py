@@ -38,12 +38,17 @@ from engine.rng import make_rng
 from engine.equipment import (
     RACE_WEAPON_TRAITS, choose_equipment, choose_personal_items, weapon_slug,
 )
+from engine.languages import choose_languages
 from engine.wealth import roll_wealth
 from engine.skills import allocate_skills, skill_points_by_level
-from rules.models import BusinessType, CharacterClass, Deity, Item, PersonalItem, Profession, Race
+from rules.models import (
+    BusinessType, CharacterClass, Deity, Item, PersonalItem, Profession, Race, Role, RoleCategory, Spell,
+)
+from engine.demographics import COMMUNITY_SIZES, community_size, size_minimum
+from engine.roles import SIZES as ROLE_SIZES, assign_holders, effective_seats, seat_counts, successor_stops
 
 from .character_build import Builder
-from .models import Business, MaritalStatus, Person, Presence, Settlement
+from .models import Business, MaritalStatus, Office, Person, Presence, Settlement
 from .previews import (
     business_rows, class_counts, faith_counts, highest_levels, holy_site_rows, race_counts,
 )
@@ -55,7 +60,7 @@ GENERATION_LIMIT = 10_000
 # Raise this number whenever a change to the engine makes the people of
 # existing settlements different. Their stored fingerprints then no longer
 # match, and the page marks them as outdated.
-GENERATION_VERSION = 17
+GENERATION_VERSION = 19
 
 
 class GenerationError(Exception):
@@ -357,12 +362,40 @@ def generate_people(settlement):
         for slug, race in races.items()
     }
 
+    spell_levels = dict(Spell.objects.values_list("slug", "class_levels"))
+
+    def castable(magic):
+        """The spells a caster can cast now: known or in the spellbook, else
+        (prepared casters) the class list up to the highest level with slots."""
+        if not magic:
+            return []
+        chosen = [s for key in ("known", "spellbook") for spells in (magic.get(key) or {}).values()
+                  for s in spells]
+        if chosen:
+            return chosen
+        highest = max((row["level"] for row in magic.get("per_day", ()) if row.get("count")), default=-1)
+        return [slug for slug, levels in spell_levels.items()
+                if (levels or {}).get(magic["list"], 99) <= highest]
+
     def given_name(index):
         if index is None:
             return None
         return traits[index][4] if index < len(traits) else record_names[index][0]
 
-    equipment_of, personal_of = {}, {}
+    equipment_of, personal_of, languages_of = {}, {}, {}
+    # Languages: those of the prominent races (dominant, or at least 10% of
+    # the inhabitants) and of a spouse of another race are likelier picks.
+    total = sum(counts.values())
+    prominent_languages = {
+        language for slug, count in counts.items()
+        if slug in dominant_slugs or count >= 0.1 * total
+        for language in races[slug].languages or () if language != "Common"}
+    spouse_race = {index: traits[other][0] for index in range(len(traits))
+                   for other in [marital[index][1]] if other is not None}
+    record_race = {record[0]: record[2] for record in families.records}
+    for index, late in families.late_spouse.items():
+        if index < len(traits) and late in record_race:
+            spouse_race.setdefault(index, record_race[late])
     for index, (slug, sex, group, age, given, family) in enumerate(traits):
         character_class = classes[class_of[index]]
         profession = professions.get(profession_of.get(index))
@@ -372,6 +405,7 @@ def generate_people(settlement):
             "wealth_gp": wealth_of[index], "owner": index in owner_indexes,
             "size": races[slug].size, "race": slug, "sex": sex, "age_group": group,
             "str_mod": modifier(ability_scores[index]["str"]),
+            "str_score": ability_scores[index]["str"],
             "dex_mod": modifier(ability_scores[index]["dex"]),
             "category": profession.category if profession else "",
             "profession": profession.slug if profession else "",
@@ -387,11 +421,43 @@ def generate_people(settlement):
             "widowed": marital[index][0] == MaritalStatus.WIDOWED,
             "partner": given_name(marital[index][1]),
             "spellcaster": bool(built[index][2]),
+            "magic": {"kind": (built[index][2] or {}).get("kind"),
+                      "castable": castable(built[index][2])},
+            "key_ability": (character_class.ability_priority or [None])[0],
         }
         equipment_of[index] = choose_equipment(
             make_rng(seed, "equipment", index), profile, character_class.equipment or {}, catalog)
         personal_of[index] = choose_personal_items(
             make_rng(seed, "personal items", index), profile, personal_catalog)
+        languages_of[index] = choose_languages(
+            make_rng(seed, "languages", index), races[slug].languages or ["Common"],
+            races[slug].bonus_languages or [], modifier(ability_scores[index]["int"]), class_of[index],
+            spouse=[language for language in all_races[spouse_race[index]].languages or ()
+                    if spouse_race.get(index, slug) != slug] if index in spouse_race else (),
+            prominent=prominent_languages)
+
+    # Step 15: settlement roles (engine/roles.py): the offices of the
+    # settlement's size, and who holds them.
+    owned_types = {}
+    for (type_slug, _number), owner_index in owners.items():
+        owned_types.setdefault(owner_index, set()).add(type_slug)
+    candidates = {
+        index: {
+            "class": class_of[index], "level": level_of[index],
+            "profession": profession_of.get(index),
+            "profession_category": professions[profession_of[index]].category
+            if profession_of.get(index) in professions else None,
+            "owns": owned_types.get(index, set()),
+            "works": jobs[index][0][0] if index in jobs else None,
+            "age_group": traits[index][2], "wealth": wealth_of[index], "deity": bool(deity_of[index]),
+        }
+        for index in range(len(traits))
+    }
+    recent_deaths = [record[0] for record in families.records
+                     if record[1] == Presence.DECEASED and record[5] is not None and record[5] <= 2
+                     and record[4] >= 30]
+    office_seats, role_entries = plan_roles(
+        settlement, parameters, businesses, candidates, recent_deaths)
 
     # The records to store: inhabitants first, then the light records.
     fields = {}
@@ -406,6 +472,7 @@ def generate_people(settlement):
             hit_points=hit_points[index] + built[index][3],
             wealth_gp=wealth_of[index],
             equipment=equipment_of[index], personal_items=personal_of[index],
+            languages=languages_of[index],
             marital_status=marital[index][0],
             deity=deities.get(deity_of[index]), alignment=alignment_of[index],
             skills=skills_of[index],
@@ -436,6 +503,7 @@ def generate_people(settlement):
     fingerprint = settlement_fingerprint(settlement)
     # atomic: if anything fails halfway, the old people are still there.
     with transaction.atomic():
+        settlement.offices.all().delete()
         settlement.businesses.all().delete()
         Person.records.filter(settlement=settlement).delete()
         stored = {}
@@ -481,10 +549,55 @@ def generate_people(settlement):
         Business.objects.bulk_update(
             [stored[key] for key in owners], ["owner"], batch_size=1000)
 
+        Office.objects.bulk_create([
+            Office(settlement=settlement, role=role_entries[slug], seat=seat,
+                   holder=saved.get(holder), vacancy=vacancy, predecessor=saved.get(predecessor))
+            for slug, seat, holder, vacancy, predecessor in office_seats
+        ], batch_size=1000)
+
         # update() instead of save(), so "last changed" does not move.
         Settlement.objects.filter(pk=settlement.pk).update(people_fingerprint=fingerprint)
     settlement.people_fingerprint = fingerprint
     return len(traits)
+
+
+def plan_roles(settlement, parameters, businesses, candidates, recent_deaths=()):
+    """The offices of a settlement (engine/roles.py).
+
+    Returns (seats, roles): seats as assign_holders gives them, roles
+    {slug: Role}.
+    """
+    size_name = community_size(settlement.population)
+    size = ROLE_SIZES[size_name]
+    low = size_minimum(size_name)
+    limits = dict((name, limit) for limit, name in COMMUNITY_SIZES)
+    high = limits.get(size_name, low * 4)
+    position = max(0.0, min(1.0, (settlement.population - low) / max(1, high - low)))
+    order = {category: n for n, category in enumerate(RoleCategory.values)}
+    entries = {role.slug: role for role in Role.objects.filter(is_active=True)}
+    stops = successor_stops([{"slug": r.slug, "seats": r.seats, "successor": r.successor}
+                             for r in entries.values()])
+    spans = {slug: effective_seats(r.seats, size, stops.get(slug)) for slug, r in entries.items()}
+    roles = sorted(
+        ({"slug": r.slug, "span": spans[r.slug][:2], "npc_classes": r.npc_classes, "pc_classes": r.pc_classes,
+          "professions": r.professions, "profession_categories": r.profession_categories,
+          "businesses": r.businesses, "requires_business": r.requires_business,
+          "qualities": r.qualities, "rules": r.rules, "category": r.category, "importance": r.importance}
+         for r in entries.values() if spans[r.slug]),
+        # Roles tied to a workplace first (the miller should be the Miller
+        # before other offices take him); then section by section, within
+        # one the leading figures first, then those every settlement has,
+        # single seats before councils.
+        key=lambda r: (not r["requires_business"], order.get(r["category"], 99), r["importance"],
+                       r["span"][0] == 0, r["span"][1], r["slug"]))
+    business_counts = {}
+    for type_slug, _number in businesses:
+        business_counts[type_slug] = business_counts.get(type_slug, 0) + 1
+    seed = settlement.seed
+    counts = seat_counts(make_rng(seed, "role seats"), roles, size, position, parameters,
+                         set(settlement.tags or ()), business_counts)
+    seats = assign_holders(make_rng(seed, "role holders"), roles, counts, candidates, size, recent_deaths)
+    return seats, entries
 
 
 def plan_jobs(settlement, class_of, level_of, deity_of=None, followers=None):
@@ -568,8 +681,8 @@ def item_catalog():
     """The active SRD items for engine/equipment.py: {slug: {"name", "category",
     "cost_cp", "stats"}}."""
     return {
-        item.slug: {"name": item.name, "category": item.category, "cost_cp": item.cost_cp,
-                    "stats": item.stats or {}}
+        item.slug: {"name": item.name, "category": item.category, "group": item.group,
+                    "cost_cp": item.cost_cp, "weight_lb": item.weight_lb, "stats": item.stats or {}}
         for item in Item.objects.filter(is_active=True)
     }
 

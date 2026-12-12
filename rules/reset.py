@@ -27,6 +27,7 @@ from .models import (
     Profession,
     Race,
     RacialTrait,
+    Role,
     Source,
     Spell,
 )
@@ -35,6 +36,7 @@ from .usage import in_use
 # Each kind of entry and the file it comes from, in deletion order (those
 # that point to others first).
 FILES = [
+    (Role, "roles.json"),
     (BusinessType, "businesses.json"),
     (Deity, "deities.json"),
     (Race, "races.json"),
@@ -44,6 +46,7 @@ FILES = [
     (Spell, "spells.json"),
     (Feat, "feats.json"),
     (Item, "items.json"),
+    (Item, "magic_items.json"),
     (PersonalItem, "personal_items.json"),
 ]
 
@@ -53,7 +56,8 @@ def standard_slugs():
     slugs = {}
     for model, filename in FILES:
         entries = json.loads((DATA_DIR / filename).read_text(encoding="utf-8"))
-        slugs[model] = {entry["slug"] for entry in entries}
+        # Items come from two files (mundane and magic): their slugs add up.
+        slugs.setdefault(model, set()).update(entry["slug"] for entry in entries)
         if model is Race:
             slugs[RacialTrait] = {trait["slug"] for entry in entries
                                   for trait in entry.get("traits", ())}
@@ -64,7 +68,7 @@ def extra_entries():
     """The entries that are not in the data files: {model: [entries]}."""
     slugs = standard_slugs()
     extras = {}
-    for model in [model for model, _file in FILES] + [RacialTrait]:
+    for model in list(dict.fromkeys(model for model, _file in FILES)) + [RacialTrait]:
         rows = list(model.objects.exclude(slug__in=slugs[model]).order_by("name"))
         if rows:
             extras[model] = rows

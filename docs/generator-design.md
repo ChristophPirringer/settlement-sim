@@ -385,24 +385,63 @@ the same seed a higher slider always gives a higher share. Several dominant
 races split the share unevenly (spread 0.30), and the minorities vary against
 each other as before. `GENERATION_VERSION` is now 6.
 
-## Combat numbers
-`engine/combat.py`:
+## Combat numbers and the character sheet
+`engine/combat.py` rolls hit points per person (stored): the first level is
+the full hit die, each further level a roll, plus the Constitution modifier
+every level, at least 1 per level. It also holds the size modifier (SRD:
+fine +8, diminutive +4, tiny +2, small +1, medium 0, large -1, huge -2,
+gargantuan -4, colossal -8).
 
-- Hit points are rolled per person (stored): the first level is the full hit
-  die, each further level is a roll, plus the Constitution modifier every
-  level, with a minimum of 1 per level.
-- Everything else is computed when shown (`derived_stats`), not stored, so
-  it cannot go stale when armor, feats and items arrive: saves are the class
-  progression plus the ability modifier (Fort Con, Ref Dex, Will Wis) plus the
-  racial and feat effects that always apply; melee and ranged attack are the base
-  attack bonus plus Str or Dex, the size modifier and always-on effects; AC is
-  10 plus Dex, the size modifier and always-on effects; initiative is Dex plus
-  effects. Effects follow the stacking rule of `engine/effects.py`.
-- Size modifier to AC and attack (from my memory of the SRD, please check):
-  fine +8, diminutive +4, tiny +2, small +1, medium 0, large -1, huge -2,
-  gargantuan -4, colossal -8.
-- Not yet: situational bonuses (they will be shown next to the numbers),
-  armor and shields, touch and flat-footed AC, the Hide size modifier.
+Everything else on the sheet is computed when shown, not stored
+(`engine/character_sheet.build_sheet`, fed by `world/sheet.character_sheet`),
+following the standard 3.5 character record sheet:
+- Abilities with the score and modifier; magic items that raise an ability
+  (enhancement) show as the temporary score.
+- AC = 10 + armor + shield + Dex + size + natural armor + deflection + misc,
+  with touch and flat-footed. Dex is capped by the armor's and shield's
+  maximum and by the load (medium +3, heavy +1). Armor and bracers of armor
+  do not stack (both armor bonuses). A monk without armor or shield and
+  with a light load adds Wis and +1 per 5 levels.
+- Armor check penalty: armor plus shield (masterwork 1 better), or the
+  load's (-3 medium, -6 heavy) if worse; it applies to the Str and Dex
+  skills, double to Swim. Arcane spell failure adds up (shown for arcane
+  casters only).
+- Speed: medium and heavy armor or a medium or heavy load slow (30 ft to
+  20, 20 to 15), except dwarves in armor; barbarian and monk fast movement;
+  magic items.
+- Saves: base + ability + magic (resistance, the best) + misc.
+- Attacks: one per weapon carried, plus an unarmed strike if no unarmed
+  weapon. Melee uses Str, ranged Dex, Weapon Finesse Dex for light weapons
+  and the SRD's finesse weapons. Masterwork +1 to hit; enhancement to hit
+  and damage. Weapon Focus +1, Greater +1; Specialization +2 damage,
+  Greater +2; -4 without proficiency. Damage adds Str (1.5 times with
+  two-handed weapons, thrown weapons and slings add Str, bows only a
+  penalty). Iterative attacks from BAB +6. A monk's unarmed strike uses the
+  monk table and is lethal. Ammunition is counted.
+- Grapple: BAB + Str + the special size modifier (small -4, large +4).
+- Load: the SRD carrying capacity table (with size multipliers); the first
+  outfit worn does not count. Money: what is not spent on gear, in coins
+  (platinum from 100 gp).
+- Situational bonuses (racial save bonuses against poison and the like)
+  are listed under "Conditional modifiers", not added.
+- Only effects without a condition count, by the stacking rule of
+  `engine/effects.py`. Two magic rings work at a time (the dearest).
+Not yet: temporary effects (spells, rage), special weapon abilities, the
+physical description (height, weight, eyes...: shown as not described yet).
+
+## Languages
+`engine/languages.py`: everyone speaks their race's automatic languages
+(`Race.languages`, races.json, from the SRD race entries); an Intelligence
+bonus adds one bonus language per point from the race's bonus list (humans
+and half-elves: any but Druidic; half-elves not Elven, which they know),
+plus the class's extra choices (cleric: Abyssal, Celestial, Infernal; druid:
+Sylvan; wizard: Draconic). Druids also speak Druidic.
+Which bonus languages are picked: the language of a spouse of another race
+(late spouses too) has weight 8, the languages of the settlement's
+prominent races (the dominant races and any race with at least 10 % of the
+inhabitants) weight 3, any other language on the list weight 1. Only
+languages on the person's bonus list can be picked, as in the SRD (a dwarf
+married to an elf does not learn Elven this way). Editable on the sheet.
 
 ## Marriage and couples
 `engine/marriage.py` gives every adult a marital status and, if married or
@@ -770,8 +809,21 @@ poisons.
   the repeating crossbows, the net); they were set by hand.
 - Pages: `/rules/equipment/` (one table per category, filter by category)
   and one page per item. Editable in the rules editor; part of the SRD reset.
-- Not included yet: magic items, the barding speed table and the armor
-  table for unusual creatures (rules text, not items).
+- Magic items (`magic_items.json`, 1297 entries, category "magic", group
+  potion, ring, rod, scroll, staff, wand, wondrous): the SRD's random magic
+  item tables (minor, medium and major chance in `stats.tiers`), with aura,
+  the spell and its level for potions, scrolls and wands, charges, and the
+  bonuses of the items a sheet adds up (`stats.effects`: rings of
+  protection, cloaks of resistance, amulets of natural armor, bracers of
+  armor, the ability items, the stone of good luck, skill items, boots of
+  striding and springing). Converted once from the same Markdown SRD by a
+  script outside the project. Magic weapons and armor are mundane items
+  with an enhancement (+1 to +5): weapon N² × 2,000 gp, armor or shield
+  N² × 1,000 gp, on top of the masterwork price (an enhanced item is
+  masterwork).
+- Not included yet: the barding speed table and the armor table for
+  unusual creatures (rules text, not items); specific magic weapons and
+  armor and special abilities (flaming, ...).
 
 ## Equipment of each person
 Every inhabitant owns equipment (`Person.equipment`: item slug, count,
@@ -807,7 +859,22 @@ masterwork) chosen from the items, in their own random stream
 - The rules: one armor and one shield at most, only what the class may use
   (or its race's weapon familiarity), druids without metal, no poison for
   good people, never more than the wealth. The sheet warns about hand edits
-  that break them.
+  that break them (also: an enhancement other than +1 to +5 on a weapon,
+  armor or shield; more than two rings).
+- Travel gear is bought only while the carried weight stays within a light
+  load, so weak spellcasters are not slowed by bedrolls.
+- Magic items (step 7 in `engine/equipment.py`), from 50 gp of budget left:
+  potions of cure light wounds (adventuring classes, one to 1 + level/3;
+  others 20 %), scrolls and a wand of spells the person can cast; then
+  upgrades one step at a time, weighted by role (martial: weapon, armor,
+  shield; arcane: cloak, ring, bracers, the key-ability item; divine and
+  skilled in between), each paying the price difference and stopping with
+  12 % chance per step; then up to two rings or wondrous items from the
+  person's treasure tier (minor below 6th level, medium below 12th, major
+  above). No single magic or enhanced item may be worth more than half the
+  person's wealth (a project decision: wealth is meant to be spread), two
+  rings at most. A 1st-level commoner with 90 gp owns none; a rich
+  aristocrat or a 5th-level fighter usually a few.
 
 ## Personal items
 Things without a price that make a person seem alive
@@ -839,9 +906,42 @@ spellbook, and domains; and every business (type, owner, staff, deity).
   than the rules give, spells not on the list or not castable yet, more
   spells known than the table, domains not of the deity, not matching the
   alignment, or not two. Generated people have none.
-- `Person.edited` and `Business.edited` mark hand edits. Generating again
-  asks first, with the number of edited people and businesses, because it
-  replaces them all.
+- Equipment rows have masterwork and an enhancement (+1 to +5); languages
+  are a comma-separated list.
+- `Person.edited`, `Business.edited` and `Office.edited` mark hand edits.
+  Generating again asks first, with the number of edited people, businesses
+  and roles, because it replaces them all.
+
+## Character sheet export (PDF)
+`/settlements/<id>/people/<number>/sheet.pdf` fills in the official D&D 3.5
+character record sheet (2 pages, WotC). The sheet has no form fields: the
+values are drawn at measured positions with reportlab and laid over the
+original pages with pypdf (`world/sheet_pdf.py`). Player and the physical
+description stay empty; Campaign is the settlement; XP is the minimum for
+the level; feats, special abilities, languages, possessions, money, loads
+and spells (per day, DC, known or spellbook, domains) are filled.
+The template is not part of the repository: it is WotC's own sheet, not
+Open Game Content. It is read from `CHARACTER_SHEET_PDF` (default
+`private/dnd35-character-sheet.pdf`, a git-ignored folder). Without it the
+download page says where to put it.
+
+## Export and import (CSV)
+`world/transfer.py`: people as `people.csv` (one person, or the people list
+with its filters); businesses as a ZIP with `businesses.csv` and the
+people.csv of their owners and staff; a whole settlement as a ZIP with
+`settlement.csv`, `people.csv` (light records included), `businesses.csv`
+and `roles.csv`. Rules entries are referenced by slug, the sheet's lists as
+JSON cells; links between rows by the person's number and
+"<business type>#<number>".
+- Importing into a settlement (people.csv or a businesses ZIP) adds the
+  people with numbers after the existing ones and businesses with the next
+  free number of their type; links to anyone not in the file are dropped;
+  everything imported counts as edited. Roles are not imported this way
+  (they belong to the settlement).
+- Importing a settlement ZIP creates a new settlement with its people,
+  businesses and roles, unedited.
+- Unknown rules entries are reported; a person without a known race is
+  skipped. Uploads are limited to 20 MB and 20,000 rows per file.
 
 ## Settlement pages: links and lists
 - Every business type has a description of two or three sentences
@@ -861,6 +961,65 @@ spellbook, and domains; and every business (type, owner, staff, deity).
 - Each generated business has its own page
   (`/settlements/<id>/businesses/<id>/`): its kind with the description,
   deity, owner and staff, each linked.
+
+## Settlement roles
+The offices and positions of note a settlement has (mayor, council, reeve,
+parish priest, captain of the watch, guildmasters, court wizard...): not a
+class or a profession, but a position an adult inhabitant holds
+(`world.Office`, one row per seat), or that is vacant.
+- Data: `rules/data/srd/roles.json` (`rules.Role`, 261 house entries,
+  editable, part of the SRD reset), converted once by a script outside the
+  project from the user's catalogue "D&D 3.5 Settlement Roles Catalogue"
+  (one sheet per community size). Each role appears once with its seat
+  range for every size it is listed in (`seats`), the union of its likely
+  NPC and player classes, and the description from the smallest size. The
+  catalogue's 26 section names are merged into 15 categories.
+- Added by the converter (a project decision, the catalogue names only
+  classes): fitting professions and job categories, workplaces (business
+  types whose owner or staff fit), `requires_business` (the role exists
+  only where such a business is, at most one seat each: innkeeper, miller,
+  ferryman, harbourmaster, bank director, theatre patron...), qualities
+  (elder, wealthy, devout) and weight rules (religion by religiosity x2,
+  magic by magic x3, military by militarization x2.5, law x1.5, trade by
+  trade access x2, nature x2 with the forest tag, scouts, road and monster
+  wardens by isolation x1.5).
+- Cumulative roles (a project decision: the catalogue lists some roles only
+  for small sizes, yet a small town should not lack the village's
+  physician): `engine/roles.effective_seats`. A size a role is listed for
+  keeps the catalogue's range. A larger size it is not listed for takes the
+  nearest smaller listed range x1.5 per size step (at most x4), rounded,
+  always at least one seat; a single office ([1, 1]) stays one seat. The
+  carrying over stops where the role's `successor` takes over (headman to
+  mayor, physician to chief physician): at the size the successor is first
+  listed, or right after the role's own last listing if the two are listed
+  side by side (`successor_stops`). Successors are set by the converter.
+- Importance (converter): 1 leading figure (41 roles: the head of the
+  settlement, high priest, captain, guildmaster and the like), 2 notable,
+  3 other. Leading figures are shown at the top of the settlement page and
+  first within each section of the roles pages.
+- Seats (`engine/roles.seat_counts`, `make_rng(seed, "role seats")`): roles
+  of the settlement's size (listed or carried over); an optional role (range from 0) is there with
+  chance 0.5 x its weight (at most 95 %); the number within the range
+  follows the population's place within its size and chance, half each,
+  leaning higher with a higher weight.
+- Holders (`assign_holders`, `make_rng(seed, "role holders")`): roles tied
+  to a workplace first, then by category, within one leading figures
+  first, offices every settlement has before optional ones, single seats before councils. Score: matching
+  profession x25 (job category x6), owning a matching business x15
+  (working there x5), a likely player class x4 or NPC class x2 (another
+  class x0.2 unless the job fits), (1 + level)^1.3, elder (middle x1.5,
+  old x2, venerable x1.2, adult x0.5), wealthy (1 + log10(1 + gp)/2),
+  devout (x0.05 without a deity), a second role x0.25. Drawn by score
+  among the best six. At most 3 roles per person in thorps and hamlets, 2
+  in villages, 1 elsewhere; one seat per role per person.
+- Vacancies: 5 % per seat (half "died recently", with the late holder
+  linked if someone of 30 or more died within two years, a quarter "left",
+  a quarter "contested"); a seat nobody fits stays empty half the time
+  ("no suitable candidate"), else the best misfit takes it.
+- Pages: the settlement page (a "Leading figures" box at the top),
+  `/settlements/<id>/roles/` (by category, holder or vacancy, edit link), the person page (roles held, former roles of the dead), the
+  catalogue `/rules/roles/` (seats per size, carried-over ones marked *) and one page per role.
+  Hand edits change the holder or the vacancy.
 
 ## Planned
 - Race affinity rules (a deity or class depends on the settlement's races).

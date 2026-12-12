@@ -172,3 +172,96 @@ def test_personal_item_conditions(srd_loaded):
     for seed in range(30):
         for entry in choose_personal_items(random.Random(seed), person, catalog):
             assert not catalog[entry["slug"]]["conditions"].get("deity")
+
+
+# Magic items -----------------------------------------------------------------
+
+def test_no_magic_item_is_worth_more_than_half_the_wealth(people):
+    from engine.equipment import entry_value_cp
+    from world.sheet import item_info
+
+    people, items = people
+    for person in people:
+        cap = (person.wealth_gp or 0) * 100 * 0.5
+        for entry in person.equipment:
+            item = items[entry["slug"]]
+            if item.category == "magic" or entry.get("enhancement"):
+                assert entry_value_cp(entry, item_info(item)) <= cap, (person, entry)
+
+
+def test_the_wealthy_own_magic_items_and_wear_no_more_than_two_rings(people):
+    people, items = people
+    with_magic = [p for p in people if any(items[e["slug"]].category == "magic" for e in p.equipment)]
+    assert with_magic, "a magic-rich town of 2500 has magic items"
+    poor = [p for p in people if (p.wealth_gp or 0) < 50]
+    assert not any(p in with_magic for p in poor), "below 50 gp, no magic at all"
+    rich = [p for p in people if (p.wealth_gp or 0) >= 2000]
+    assert sum(p in with_magic for p in rich) > len(rich) / 2
+    for person in people:
+        rings = sum(e.get("count", 1) for e in person.equipment if items[e["slug"]].group == "ring"
+                    and items[e["slug"]].category == "magic")
+        assert rings <= 2, person
+
+
+def test_scrolls_and_wands_belong_to_spellcasters(people):
+    people, items = people
+    for person in people:
+        spell_items = [e for e in person.equipment if items[e["slug"]].category == "magic"
+                       and items[e["slug"]].group in ("scroll", "wand")]
+        if spell_items:
+            assert person.spellcasting, (person, spell_items)
+
+
+def test_enhancement_is_checked_on_hand_edits(town):
+    person = town.people.filter(character_class__slug="warrior").first()
+    person.equipment = person.equipment + [{"slug": "longsword", "count": 1, "enhancement": 7},
+                                           {"slug": "peasants-outfit", "count": 1, "enhancement": 1}]
+    warnings = " ".join(sheet_warnings(person))
+    assert "enhancement" in warnings.lower()
+
+
+# Languages --------------------------------------------------------------------
+
+def test_language_rules():
+    from engine.languages import choose_languages
+
+    rng = random.Random(1)
+    assert choose_languages(rng, ["Common", "Elven"], ["Orc", "Gnoll"], 0) == ["Common", "Elven"]
+    assert choose_languages(rng, ["Common"], ["Orc", "Gnoll"], 5) [:1] == ["Common"]
+    assert len(choose_languages(rng, ["Common"], ["Orc", "Gnoll"], 5)) == 3   # only two to learn
+    assert "Druidic" in choose_languages(rng, ["Common"], [], 0, "druid")
+    assert choose_languages(rng, ["Common"], [], 1, "wizard") == ["Common", "Draconic"]
+
+
+def test_everyone_speaks_common_plus_a_language_per_intelligence_point(people):
+    from engine.abilities import modifier
+
+    people, _items = people
+    for person in people:
+        assert person.languages[0] == "Common"
+        assert set(person.race.languages) <= set(person.languages)
+        extra = len(person.languages) - len(person.race.languages) - (
+            person.character_class.slug == "druid" if person.character_class else 0)
+        assert extra <= max(0, modifier(person.int_score)), person
+
+
+def test_bonus_languages_favour_the_spouse_then_prominent_races():
+    from engine.languages import choose_languages
+
+    bonus = ["Elven", "Dwarven", "Orc", "Gnome", "Giant", "Goblin", "Draconic", "Sylvan"]
+    picks = {"Elven": 0, "Dwarven": 0, "other": 0}
+    for seed in range(3000):
+        language = choose_languages(random.Random(seed), ["Common"], bonus, 1,
+                                    spouse=["Common", "Elven"], prominent=["Dwarven"])[1]
+        picks[language if language in picks else "other"] += 1
+    # Spouse 8 : prominent 3 : each of the six others 1.
+    assert picks["Elven"] > picks["Dwarven"] > picks["other"] / 6
+    assert 0.38 < picks["Elven"] / 3000 < 0.5
+
+
+def test_only_languages_on_the_bonus_list_are_learned():
+    from engine.languages import choose_languages
+
+    spoken = choose_languages(random.Random(3), ["Common", "Dwarven"], ["Giant", "Orc"], 2,
+                              spouse=["Elven"], prominent=["Halfling"])
+    assert spoken == ["Common", "Dwarven", "Giant", "Orc"] or set(spoken[2:]) == {"Giant", "Orc"}

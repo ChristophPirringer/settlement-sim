@@ -1,6 +1,6 @@
 [
   {
-    "name": "Human", "slug": "human", "base_weight": 79,
+    "name": "Human", "slug": "human", "languages": ["Common"], "bonus_languages": ["Abyssal", "Aquan", "Auran", "Celestial", "Draconic", "Dwarven", "Elven", "Giant", "Gnoll", "Gnome", "Goblin", "Halfling", "Ignan", "Infernal", "Orc", "Sylvan", "Terran", "Undercommon"], "base_weight": 79,
     "traits": [
       {"name": "Extra feat", "slug": "human-extra-feat", "kind": "bonus", "description": "One extra feat at 1st level.", "effects": [{"target": "bonus_feats", "bonus": 1, "type": "untyped"}]},
       {"name": "Extra skill points", "slug": "human-extra-skill-points", "kind": "bonus", "description": "One extra skill point per level, with the usual first-level multiplier.", "effects": [{"target": "skill_points", "bonus": 1, "type": "untyped"}]}
@@ -35,7 +35,7 @@
     }
   },
   {
-    "name": "Dwarf", "slug": "dwarf", "alignment_tendency": "LG", "base_weight": 3,
+    "name": "Dwarf", "slug": "dwarf", "languages": ["Common", "Dwarven"], "bonus_languages": ["Giant", "Gnome", "Goblin", "Orc", "Terran", "Undercommon"], "alignment_tendency": "LG", "base_weight": 3,
     "traits": [
       {"name": "Darkvision (60 ft.)", "slug": "darkvision-60", "kind": "sense", "description": "Sees in total darkness up to 60 feet, in black and white."},
       {"name": "Stonecunning", "slug": "dwarf-stonecunning", "kind": "bonus", "description": "Notices unusual stonework, even without looking for it.", "effects": [{"target": "skill.search", "bonus": 2, "type": "racial", "condition": "unusual stonework"}]},
@@ -80,7 +80,7 @@
     }
   },
   {
-    "name": "Elf", "slug": "elf", "alignment_tendency": "CG", "base_weight": 5,
+    "name": "Elf", "slug": "elf", "languages": ["Common", "Elven"], "bonus_languages": ["Draconic", "Gnoll", "Gnome", "Goblin", "Orc", "Sylvan"], "alignment_tendency": "CG", "base_weight": 5,
     "traits": [
       {"name": "Sleep immunity", "slug": "sleep-immunity", "kind": "immunity", "description": "Immune to magical sleep effects."},
       {"name": "Enchantment resistance", "slug": "enchantment-resistance", "kind": "bonus", "description": "Better saving throws against enchantment spells and effects.", "effects": [{"target": "save.all", "bonus": 2, "type": "racial", "condition": "enchantment spells and effects"}]},
@@ -120,7 +120,7 @@
     }
   },
   {
-    "name": "Gnome", "slug": "gnome", "alignment_tendency": "NG", "base_weight": 2,
+    "name": "Gnome", "slug": "gnome", "languages": ["Common", "Gnome"], "bonus_languages": ["Draconic", "Dwarven", "Elven", "Giant", "Goblin", "Orc"], "alignment_tendency": "NG", "base_weight": 2,
     "traits": [
       {"name": "Low-light vision", "slug": "low-light-vision", "kind": "sense", "description": "Sees much farther than a human in dim light."},
       {"name": "Illusion resistance", "slug": "gnome-illusion-resistance", "kind": "bonus", "description": "Better saves against illusions.", "effects": [{"target": "save.all", "bonus": 2, "type": "racial", "condition": "illusions"}]},
@@ -163,7 +163,7 @@
     }
   },
   {
-    "name": "Half-Elf", "slug": "half-elf", "alignment_tendency": "CG", "base_weight": 1,
+    "name": "Half-Elf", "slug": "half-elf", "languages": ["Common", "Elven"], "bonus_languages": ["Abyssal", "Aquan", "Auran", "Celestial", "Draconic", "Dwarven", "Giant", "Gnoll", "Gnome", "Goblin", "Halfling", "Ignan", "Infernal", "Orc", "Sylvan", "Terran", "Undercommon"], "alignment_tendency": "CG", "base_weight": 1,
     "traits": [
       {"name": "Low-light vision", "slug": "low-light-vision", "kind": "sense", "description": "Sees much farther than a human in dim light."},
       {"name": "Sleep immunity", "slug": "sleep-immunity", "kind": "immunity", "description": "Immune to magical sleep effects."},
@@ -182,7 +182,7 @@
     "naming": {"blend": {"human": 1, "elf": 1}}
   },
   {
-    "name": "Half-Orc", "slug": "half-orc", "alignment_tendency": "CN", "base_weight": 1,
+    "name": "Half-Orc", "slug": "half-orc", "languages": ["Common", "Orc"], "bonus_languages": ["Draconic", "Giant", "Gnoll", "Goblin", "Abyssal"], "alignment_tendency": "CN", "base_weight": 1,
     "traits": [
       {"name": "Darkvision (60 ft.)", "slug": "darkvision-60", "kind": "sense", "description": "Sees in total darkness up to 60 feet, in black and white."},
       {"name": "Orc blood", "slug": "half-orc-orc-blood", "kind": "other", "description": "Counts as an orc for any effect that depends on race."}
@@ -218,7 +218,7 @@
     }
   },
   {
-    "name": "Halfling", "slug": "halfling", "alignment_tendency": "N", "base_weight": 9,
+    "name": "Halfling", "slug": "halfling", "languages": ["Common", "Halfling"], "bonus_languages": ["Dwarven", "Elven", "Gnome", "Goblin", "Orc"], "alignment_tendency": "N", "base_weight": 9,
     "traits": [
       {"name": "Nimble", "slug": "halfling-agility", "kind": "bonus", "description": "Light, quick and quiet.", "effects": [{"target": "skill.climb", "bonus": 2, "type": "racial"}, {"target": "skill.jump", "bonus": 2, "type": "racial"}, {"target": "skill.move-silently", "bonus": 2, "type": "racial"}]},
       {"name": "Lucky", "slug": "halfling-luck", "kind": "bonus", "description": "Better at all saving throws.", "effects": [{"target": "save.all", "bonus": 1, "type": "racial"}]},

@@ -31,6 +31,7 @@ from .models import (
     Profession,
     Race,
     RacialTrait,
+    Role,
     Source,
     Spell,
 )
@@ -57,6 +58,7 @@ KINDS = {kind.key: kind for kind in [
     Kind("races", Race, _("Races"), "rules:race_detail"),
     Kind("traits", RacialTrait, _("Racial traits")),
     Kind("professions", Profession, _("Professions")),
+    Kind("roles", Role, _("Settlement roles"), "rules:role_detail"),
     Kind("businesses", BusinessType, _("Business types"), "rules:business_detail",
          (BusinessWeightRule, "business_type")),
     Kind("sources", Source, _("Sources")),
@@ -170,7 +172,7 @@ class EntryForm(forms.ModelForm):
                 example = example_for(self._meta.model, name, self.instance if self.instance.pk else None)
             if rows or example:
                 self.formats[name] = {"rows": rows, "example": example}
-            if name in CHECKLISTS:
+            if name in CHECKLISTS and model_field.many_to_many:
                 describe, kind = CHECKLISTS[name]
                 field.widget = Checklist(describe=describe, add_kind=kind, choices=field.choices)
                 field.widget.choices = field.choices

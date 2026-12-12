@@ -583,3 +583,47 @@ tfoot td {
   border-left: 3px solid currentColor;
   background: rgba(127, 127, 127, 0.08);
 }
+
+/* The character sheet: header with portrait, boxes side by side, attack cards. */
+.sheet-header {
+  display: flex;
+  gap: 1.5rem;
+  align-items: flex-start;
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+.sheet-header .facts { flex: 1 1 22rem; }
+.portrait { margin: 0; text-align: center; }
+.portrait img { display: block; border: 1px solid var(--muted); border-radius: 4px; }
+.portrait figcaption { font-size: 0.8rem; max-width: 180px; }
+.sheet-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(20rem, 1fr));
+  gap: 1rem 2rem;
+}
+.sheet-box h2:first-child, .sheet-box h3:first-child { margin-top: 1rem; }
+.attack-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr));
+  gap: 0.75rem;
+}
+.attack-card {
+  border: 1px solid var(--muted);
+  border-radius: 4px;
+  padding: 0.5rem 0.75rem;
+}
+.attack-card .attack-title { font-weight: bold; color: var(--accent); }
+.attack-card dl {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 0 0.75rem;
+  margin: 0.25rem 0;
+}
+.attack-card dt { color: var(--muted); }
+.attack-card dd { margin: 0; }
+.attack-card p { margin: 0.25rem 0 0; font-size: 0.85rem; }
+.skill-table tr.muted td { color: var(--muted); }
+
+/* An import form folded away under its summary line. */
+.import-box { margin: 0.5rem 0 1rem; }
+.import-box summary { cursor: pointer; color: var(--accent); }

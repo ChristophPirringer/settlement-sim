@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 375" role="img" aria-label="Portrait placeholder">
+  <rect width="300" height="375" fill="#e7e2d8"/>
+  <rect x="8" y="8" width="284" height="359" fill="none" stroke="#b9b1a2" stroke-width="2" stroke-dasharray="6 5"/>
+  <g fill="#c4bcad">
+    <ellipse cx="150" cy="150" rx="58" ry="68"/>
+    <path d="M150 228c-62 0-104 34-112 98-1 8 5 15 13 15h198c8 0 14-7 13-15-8-64-50-98-112-98z"/>
+  </g>
+</svg>
