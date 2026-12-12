@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% load i18n rules_editor %}
+
+{% block title %}{% trans "Familiars" %} | Settlement Simulator{% endblock %}
+
+{% block content %}
+  <p><a href="{% url 'rules:class_list' %}">&larr; {% trans "Classes" %}</a></p>
+  <h1>{% trans "Familiars" %}</h1>
+  <p class="muted">{% trans "Who has a familiar:" %}
+    {% for slug, level, chance in masters %}{% blocktrans %}{{ chance }}% of {{ slug }}s from level {{ level }}{% endblocktrans %}{% if not forloop.last %}, {% endif %}{% endfor %}.
+    {% trans "A wizard or sorcerer with the Improved Familiar feat always has an improved familiar that fits their arcane caster level and whose alignment is within one step of theirs on each axis. The familiar's hit points, attacks, saves, skills, natural armor and Intelligence follow from its master: the stat blocks below are the creatures' own." %}</p>
+  {% rules_add "familiars" %}
+  {% for familiar in familiars %}
+    <section class="familiar" id="{{ familiar.slug }}">
+      <h2>{{ familiar.name }}{% if familiar.improved %} <span class="muted">({% blocktrans with level=familiar.arcane_level alignment=familiar.alignment %}Improved Familiar, arcane caster level {{ level }}, {{ alignment }}{% endblocktrans %})</span>{% endif %}</h2>
+      {% if familiar.description %}<p>{{ familiar.description }}</p>{% endif %}
+      {% if familiar.master_benefit %}<p><strong>{% trans "Master's benefit" %}:</strong> {{ familiar.master_benefit }}</p>{% endif %}
+      <dl class="facts">
+        <dt>{% trans "Type" %}</dt><dd>{{ familiar.size }} {{ familiar.creature_type }}</dd>
+        <dt>{% trans "Hit dice" %}</dt><dd>{{ familiar.hit_dice }}</dd>
+        <dt>{% trans "Initiative" %}</dt><dd>{{ familiar.initiative|stringformat:"+d" }}</dd>
+        <dt>{% trans "Speed" %}</dt><dd>{{ familiar.speed }}</dd>
+        <dt>{% trans "Armor class" %}</dt><dd>{{ familiar.ac_text }}</dd>
+        <dt>{% trans "Base attack/grapple" %}</dt><dd>{{ familiar.bab|stringformat:"+d" }}/{{ familiar.grapple|stringformat:"+d" }}</dd>
+        <dt>{% trans "Full attack" %}</dt><dd>{{ familiar.full_attack_text }}</dd>
+        <dt>{% trans "Space/reach" %}</dt><dd>{{ familiar.space_reach }}</dd>
+        <dt>{% trans "Special attacks" %}</dt><dd>{{ familiar.special_attacks }}</dd>
+        <dt>{% trans "Special qualities" %}</dt><dd>{{ familiar.special_qualities }}</dd>
+        <dt>{% trans "Saves" %}</dt><dd>{% blocktrans with fort=familiar.saves.fort|stringformat:"+d" ref=familiar.saves.ref|stringformat:"+d" will=familiar.saves.will|stringformat:"+d" %}Fort {{ fort }}, Ref {{ ref }}, Will {{ will }}{% endblocktrans %}</dd>
+        <dt>{% trans "Abilities" %}</dt><dd>{% for key, value in familiar.abilities.items %}{{ key|upper }} {{ value|default_if_none:"—" }}{% if not forloop.last %}, {% endif %}{% endfor %}</dd>
+        <dt>{% trans "Skills" %}</dt><dd>{% for name, total in familiar.skills.items %}{{ name }} {{ total|stringformat:"+d" }}{% if not forloop.last %}, {% endif %}{% empty %}—{% endfor %}</dd>
+        <dt>{% trans "Feats" %}</dt><dd>{{ familiar.feats|join:", "|default:"—" }}</dd>
+      </dl>
+      {% if familiar.special_abilities %}
+        <dl class="familiar-abilities">
+          {% for ability in familiar.special_abilities %}<dt>{{ ability.name }}</dt><dd>{{ ability.text|linebreaksbr }}</dd>{% endfor %}
+        </dl>
+      {% endif %}
+      <p class="source-cell">{{ familiar.source }} {% rules_actions familiar "familiars" %}</p>
+    </section>
+  {% endfor %}
+{% endblock %}

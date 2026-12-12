@@ -1,0 +1,3705 @@
+[
+  {
+    "name": "Wheat",
+    "slug": "wheat",
+    "source": "HOUSE",
+    "category": "grain",
+    "rarity": "common",
+    "terrains": [
+      "plains",
+      "hills",
+      "river",
+      "delta"
+    ],
+    "climates": [
+      "temperate",
+      "warm"
+    ],
+    "producers": [
+      "mills",
+      "granaries"
+    ],
+    "users": [
+      "bakers",
+      "pastrycooks",
+      "breweries"
+    ],
+    "goods": [
+      "wheat",
+      "flour",
+      "bread",
+      "loaf",
+      "biscuit",
+      "cake",
+      "pastry",
+      "tart",
+      "pie"
+    ],
+    "staple": true,
+    "description": "Fields of bread wheat, the staple of most of the settlement's tables."
+  },
+  {
+    "name": "Barley",
+    "slug": "barley",
+    "source": "HOUSE",
+    "category": "grain",
+    "rarity": "common",
+    "terrains": [
+      "plains",
+      "hills",
+      "river"
+    ],
+    "climates": [
+      "cold",
+      "temperate",
+      "warm"
+    ],
+    "producers": [
+      "mills",
+      "granaries"
+    ],
+    "users": [
+      "breweries",
+      "bakers",
+      "distilleries",
+      "beer-sellers"
+    ],
+    "goods": [
+      "barley",
+      "beer",
+      "ale",
+      "malt",
+      "porridge"
+    ],
+    "staple": true,
+    "description": "Hardy barley for porridge, coarse bread and, above all, beer."
+  },
+  {
+    "name": "Rye and oats",
+    "slug": "rye-and-oats",
+    "source": "HOUSE",
+    "category": "grain",
+    "rarity": "common",
+    "terrains": [
+      "plains",
+      "hills",
+      "forest",
+      "marsh"
+    ],
+    "climates": [
+      "cold",
+      "temperate"
+    ],
+    "producers": [
+      "mills",
+      "granaries"
+    ],
+    "users": [
+      "bakers",
+      "livery-stables",
+      "stud-farms"
+    ],
+    "goods": [
+      "rye",
+      "oat",
+      "oats",
+      "porridge",
+      "feed"
+    ],
+    "staple": true,
+    "description": "Rye and oats that grow where wheat fails; bread for the poor and fodder for horses."
+  },
+  {
+    "name": "Rice",
+    "slug": "rice",
+    "source": "HOUSE",
+    "category": "grain",
+    "rarity": "common",
+    "terrains": [
+      "marsh",
+      "delta",
+      "river",
+      "jungle"
+    ],
+    "climates": [
+      "warm",
+      "tropical"
+    ],
+    "producers": [
+      "mills",
+      "granaries"
+    ],
+    "users": [
+      "distilleries",
+      "taverns-restaurants"
+    ],
+    "goods": [
+      "rice"
+    ],
+    "staple": true,
+    "description": "Flooded paddies along the water, worked by whole families."
+  },
+  {
+    "name": "Millet and sorghum",
+    "slug": "millet-and-sorghum",
+    "source": "HOUSE",
+    "category": "grain",
+    "rarity": "common",
+    "terrains": [
+      "plains",
+      "desert",
+      "oasis"
+    ],
+    "climates": [
+      "warm",
+      "arid",
+      "tropical"
+    ],
+    "producers": [
+      "mills",
+      "granaries"
+    ],
+    "users": [
+      "bakers",
+      "breweries"
+    ],
+    "goods": [
+      "millet",
+      "sorghum",
+      "porridge",
+      "flatbread"
+    ],
+    "staple": true,
+    "description": "Drought-hardy grains that feed dry country."
+  },
+  {
+    "name": "Maize",
+    "slug": "maize",
+    "source": "HOUSE",
+    "category": "grain",
+    "rarity": "uncommon",
+    "terrains": [
+      "plains",
+      "hills",
+      "jungle"
+    ],
+    "climates": [
+      "warm",
+      "tropical"
+    ],
+    "producers": [
+      "mills",
+      "granaries"
+    ],
+    "users": [
+      "bakers",
+      "distilleries"
+    ],
+    "goods": [
+      "maize",
+      "corn"
+    ],
+    "staple": true,
+    "description": "Tall maize grown in mounds with beans and squash."
+  },
+  {
+    "name": "Hay and fodder",
+    "slug": "hay-and-fodder",
+    "source": "HOUSE",
+    "category": "grain",
+    "rarity": "common",
+    "terrains": [
+      "plains",
+      "hills",
+      "river"
+    ],
+    "climates": [
+      "cold",
+      "temperate",
+      "warm"
+    ],
+    "producers": [
+      "hay-merchants"
+    ],
+    "users": [
+      "livery-stables",
+      "stud-farms",
+      "livestock-markets"
+    ],
+    "goods": [
+      "hay",
+      "fodder",
+      "straw",
+      "feed"
+    ],
+    "staple": false,
+    "description": "Meadows mown twice a year; the fuel of every horse and ox."
+  },
+  {
+    "name": "Orchard fruit",
+    "slug": "orchards",
+    "source": "HOUSE",
+    "category": "produce",
+    "rarity": "common",
+    "terrains": [
+      "hills",
+      "plains",
+      "river"
+    ],
+    "climates": [
+      "cold",
+      "temperate"
+    ],
+    "producers": [
+      "market-gardens"
+    ],
+    "users": [
+      "pastrycooks",
+      "distilleries",
+      "food-preservers"
+    ],
+    "goods": [
+      "apple",
+      "apples",
+      "pear",
+      "plum",
+      "cherry",
+      "cider",
+      "fruit",
+      "tart",
+      "jam"
+    ],
+    "staple": false,
+    "description": "Apple, pear and plum orchards; cider in autumn."
+  },
+  {
+    "name": "Vineyards",
+    "slug": "vineyards",
+    "source": "HOUSE",
+    "category": "produce",
+    "rarity": "uncommon",
+    "terrains": [
+      "hills",
+      "volcanic",
+      "river"
+    ],
+    "climates": [
+      "temperate",
+      "warm"
+    ],
+    "producers": [
+      "wineries"
+    ],
+    "users": [
+      "wine-sellers",
+      "taverns-restaurants",
+      "distilleries"
+    ],
+    "goods": [
+      "wine",
+      "vintage",
+      "brandy",
+      "grape",
+      "vinegar"
+    ],
+    "staple": false,
+    "description": "Terraced vines on sunny slopes and a wine the region is proud of."
+  },
+  {
+    "name": "Olive groves",
+    "slug": "olives",
+    "source": "HOUSE",
+    "category": "produce",
+    "rarity": "uncommon",
+    "terrains": [
+      "hills",
+      "coastal",
+      "plains"
+    ],
+    "climates": [
+      "warm",
+      "arid"
+    ],
+    "producers": [
+      "oil-presses"
+    ],
+    "users": [
+      "food-preservers",
+      "soapmakers",
+      "chandlers"
+    ],
+    "goods": [
+      "olive",
+      "olives",
+      "oil"
+    ],
+    "staple": false,
+    "description": "Old olive trees, pressed for oil in winter."
+  },
+  {
+    "name": "Date palms",
+    "slug": "dates",
+    "source": "HOUSE",
+    "category": "produce",
+    "rarity": "uncommon",
+    "terrains": [
+      "oasis",
+      "desert",
+      "delta"
+    ],
+    "climates": [
+      "arid",
+      "warm",
+      "tropical"
+    ],
+    "producers": [
+      "market-gardens"
+    ],
+    "users": [
+      "pastrycooks",
+      "food-preservers"
+    ],
+    "goods": [
+      "date",
+      "dates",
+      "palm"
+    ],
+    "staple": false,
+    "description": "Groves of date palms around the water."
+  },
+  {
+    "name": "Citrus groves",
+    "slug": "citrus",
+    "source": "HOUSE",
+    "category": "produce",
+    "rarity": "uncommon",
+    "terrains": [
+      "hills",
+      "coastal",
+      "river"
+    ],
+    "climates": [
+      "warm",
+      "tropical"
+    ],
+    "producers": [
+      "market-gardens"
+    ],
+    "users": [
+      "perfumers",
+      "pastrycooks",
+      "distilleries"
+    ],
+    "goods": [
+      "orange",
+      "lemon",
+      "citrus",
+      "marmalade"
+    ],
+    "staple": false,
+    "description": "Oranges and lemons, prized by cooks and perfumers."
+  },
+  {
+    "name": "Vegetable gardens",
+    "slug": "vegetables",
+    "source": "HOUSE",
+    "category": "produce",
+    "rarity": "common",
+    "terrains": [
+      "plains",
+      "river",
+      "delta",
+      "lake",
+      "oasis"
+    ],
+    "climates": [],
+    "producers": [
+      "market-gardens"
+    ],
+    "users": [
+      "taverns-restaurants",
+      "food-preservers"
+    ],
+    "goods": [
+      "onion",
+      "onions",
+      "cabbage",
+      "turnip",
+      "bean",
+      "beans",
+      "pea",
+      "peas",
+      "leek",
+      "vegetable",
+      "soup",
+      "pottage"
+    ],
+    "staple": true,
+    "description": "Kitchen gardens and fields of beans, cabbages and onions."
+  },
+  {
+    "name": "Tropical fruit",
+    "slug": "tropical-fruit",
+    "source": "HOUSE",
+    "category": "produce",
+    "rarity": "uncommon",
+    "terrains": [
+      "jungle",
+      "island",
+      "coastal"
+    ],
+    "climates": [
+      "tropical"
+    ],
+    "producers": [
+      "market-gardens"
+    ],
+    "users": [
+      "pastrycooks",
+      "distilleries",
+      "food-preservers"
+    ],
+    "goods": [
+      "banana",
+      "mango",
+      "coconut",
+      "pineapple",
+      "fig"
+    ],
+    "staple": false,
+    "description": "Bananas, figs, coconuts and stranger fruit from the warm groves."
+  },
+  {
+    "name": "Sugar cane",
+    "slug": "sugar-cane",
+    "source": "HOUSE",
+    "category": "produce",
+    "rarity": "rare",
+    "terrains": [
+      "jungle",
+      "delta",
+      "island",
+      "river"
+    ],
+    "climates": [
+      "tropical",
+      "warm"
+    ],
+    "producers": [
+      "market-gardens"
+    ],
+    "users": [
+      "pastrycooks",
+      "distilleries"
+    ],
+    "goods": [
+      "sugar",
+      "sweet",
+      "sweets",
+      "rum",
+      "candied",
+      "marzipan"
+    ],
+    "staple": false,
+    "description": "Cane fields and boiling houses; sugar is a luxury elsewhere."
+  },
+  {
+    "name": "Cave mushrooms",
+    "slug": "mushrooms",
+    "source": "HOUSE",
+    "category": "produce",
+    "rarity": "common",
+    "terrains": [
+      "underground",
+      "forest",
+      "marsh"
+    ],
+    "climates": [],
+    "producers": [
+      "market-gardens"
+    ],
+    "users": [
+      "taverns-restaurants",
+      "food-preservers",
+      "apothecaries"
+    ],
+    "goods": [
+      "mushroom",
+      "mushrooms",
+      "fungus",
+      "truffle"
+    ],
+    "staple": true,
+    "description": "Mushroom beds in damp, dark places; underground they are the daily bread."
+  },
+  {
+    "name": "Truffles",
+    "slug": "truffles",
+    "source": "HOUSE",
+    "category": "produce",
+    "rarity": "rare",
+    "terrains": [
+      "forest",
+      "hills"
+    ],
+    "climates": [
+      "temperate",
+      "warm"
+    ],
+    "producers": [
+      "hunters-and-trappers"
+    ],
+    "users": [
+      "taverns-restaurants",
+      "food-preservers"
+    ],
+    "goods": [
+      "truffle",
+      "truffles"
+    ],
+    "staple": false,
+    "description": "Black truffles dug by trained pigs and dogs, worth their weight in silver."
+  },
+  {
+    "name": "Cattle",
+    "slug": "cattle",
+    "source": "HOUSE",
+    "category": "livestock",
+    "rarity": "common",
+    "terrains": [
+      "plains",
+      "hills",
+      "river"
+    ],
+    "climates": [
+      "cold",
+      "temperate",
+      "warm"
+    ],
+    "producers": [
+      "livestock-markets",
+      "dairies-and-cheesemakers"
+    ],
+    "users": [
+      "butchers",
+      "tanners",
+      "leatherworkers",
+      "chandlers"
+    ],
+    "goods": [
+      "beef",
+      "veal",
+      "cow",
+      "ox",
+      "oxen",
+      "milk",
+      "butter",
+      "cheese",
+      "cream",
+      "tallow",
+      "leather",
+      "hide"
+    ],
+    "staple": true,
+    "description": "Herds of cattle for milk, meat, hides and draught."
+  },
+  {
+    "name": "Sheep",
+    "slug": "sheep",
+    "source": "HOUSE",
+    "category": "livestock",
+    "rarity": "common",
+    "terrains": [
+      "hills",
+      "mountain",
+      "plains",
+      "tundra"
+    ],
+    "climates": [
+      "cold",
+      "temperate"
+    ],
+    "producers": [
+      "livestock-markets",
+      "dairies-and-cheesemakers"
+    ],
+    "users": [
+      "weavers",
+      "butchers",
+      "furriers",
+      "parchment-makers"
+    ],
+    "goods": [
+      "mutton",
+      "lamb",
+      "sheep",
+      "sheepskin",
+      "wool",
+      "woollen",
+      "fleece",
+      "felt",
+      "parchment"
+    ],
+    "staple": true,
+    "description": "Flocks on the hillsides; wool is the settlement's cloth."
+  },
+  {
+    "name": "Goats",
+    "slug": "goats",
+    "source": "HOUSE",
+    "category": "livestock",
+    "rarity": "common",
+    "terrains": [
+      "hills",
+      "mountain",
+      "desert",
+      "oasis"
+    ],
+    "climates": [],
+    "producers": [
+      "livestock-markets",
+      "dairies-and-cheesemakers"
+    ],
+    "users": [
+      "butchers",
+      "leatherworkers"
+    ],
+    "goods": [
+      "goat",
+      "kid",
+      "goatskin"
+    ],
+    "staple": false,
+    "description": "Hardy goats for milk, cheese and kidskin."
+  },
+  {
+    "name": "Pigs",
+    "slug": "pigs",
+    "source": "HOUSE",
+    "category": "livestock",
+    "rarity": "common",
+    "terrains": [
+      "forest",
+      "plains",
+      "river"
+    ],
+    "climates": [
+      "cold",
+      "temperate",
+      "warm"
+    ],
+    "producers": [
+      "livestock-markets"
+    ],
+    "users": [
+      "butchers",
+      "food-preservers"
+    ],
+    "goods": [
+      "pork",
+      "pig",
+      "ham",
+      "bacon",
+      "sausage",
+      "lard"
+    ],
+    "staple": true,
+    "description": "Pigs fattened on acorns in the woods."
+  },
+  {
+    "name": "Poultry",
+    "slug": "poultry",
+    "source": "HOUSE",
+    "category": "livestock",
+    "rarity": "common",
+    "terrains": [],
+    "climates": [],
+    "producers": [
+      "livestock-markets"
+    ],
+    "users": [
+      "chicken-butchers",
+      "taverns-restaurants"
+    ],
+    "goods": [
+      "chicken",
+      "poultry",
+      "goose",
+      "duck",
+      "egg",
+      "eggs",
+      "capon",
+      "feather",
+      "feathers"
+    ],
+    "staple": true,
+    "description": "Hens, geese and ducks in every yard."
+  },
+  {
+    "name": "Horses",
+    "slug": "horses",
+    "source": "HOUSE",
+    "category": "livestock",
+    "rarity": "uncommon",
+    "terrains": [
+      "plains",
+      "hills"
+    ],
+    "climates": [
+      "cold",
+      "temperate",
+      "warm",
+      "arid"
+    ],
+    "producers": [
+      "stud-farms",
+      "livestock-markets"
+    ],
+    "users": [
+      "livery-stables",
+      "saddlers",
+      "harness-makers",
+      "carriage-services"
+    ],
+    "goods": [
+      "horse",
+      "pony",
+      "warhorse",
+      "riding",
+      "mount"
+    ],
+    "staple": false,
+    "description": "A horse-breeding country with famous bloodlines."
+  },
+  {
+    "name": "Camels",
+    "slug": "camels",
+    "source": "HOUSE",
+    "category": "livestock",
+    "rarity": "uncommon",
+    "terrains": [
+      "desert",
+      "oasis"
+    ],
+    "climates": [
+      "arid",
+      "warm"
+    ],
+    "producers": [
+      "livestock-markets"
+    ],
+    "users": [
+      "caravanserais",
+      "livery-stables"
+    ],
+    "goods": [
+      "camel"
+    ],
+    "staple": false,
+    "description": "Camel herds for the caravans across the sands."
+  },
+  {
+    "name": "Reindeer",
+    "slug": "reindeer",
+    "source": "HOUSE",
+    "category": "livestock",
+    "rarity": "uncommon",
+    "terrains": [
+      "tundra"
+    ],
+    "climates": [
+      "arctic",
+      "cold"
+    ],
+    "producers": [
+      "livestock-markets"
+    ],
+    "users": [
+      "furriers",
+      "butchers"
+    ],
+    "goods": [
+      "reindeer"
+    ],
+    "staple": false,
+    "description": "Herds that follow the lichen; meat, milk, hides and sled teams."
+  },
+  {
+    "name": "Mules and donkeys",
+    "slug": "mules-and-donkeys",
+    "source": "HOUSE",
+    "category": "livestock",
+    "rarity": "common",
+    "terrains": [
+      "hills",
+      "mountain",
+      "desert"
+    ],
+    "climates": [
+      "warm",
+      "arid",
+      "temperate"
+    ],
+    "producers": [
+      "livestock-markets"
+    ],
+    "users": [
+      "livery-stables",
+      "guides"
+    ],
+    "goods": [
+      "mule",
+      "donkey",
+      "pack"
+    ],
+    "staple": false,
+    "description": "Sure-footed mules for the steep roads."
+  },
+  {
+    "name": "Bees",
+    "slug": "bees",
+    "source": "HOUSE",
+    "category": "livestock",
+    "rarity": "common",
+    "terrains": [
+      "forest",
+      "plains",
+      "hills"
+    ],
+    "climates": [
+      "temperate",
+      "warm"
+    ],
+    "producers": [
+      "apiaries"
+    ],
+    "users": [
+      "chandlers",
+      "distilleries",
+      "pastrycooks"
+    ],
+    "goods": [
+      "honey",
+      "beeswax",
+      "wax",
+      "mead",
+      "candle",
+      "candles"
+    ],
+    "staple": false,
+    "description": "Hives in the meadows and woods; honey and wax."
+  },
+  {
+    "name": "Silkworms",
+    "slug": "silkworms",
+    "source": "HOUSE",
+    "category": "livestock",
+    "rarity": "rare",
+    "terrains": [
+      "hills",
+      "plains"
+    ],
+    "climates": [
+      "warm",
+      "temperate"
+    ],
+    "producers": [
+      "weavers"
+    ],
+    "users": [
+      "mercers",
+      "embroiderers-and-lacemakers",
+      "tailors"
+    ],
+    "goods": [
+      "silk",
+      "silken"
+    ],
+    "staple": false,
+    "description": "Mulberry groves and silk houses; a secret jealously kept."
+  },
+  {
+    "name": "Hounds",
+    "slug": "war-dogs",
+    "source": "HOUSE",
+    "category": "livestock",
+    "rarity": "uncommon",
+    "terrains": [
+      "forest",
+      "plains",
+      "hills"
+    ],
+    "climates": [],
+    "producers": [
+      "kennels"
+    ],
+    "users": [
+      "hunters-and-trappers"
+    ],
+    "goods": [
+      "hound",
+      "dog",
+      "dogs",
+      "kennel"
+    ],
+    "staple": false,
+    "description": "A breed of hounds known far and wide for the hunt and for war."
+  },
+  {
+    "name": "River fish",
+    "slug": "river-fish",
+    "source": "HOUSE",
+    "category": "fish",
+    "rarity": "common",
+    "terrains": [
+      "river",
+      "lake",
+      "delta"
+    ],
+    "climates": [],
+    "producers": [
+      "fishing-boats",
+      "fishmongers"
+    ],
+    "users": [
+      "fish-smokehouses",
+      "taverns-restaurants"
+    ],
+    "goods": [
+      "fish",
+      "trout",
+      "pike",
+      "carp",
+      "eel",
+      "eels",
+      "perch"
+    ],
+    "staple": true,
+    "description": "Weirs and nets full of carp, pike and eels."
+  },
+  {
+    "name": "Sea fish",
+    "slug": "sea-fish",
+    "source": "HOUSE",
+    "category": "fish",
+    "rarity": "common",
+    "terrains": [
+      "coastal",
+      "island"
+    ],
+    "climates": [],
+    "producers": [
+      "fishing-boats",
+      "fishmongers"
+    ],
+    "users": [
+      "fish-smokehouses",
+      "saltworks",
+      "taverns-restaurants"
+    ],
+    "goods": [
+      "fish",
+      "herring",
+      "cod",
+      "mackerel",
+      "salmon",
+      "sardine",
+      "stockfish"
+    ],
+    "staple": true,
+    "description": "A fishing fleet that comes home low in the water."
+  },
+  {
+    "name": "Shellfish",
+    "slug": "shellfish",
+    "source": "HOUSE",
+    "category": "fish",
+    "rarity": "common",
+    "terrains": [
+      "coastal",
+      "island",
+      "delta"
+    ],
+    "climates": [],
+    "producers": [
+      "fishing-boats",
+      "fishmongers"
+    ],
+    "users": [
+      "taverns-restaurants"
+    ],
+    "goods": [
+      "shellfish",
+      "oyster",
+      "oysters",
+      "mussel",
+      "mussels",
+      "crab",
+      "lobster",
+      "clam"
+    ],
+    "staple": false,
+    "description": "Oyster beds, mussels and crabs along the shore."
+  },
+  {
+    "name": "Whales",
+    "slug": "whales",
+    "source": "HOUSE",
+    "category": "fish",
+    "rarity": "rare",
+    "terrains": [
+      "coastal",
+      "island"
+    ],
+    "climates": [
+      "arctic",
+      "cold",
+      "temperate"
+    ],
+    "producers": [
+      "whaling-stations"
+    ],
+    "users": [
+      "chandlers",
+      "perfumers",
+      "soapmakers"
+    ],
+    "goods": [
+      "whale",
+      "whalebone",
+      "ambergris",
+      "blubber",
+      "lamp oil"
+    ],
+    "staple": false,
+    "description": "Whales pass close to the coast each year and the whalers go out to meet them."
+  },
+  {
+    "name": "Pearl beds",
+    "slug": "pearls",
+    "source": "HOUSE",
+    "category": "fish",
+    "rarity": "rare",
+    "terrains": [
+      "coastal",
+      "island"
+    ],
+    "climates": [
+      "warm",
+      "tropical"
+    ],
+    "producers": [
+      "fishing-boats"
+    ],
+    "users": [
+      "jewelers"
+    ],
+    "goods": [
+      "pearl",
+      "pearls",
+      "mother-of-pearl"
+    ],
+    "staple": false,
+    "description": "Divers bring up pearls from the warm shallows."
+  },
+  {
+    "name": "Coral reefs",
+    "slug": "coral",
+    "source": "HOUSE",
+    "category": "fish",
+    "rarity": "rare",
+    "terrains": [
+      "island",
+      "coastal"
+    ],
+    "climates": [
+      "tropical"
+    ],
+    "producers": [
+      "fishing-boats"
+    ],
+    "users": [
+      "jewelers"
+    ],
+    "goods": [
+      "coral"
+    ],
+    "staple": false,
+    "description": "Red and pink coral, cut for beads and charms."
+  },
+  {
+    "name": "Seaweed and kelp",
+    "slug": "seaweed",
+    "source": "HOUSE",
+    "category": "fish",
+    "rarity": "common",
+    "terrains": [
+      "coastal",
+      "island"
+    ],
+    "climates": [
+      "cold",
+      "temperate"
+    ],
+    "producers": [
+      "fishing-boats"
+    ],
+    "users": [
+      "soapmakers",
+      "glassworks",
+      "dyers"
+    ],
+    "goods": [
+      "kelp",
+      "seaweed"
+    ],
+    "staple": false,
+    "description": "Kelp gathered and burnt for soda ash, used in glass and soap."
+  },
+  {
+    "name": "Sponges",
+    "slug": "sponges",
+    "source": "HOUSE",
+    "category": "fish",
+    "rarity": "uncommon",
+    "terrains": [
+      "coastal",
+      "island"
+    ],
+    "climates": [
+      "warm",
+      "tropical"
+    ],
+    "producers": [
+      "fishing-boats"
+    ],
+    "users": [
+      "bathers"
+    ],
+    "goods": [
+      "sponge",
+      "sponges"
+    ],
+    "staple": false,
+    "description": "Sponges cut from the sea floor by divers."
+  },
+  {
+    "name": "Deer and game",
+    "slug": "deer-and-game",
+    "source": "HOUSE",
+    "category": "game",
+    "rarity": "common",
+    "terrains": [
+      "forest",
+      "hills",
+      "plains",
+      "jungle"
+    ],
+    "climates": [],
+    "producers": [
+      "hunters-and-trappers"
+    ],
+    "users": [
+      "butchers",
+      "leatherworkers",
+      "taverns-restaurants"
+    ],
+    "goods": [
+      "venison",
+      "deer",
+      "game",
+      "hare",
+      "rabbit",
+      "boar",
+      "pheasant",
+      "partridge",
+      "antler"
+    ],
+    "staple": false,
+    "description": "Woods full of deer, boar and fowl."
+  },
+  {
+    "name": "Fur-bearers",
+    "slug": "furs",
+    "source": "HOUSE",
+    "category": "game",
+    "rarity": "common",
+    "terrains": [
+      "forest",
+      "tundra",
+      "mountain"
+    ],
+    "climates": [
+      "arctic",
+      "cold",
+      "temperate"
+    ],
+    "producers": [
+      "hunters-and-trappers"
+    ],
+    "users": [
+      "furriers",
+      "hatmakers",
+      "tailors"
+    ],
+    "goods": [
+      "fur",
+      "furs",
+      "pelt",
+      "pelts",
+      "beaver",
+      "marten",
+      "fox",
+      "ermine",
+      "sable",
+      "mink",
+      "otter",
+      "wolf"
+    ],
+    "staple": false,
+    "description": "Trapping country: beaver, marten, fox and sable."
+  },
+  {
+    "name": "Bears",
+    "slug": "bears",
+    "source": "HOUSE",
+    "category": "game",
+    "rarity": "uncommon",
+    "terrains": [
+      "forest",
+      "mountain",
+      "tundra"
+    ],
+    "climates": [
+      "arctic",
+      "cold",
+      "temperate"
+    ],
+    "producers": [
+      "hunters-and-trappers"
+    ],
+    "users": [
+      "furriers"
+    ],
+    "goods": [
+      "bear",
+      "bearskin"
+    ],
+    "staple": false,
+    "description": "Great bears in the high woods; their hides fetch good money."
+  },
+  {
+    "name": "Ivory",
+    "slug": "ivory",
+    "source": "HOUSE",
+    "category": "game",
+    "rarity": "rare",
+    "terrains": [
+      "plains",
+      "jungle",
+      "tundra"
+    ],
+    "climates": [
+      "tropical",
+      "warm",
+      "arctic"
+    ],
+    "producers": [
+      "hunters-and-trappers"
+    ],
+    "users": [
+      "woodcarvers",
+      "jewelers",
+      "instrument-makers"
+    ],
+    "goods": [
+      "ivory",
+      "tusk",
+      "walrus"
+    ],
+    "staple": false,
+    "description": "Elephant or walrus ivory, carved into combs, dice and statuettes."
+  },
+  {
+    "name": "Exotic feathers",
+    "slug": "exotic-feathers",
+    "source": "HOUSE",
+    "category": "game",
+    "rarity": "uncommon",
+    "terrains": [
+      "jungle",
+      "island",
+      "marsh"
+    ],
+    "climates": [
+      "tropical",
+      "warm"
+    ],
+    "producers": [
+      "hunters-and-trappers"
+    ],
+    "users": [
+      "hatmakers",
+      "mercers"
+    ],
+    "goods": [
+      "plume",
+      "plumes",
+      "feather",
+      "feathers"
+    ],
+    "staple": false,
+    "description": "Brilliant plumes from jungle birds, for hats and fans."
+  },
+  {
+    "name": "Hides",
+    "slug": "hides-and-leather",
+    "source": "HOUSE",
+    "category": "game",
+    "rarity": "common",
+    "terrains": [
+      "plains",
+      "forest",
+      "hills",
+      "desert"
+    ],
+    "climates": [],
+    "producers": [
+      "tanners"
+    ],
+    "users": [
+      "leatherworkers",
+      "saddlers",
+      "shoemakers",
+      "harness-makers",
+      "bookbinders"
+    ],
+    "goods": [
+      "leather",
+      "hide",
+      "hides",
+      "rawhide",
+      "boots",
+      "shoes",
+      "saddle",
+      "strap",
+      "belt",
+      "pouch",
+      "glove",
+      "gloves",
+      "jerkin",
+      "scabbard",
+      "sheath"
+    ],
+    "staple": true,
+    "description": "Hides from herds and hunts, worked in the tanneries by the water."
+  },
+  {
+    "name": "Oak",
+    "slug": "oak",
+    "source": "HOUSE",
+    "category": "timber",
+    "rarity": "common",
+    "terrains": [
+      "forest",
+      "hills"
+    ],
+    "climates": [
+      "cold",
+      "temperate"
+    ],
+    "producers": [
+      "sawmills-and-timber-yards"
+    ],
+    "users": [
+      "carpenters",
+      "shipyards",
+      "coopers",
+      "joiners-and-cabinetmakers",
+      "wheelwrights-and-cartwrights"
+    ],
+    "goods": [
+      "oak",
+      "timber",
+      "beam",
+      "barrel",
+      "cask",
+      "plank",
+      "cart",
+      "wagon",
+      "wheel",
+      "chest",
+      "table",
+      "door",
+      "furniture"
+    ],
+    "staple": true,
+    "description": "Old oak woods for beams, barrels and ships."
+  },
+  {
+    "name": "Pine and fir",
+    "slug": "pine",
+    "source": "HOUSE",
+    "category": "timber",
+    "rarity": "common",
+    "terrains": [
+      "forest",
+      "mountain",
+      "hills",
+      "tundra"
+    ],
+    "climates": [
+      "arctic",
+      "cold",
+      "temperate"
+    ],
+    "producers": [
+      "sawmills-and-timber-yards",
+      "charcoal-burners"
+    ],
+    "users": [
+      "carpenters",
+      "shipyards",
+      "chandlers"
+    ],
+    "goods": [
+      "pine",
+      "fir",
+      "timber",
+      "plank",
+      "pitch",
+      "tar",
+      "resin",
+      "mast",
+      "turpentine"
+    ],
+    "staple": true,
+    "description": "Straight pines for masts and planks; pitch and tar from their resin."
+  },
+  {
+    "name": "Tropical hardwoods",
+    "slug": "hardwoods",
+    "source": "HOUSE",
+    "category": "timber",
+    "rarity": "uncommon",
+    "terrains": [
+      "jungle",
+      "island"
+    ],
+    "climates": [
+      "tropical",
+      "warm"
+    ],
+    "producers": [
+      "sawmills-and-timber-yards"
+    ],
+    "users": [
+      "joiners-and-cabinetmakers",
+      "instrument-makers",
+      "shipyards"
+    ],
+    "goods": [
+      "mahogany",
+      "teak",
+      "ebony",
+      "hardwood",
+      "rosewood",
+      "inlaid",
+      "cabinet"
+    ],
+    "staple": false,
+    "description": "Mahogany, teak and ebony, felled with great effort."
+  },
+  {
+    "name": "Yew and ash",
+    "slug": "yew-and-ash",
+    "source": "HOUSE",
+    "category": "timber",
+    "rarity": "uncommon",
+    "terrains": [
+      "forest",
+      "hills"
+    ],
+    "climates": [
+      "cold",
+      "temperate"
+    ],
+    "producers": [
+      "sawmills-and-timber-yards"
+    ],
+    "users": [
+      "bowyers-and-fletchers",
+      "weaponsmiths"
+    ],
+    "goods": [
+      "bow",
+      "longbow",
+      "shortbow",
+      "arrow",
+      "arrows",
+      "bolt",
+      "bolts",
+      "crossbow",
+      "spear",
+      "staff",
+      "quarterstaff",
+      "haft"
+    ],
+    "staple": false,
+    "description": "Yew for bows and ash for spear shafts, carefully coppiced."
+  },
+  {
+    "name": "Bamboo",
+    "slug": "bamboo",
+    "source": "HOUSE",
+    "category": "timber",
+    "rarity": "common",
+    "terrains": [
+      "jungle",
+      "marsh",
+      "river"
+    ],
+    "climates": [
+      "tropical",
+      "warm"
+    ],
+    "producers": [
+      "sawmills-and-timber-yards"
+    ],
+    "users": [
+      "basketmakers",
+      "carpenters",
+      "papermills"
+    ],
+    "goods": [
+      "bamboo"
+    ],
+    "staple": false,
+    "description": "Bamboo groves that grow faster than they can be cut."
+  },
+  {
+    "name": "Reeds and willow",
+    "slug": "reeds-and-willow",
+    "source": "HOUSE",
+    "category": "timber",
+    "rarity": "common",
+    "terrains": [
+      "marsh",
+      "river",
+      "lake",
+      "delta"
+    ],
+    "climates": [],
+    "producers": [
+      "basketmakers",
+      "thatchers"
+    ],
+    "users": [
+      "basketmakers",
+      "thatchers"
+    ],
+    "goods": [
+      "reed",
+      "reeds",
+      "wicker",
+      "basket",
+      "baskets",
+      "thatch",
+      "mat",
+      "willow"
+    ],
+    "staple": false,
+    "description": "Reed beds and pollarded willows for thatch and baskets."
+  },
+  {
+    "name": "Cork oak",
+    "slug": "cork",
+    "source": "HOUSE",
+    "category": "timber",
+    "rarity": "uncommon",
+    "terrains": [
+      "hills",
+      "forest"
+    ],
+    "climates": [
+      "warm"
+    ],
+    "producers": [
+      "sawmills-and-timber-yards"
+    ],
+    "users": [
+      "wineries",
+      "wine-sellers"
+    ],
+    "goods": [
+      "cork",
+      "stopper"
+    ],
+    "staple": false,
+    "description": "Cork oaks stripped every ten years."
+  },
+  {
+    "name": "Firewood",
+    "slug": "firewood",
+    "source": "HOUSE",
+    "category": "fuel",
+    "rarity": "common",
+    "terrains": [
+      "forest",
+      "hills",
+      "jungle",
+      "mountain"
+    ],
+    "climates": [],
+    "producers": [
+      "woodsellers",
+      "charcoal-burners"
+    ],
+    "users": [
+      "bakers",
+      "smelters",
+      "blacksmiths",
+      "bathers"
+    ],
+    "goods": [
+      "firewood",
+      "wood",
+      "kindling",
+      "faggot",
+      "charcoal"
+    ],
+    "staple": true,
+    "description": "Woodland managed for fuel; firewood is cheap here."
+  },
+  {
+    "name": "Peat",
+    "slug": "peat",
+    "source": "HOUSE",
+    "category": "fuel",
+    "rarity": "common",
+    "terrains": [
+      "marsh",
+      "tundra"
+    ],
+    "climates": [
+      "cold",
+      "temperate",
+      "arctic"
+    ],
+    "producers": [
+      "woodsellers"
+    ],
+    "users": [
+      "distilleries",
+      "bathers"
+    ],
+    "goods": [
+      "peat",
+      "turf"
+    ],
+    "staple": false,
+    "description": "Peat cut from the bogs and stacked to dry."
+  },
+  {
+    "name": "Coal",
+    "slug": "coal",
+    "source": "HOUSE",
+    "category": "fuel",
+    "rarity": "uncommon",
+    "terrains": [
+      "hills",
+      "mountain",
+      "underground"
+    ],
+    "climates": [],
+    "producers": [
+      "mines"
+    ],
+    "users": [
+      "smelters",
+      "foundries",
+      "blacksmiths",
+      "lime-kilns",
+      "brickworks",
+      "glassworks"
+    ],
+    "goods": [
+      "coal",
+      "coke"
+    ],
+    "staple": false,
+    "description": "Black coal seams, dug for the forges and kilns."
+  },
+  {
+    "name": "Building stone",
+    "slug": "building-stone",
+    "source": "HOUSE",
+    "category": "stone",
+    "rarity": "common",
+    "terrains": [
+      "hills",
+      "mountain",
+      "underground"
+    ],
+    "climates": [],
+    "producers": [
+      "quarries"
+    ],
+    "users": [
+      "masons",
+      "sculptors"
+    ],
+    "goods": [
+      "stone",
+      "block",
+      "ashlar",
+      "flagstone",
+      "rubble",
+      "millstone"
+    ],
+    "staple": false,
+    "description": "Good building stone close at hand; the settlement is built of it."
+  },
+  {
+    "name": "Marble",
+    "slug": "marble",
+    "source": "HOUSE",
+    "category": "stone",
+    "rarity": "rare",
+    "terrains": [
+      "mountain",
+      "hills"
+    ],
+    "climates": [],
+    "producers": [
+      "quarries"
+    ],
+    "users": [
+      "sculptors",
+      "masons"
+    ],
+    "goods": [
+      "marble",
+      "statue",
+      "bust",
+      "effigy"
+    ],
+    "staple": false,
+    "description": "Fine white marble, sought by sculptors far away."
+  },
+  {
+    "name": "Granite",
+    "slug": "granite",
+    "source": "HOUSE",
+    "category": "stone",
+    "rarity": "uncommon",
+    "terrains": [
+      "mountain",
+      "hills",
+      "underground"
+    ],
+    "climates": [],
+    "producers": [
+      "quarries"
+    ],
+    "users": [
+      "masons",
+      "sculptors"
+    ],
+    "goods": [
+      "granite",
+      "millstone",
+      "grave marker"
+    ],
+    "staple": false,
+    "description": "Hard granite for millstones, steps and grave markers."
+  },
+  {
+    "name": "Slate",
+    "slug": "slate",
+    "source": "HOUSE",
+    "category": "stone",
+    "rarity": "uncommon",
+    "terrains": [
+      "mountain",
+      "hills"
+    ],
+    "climates": [
+      "cold",
+      "temperate"
+    ],
+    "producers": [
+      "quarries"
+    ],
+    "users": [
+      "roofers"
+    ],
+    "goods": [
+      "slate",
+      "slates",
+      "roofing",
+      "writing slate"
+    ],
+    "staple": false,
+    "description": "Slate split into roofing tiles and writing slates."
+  },
+  {
+    "name": "Limestone",
+    "slug": "limestone",
+    "source": "HOUSE",
+    "category": "stone",
+    "rarity": "common",
+    "terrains": [
+      "hills",
+      "plains",
+      "coastal"
+    ],
+    "climates": [],
+    "producers": [
+      "quarries",
+      "lime-kilns"
+    ],
+    "users": [
+      "masons",
+      "plasterers",
+      "tanners"
+    ],
+    "goods": [
+      "lime",
+      "limestone",
+      "mortar",
+      "plaster",
+      "whitewash"
+    ],
+    "staple": false,
+    "description": "Limestone burnt in kilns for mortar and plaster."
+  },
+  {
+    "name": "Clay",
+    "slug": "clay",
+    "source": "HOUSE",
+    "category": "clay",
+    "rarity": "common",
+    "terrains": [
+      "river",
+      "plains",
+      "marsh",
+      "delta",
+      "lake"
+    ],
+    "climates": [],
+    "producers": [
+      "brickworks",
+      "potteries"
+    ],
+    "users": [
+      "roofers",
+      "masons"
+    ],
+    "goods": [
+      "clay",
+      "brick",
+      "bricks",
+      "tile",
+      "tiles",
+      "pot",
+      "pots",
+      "jug",
+      "jar",
+      "bowl",
+      "crock",
+      "pottery",
+      "earthenware",
+      "ceramic"
+    ],
+    "staple": false,
+    "description": "Rich clay beds; brick kilns and potters' wheels everywhere."
+  },
+  {
+    "name": "Porcelain clay",
+    "slug": "kaolin",
+    "source": "HOUSE",
+    "category": "clay",
+    "rarity": "rare",
+    "terrains": [
+      "hills",
+      "mountain"
+    ],
+    "climates": [],
+    "producers": [
+      "potteries"
+    ],
+    "users": [
+      "potteries"
+    ],
+    "goods": [
+      "porcelain",
+      "china"
+    ],
+    "staple": false,
+    "description": "A white clay that fires into porcelain thin enough to see light through."
+  },
+  {
+    "name": "Glass sand",
+    "slug": "glass-sand",
+    "source": "HOUSE",
+    "category": "stone",
+    "rarity": "uncommon",
+    "terrains": [
+      "coastal",
+      "desert",
+      "river"
+    ],
+    "climates": [],
+    "producers": [
+      "glassworks"
+    ],
+    "users": [
+      "glaziers",
+      "lens-grinders"
+    ],
+    "goods": [
+      "glass",
+      "bottle",
+      "flask",
+      "vial",
+      "window",
+      "pane",
+      "panes",
+      "goblet",
+      "lens",
+      "spyglass"
+    ],
+    "staple": false,
+    "description": "Pure sand that makes clear glass."
+  },
+  {
+    "name": "Salt",
+    "slug": "salt",
+    "source": "HOUSE",
+    "category": "minerals",
+    "rarity": "common",
+    "terrains": [
+      "coastal",
+      "desert",
+      "mountain",
+      "underground"
+    ],
+    "climates": [],
+    "producers": [
+      "saltworks"
+    ],
+    "users": [
+      "salt-merchants",
+      "food-preservers",
+      "fish-smokehouses",
+      "butchers",
+      "tanners"
+    ],
+    "goods": [
+      "salt",
+      "salted",
+      "brine",
+      "cured",
+      "pickled"
+    ],
+    "staple": true,
+    "description": "Salt pans, a salt lake or a rock-salt mine; the settlement salts for half the region."
+  },
+  {
+    "name": "Saltpetre",
+    "slug": "saltpetre",
+    "source": "HOUSE",
+    "category": "minerals",
+    "rarity": "rare",
+    "terrains": [
+      "desert",
+      "underground"
+    ],
+    "climates": [
+      "arid",
+      "warm"
+    ],
+    "producers": [
+      "mines"
+    ],
+    "users": [
+      "alchemists"
+    ],
+    "goods": [
+      "saltpetre",
+      "nitre"
+    ],
+    "staple": false,
+    "description": "Crusts of saltpetre, bought by alchemists."
+  },
+  {
+    "name": "Sulphur",
+    "slug": "sulphur",
+    "source": "HOUSE",
+    "category": "minerals",
+    "rarity": "uncommon",
+    "terrains": [
+      "volcanic",
+      "underground"
+    ],
+    "climates": [],
+    "producers": [
+      "mines"
+    ],
+    "users": [
+      "alchemists",
+      "apothecaries",
+      "dyers"
+    ],
+    "goods": [
+      "sulphur",
+      "brimstone"
+    ],
+    "staple": false,
+    "description": "Yellow sulphur from the vents; it smells of the underworld."
+  },
+  {
+    "name": "Alum",
+    "slug": "alum",
+    "source": "HOUSE",
+    "category": "minerals",
+    "rarity": "uncommon",
+    "terrains": [
+      "volcanic",
+      "hills"
+    ],
+    "climates": [],
+    "producers": [
+      "mines"
+    ],
+    "users": [
+      "dyers",
+      "tanners"
+    ],
+    "goods": [
+      "alum",
+      "mordant"
+    ],
+    "staple": false,
+    "description": "Alum for fixing dyes; dyers pay well for it."
+  },
+  {
+    "name": "Pumice and obsidian",
+    "slug": "pumice-and-obsidian",
+    "source": "HOUSE",
+    "category": "stone",
+    "rarity": "uncommon",
+    "terrains": [
+      "volcanic"
+    ],
+    "climates": [],
+    "producers": [
+      "quarries"
+    ],
+    "users": [
+      "sculptors",
+      "jewelers",
+      "bathers"
+    ],
+    "goods": [
+      "pumice",
+      "obsidian"
+    ],
+    "staple": false,
+    "description": "Light pumice for polishing and black obsidian for blades and mirrors."
+  },
+  {
+    "name": "Hot springs",
+    "slug": "hot-springs",
+    "source": "HOUSE",
+    "category": "minerals",
+    "rarity": "uncommon",
+    "terrains": [
+      "volcanic",
+      "mountain",
+      "hills"
+    ],
+    "climates": [],
+    "producers": [
+      "bathers"
+    ],
+    "users": [
+      "bathers",
+      "doctors"
+    ],
+    "goods": [
+      "bath",
+      "baths",
+      "spa",
+      "soak"
+    ],
+    "staple": false,
+    "description": "Hot mineral springs, said to cure rheumatism and worse."
+  },
+  {
+    "name": "Mineral pigments",
+    "slug": "mineral-pigments",
+    "source": "HOUSE",
+    "category": "dye",
+    "rarity": "uncommon",
+    "terrains": [
+      "hills",
+      "mountain",
+      "desert",
+      "underground"
+    ],
+    "climates": [],
+    "producers": [
+      "mines"
+    ],
+    "users": [
+      "painters",
+      "dyers",
+      "illuminators"
+    ],
+    "goods": [
+      "ochre",
+      "pigment",
+      "paint",
+      "paints",
+      "vermilion",
+      "lapis"
+    ],
+    "staple": false,
+    "description": "Ochre, cinnabar and rarer earths ground for paint."
+  },
+  {
+    "name": "Iron",
+    "slug": "iron",
+    "source": "HOUSE",
+    "category": "metal",
+    "rarity": "common",
+    "terrains": [
+      "hills",
+      "mountain",
+      "marsh",
+      "underground"
+    ],
+    "climates": [],
+    "producers": [
+      "mines",
+      "smelters"
+    ],
+    "users": [
+      "blacksmiths",
+      "weaponsmiths",
+      "armorers",
+      "locksmiths",
+      "cutlers",
+      "foundries"
+    ],
+    "goods": [
+      "iron",
+      "steel",
+      "nail",
+      "nails",
+      "horseshoe",
+      "chain",
+      "lock",
+      "knife",
+      "knives",
+      "blade",
+      "sword",
+      "axe",
+      "mace",
+      "hammer",
+      "anvil",
+      "pot",
+      "kettle",
+      "scythe",
+      "sickle",
+      "plough",
+      "armour",
+      "armor",
+      "mail",
+      "plate",
+      "helm",
+      "shield"
+    ],
+    "staple": false,
+    "description": "Iron ore from bog or hill; the forges never cool."
+  },
+  {
+    "name": "Copper",
+    "slug": "copper",
+    "source": "HOUSE",
+    "category": "metal",
+    "rarity": "uncommon",
+    "terrains": [
+      "hills",
+      "mountain",
+      "underground",
+      "desert"
+    ],
+    "climates": [],
+    "producers": [
+      "mines",
+      "smelters"
+    ],
+    "users": [
+      "coppersmiths-and-tinsmiths",
+      "foundries"
+    ],
+    "goods": [
+      "copper",
+      "bronze",
+      "brass",
+      "kettle",
+      "cauldron",
+      "bell"
+    ],
+    "staple": false,
+    "description": "Copper mines, and the bronze and brass made from it."
+  },
+  {
+    "name": "Tin",
+    "slug": "tin",
+    "source": "HOUSE",
+    "category": "metal",
+    "rarity": "uncommon",
+    "terrains": [
+      "hills",
+      "mountain",
+      "coastal"
+    ],
+    "climates": [],
+    "producers": [
+      "mines",
+      "smelters"
+    ],
+    "users": [
+      "coppersmiths-and-tinsmiths",
+      "foundries"
+    ],
+    "goods": [
+      "tin",
+      "pewter",
+      "bronze"
+    ],
+    "staple": false,
+    "description": "Tin from streams and shafts; pewter on every table."
+  },
+  {
+    "name": "Lead",
+    "slug": "lead",
+    "source": "HOUSE",
+    "category": "metal",
+    "rarity": "uncommon",
+    "terrains": [
+      "hills",
+      "mountain",
+      "underground"
+    ],
+    "climates": [],
+    "producers": [
+      "mines",
+      "smelters"
+    ],
+    "users": [
+      "roofers",
+      "well-diggers-and-plumbers",
+      "glaziers"
+    ],
+    "goods": [
+      "lead",
+      "pipe",
+      "sling bullet",
+      "shot"
+    ],
+    "staple": false,
+    "description": "Lead for pipes, roofs and window cames."
+  },
+  {
+    "name": "Silver",
+    "slug": "silver",
+    "source": "HOUSE",
+    "category": "precious",
+    "rarity": "rare",
+    "terrains": [
+      "mountain",
+      "hills",
+      "underground"
+    ],
+    "climates": [],
+    "producers": [
+      "mines",
+      "smelters"
+    ],
+    "users": [
+      "jewelers",
+      "moneychangers",
+      "engravers"
+    ],
+    "goods": [
+      "silver",
+      "silvered",
+      "coin"
+    ],
+    "staple": false,
+    "description": "A silver lode that made the settlement's founders rich."
+  },
+  {
+    "name": "Gold",
+    "slug": "gold",
+    "source": "HOUSE",
+    "category": "precious",
+    "rarity": "rare",
+    "terrains": [
+      "mountain",
+      "river",
+      "hills",
+      "underground"
+    ],
+    "climates": [],
+    "producers": [
+      "mines"
+    ],
+    "users": [
+      "jewelers",
+      "moneychangers",
+      "banks"
+    ],
+    "goods": [
+      "gold",
+      "golden",
+      "gilt",
+      "gilded",
+      "coin"
+    ],
+    "staple": false,
+    "description": "Gold from deep veins or panned from the river gravel."
+  },
+  {
+    "name": "Platinum",
+    "slug": "platinum",
+    "source": "HOUSE",
+    "category": "precious",
+    "rarity": "rare",
+    "terrains": [
+      "mountain",
+      "underground"
+    ],
+    "climates": [],
+    "producers": [
+      "mines"
+    ],
+    "users": [
+      "jewelers",
+      "moneychangers"
+    ],
+    "goods": [
+      "platinum"
+    ],
+    "staple": false,
+    "description": "Grey platinum grains, worth ten times their weight in gold."
+  },
+  {
+    "name": "Quicksilver",
+    "slug": "quicksilver",
+    "source": "HOUSE",
+    "category": "metal",
+    "rarity": "rare",
+    "terrains": [
+      "volcanic",
+      "mountain",
+      "underground"
+    ],
+    "climates": [],
+    "producers": [
+      "mines"
+    ],
+    "users": [
+      "alchemists",
+      "engravers"
+    ],
+    "goods": [
+      "quicksilver",
+      "mercury",
+      "cinnabar"
+    ],
+    "staple": false,
+    "description": "Cinnabar ore roasted for quicksilver; the workers do not grow old."
+  },
+  {
+    "name": "Gemstones",
+    "slug": "gemstones",
+    "source": "HOUSE",
+    "category": "gems",
+    "rarity": "rare",
+    "terrains": [
+      "mountain",
+      "underground",
+      "river",
+      "hills"
+    ],
+    "climates": [],
+    "producers": [
+      "mines"
+    ],
+    "users": [
+      "jewelers",
+      "lens-grinders"
+    ],
+    "goods": [
+      "gem",
+      "gems",
+      "gemstone",
+      "jewel",
+      "jewelled",
+      "jewelry",
+      "jewellery",
+      "ring",
+      "necklace",
+      "brooch"
+    ],
+    "staple": false,
+    "description": "Garnets, topaz and the occasional sapphire in the gravels and veins."
+  },
+  {
+    "name": "Diamonds",
+    "slug": "diamonds",
+    "source": "HOUSE",
+    "category": "gems",
+    "rarity": "rare",
+    "terrains": [
+      "mountain",
+      "underground",
+      "volcanic"
+    ],
+    "climates": [],
+    "producers": [
+      "mines"
+    ],
+    "users": [
+      "jewelers"
+    ],
+    "goods": [
+      "diamond",
+      "diamonds"
+    ],
+    "staple": false,
+    "description": "Diamond pipes worked under heavy guard."
+  },
+  {
+    "name": "Amber",
+    "slug": "amber",
+    "source": "HOUSE",
+    "category": "gems",
+    "rarity": "uncommon",
+    "terrains": [
+      "coastal",
+      "forest"
+    ],
+    "climates": [
+      "cold",
+      "temperate"
+    ],
+    "producers": [
+      "fishing-boats"
+    ],
+    "users": [
+      "jewelers"
+    ],
+    "goods": [
+      "amber"
+    ],
+    "staple": false,
+    "description": "Amber washed up after storms or dug from old forest beds."
+  },
+  {
+    "name": "Jade",
+    "slug": "jade",
+    "source": "HOUSE",
+    "category": "gems",
+    "rarity": "rare",
+    "terrains": [
+      "mountain",
+      "river",
+      "jungle"
+    ],
+    "climates": [],
+    "producers": [
+      "mines"
+    ],
+    "users": [
+      "jewelers",
+      "sculptors"
+    ],
+    "goods": [
+      "jade"
+    ],
+    "staple": false,
+    "description": "Green jade boulders from the riverbeds."
+  },
+  {
+    "name": "Rock crystal",
+    "slug": "crystal",
+    "source": "HOUSE",
+    "category": "gems",
+    "rarity": "uncommon",
+    "terrains": [
+      "mountain",
+      "underground"
+    ],
+    "climates": [],
+    "producers": [
+      "mines"
+    ],
+    "users": [
+      "jewelers",
+      "lens-grinders"
+    ],
+    "goods": [
+      "crystal",
+      "quartz"
+    ],
+    "staple": false,
+    "description": "Clear quartz for lenses, beads and scrying balls."
+  },
+  {
+    "name": "Flax",
+    "slug": "flax",
+    "source": "HOUSE",
+    "category": "fibre",
+    "rarity": "common",
+    "terrains": [
+      "plains",
+      "river",
+      "marsh"
+    ],
+    "climates": [
+      "cold",
+      "temperate"
+    ],
+    "producers": [
+      "weavers",
+      "ropemakers"
+    ],
+    "users": [
+      "weavers",
+      "sailmakers",
+      "papermills",
+      "tailors"
+    ],
+    "goods": [
+      "linen",
+      "flax",
+      "canvas",
+      "sailcloth",
+      "thread",
+      "shirt"
+    ],
+    "staple": false,
+    "description": "Flax retted in the ponds; linen and sailcloth."
+  },
+  {
+    "name": "Hemp",
+    "slug": "hemp",
+    "source": "HOUSE",
+    "category": "fibre",
+    "rarity": "common",
+    "terrains": [
+      "plains",
+      "river",
+      "delta"
+    ],
+    "climates": [
+      "temperate",
+      "warm"
+    ],
+    "producers": [
+      "ropemakers"
+    ],
+    "users": [
+      "ropemakers",
+      "sailmakers",
+      "netmakers"
+    ],
+    "goods": [
+      "rope",
+      "ropes",
+      "cord",
+      "twine",
+      "net",
+      "nets",
+      "rigging",
+      "hemp"
+    ],
+    "staple": false,
+    "description": "Hemp fields for rope and nets."
+  },
+  {
+    "name": "Cotton",
+    "slug": "cotton",
+    "source": "HOUSE",
+    "category": "fibre",
+    "rarity": "uncommon",
+    "terrains": [
+      "plains",
+      "river",
+      "delta",
+      "oasis"
+    ],
+    "climates": [
+      "warm",
+      "tropical",
+      "arid"
+    ],
+    "producers": [
+      "weavers"
+    ],
+    "users": [
+      "tailors",
+      "mercers"
+    ],
+    "goods": [
+      "cotton",
+      "calico",
+      "muslin"
+    ],
+    "staple": false,
+    "description": "Cotton fields white at harvest."
+  },
+  {
+    "name": "Woad and madder",
+    "slug": "woad-and-madder",
+    "source": "HOUSE",
+    "category": "dye",
+    "rarity": "common",
+    "terrains": [
+      "plains",
+      "hills"
+    ],
+    "climates": [
+      "temperate",
+      "cold"
+    ],
+    "producers": [
+      "dyers"
+    ],
+    "users": [
+      "dyers",
+      "weavers"
+    ],
+    "goods": [
+      "dyed",
+      "dye",
+      "dyes",
+      "blue",
+      "red",
+      "coloured"
+    ],
+    "staple": false,
+    "description": "Fields of woad and madder for blue and red dyes."
+  },
+  {
+    "name": "Indigo",
+    "slug": "indigo",
+    "source": "HOUSE",
+    "category": "dye",
+    "rarity": "uncommon",
+    "terrains": [
+      "jungle",
+      "plains",
+      "river"
+    ],
+    "climates": [
+      "tropical",
+      "warm"
+    ],
+    "producers": [
+      "dyers"
+    ],
+    "users": [
+      "dyers",
+      "mercers"
+    ],
+    "goods": [
+      "indigo"
+    ],
+    "staple": false,
+    "description": "Indigo vats that stain the hands of the whole street blue."
+  },
+  {
+    "name": "Sea purple",
+    "slug": "purple-dye",
+    "source": "HOUSE",
+    "category": "dye",
+    "rarity": "rare",
+    "terrains": [
+      "coastal",
+      "island"
+    ],
+    "climates": [
+      "warm",
+      "temperate"
+    ],
+    "producers": [
+      "dyers"
+    ],
+    "users": [
+      "dyers",
+      "mercers",
+      "tailors"
+    ],
+    "goods": [
+      "purple"
+    ],
+    "staple": false,
+    "description": "Purple dye from sea snails, a colour fit for kings."
+  },
+  {
+    "name": "Saffron",
+    "slug": "saffron",
+    "source": "HOUSE",
+    "category": "spice",
+    "rarity": "rare",
+    "terrains": [
+      "plains",
+      "hills"
+    ],
+    "climates": [
+      "warm",
+      "temperate",
+      "arid"
+    ],
+    "producers": [
+      "market-gardens"
+    ],
+    "users": [
+      "spice-merchants",
+      "dyers",
+      "taverns-restaurants"
+    ],
+    "goods": [
+      "saffron"
+    ],
+    "staple": false,
+    "description": "Crocus fields picked by hand at dawn; saffron is worth more than silver."
+  },
+  {
+    "name": "Wild herbs",
+    "slug": "herbs",
+    "source": "HOUSE",
+    "category": "herbs",
+    "rarity": "common",
+    "terrains": [
+      "forest",
+      "hills",
+      "marsh",
+      "plains",
+      "jungle"
+    ],
+    "climates": [],
+    "producers": [
+      "herbalists"
+    ],
+    "users": [
+      "apothecaries",
+      "doctors",
+      "perfumers"
+    ],
+    "goods": [
+      "herb",
+      "herbs",
+      "herbal",
+      "remedy",
+      "poultice",
+      "tea",
+      "tisane",
+      "salve",
+      "healer's kit"
+    ],
+    "staple": false,
+    "description": "Meadows and woods full of useful herbs; herb women know them all."
+  },
+  {
+    "name": "Rare medicinal plants",
+    "slug": "medicinal-plants",
+    "source": "HOUSE",
+    "category": "herbs",
+    "rarity": "uncommon",
+    "terrains": [
+      "jungle",
+      "marsh",
+      "mountain"
+    ],
+    "climates": [],
+    "producers": [
+      "herbalists"
+    ],
+    "users": [
+      "apothecaries",
+      "alchemists",
+      "doctors",
+      "hospitals"
+    ],
+    "goods": [
+      "antitoxin",
+      "antidote",
+      "remedy",
+      "medicine",
+      "tonic",
+      "cure"
+    ],
+    "staple": false,
+    "description": "Bark, roots and mosses that heal fevers, wounds and poisons."
+  },
+  {
+    "name": "Spices",
+    "slug": "spices",
+    "source": "HOUSE",
+    "category": "spice",
+    "rarity": "rare",
+    "terrains": [
+      "jungle",
+      "island"
+    ],
+    "climates": [
+      "tropical"
+    ],
+    "producers": [
+      "market-gardens"
+    ],
+    "users": [
+      "spice-merchants",
+      "taverns-restaurants",
+      "pastrycooks"
+    ],
+    "goods": [
+      "spice",
+      "spices",
+      "spiced",
+      "pepper",
+      "cinnamon",
+      "clove",
+      "cloves",
+      "nutmeg",
+      "ginger"
+    ],
+    "staple": false,
+    "description": "Pepper vines and cinnamon trees; the spice merchants' ships come here."
+  },
+  {
+    "name": "Tea",
+    "slug": "tea",
+    "source": "HOUSE",
+    "category": "herbs",
+    "rarity": "uncommon",
+    "terrains": [
+      "hills",
+      "mountain"
+    ],
+    "climates": [
+      "warm",
+      "tropical",
+      "temperate"
+    ],
+    "producers": [
+      "market-gardens"
+    ],
+    "users": [
+      "taverns-restaurants",
+      "spice-merchants"
+    ],
+    "goods": [
+      "tea"
+    ],
+    "staple": false,
+    "description": "Tea gardens on misty slopes."
+  },
+  {
+    "name": "Coffee and cocoa",
+    "slug": "coffee-and-cocoa",
+    "source": "HOUSE",
+    "category": "produce",
+    "rarity": "rare",
+    "terrains": [
+      "jungle",
+      "hills"
+    ],
+    "climates": [
+      "tropical"
+    ],
+    "producers": [
+      "market-gardens"
+    ],
+    "users": [
+      "taverns-restaurants",
+      "pastrycooks"
+    ],
+    "goods": [
+      "coffee",
+      "cocoa",
+      "chocolate"
+    ],
+    "staple": false,
+    "description": "Beans that make strange, bitter drinks; fashionable among the rich."
+  },
+  {
+    "name": "Pipeweed",
+    "slug": "tobacco",
+    "source": "HOUSE",
+    "category": "herbs",
+    "rarity": "uncommon",
+    "terrains": [
+      "plains",
+      "river",
+      "hills"
+    ],
+    "climates": [
+      "warm",
+      "temperate"
+    ],
+    "producers": [
+      "market-gardens"
+    ],
+    "users": [
+      "general-stores"
+    ],
+    "goods": [
+      "tobacco",
+      "pipeweed",
+      "pipe",
+      "snuff"
+    ],
+    "staple": false,
+    "description": "Fields of pipeweed, dried in long barns."
+  },
+  {
+    "name": "Hops",
+    "slug": "hops",
+    "source": "HOUSE",
+    "category": "herbs",
+    "rarity": "common",
+    "terrains": [
+      "plains",
+      "hills",
+      "river"
+    ],
+    "climates": [
+      "temperate",
+      "cold"
+    ],
+    "producers": [
+      "market-gardens"
+    ],
+    "users": [
+      "breweries",
+      "beer-sellers"
+    ],
+    "goods": [
+      "hops",
+      "hopped",
+      "beer",
+      "ale"
+    ],
+    "staple": false,
+    "description": "Hop gardens on tall poles; the brewers' favourite."
+  },
+  {
+    "name": "Scent flowers",
+    "slug": "flowers-and-scents",
+    "source": "HOUSE",
+    "category": "herbs",
+    "rarity": "uncommon",
+    "terrains": [
+      "hills",
+      "plains",
+      "oasis"
+    ],
+    "climates": [
+      "warm",
+      "temperate"
+    ],
+    "producers": [
+      "market-gardens"
+    ],
+    "users": [
+      "perfumers",
+      "soapmakers"
+    ],
+    "goods": [
+      "perfume",
+      "perfumed",
+      "scent",
+      "scented",
+      "rosewater",
+      "lavender",
+      "attar"
+    ],
+    "staple": false,
+    "description": "Lavender and rose fields for the perfumers' stills."
+  },
+  {
+    "name": "Incense resins",
+    "slug": "incense-resins",
+    "source": "HOUSE",
+    "category": "herbs",
+    "rarity": "rare",
+    "terrains": [
+      "desert",
+      "oasis",
+      "hills"
+    ],
+    "climates": [
+      "arid",
+      "warm"
+    ],
+    "producers": [
+      "market-gardens"
+    ],
+    "users": [
+      "perfumers",
+      "shrines",
+      "temples"
+    ],
+    "goods": [
+      "incense",
+      "frankincense",
+      "myrrh",
+      "resin"
+    ],
+    "staple": false,
+    "description": "Frankincense and myrrh trees, bled for their precious resin."
+  },
+  {
+    "name": "Poisonous plants",
+    "slug": "poison-plants",
+    "source": "HOUSE",
+    "category": "herbs",
+    "rarity": "uncommon",
+    "terrains": [
+      "jungle",
+      "marsh",
+      "forest",
+      "underground"
+    ],
+    "climates": [],
+    "producers": [
+      "herbalists"
+    ],
+    "users": [
+      "alchemists",
+      "assassins-guilds",
+      "apothecaries"
+    ],
+    "goods": [
+      "poison",
+      "venom",
+      "toxin"
+    ],
+    "staple": false,
+    "description": "Plants every child here is warned about; some buyers are not so careful."
+  },
+  {
+    "name": "Clean springs",
+    "slug": "spring-water",
+    "source": "HOUSE",
+    "category": "drink",
+    "rarity": "common",
+    "terrains": [
+      "hills",
+      "mountain",
+      "oasis",
+      "forest"
+    ],
+    "climates": [],
+    "producers": [
+      "well-diggers-and-plumbers"
+    ],
+    "users": [
+      "breweries",
+      "distilleries",
+      "bathers"
+    ],
+    "goods": [
+      "water",
+      "spring"
+    ],
+    "staple": true,
+    "description": "Clear, sweet springs: the beer and the health of the place are better for it."
+  },
+  {
+    "name": "Ley crystals",
+    "slug": "ley-crystals",
+    "source": "HOUSE",
+    "category": "magical",
+    "rarity": "rare",
+    "terrains": [
+      "planar",
+      "mountain",
+      "underground"
+    ],
+    "climates": [],
+    "producers": [
+      "mines"
+    ],
+    "users": [
+      "enchanters-workshops",
+      "magic-shops",
+      "spellcasters-for-hire"
+    ],
+    "goods": [
+      "crystal",
+      "focus",
+      "arcane"
+    ],
+    "staple": false,
+    "description": "Crystals that hum with magic where the ley lines cross."
+  },
+  {
+    "name": "Dragon bones",
+    "slug": "dragonbone",
+    "source": "HOUSE",
+    "category": "magical",
+    "rarity": "rare",
+    "terrains": [
+      "mountain",
+      "desert",
+      "tundra",
+      "volcanic"
+    ],
+    "climates": [],
+    "producers": [
+      "hunters-and-trappers"
+    ],
+    "users": [
+      "enchanters-workshops",
+      "weaponsmiths",
+      "armorers",
+      "alchemists"
+    ],
+    "goods": [
+      "dragon",
+      "dragonbone",
+      "dragonhide",
+      "dragon scale"
+    ],
+    "staple": false,
+    "description": "The bones of an old dragon lie in the hills, and diggers sell them by the pound."
+  },
+  {
+    "name": "Cold iron",
+    "slug": "cold-iron",
+    "source": "HOUSE",
+    "category": "magical",
+    "rarity": "rare",
+    "terrains": [
+      "mountain",
+      "underground",
+      "tundra"
+    ],
+    "climates": [
+      "arctic",
+      "cold"
+    ],
+    "producers": [
+      "mines",
+      "smelters"
+    ],
+    "users": [
+      "weaponsmiths",
+      "armorers"
+    ],
+    "goods": [
+      "cold iron"
+    ],
+    "staple": false,
+    "description": "Iron forged without heat, deadly to fey and demons."
+  },
+  {
+    "name": "Alchemical silver",
+    "slug": "alchemical-silver",
+    "source": "HOUSE",
+    "category": "magical",
+    "rarity": "rare",
+    "terrains": [
+      "mountain",
+      "underground"
+    ],
+    "climates": [],
+    "producers": [
+      "mines",
+      "alchemists"
+    ],
+    "users": [
+      "weaponsmiths",
+      "alchemists"
+    ],
+    "goods": [
+      "alchemical silver",
+      "silvered"
+    ],
+    "staple": false,
+    "description": "Silver bonded to steel by a local process, sought by lycanthrope hunters."
+  },
+  {
+    "name": "Monster parts",
+    "slug": "monster-parts",
+    "source": "HOUSE",
+    "category": "magical",
+    "rarity": "uncommon",
+    "terrains": [
+      "forest",
+      "jungle",
+      "marsh",
+      "mountain",
+      "underground",
+      "planar",
+      "desert"
+    ],
+    "climates": [],
+    "producers": [
+      "monster-hunters",
+      "hunters-and-trappers"
+    ],
+    "users": [
+      "alchemists",
+      "magic-shops",
+      "apothecaries",
+      "magical-menageries"
+    ],
+    "goods": [
+      "monster",
+      "trophy",
+      "venom",
+      "gland",
+      "horn",
+      "claw"
+    ],
+    "staple": false,
+    "description": "The wilds breed monsters, and their parts end up in alchemists' jars."
+  },
+  {
+    "name": "Arcane reagents",
+    "slug": "arcane-reagents",
+    "source": "HOUSE",
+    "category": "magical",
+    "rarity": "uncommon",
+    "terrains": [
+      "marsh",
+      "forest",
+      "jungle",
+      "planar",
+      "underground"
+    ],
+    "climates": [],
+    "producers": [
+      "herbalists",
+      "alchemists"
+    ],
+    "users": [
+      "alchemists",
+      "spellcasters-for-hire",
+      "magic-shops",
+      "magical-academies"
+    ],
+    "goods": [
+      "reagent",
+      "component",
+      "components",
+      "spell component",
+      "alchemical",
+      "potion",
+      "ink"
+    ],
+    "staple": false,
+    "description": "Bat guano, rare earths and stranger things; spellcasters buy them in quantity."
+  },
+  {
+    "name": "Glowing fungus",
+    "slug": "glowing-fungus",
+    "source": "HOUSE",
+    "category": "magical",
+    "rarity": "uncommon",
+    "terrains": [
+      "underground",
+      "marsh",
+      "jungle"
+    ],
+    "climates": [],
+    "producers": [
+      "market-gardens"
+    ],
+    "users": [
+      "alchemists",
+      "chandlers"
+    ],
+    "goods": [
+      "glow",
+      "glowing",
+      "sunrod",
+      "lichen"
+    ],
+    "staple": false,
+    "description": "Fungus that glows in the dark, used for lamps and potions."
+  },
+  {
+    "name": "Giant insects",
+    "slug": "giant-insects",
+    "source": "HOUSE",
+    "category": "creature",
+    "rarity": "uncommon",
+    "terrains": [
+      "jungle",
+      "underground",
+      "desert",
+      "marsh"
+    ],
+    "climates": [],
+    "producers": [
+      "hunters-and-trappers"
+    ],
+    "users": [
+      "alchemists",
+      "armorers",
+      "leatherworkers"
+    ],
+    "goods": [
+      "chitin",
+      "silk",
+      "carapace"
+    ],
+    "staple": false,
+    "description": "Giant spiders and beetles: dangerous, but their silk and chitin are valuable."
+  },
+  {
+    "name": "Exotic beasts",
+    "slug": "exotic-beasts",
+    "source": "HOUSE",
+    "category": "creature",
+    "rarity": "rare",
+    "terrains": [
+      "jungle",
+      "planar",
+      "mountain",
+      "desert"
+    ],
+    "climates": [],
+    "producers": [
+      "hunters-and-trappers"
+    ],
+    "users": [
+      "magical-menageries",
+      "kennels",
+      "arenas"
+    ],
+    "goods": [
+      "griffon",
+      "hippogriff",
+      "exotic",
+      "beast",
+      "trained"
+    ],
+    "staple": false,
+    "description": "Griffon eyries and stranger lairs; eggs and young fetch fortunes."
+  },
+  {
+    "name": "Giant mounts",
+    "slug": "giant-mounts",
+    "source": "HOUSE",
+    "category": "creature",
+    "rarity": "rare",
+    "terrains": [
+      "plains",
+      "mountain",
+      "underground",
+      "desert"
+    ],
+    "climates": [],
+    "producers": [
+      "stud-farms"
+    ],
+    "users": [
+      "livery-stables",
+      "garrisons"
+    ],
+    "goods": [
+      "riding lizard",
+      "giant",
+      "mount"
+    ],
+    "staple": false,
+    "description": "Riding lizards, giant goats or elk bred for the saddle."
+  },
+  {
+    "name": "Adamantine",
+    "slug": "adamantine",
+    "source": "HOUSE",
+    "category": "metal",
+    "rarity": "legendary",
+    "terrains": [
+      "mountain",
+      "underground",
+      "volcanic"
+    ],
+    "climates": [],
+    "producers": [
+      "mines",
+      "smelters"
+    ],
+    "users": [
+      "weaponsmiths",
+      "armorers"
+    ],
+    "goods": [
+      "adamantine"
+    ],
+    "staple": false,
+    "description": "A vein of adamantine, the hardest metal known; it draws smiths, thieves and armies."
+  },
+  {
+    "name": "Mithral",
+    "slug": "mithral",
+    "source": "HOUSE",
+    "category": "metal",
+    "rarity": "legendary",
+    "terrains": [
+      "mountain",
+      "underground"
+    ],
+    "climates": [],
+    "producers": [
+      "mines",
+      "smelters"
+    ],
+    "users": [
+      "armorers",
+      "weaponsmiths",
+      "jewelers"
+    ],
+    "goods": [
+      "mithral"
+    ],
+    "staple": false,
+    "description": "A mithral lode, silver-bright and feather-light, worth more than gold."
+  },
+  {
+    "name": "Darkwood grove",
+    "slug": "darkwood",
+    "source": "HOUSE",
+    "category": "timber",
+    "rarity": "legendary",
+    "terrains": [
+      "forest",
+      "jungle"
+    ],
+    "climates": [],
+    "producers": [
+      "sawmills-and-timber-yards"
+    ],
+    "users": [
+      "bowyers-and-fletchers",
+      "joiners-and-cabinetmakers",
+      "shipyards"
+    ],
+    "goods": [
+      "darkwood"
+    ],
+    "staple": false,
+    "description": "A grove of darkwood trees, light and strong as steel; the elves say it was planted by a god."
+  },
+  {
+    "name": "Star metal",
+    "slug": "star-metal",
+    "source": "HOUSE",
+    "category": "metal",
+    "rarity": "legendary",
+    "terrains": [
+      "plains",
+      "desert",
+      "tundra",
+      "mountain"
+    ],
+    "climates": [],
+    "producers": [
+      "mines"
+    ],
+    "users": [
+      "weaponsmiths",
+      "enchanters-workshops"
+    ],
+    "goods": [
+      "star",
+      "meteoric",
+      "starmetal"
+    ],
+    "staple": false,
+    "description": "A fallen star in the hills; its metal takes enchantments like no other."
+  },
+  {
+    "name": "Phoenix feathers",
+    "slug": "phoenix-feathers",
+    "source": "HOUSE",
+    "category": "magical",
+    "rarity": "legendary",
+    "terrains": [
+      "desert",
+      "volcanic",
+      "mountain"
+    ],
+    "climates": [
+      "arid",
+      "warm"
+    ],
+    "producers": [
+      "hunters-and-trappers"
+    ],
+    "users": [
+      "enchanters-workshops",
+      "alchemists",
+      "magic-shops"
+    ],
+    "goods": [
+      "phoenix"
+    ],
+    "staple": false,
+    "description": "A phoenix nests nearby; its moulted feathers burn but never turn to ash."
+  },
+  {
+    "name": "A dragon's hoard",
+    "slug": "dragon-hoard",
+    "source": "HOUSE",
+    "category": "precious",
+    "rarity": "legendary",
+    "terrains": [
+      "mountain",
+      "underground",
+      "volcanic",
+      "desert"
+    ],
+    "climates": [],
+    "producers": [
+      "moneychangers"
+    ],
+    "users": [
+      "jewelers",
+      "auction-houses",
+      "antiquarians"
+    ],
+    "goods": [
+      "antique",
+      "ancient",
+      "hoard"
+    ],
+    "staple": false,
+    "description": "A slain dragon's hoard is still being sold off piece by piece."
+  },
+  {
+    "name": "Moonsilk",
+    "slug": "elven-silk",
+    "source": "HOUSE",
+    "category": "fibre",
+    "rarity": "legendary",
+    "terrains": [
+      "forest",
+      "planar"
+    ],
+    "climates": [],
+    "producers": [
+      "weavers"
+    ],
+    "users": [
+      "tailors",
+      "mercers",
+      "enchanters-workshops"
+    ],
+    "goods": [
+      "moonsilk",
+      "elven"
+    ],
+    "staple": false,
+    "description": "Silk spun under the full moon by spiders that answer only to the fey."
+  },
+  {
+    "name": "A sacred spring",
+    "slug": "living-spring",
+    "source": "HOUSE",
+    "category": "magical",
+    "rarity": "legendary",
+    "terrains": [
+      "hills",
+      "forest",
+      "oasis",
+      "mountain"
+    ],
+    "climates": [],
+    "producers": [
+      "shrines"
+    ],
+    "users": [
+      "temples",
+      "hospitals",
+      "apothecaries"
+    ],
+    "goods": [
+      "holy water",
+      "blessed",
+      "healing"
+    ],
+    "staple": false,
+    "description": "A spring whose water heals wounds; pilgrims come from far away."
+  },
+  {
+    "name": "Ancient ruins",
+    "slug": "ancient-ruins",
+    "source": "HOUSE",
+    "category": "magical",
+    "rarity": "legendary",
+    "terrains": [],
+    "climates": [],
+    "producers": [
+      "adventurers-outfitters"
+    ],
+    "users": [
+      "antiquarians",
+      "sages",
+      "auction-houses",
+      "adventurers-outfitters"
+    ],
+    "goods": [
+      "antique",
+      "ancient",
+      "relic",
+      "artifact"
+    ],
+    "staple": false,
+    "description": "The ruins of an older civilisation, still giving up treasures and dangers."
+  },
+  {
+    "name": "A planar rift",
+    "slug": "planar-rift",
+    "source": "HOUSE",
+    "category": "magical",
+    "rarity": "legendary",
+    "terrains": [
+      "planar",
+      "underground",
+      "volcanic"
+    ],
+    "climates": [],
+    "producers": [
+      "spellcasters-for-hire"
+    ],
+    "users": [
+      "enchanters-workshops",
+      "magical-academies",
+      "sages",
+      "alchemists"
+    ],
+    "goods": [
+      "planar",
+      "elemental",
+      "outsider"
+    ],
+    "staple": false,
+    "description": "A tear to another plane; its essences are bottled and sold."
+  }
+]

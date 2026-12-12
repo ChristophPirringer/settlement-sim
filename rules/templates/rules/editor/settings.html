@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% load i18n %}
+
+{% block title %}{% trans "Rules settings" %} | Settlement Simulator{% endblock %}
+
+{% block content %}
+  <p><a href="{% url 'rules:editor_index' %}">&larr; {% trans "Rules editor" %}</a></p>
+  <h1>{% trans "Rules settings" %}</h1>
+  <p class="muted">{% trans "These apply to every settlement the next time its people are generated." %}</p>
+  <form method="post">
+    {% csrf_token %}
+    {{ form.non_field_errors }}
+    {% for field in form %}<div class="field">{{ field.as_field_group }}</div>{% endfor %}
+    <p class="actions"><button type="submit">{% trans "Save" %}</button>
+      <a href="{% url 'rules:editor_index' %}">{% trans "Cancel" %}</a></p>
+  </form>
+  <script>
+    document.querySelectorAll('input[type="range"]').forEach(function (slider) {
+      var output = document.createElement('output');
+      output.textContent = slider.value + '%';
+      slider.after(output);
+      slider.addEventListener('input', function () { output.textContent = slider.value + '%'; });
+    });
+  </script>
+{% endblock %}

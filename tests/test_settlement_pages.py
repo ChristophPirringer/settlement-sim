@@ -24,7 +24,7 @@ def valid_data(**overrides):
         "population": 1500,
         "seed": 12345,
         "dominant_races": [human.pk],
-        "tags": ["forest"],
+        "tags_terrain": ["forest"],
     }
     data.update({f"param_{name}": 50 for name in PARAMETERS})
     data.update(overrides)
@@ -135,7 +135,8 @@ def test_unusable_names_are_rejected(owner_client, bad_name):
     ("seed", 2**31),
     ("param_wealth", 101),
     ("param_wealth", -1),
-    ("tags", ["swampy"]),
+    ("tags_terrain", ["swampy"]),
+    ("tags_climate", "balmy"),
 ])
 def test_out_of_range_or_tampered_values_are_rejected(owner_client, field, value):
     response = owner_client.post(
@@ -490,3 +491,25 @@ def test_small_settlements_hold_only_some_of_the_races(owner_client, owner, srd_
     assert min(race_counts) >= 1, race_counts
     assert max(race_counts) < 7, race_counts
     assert sum(race_counts) / len(race_counts) < 5, race_counts
+
+
+def test_long_tables_are_split_into_columns():
+    from world.views import _columns
+    assert _columns([]) == []
+    assert _columns(range(5)) == [[0, 1, 2, 3, 4]]                   # short: one table
+    assert [len(c) for c in _columns(range(40))] == [14, 14, 12]     # top to bottom, then across
+    assert sum(_columns(range(40)), []) == list(range(40))
+
+
+def test_the_stylesheet_link_changes_with_the_file(owner_client):
+    html = owner_client.get(reverse("world:settlement_list")).content.decode()
+    assert "/static/css/site.css?v=" in html
+
+
+def test_the_import_box_is_on_the_settlement_people_and_business_pages(owner_client, town):
+    action = reverse("world:import_into_settlement", args=[town.pk])
+    for url in (reverse("world:settlement_detail", args=[town.pk]),
+                reverse("world:person_list", args=[town.pk]),
+                reverse("world:business_list", args=[town.pk])):
+        # Even before any people are generated.
+        assert action in owner_client.get(url).content.decode(), url

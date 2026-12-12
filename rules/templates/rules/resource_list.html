@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% load i18n rules_editor %}
+
+{% block title %}{% trans "Resources" %} | Settlement Simulator{% endblock %}
+
+{% block content %}
+  <h1>{% trans "Resources" %}</h1>
+  <p class="muted">{% trans "What a settlement's land and water give. Each settlement has a few, more the larger it is, drawn among those that fit its terrain and climate; the owner can add any by hand. A local resource makes its producers more common and its goods cheaper; one the businesses need but lack is imported and dearer." %}</p>
+  {% rules_add "resources" %}
+  {% for label, resources in sections %}
+    <h2>{{ label }}</h2>
+    <table>
+      <thead><tr><th>{% trans "Resource" %}</th><th>{% trans "Rarity" %}</th><th>{% trans "Found" %}</th><th>{% trans "Producers" %}</th><th>{% trans "Source" %}</th></tr></thead>
+      <tbody>
+        {% for resource in resources %}
+          <tr>
+            <td><a href="{% url 'rules:resource_detail' resource.slug %}">{{ resource.name }}</a>{% if resource.staple %} <span class="muted">({% trans "staple" %})</span>{% endif %}</td>
+            <td>{{ resource.get_rarity_display }}</td>
+            <td>{{ resource.terrain_labels|join:", "|default:_("anywhere") }}{% if resource.climate_labels %}<br><span class="muted">{{ resource.climate_labels|join:", " }}</span>{% endif %}</td>
+            <td>{% for slug, name in resource.producer_names %}<a href="{% url 'rules:business_detail' slug %}">{{ name }}</a>{% if not forloop.last %}, {% endif %}{% endfor %}</td>
+            <td class="source-cell">{{ resource.source }} {% rules_actions resource "resources" %}</td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  {% endfor %}
+{% endblock %}

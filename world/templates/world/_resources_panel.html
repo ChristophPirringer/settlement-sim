@@ -1,0 +1,43 @@
+{% load i18n %}
+{# Local resources and needs (world/previews.py, resource_summary). #}
+<section class="resources-panel">
+  {% if resources.known_for %}
+    <p><strong>{% trans "Known for" %}:</strong>
+      {% for resource in resources.known_for %}<a href="{% url 'rules:resource_detail' resource.slug %}">{{ resource.name }}</a>{% if not forloop.last %}, {% endif %}{% endfor %}</p>
+  {% endif %}
+  <div class="overview-grid">
+    <section class="overview-card">
+      <h2>{% trans "Local resources" %}</h2>
+      {% if resources.local %}
+        <table class="compact">
+          <tbody>
+            {% for resource, abundance in resources.local %}
+              <tr>
+                <td><a href="{% url 'rules:resource_detail' resource.slug %}">{{ resource.name }}</a>{% if resource.rarity != "common" %} <span class="muted">({{ resource.get_rarity_display|lower }})</span>{% endif %}{% if not resource.suitable %} <span class="muted" title="{% trans "Picked by hand; it does not fit the terrain and climate." %}">*</span>{% endif %}</td>
+                <td>{% if abundance == 3 %}{% trans "abundant" %}{% elif abundance == 2 %}{% trans "plentiful" %}{% else %}{% trans "local" %}{% endif %}</td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      {% else %}
+        <p class="muted">{% trans "None." %}</p>
+      {% endif %}
+    </section>
+    <section class="overview-card">
+      <h2>{% trans "Needs" %}</h2>
+      {% if resources.needs %}
+        <ol class="count-list">
+          {% for resource in resources.needs %}
+            <li><a href="{% url 'rules:resource_detail' resource.slug %}">{{ resource.name }}</a>{% if resource.goods %} <span class="muted">({{ resource.goods|slice:":3"|join:", " }})</span>{% endif %}</li>
+          {% endfor %}
+        </ol>
+      {% else %}
+        <p class="muted">{% trans "None." %}</p>
+      {% endif %}
+    </section>
+  </div>
+  <details class="notes">
+    <summary>{% trans "How this is worked out" %}</summary>
+    <p>{% trans "A settlement has a few local resources, more the larger it is, drawn among those that fit its terrain, water and climate; rare ones less often, at most one legendary. Resources picked by hand are always there. Local resources make the businesses that win or use them more common, and the goods made from them cheaper and easier to find. Needs are resources the settlement's businesses and people use but that are not local: goods made from them are imported and dearer, less so with good trade access." %}</p>
+  </details>
+</section>

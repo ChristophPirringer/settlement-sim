@@ -4,8 +4,8 @@ import unicodedata
 from django import forms
 from django.utils.translation import gettext_lazy as _
 
-from engine.parameters import MAX_VALUE, MAX_POPULATION, MIN_POPULATION, PARAMETERS, TAGS
-from rules.models import Race
+from engine.parameters import MAX_VALUE, MAX_POPULATION, MIN_POPULATION, PARAMETERS, TAG_GROUPS, TEMPERATE
+from rules.models import Race, Resource, ResourceCategory
 from .models import MAX_SEED, Settlement
 
 
@@ -16,25 +16,18 @@ class RangeInput(forms.NumberInput):
 
 
 class SettlementForm(forms.ModelForm):
-    # Checkboxes. The server only accepts values from TAGS, so a tampered
-    # request with an unknown tag is rejected as an invalid choice.
-    tags = forms.MultipleChoiceField(
-        label=_("Terrain and conditions"),
-        choices=list(TAGS.items()),
-        widget=forms.CheckboxSelectMultiple,
-        required=False,
-    )
-
     class Meta:
         model = Settlement
         # An explicit list: only these fields can ever be set from a form.
         # "owner" is deliberately absent; the server sets it.
-        fields = ["name", "population", "seed", "dominant_races", "tags"]
+        fields = ["name", "population", "seed", "dominant_races", "chosen_resources", "resources_only"]
         labels = {
             "name": _("Name"),
             "population": _("Population"),
             "seed": _("Seed"),
             "dominant_races": _("Dominant race(s)"),
+            "chosen_resources": _("Local resources"),
+            "resources_only": _("Only these resources"),
         }
         help_texts = {
             "population": _("Between %(low)s and %(high)s inhabitants.") % {
@@ -44,8 +37,13 @@ class SettlementForm(forms.ModelForm):
                       "settlement. Keep the suggested number or enter your own."),
             "dominant_races": _("Choose one or more. Together they make up the share "
                                 "set by the homogeneity slider; several split it equally."),
+            "chosen_resources": _("Optional. Resources ticked here are always local. The others are "
+                                  "drawn by size, terrain and climate. Greyed ones do not fit the "
+                                  "terrain and climate chosen above, but can still be picked."),
+            "resources_only": _("Draw no other resources than the ones ticked."),
         }
-        widgets = {"dominant_races": forms.CheckboxSelectMultiple}
+        widgets = {"dominant_races": forms.CheckboxSelectMultiple,
+                   "chosen_resources": forms.CheckboxSelectMultiple}
         error_messages = {
             "dominant_races": {"required": _("Choose at least one dominant race.")},
         }
@@ -58,7 +56,7 @@ class SettlementForm(forms.ModelForm):
 
         # One slider per parameter. Their names come from engine/parameters.py,
         # so a new slider appears here automatically.
-        current = self.instance.effective_parameters
+        current = self.instance.chosen_parameters
         for name, label in PARAMETERS.items():
             self.fields[f"param_{name}"] = forms.IntegerField(
                 label=label,
@@ -67,6 +65,28 @@ class SettlementForm(forms.ModelForm):
                 initial=current[name],
                 widget=RangeInput,
             )
+
+        # The tags in their groups: climate one choice, the others checkboxes.
+        # The server only accepts values from TAG_GROUPS, so a tampered
+        # request with an unknown tag is rejected as an invalid choice.
+        chosen = set(self.instance.tags or [])
+        for key, (label, tags) in TAG_GROUPS.items():
+            choices = list(tags.items())
+            if key == "climate":
+                initial = next((tag for tag in tags if tag in chosen), TEMPERATE)
+                field = forms.ChoiceField(
+                    choices=choices, widget=forms.RadioSelect, initial=initial, required=False,
+                )
+            else:
+                field = forms.MultipleChoiceField(
+                    choices=choices, widget=forms.CheckboxSelectMultiple, required=False,
+                    initial=[tag for tag in tags if tag in chosen],
+                )
+            field.label = _(label)
+            self.fields[f"tags_{key}"] = field
+
+        # Only active resources can be chosen; a tampered id is an invalid choice.
+        self.fields["chosen_resources"].queryset = Resource.objects.filter(is_active=True)
 
         # Only active races can be chosen. Anything else, such as a tampered
         # id, is rejected as an invalid choice.
@@ -82,6 +102,22 @@ class SettlementForm(forms.ModelForm):
     def sliders(self):
         """The slider fields in order, for the template to loop over."""
         return [self[f"param_{name}"] for name in PARAMETERS]
+
+    def tag_fields(self):
+        """The tag group fields in order, for the template to loop over."""
+        return [self[f"tags_{key}"] for key in TAG_GROUPS]
+
+    def resource_groups(self):
+        """The resource checkboxes by category, for the template: [(label,
+        [(resource, checked)])]. Each resource carries its terrains and
+        climates for the script that greys out unsuitable ones."""
+        field = self["chosen_resources"]
+        chosen = {str(value) for value in (field.value() or [])}
+        by_category = {}
+        for resource in self.fields["chosen_resources"].queryset:
+            by_category.setdefault(resource.category, []).append((resource, str(resource.pk) in chosen))
+        return [(label, by_category[value]) for value, label in ResourceCategory.choices
+                if value in by_category]
 
     def clean_name(self):
         """Django calls clean_<field>() after the field's own checks."""
@@ -125,7 +161,14 @@ class SettlementForm(forms.ModelForm):
             for name in PARAMETERS
             if f"param_{name}" in cleaned
         }
+        tags = []
+        for key in TAG_GROUPS:
+            value = cleaned.get(f"tags_{key}")
+            if value:
+                tags.extend([value] if isinstance(value, str) else value)
+        self.instance.tags = tags
         return cleaned
+
 
 class ImportForm(forms.Form):
     """An uploaded export: people.csv, or a ZIP with businesses or a settlement."""

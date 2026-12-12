@@ -146,7 +146,7 @@ def _candidates(rng, profession_skills):
 
 
 def allocate_skills(rng, points_by_level, class_skills, profession_skills=(),
-                    ability_modifiers=None, free_class_skills=0):
+                    ability_modifiers=None, free_class_skills=0, second=None):
     """Spend a person's skill points. Returns {skill name: ranks}.
 
     rng:               the person's own random stream.
@@ -157,6 +157,10 @@ def allocate_skills(rng, points_by_level, class_skills, profession_skills=(),
     free_class_skills: classes that pick class skills (the expert) take the
                        profession's skills, the interests and then the skills
                        they like best, up to this number.
+
+    second:            a skill kept at half its cap or more (at least one
+                       rank) right after the main skill: a guildmaster's
+                       guild skill (engine/guilds.py).
 
     The profession's main skill (the first listed) is raised to its cap
     every level before anything else; the other points are weighted draws.
@@ -212,6 +216,11 @@ def allocate_skills(rng, points_by_level, class_skills, profession_skills=(),
             focus = profession_skills[0]
             while points and halves[focus] + step[focus] <= cap[focus]:
                 halves[focus] += step[focus]
+                points -= 1
+        if second in halves:
+            target = max(2, cap[second] // 2)
+            while points and halves[second] < target and halves[second] + step[second] <= cap[second]:
+                halves[second] += step[second]
                 points -= 1
         open_skills = [name for name in candidates if halves[name] + step[name] <= cap[name]]
         for _ in range(points):

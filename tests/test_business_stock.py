@@ -146,13 +146,21 @@ def test_every_business_has_stock_and_a_fortune(town):
         assert entry.price_cp <= limit * 1.7
 
 
-def test_stock_is_reproducible(town, make_town):
-    again = make_town("Stockton again", 2500, 21, parameters={"wealth": 70})
+@pytest.fixture(scope="module")
+def small(make_town):
+    """A small town for the checks that generate or copy it again (fast)."""
+    return make_town("Stockby", 500, 21, parameters={"wealth": 70})
+
+
+def test_stock_is_reproducible(small, make_town):
+    town = small
+    again = make_town("Stockby again", 500, 21, parameters={"wealth": 70})
 
     def snapshot(settlement):
         return sorted((e.business.business_type.slug, e.business.number, e.name, e.price_cp, e.quantity)
                       for e in StockEntry.objects.filter(business__settlement=settlement).select_related(
                           "business__business_type"))
+    assert snapshot(town)
     assert snapshot(again) == snapshot(town)
 
 
@@ -186,7 +194,8 @@ def test_the_fortune_can_be_edited(owner_client, town):
     assert business.fortune == 2
 
 
-def test_stock_travels_with_a_settlement_export(owner_client, town, module_owner):
+def test_stock_travels_with_a_settlement_export(owner_client, small, module_owner):
+    town = small
     data = owner_client.get(reverse("world:settlement_export", args=[town.pk])).content
     owner_client.post(reverse("world:settlement_import"), {"file": SimpleUploadedFile("s.zip", data)})
     copy = Settlement.objects.filter(owner=module_owner, name=town.name).exclude(pk=town.pk).get()

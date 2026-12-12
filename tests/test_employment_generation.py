@@ -42,6 +42,9 @@ def test_staff_have_a_fitting_class_and_a_profession_of_their_business(town):
     for person in staff:
         allowed = class_weights(person.profession.category, person.profession.class_weights)
         assert person.character_class.slug in allowed, (person.profession.name, person.character_class.slug)
+        guards = person.workplace.business_type.guards or {}
+        if guards and person.profession.slug == guards.get("profession", "guard"):
+            continue  # guards of a business that deals in valuables
         assert person.workplace.business_type.professions.filter(pk=person.profession.pk).exists()
 
 
@@ -50,7 +53,10 @@ def test_owners_work_at_their_own_business_with_the_owner_profession(town):
         if business.owner:
             assert business.owner.workplace_id == business.pk
             assert business.owner.profession_id == business.business_type.owner_profession_id
-            assert business.staff.count() <= business.business_type.staff[1]
+            guards = business.business_type.guards or {}
+            guard_staff = business.staff.filter(profession__slug=guards.get("profession", "guard")).count() \
+                if guards else 0
+            assert business.staff.count() - guard_staff <= business.business_type.staff[1]
 
 
 def test_commoners_without_a_business_job_farm_or_labour(town):

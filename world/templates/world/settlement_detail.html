@@ -2,6 +2,7 @@
 {% load i18n %}
 
 {% block title %}{{ settlement.name }} | Settlement Simulator{% endblock %}
+{% block container_class %} container-wide{% endblock %}
 
 {% block content %}
   <p><a href="{% url 'world:settlement_list' %}">&larr; {% trans "My settlements" %}</a></p>
@@ -14,27 +15,32 @@
     <a class="button" href="{% url 'world:settlement_export' settlement.pk %}">{% trans "Export settlement (ZIP)" %}</a>
     <a class="button button-danger" href="{% url 'world:settlement_delete' settlement.pk %}">{% trans "Delete" %}</a>
   </p>
+  {% include "world/_import_box.html" %}
 
   {% if leaders %}
-    <section class="sheet-box">
+    <section class="overview-card">
       <h2>{% trans "Leading figures" %}</h2>
-      <table>
-        <tbody>
-          {% for office in leaders %}
-            <tr>
-              <td><a href="{% url 'rules:role_detail' office.role.slug %}">{{ office.role.name }}</a></td>
-              <td>
-                {% if office.holder %}
-                  <a href="{% url 'world:person_detail' settlement.pk office.holder.number %}">{{ office.holder.full_name }}</a>
-                  <span class="muted">{% if office.holder.character_class %}{{ office.holder.character_class.name }} {{ office.holder.level }}{% endif %}{% if office.holder.profession %}, {{ office.holder.profession.name }}{% endif %}</span>
-                {% else %}
-                  <span class="muted">{% trans "Vacant" %}{% if office.vacancy %} ({{ office.get_vacancy_display }}){% endif %}</span>
-                {% endif %}
-              </td>
-            </tr>
-          {% endfor %}
-        </tbody>
-      </table>
+      <div class="table-columns">
+        {% for column in leader_columns %}
+          <table class="compact">
+            <tbody>
+              {% for office in column %}
+                <tr>
+                  <td><a href="{% url 'rules:role_detail' office.role.slug %}">{{ office.role.name }}</a></td>
+                  <td>
+                    {% if office.holder %}
+                      <a href="{% url 'world:person_detail' settlement.pk office.holder.number %}">{{ office.holder.full_name }}</a>
+                      <span class="muted">{% if office.holder.character_class %}{{ office.holder.character_class.name }} {{ office.holder.level }}{% endif %}{% if office.holder.profession %}, {{ office.holder.profession.name }}{% endif %}</span>
+                    {% else %}
+                      <span class="muted">{% trans "Vacant" %}{% if office.vacancy %} ({{ office.get_vacancy_display }}){% endif %}</span>
+                    {% endif %}
+                  </td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        {% endfor %}
+      </div>
       <p><a href="{% url 'world:role_list' settlement.pk %}">{% trans "All roles of the settlement" %}</a></p>
     </section>
   {% endif %}
@@ -42,135 +48,114 @@
   <dl class="facts">
     <dt>{% trans "Seed" %}</dt>
     <dd>{{ settlement.seed }}</dd>
-    <dt>{% trans "Terrain and conditions" %}</dt>
-    <dd>{% if settlement.tags %}{{ settlement.tags|join:", " }}{% else %}{% trans "None" %}{% endif %}</dd>
+    {% for label, chosen in tag_groups %}
+      <dt>{{ label }}</dt>
+      <dd>{% if chosen %}{{ chosen|join:", " }}{% else %}{% trans "None" %}{% endif %}</dd>
+    {% endfor %}
   </dl>
   
+  {% include "world/_resources_panel.html" %}
+
   {% include "world/_people_panel.html" %}
   
-  <h2>{% trans "Character" %}</h2>
-  <table>
-    <tbody>
-      {% for label, value in sliders %}
-        <tr><td>{{ label }}</td><td>{{ value }}</td></tr>
-      {% endfor %}
-    </tbody>
-  </table>
-
   <p class="muted">{% trans "Names link to their rules pages. Once the people are generated, the numbers link to the lists of those people and businesses; the people's own numbers may differ slightly from the preview." %}</p>
 
-  <h2>{% trans "Preview: inhabitants by race" %}</h2>
-  {% if race_rows %}
-    <p class="muted">
-      {% trans "Dominant race(s)" %}: {{ dominant_names|join:", " }}.
-      {% trans "Their share follows the homogeneity slider; the other races share the rest by how common they are. Races that would make up under 5% may not exist here at all: the seed decides. Every inhabitant has one race, so the numbers add up to the population." %}
-    </p>
-    <table>
-      <thead>
-        <tr>
-          <th>{% trans "Race" %}</th>
-          <th class="number">{% trans "Inhabitants" %}</th>
-          <th class="number">{% trans "Share" %}</th>
-        </tr>
-      </thead>
-      <tbody>
-        {% for row in race_rows %}
-          <tr>
-            <td><a href="{% url 'rules:race_detail' row.slug %}">{{ row.name }}</a>{% if row.dominant %} <span class="muted">({% trans "dominant" %})</span>{% endif %}</td>
-            <td class="number">{% if people_count %}<a href="{% url 'world:person_list' settlement.pk %}?race={{ row.slug }}#inhabitants">{{ row.count }}</a>{% else %}{{ row.count }}{% endif %}</td>
-            <td class="number">{{ row.share|floatformat:1 }}%</td>
-          </tr>
-        {% endfor %}
-      </tbody>
-      <tfoot>
-        <tr>
-          <td>{% trans "Total" %}</td>
-          <td class="number">{% if people_count %}<a href="{% url 'world:person_list' settlement.pk %}#inhabitants">{{ settlement.population }}</a>{% else %}{{ settlement.population }}{% endif %}</td>
-          <td></td>
-        </tr>
-      </tfoot>
-    </table>
-    {% if races_absent %}
-      <p class="muted">{{ races_absent }} {% trans "more races are possible here, but none of them lives in this settlement." %}</p>
-    {% endif %}
-  {% else %}
-    <p class="muted">{% trans "No dominant race has been chosen. Edit the settlement to choose one." %}</p>
-  {% endif %}
+  <div class="overview-grid">
+    <section class="overview-card">
+      <h2>{% trans "Character" %}</h2>
+      <table class="compact">
+        <tbody>
+          {% for label, chosen, value in sliders %}
+            <tr><td>{{ label }}</td><td class="number">{% if chosen != value %}<span class="muted" title="{% trans "As chosen, before the conditions" %}">{{ chosen }} →</span> {% endif %}{{ value }}</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </section>
+
+    <section class="overview-card">
+      <h2>{% trans "Inhabitants by race" %}</h2>
+      {% if race_rows %}
+        <table class="compact">
+          <thead><tr><th>{% trans "Race" %}</th><th class="number">{% trans "Inhabitants" %}</th><th class="number">{% trans "Share" %}</th></tr></thead>
+          <tbody>
+            {% for row in race_rows %}
+              <tr>
+                <td><a href="{% url 'rules:race_detail' row.slug %}">{{ row.name }}</a>{% if row.dominant %} <span class="muted">({% trans "dominant" %})</span>{% endif %}</td>
+                <td class="number">{% if people_count %}<a href="{% url 'world:person_list' settlement.pk %}?race={{ row.slug }}#inhabitants">{{ row.count }}</a>{% else %}{{ row.count }}{% endif %}</td>
+                <td class="number">{{ row.share|floatformat:1 }}%</td>
+              </tr>
+            {% endfor %}
+          </tbody>
+          <tfoot>
+            <tr>
+              <td>{% trans "Total" %}</td>
+              <td class="number">{% if people_count %}<a href="{% url 'world:person_list' settlement.pk %}#inhabitants">{{ settlement.population }}</a>{% else %}{{ settlement.population }}{% endif %}</td>
+              <td></td>
+            </tr>
+          </tfoot>
+        </table>
+        <details class="notes">
+          <summary>{% trans "How this is worked out" %}</summary>
+          <p>{% trans "Dominant race(s)" %}: {{ dominant_names|join:", " }}. {% trans "Their share follows the homogeneity slider; the other races share the rest by how common they are. Races that would make up under 5% may not exist here at all: the seed decides. Every inhabitant has one race, so the numbers add up to the population." %}</p>
+          {% if races_absent %}<p>{{ races_absent }} {% trans "more races are possible here, but none of them lives in this settlement." %}</p>{% endif %}
+        </details>
+      {% else %}
+        <p class="muted">{% trans "No dominant race has been chosen. Edit the settlement to choose one." %}</p>
+      {% endif %}
+    </section>
+
+    <section class="overview-card">
+      <h2>{% trans "Inhabitants by class" %}</h2>
+      <table class="compact">
+        <thead><tr><th>{% trans "Class" %}</th><th class="number">{% trans "Inhabitants" %}</th><th class="number">{% trans "Share" %}</th><th class="number">{% trans "Highest level" %}</th></tr></thead>
+        <tbody>
+          {% for row in class_rows %}
+            <tr>
+              <td><a href="{% url 'rules:class_detail' row.slug %}">{{ row.name }}</a></td>
+              <td class="number">{% if people_count %}<a href="{% url 'world:person_list' settlement.pk %}?class={{ row.slug }}#inhabitants">{{ row.count }}</a>{% else %}{{ row.count }}{% endif %}</td>
+              <td class="number">{{ row.share|floatformat:1 }}%</td>
+              <td class="number">{% if row.top_number %}<a href="{% url 'world:person_detail' settlement.pk row.top_number %}" title="{% trans 'The highest-level character of this class' %}">{{ row.top_level }}</a>{% else %}{{ row.highest_level }}{% endif %}</td>
+            </tr>
+          {% empty %}
+            <tr><td colspan="4">{% trans "No classes have been loaded yet." %}</td></tr>
+          {% endfor %}
+        </tbody>
+        <tfoot><tr><td>{% trans "Total" %}</td><td class="number">{{ settlement.population }}</td><td></td><td></td></tr></tfoot>
+      </table>
+      <details class="notes">
+        <summary>{% trans "How this is worked out" %}</summary>
+        <p>{% trans "The expected mix from the weight rules, without race preferences. Every inhabitant has exactly one class, so the numbers add up to the population. Classes too rare for this size do not appear. The highest level of each class follows the DMG: a roll per class plus a modifier for the community size; a class whose roll gives 0 or less has no members here. Generated people draw their class one by one, so their numbers differ slightly. Once the people are generated, the highest level links to that character." %}</p>
+      </details>
+    </section>
+
+    <section class="overview-card">
+      <h2>{% trans "Followers of the deities" %}</h2>
+      <table class="compact">
+        <thead><tr><th>{% trans "Deity" %}</th><th class="number">{% trans "Followers" %}</th><th class="number">{% trans "Share" %}</th></tr></thead>
+        <tbody>
+          {% for row in deity_rows %}
+            <tr>
+              <td><a href="{% url 'rules:deity_detail' row.slug %}">{{ row.name }}</a>{% if row.patron %} <span class="muted">({% trans "racial patron" %})</span>{% endif %}</td>
+              <td class="number">{% if people_count %}<a href="{% url 'world:person_list' settlement.pk %}?deity={{ row.slug }}#inhabitants">{{ row.count }}</a>{% else %}{{ row.count }}{% endif %}</td>
+              <td class="number">{{ row.share|floatformat:1 }}%</td>
+            </tr>
+          {% empty %}
+            <tr><td colspan="3">{% trans "Nobody follows a deity here." %}</td></tr>
+          {% endfor %}
+        </tbody>
+        <tfoot>
+          <tr><td>{% trans "Total followers" %}</td><td class="number">{{ deity_total }}</td><td></td></tr>
+          <tr><td>{% trans "Without a particular deity" %}</td><td class="number">{% if people_count %}<a href="{% url 'world:person_list' settlement.pk %}?deity=none#inhabitants">{{ unaffiliated }}</a>{% else %}{{ unaffiliated }}{% endif %}</td><td></td></tr>
+        </tfoot>
+      </table>
+      <details class="notes">
+        <summary>{% trans "How this is worked out" %}</summary>
+        <p>{% blocktrans with devout=deity_total population=settlement.population %}{{ devout }} of {{ population }} inhabitants follow a deity; the number rises with religiosity ({{ religiosity }} here). This rule is provisional.{% endblocktrans %}</p>
+        {% if excluded_deities %}<p>{{ excluded_deities }} {% trans "deities are ruled out in this settlement." %}</p>{% endif %}
+        {% if deities_without_followers %}<p>{{ deities_without_followers }} {% trans "more deities are possible here, but none of them has an established following. They may still have a few secret or lone worshippers once individual people are generated." %}</p>{% endif %}
+      </details>
+    </section>
+  </div>
 
   {% include "world/_business_preview.html" %}
-
-  <h2>{% trans "Preview: inhabitants by class" %}</h2>
-  <p class="muted">
-    {% trans "The expected mix from the weight rules, without race preferences. Every inhabitant has exactly one class, so the numbers add up to the population. Classes too rare for this size do not appear. The highest level of each class follows the DMG: a roll per class plus a modifier for the community size; a class whose roll gives 0 or less has no members here. Generated people draw their class one by one, so their numbers differ slightly." %}  
-  </p>
-  <table>
-    <thead>
-      <tr>
-        <th>{% trans "Class" %}</th>
-        <th class="number">{% trans "Inhabitants" %}</th>
-        <th class="number">{% trans "Share of Inhabitants" %}</th>
-        <th class="number">{% trans "Highest level" %}</th>
-      </tr>
-    </thead>
-    <tbody>
-      {% for row in class_rows %}
-        <tr>
-          <td><a href="{% url 'rules:class_detail' row.slug %}">{{ row.name }}</a></td>
-          <td class="number">{% if people_count %}<a href="{% url 'world:person_list' settlement.pk %}?class={{ row.slug }}#inhabitants">{{ row.count }}</a>{% else %}{{ row.count }}{% endif %}</td>
-          <td class="number">{{ row.share|floatformat:1 }}%</td>
-          <td class="number">{{ row.highest_level }}</td>
-        </tr>
-      {% empty %}
-        <tr><td colspan="4">{% trans "No classes have been loaded yet." %}</td></tr>
-      {% endfor %}
-    </tbody>
-    <tfoot>
-      <tr>
-        <td>{% trans "Total" %}</td>
-        <td class="number">{{ settlement.population }}</td>
-        <td></td>
-        <td></td>
-      </tr>
-    </tfoot>
-  </table>
-
-  <h2>{% trans "Preview: followers of the deities" %}</h2>
-  <p class="muted">
-    {% blocktrans with devout=deity_total population=settlement.population %}{{ devout }} of {{ population }} inhabitants follow a deity; the number rises with religiosity ({{ religiosity }} here). This rule is provisional.{% endblocktrans %}
-  </p>
-  <table>
-    <thead>
-      <tr>
-        <th>{% trans "Deity" %}</th>
-        <th class="number">{% trans "Followers" %}</th>
-        <th class="number">{% trans "Share of followers" %}</th>
-      </tr>
-    </thead>
-    <tbody>
-      {% for row in deity_rows %}
-        <tr>
-          <td><a href="{% url 'rules:deity_detail' row.slug %}">{{ row.name }}</a>{% if row.patron %} <span class="muted">({% trans "racial patron" %})</span>{% endif %}</td>
-          <td class="number">{% if people_count %}<a href="{% url 'world:person_list' settlement.pk %}?deity={{ row.slug }}#inhabitants">{{ row.count }}</a>{% else %}{{ row.count }}{% endif %}</td>
-          <td class="number">{{ row.share|floatformat:1 }}%</td>
-        </tr>
-      {% empty %}
-        <tr><td colspan="3">{% trans "Nobody follows a deity here." %}</td></tr>
-      {% endfor %}
-    </tbody>
-    <tfoot>
-      <tr>
-        <td>{% trans "Total followers" %}</td>
-        <td class="number">{{ deity_total }}</td>
-        <td></td>
-      </tr>
-    </tfoot>
-  </table>
-  <p>{% trans "Inhabitants without a particular deity" %}: {% if people_count %}<a href="{% url 'world:person_list' settlement.pk %}?deity=none#inhabitants">{{ unaffiliated }}</a>{% else %}{{ unaffiliated }}{% endif %}</p>
-
-  {% if excluded_deities %}
-    <p class="muted">{{ excluded_deities }} {% trans "deities are ruled out in this settlement." %}</p>
-  {% endif %}
-  {% if deities_without_followers %}
-    <p class="muted">{{ deities_without_followers }} {% trans "more deities are possible here, but none of them has an established following. They may still have a few secret or lone worshippers once individual people are generated." %}</p>
-  {% endif %}
 {% endblock %}

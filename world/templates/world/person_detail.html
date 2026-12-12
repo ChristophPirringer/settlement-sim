@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% load i18n static %}
+{% load i18n static versioned %}
 
 {% block title %}{{ person.full_name|default:person.number }} | {{ settlement.name }} | Settlement Simulator{% endblock %}
 
@@ -27,7 +27,7 @@
         <dt>{% trans "Size" %}</dt><dd>{{ person.race.get_size_display }}</dd>
         <dt>{% trans "Marital status" %}</dt><dd>{{ person.get_marital_status_display }}</dd>
         <dt>{% trans "Profession" %}</dt><dd>{{ person.profession.name|default:"—" }}</dd>
-        {% if offices or former_offices %}<dt>{% trans "Roles" %}</dt><dd>{% for office in offices %}<a href="{% url 'world:role_list' settlement.pk %}" title="{{ office.role.description }}">{{ office.role.name }}</a>{% if not forloop.last %}, {% endif %}{% endfor %}{% for office in former_offices %}{% if forloop.first and offices %}; {% endif %}{% blocktrans with role=office.role.name %}formerly {{ role }} (the seat is vacant){% endblocktrans %}{% if not forloop.last %}, {% endif %}{% endfor %}</dd>{% endif %}
+        {% if offices or former_offices %}<dt>{% trans "Roles" %}</dt><dd>{% for office in offices %}<a href="{% url 'world:role_list' settlement.pk %}" title="{{ office.role.description }}">{{ office.title }}</a>{% if not forloop.last %}, {% endif %}{% endfor %}{% for office in former_offices %}{% if forloop.first and offices %}; {% endif %}{% blocktrans with role=office.title %}formerly {{ role }} (the seat is vacant){% endblocktrans %}{% if not forloop.last %}, {% endif %}{% endfor %}</dd>{% endif %}
         <dt>{% trans "Workplace" %}</dt><dd>{% if person.workplace %}<a href="{% url 'world:business_detail' settlement.pk person.workplace.pk %}">{{ person.workplace }}</a>{% else %}—{% endif %}</dd>
         <dt>{% trans "Wealth" %}</dt><dd>{{ person.wealth_gp|floatformat:"0g" }} gp <span class="muted">({% trans "gear, goods and savings" %})</span></dd>
         <dt>{% trans "Height, weight, eyes, hair, skin" %}</dt><dd class="muted">{% trans "not described yet" %}</dd>
@@ -50,7 +50,7 @@
       <section class="sheet-box">
         <h2>{% trans "Abilities" %}</h2>
         <table>
-          <thead><tr><th>{% trans "Ability" %}</th><th class="number">{% trans "Score" %}</th><th class="number">{% trans "Modifier" %}</th><th class="number">{% trans "With items" %}</th></tr></thead>
+          <thead><tr><th>{% trans "Ability" %}</th><th class="number">{% trans "Score" %}</th><th class="number">{% trans "Modifier" %}</th><th class="number">{% trans "With items" %}</th><th><span class="visually-hidden">{% trans "Roll" %}</span></th></tr></thead>
           <tbody>
             {% for ability in sheet.abilities %}
               <tr>
@@ -58,6 +58,7 @@
                 <td class="number">{{ ability.score }}</td>
                 <td class="number">{{ ability.modifier|stringformat:"+d" }}</td>
                 <td class="number">{% if ability.temp_score %}{{ ability.temp_score }} ({{ ability.temp_modifier|stringformat:"+d" }}){% endif %}</td>
+                <td>{% if ability.temp_score %}{% include "world/_d20.html" with bonus=ability.temp_modifier|stringformat:"+d" label=ability.name %}{% else %}{% include "world/_d20.html" with bonus=ability.modifier|stringformat:"+d" label=ability.name %}{% endif %}</td>
               </tr>
             {% endfor %}
           </tbody>
@@ -71,17 +72,17 @@
           <dt>{% trans "Armor class" %}</dt>
           <dd><strong>{{ sheet.ac.total }}</strong> <span class="muted">= 10 + {{ sheet.ac.armor }} {% trans "armor" %} + {{ sheet.ac.shield }} {% trans "shield" %} {{ sheet.ac.dex|stringformat:"+d" }} {% trans "Dex" %} {{ sheet.ac.size|stringformat:"+d" }} {% trans "size" %} + {{ sheet.ac.natural }} {% trans "natural" %} + {{ sheet.ac.deflection }} {% trans "deflection" %} {{ sheet.ac.misc|stringformat:"+d" }} {% trans "misc" %}</span></dd>
           <dt>{% trans "Touch / flat-footed" %}</dt><dd>{{ sheet.ac.touch }} / {{ sheet.ac.flat_footed }}</dd>
-          <dt>{% trans "Initiative" %}</dt><dd>{{ sheet.initiative.total|stringformat:"+d" }} <span class="muted">({{ sheet.initiative.dex|stringformat:"+d" }} {% trans "Dex" %}{% if sheet.initiative.misc %}, {{ sheet.initiative.misc|stringformat:"+d" }} {% trans "misc" %}{% endif %})</span></dd>
+          <dt>{% trans "Initiative" %}</dt><dd>{{ sheet.initiative.total|stringformat:"+d" }} <span class="muted">({{ sheet.initiative.dex|stringformat:"+d" }} {% trans "Dex" %}{% if sheet.initiative.misc %}, {{ sheet.initiative.misc|stringformat:"+d" }} {% trans "misc" %}{% endif %})</span> {% trans "Initiative" as initiative_label %}{% include "world/_d20.html" with bonus=sheet.initiative.total|stringformat:"+d" label=initiative_label %}</dd>
           <dt>{% trans "Speed" %}</dt><dd>{{ sheet.speed }} ft.{% if sheet.load != "light" %} <span class="muted">({% blocktrans with load=sheet.load %}{{ load }} load{% endblocktrans %})</span>{% endif %}</dd>
           <dt>{% trans "Base attack bonus" %}</dt><dd>{{ sheet.bab_text }}</dd>
-          <dt>{% trans "Grapple" %}</dt><dd>{{ sheet.grapple.total|stringformat:"+d" }} <span class="muted">= {{ sheet.grapple.bab|stringformat:"+d" }} {% trans "BAB" %} {{ sheet.grapple.str|stringformat:"+d" }} {% trans "Str" %} {{ sheet.grapple.size|stringformat:"+d" }} {% trans "size" %}</span></dd>
+          <dt>{% trans "Grapple" %}</dt><dd>{{ sheet.grapple.total|stringformat:"+d" }} <span class="muted">= {{ sheet.grapple.bab|stringformat:"+d" }} {% trans "BAB" %} {{ sheet.grapple.str|stringformat:"+d" }} {% trans "Str" %} {{ sheet.grapple.size|stringformat:"+d" }} {% trans "size" %}</span> {% trans "Grapple" as grapple_label %}{% include "world/_d20.html" with bonus=sheet.grapple.total|stringformat:"+d" label=grapple_label %}</dd>
           <dt>{% trans "Spell resistance" %}</dt><dd>—</dd>
         </dl>
         <table>
-          <thead><tr><th>{% trans "Save" %}</th><th class="number">{% trans "Total" %}</th><th class="number">{% trans "Base" %}</th><th class="number">{% trans "Ability" %}</th><th class="number">{% trans "Magic" %}</th><th class="number">{% trans "Misc" %}</th></tr></thead>
+          <thead><tr><th>{% trans "Save" %}</th><th class="number">{% trans "Total" %}</th><th class="number">{% trans "Base" %}</th><th class="number">{% trans "Ability" %}</th><th class="number">{% trans "Magic" %}</th><th class="number">{% trans "Misc" %}</th><th><span class="visually-hidden">{% trans "Roll" %}</span></th></tr></thead>
           <tbody>
             {% for save in sheet.saves %}
-              <tr><th scope="row">{{ save.label }}</th><td class="number"><strong>{{ save.total|stringformat:"+d" }}</strong></td><td class="number">{{ save.base|stringformat:"+d" }}</td><td class="number">{{ save.ability|stringformat:"+d" }}</td><td class="number">{{ save.magic|stringformat:"+d" }}</td><td class="number">{{ save.misc|stringformat:"+d" }}</td></tr>
+              <tr><th scope="row">{{ save.label }}</th><td class="number"><strong>{{ save.total|stringformat:"+d" }}</strong></td><td class="number">{{ save.base|stringformat:"+d" }}</td><td class="number">{{ save.ability|stringformat:"+d" }}</td><td class="number">{{ save.magic|stringformat:"+d" }}</td><td class="number">{{ save.misc|stringformat:"+d" }}</td><td>{% include "world/_d20.html" with bonus=save.total|stringformat:"+d" label=save.label %}</td></tr>
             {% endfor %}
           </tbody>
         </table>
@@ -94,8 +95,8 @@
         <div class="attack-card">
           <div class="attack-title">{{ attack.name }}</div>
           <dl>
-            <dt>{% trans "Attack bonus" %}</dt><dd>{{ attack.attack }}</dd>
-            <dt>{% trans "Damage" %}</dt><dd>{{ attack.damage }}</dd>
+            <dt>{% trans "Attack bonus" %}</dt><dd>{{ attack.attack }} {% include "world/_d20.html" with bonus=attack.attack label=attack.name %}</dd>
+            <dt>{% trans "Damage" %}</dt><dd>{{ attack.damage }}{% if "d" in attack.damage %} {% include "world/_damage.html" with dice=attack.damage label=attack.name %}{% endif %}</dd>
             <dt>{% trans "Critical" %}</dt><dd>{{ attack.critical }}</dd>
             <dt>{% trans "Range" %}</dt><dd>{{ attack.range }}</dd>
             <dt>{% trans "Type" %}</dt><dd>{{ attack.type|default:"—" }}</dd>
@@ -112,7 +113,7 @@
     {% if sheet.skill_budget %}<p>{% blocktrans with spent=sheet.skill_budget.spent available=sheet.skill_budget.available max=person.level|add:3 %}Skill points: {{ spent }} spent of {{ available }}. Maximum ranks {{ max }} (class skill), half that cross-class.{% endblocktrans %}{% if sheet.check_penalty %} {% blocktrans with penalty=sheet.check_penalty %}Armor check penalty {{ penalty }}.{% endblocktrans %}{% endif %}</p>{% endif %}
     <div class="table-scroll">
       <table class="skill-table">
-        <thead><tr><th>{% trans "Skill" %}</th><th>{% trans "Class" %}</th><th>{% trans "Key ability" %}</th><th class="number">{% trans "Total" %}</th><th class="number">{% trans "Ability" %}</th><th class="number">{% trans "Ranks" %}</th><th class="number">{% trans "Misc" %}</th></tr></thead>
+        <thead><tr><th>{% trans "Skill" %}</th><th>{% trans "Class" %}</th><th>{% trans "Key ability" %}</th><th class="number">{% trans "Total" %}</th><th class="number">{% trans "Ability" %}</th><th class="number">{% trans "Ranks" %}</th><th class="number">{% trans "Misc" %}</th><th><span class="visually-hidden">{% trans "Roll" %}</span></th></tr></thead>
         <tbody>
           {% for skill in sheet.skills %}
             <tr{% if not skill.ranks %} class="muted"{% endif %}>
@@ -123,6 +124,7 @@
               <td class="number">{{ skill.modifier|stringformat:"+d" }}</td>
               <td class="number">{{ skill.ranks|stringformat:"g" }}</td>
               <td class="number">{% if skill.misc %}{{ skill.misc|stringformat:"+d" }}{% endif %}</td>
+              <td>{% include "world/_d20.html" with bonus=skill.total|stringformat:"+d" label=skill.name %}</td>
             </tr>
           {% endfor %}
         </tbody>
@@ -275,6 +277,7 @@
         </dl>
       {% endif %}
     {% endif %}
+    {% if sheet.familiar %}{% include "world/_familiar.html" with familiar=sheet.familiar %}{% endif %}
   {% elif not person.is_resident %}
     <p class="muted">{% trans "Not an inhabitant counted in the population: a family member kept for the family tree, without class, skills or job." %}</p>
   {% endif %}
@@ -297,4 +300,5 @@
   {% else %}
     <p class="muted">{% trans "No known family." %}</p>
   {% endif %}
+  <script src="{% versioned_static 'js/dice.js' %}" defer></script>
 {% endblock %}

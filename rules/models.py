@@ -9,7 +9,7 @@ from engine.classes import parse_dice, validate_class_affinity
 from engine.demographics import COMMUNITY_SIZE_NAMES
 from engine.effects import validate_effects
 from engine.names import validate_profile
-from engine.employment import CATEGORIES, validate_class_weights
+from engine.employment import CATEGORIES, validate_class_weights, validate_guards
 from engine.parameters import PARAMETERS, TAGS
 from engine.roles import validate_role_data
 from engine.stock import validate_stock
@@ -702,6 +702,11 @@ class BusinessType(RulesEntity):
     stock = models.JSONField(
         default=list, blank=True,
         help_text="Fixed entries {name, tier, kind, price_cp, unit, ...} and SRD draws {items or pool, count}.")
+    # Guards on top of the staff, for businesses that deal in valuables
+    # (engine/employment.guard_count): {"count": [fewest, most], "profession"}.
+    guards = models.JSONField(
+        default=dict, blank=True,
+        help_text="{count: [fewest, most], profession: guard}; empty for no guards.")
     # How its businesses are named (engine/business_names.py). Empty: they
     # have no names ("Temples #2").
     naming = models.JSONField(
@@ -717,6 +722,10 @@ class BusinessType(RulesEntity):
             validate_stock(self.stock)
         except ValueError as error:
             raise ValidationError({"stock": str(error)})
+        try:
+            validate_guards(self.guards)
+        except ValueError as error:
+            raise ValidationError({"guards": str(error)})
         try:
             validate_naming(self.naming)
         except ValueError as error:
@@ -930,3 +939,191 @@ class PersonalItem(RulesEntity):
 
     class Meta:
         ordering = ["category", "name"]
+
+
+class ResourceCategory(models.TextChoices):
+    GRAIN = "grain", _("Grain and field crops")
+    PRODUCE = "produce", _("Fruit and vegetables")
+    LIVESTOCK = "livestock", _("Livestock")
+    FISH = "fish", _("Fish and the sea")
+    GAME = "game", _("Game and furs")
+    TIMBER = "timber", _("Timber and plants")
+    FUEL = "fuel", _("Fuel")
+    STONE = "stone", _("Stone")
+    CLAY = "clay", _("Clay")
+    MINERALS = "minerals", _("Salt and minerals")
+    METAL = "metal", _("Metals")
+    PRECIOUS = "precious", _("Precious metals")
+    GEMS = "gems", _("Gems")
+    FIBRE = "fibre", _("Fibres")
+    DYE = "dye", _("Dyes and pigments")
+    HERBS = "herbs", _("Herbs")
+    SPICE = "spice", _("Spices")
+    DRINK = "drink", _("Water")
+    MAGICAL = "magical", _("Magical")
+    CREATURE = "creature", _("Creatures")
+
+
+class Rarity(models.TextChoices):
+    COMMON = "common", _("Common")
+    UNCOMMON = "uncommon", _("Uncommon")
+    RARE = "rare", _("Rare")
+    LEGENDARY = "legendary", _("Legendary")
+
+
+class Resource(RulesEntity):
+    """A local resource: wheat, iron, pearls, a mithral lode. Every
+    settlement draws a few by its terrain and climate, more the larger it is
+    (engine/resources.py). A local resource makes its producer and user
+    businesses more common and its goods cheaper; one the settlement's
+    businesses need but lack is imported and dearer."""
+
+    category = models.CharField(max_length=20, choices=ResourceCategory.choices)
+    rarity = models.CharField(max_length=20, choices=Rarity.choices, default=Rarity.COMMON)
+    # Where it is found: any one of the terrain/water tags and any one of the
+    # climates; an empty list means anywhere.
+    terrains = models.JSONField(default=list, blank=True)
+    climates = models.JSONField(default=list, blank=True)
+    # Business type slugs: those that win or work it (more of them where it
+    # is local) and those that use it (a few more, and they need it).
+    producers = models.JSONField(default=list, blank=True)
+    users = models.JSONField(default=list, blank=True)
+    # Words in stock entry names that are made from it, e.g. "iron", "nail".
+    goods = models.JSONField(default=list, blank=True)
+    # Everyone needs it (grain, salt, timber): demand follows the population.
+    staple = models.BooleanField(default=False)
+
+    class Meta:
+        ordering = ["category", "name"]
+
+    def clean(self):
+        from engine.resources import validate_resource
+
+        super().clean()
+        try:
+            validate_resource({
+                "terrains": self.terrains, "climates": self.climates, "producers": self.producers,
+                "users": self.users, "goods": self.goods,
+            }, set(BusinessType.objects.values_list("slug", flat=True)))
+        except ValueError as error:
+            raise ValidationError(str(error))
+
+
+class RulesSettings(models.Model):
+    """Rules-wide settings, one row (pk 1). The superadmin edits them in the
+    rules editor; the SRD reset puts them back to the defaults."""
+
+    # How strongly local and imported resources move prices, in percent of
+    # the standard effect (engine/resources.py): 0 switches it off.
+    resource_price_strength = models.PositiveSmallIntegerField(
+        default=100, validators=[MaxValueValidator(200)],
+        help_text=_("How strongly local and imported resources change prices: 100% is the standard "
+                    "effect, 0% switches it off, 200% doubles it."))
+
+    class Meta:
+        verbose_name = "rules settings"
+        verbose_name_plural = "rules settings"
+
+    @classmethod
+    def current(cls):
+        settings, _created = cls.objects.get_or_create(pk=1)
+        return settings
+
+
+class Guild(RulesEntity):
+    """A guild of related trades (engine/guilds.py). A settlement has one
+    once it has `minimum` businesses of its types; its master, one of their
+    owners, holds the Guildmaster office for it."""
+
+    businesses = models.JSONField(default=list, blank=True)
+    minimum = models.PositiveSmallIntegerField(
+        default=6, validators=[MinValueValidator(1)],
+        help_text=_("How many businesses of these types a settlement needs for the guild to form."))
+    skill = models.CharField(
+        max_length=100,
+        help_text=_('The guild\'s skill, which its master holds as a second profession: '
+                    '"Craft (blacksmithing)" or "Profession (merchant)".'))
+
+    def clean(self):
+        from engine.guilds import validate_guild
+
+        super().clean()
+        try:
+            validate_guild({"businesses": self.businesses, "skill": self.skill},
+                           set(BusinessType.objects.values_list("slug", flat=True)))
+        except ValueError as error:
+            raise ValidationError(str(error))
+        # A business type belongs to one guild at most.
+        others = Guild.objects.exclude(pk=self.pk)
+        shared = {t for other in others for t in other.businesses} & set(self.businesses or ())
+        if shared:
+            raise ValidationError(f"Already in another guild: {sorted(shared)}")
+
+
+class Familiar(RulesEntity):
+    """A creature an arcane caster can call as a familiar (engine/familiars.py).
+
+    The stat block is the SRD creature's; the familiar's own numbers (hit
+    points, attacks, saves, skills, natural armor, Intelligence) follow from
+    its master. Improved familiars need the Improved Familiar feat and an
+    arcane caster level of at least `arcane_level`, and an alignment within
+    one step of the master's on each axis.
+    """
+
+    improved = models.BooleanField(
+        default=False, help_text=_("Only for a master with the Improved Familiar feat."))
+    arcane_level = models.PositiveSmallIntegerField(
+        default=1, validators=[MinValueValidator(1)],
+        help_text=_("The arcane caster level a master needs for this familiar."))
+    alignment = models.CharField(
+        max_length=2, blank=True,
+        help_text=_('The familiar\'s alignment ("LE", "N"); empty for animals, which have none.'))
+    weight = models.FloatField(
+        default=10, validators=[MinValueValidator(0)],
+        help_text=_("How often masters choose it, against the other familiars they may have."))
+    boost_tags = models.JSONField(
+        default=list, blank=True,
+        help_text=_("Settlement tags where it is chosen twice as often."))
+    size = models.CharField(max_length=20, default="Tiny")
+    creature_type = models.CharField(max_length=100, default="Animal")
+    hit_dice = models.CharField(max_length=60, blank=True)
+    initiative = models.SmallIntegerField(default=0)
+    speed = models.CharField(max_length=120, blank=True)
+    ac = models.SmallIntegerField(default=10)
+    ac_text = models.CharField(max_length=160, blank=True)
+    bab = models.SmallIntegerField(default=0)
+    grapple = models.SmallIntegerField(default=0)
+    attack_text = models.CharField(max_length=200, blank=True)
+    full_attack_text = models.CharField(max_length=300, blank=True)
+    attacks = models.JSONField(
+        default=list, blank=True,
+        help_text=_('The full attack: [{"name", "count", "bonus", "kind", "damage"}].'))
+    space_reach = models.CharField(max_length=60, blank=True)
+    special_attacks = models.CharField(max_length=300, blank=True)
+    special_qualities = models.CharField(max_length=400, blank=True)
+    saves = models.JSONField(default=dict, blank=True, help_text=_('{"fort": 2, "ref": 4, "will": 1}'))
+    abilities = models.JSONField(
+        default=dict, blank=True, help_text=_('{"str": 3, "dex": 15, ...}; null for none.'))
+    skills = models.JSONField(default=dict, blank=True, help_text=_('{"Hide": 14, "Spot": 3}: totals.'))
+    feats = models.JSONField(default=list, blank=True)
+    special_abilities = models.JSONField(
+        default=list, blank=True, help_text=_('[{"name": "Poison (Ex)", "text": "..."}]'))
+    master_benefit = models.CharField(
+        max_length=200, blank=True, help_text=_("What the master gains while the familiar is near."))
+    master_effects = models.JSONField(
+        default=list, blank=True,
+        help_text=_('The master\'s bonuses as effects: [{"target": "skill.listen", "bonus": 3, '
+                    '"type": "untyped"}]; target "hp" for hit points.'))
+
+    def clean(self):
+        from engine.familiars import validate_familiar
+
+        super().clean()
+        try:
+            validate_familiar({
+                "alignment": self.alignment, "attacks": self.attacks, "saves": self.saves,
+                "abilities": self.abilities, "skills": self.skills,
+                "master_effects": self.master_effects, "boost_tags": self.boost_tags,
+            })
+        except ValueError as error:
+            raise ValidationError(str(error))

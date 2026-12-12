@@ -1,0 +1,377 @@
+[
+  {
+    "name": "Bakers' and Millers' Guild",
+    "slug": "bakers-guild",
+    "source": "HOUSE",
+    "description": "Sets the weight and price of the loaf and keeps watch on the millers' honesty.",
+    "businesses": [
+      "bakers",
+      "pastrycooks",
+      "mills",
+      "granaries"
+    ],
+    "minimum": 6,
+    "skill": "Profession (baker)"
+  },
+  {
+    "name": "Butchers' Guild",
+    "slug": "butchers-guild",
+    "source": "HOUSE",
+    "description": "Controls the shambles and the cattle market, and who may slaughter within the walls.",
+    "businesses": [
+      "butchers",
+      "chicken-butchers",
+      "livestock-markets"
+    ],
+    "minimum": 5,
+    "skill": "Profession (butcher)"
+  },
+  {
+    "name": "Brewers' and Vintners' Guild",
+    "slug": "vintners-guild",
+    "source": "HOUSE",
+    "description": "Tests every barrel for strength and honesty, and holds the right to sell drink by the measure.",
+    "businesses": [
+      "breweries",
+      "distilleries",
+      "wineries",
+      "beer-sellers",
+      "wine-sellers"
+    ],
+    "minimum": 6,
+    "skill": "Profession (brewer)"
+  },
+  {
+    "name": "Innkeepers' Guild",
+    "slug": "innkeepers-guild",
+    "source": "HOUSE",
+    "description": "Keeps the lists of licensed houses, fixes the price of a bed and answers for its members' guests.",
+    "businesses": [
+      "inns",
+      "taverns-restaurants",
+      "caravanserais"
+    ],
+    "minimum": 6,
+    "skill": "Profession (innkeeper)"
+  },
+  {
+    "name": "Fishmongers' Guild",
+    "slug": "fishmongers-guild",
+    "source": "HOUSE",
+    "description": "Owns the fish market and the landing places, and fights the salters over every herring.",
+    "businesses": [
+      "fishmongers",
+      "fishing-boats",
+      "fish-smokehouses",
+      "netmakers"
+    ],
+    "minimum": 5,
+    "skill": "Profession (fisher)"
+  },
+  {
+    "name": "Grocers' and Spicers' Guild",
+    "slug": "grocers-guild",
+    "source": "HOUSE",
+    "description": "Keeps the great beam where spices and salt are weighed, and the secrets of the spice trade.",
+    "businesses": [
+      "spice-merchants",
+      "salt-merchants",
+      "general-stores",
+      "food-preservers",
+      "dairies-and-cheesemakers",
+      "market-gardens",
+      "oil-presses",
+      "apiaries",
+      "hay-merchants"
+    ],
+    "minimum": 6,
+    "skill": "Profession (grocer)"
+  },
+  {
+    "name": "Smiths' Guild",
+    "slug": "smiths-guild",
+    "source": "HOUSE",
+    "description": "Stamps its members' work with the guild's mark and keeps the forges off the wooden streets.",
+    "businesses": [
+      "blacksmiths",
+      "locksmiths",
+      "cutlers",
+      "buckle-makers",
+      "coppersmiths-and-tinsmiths",
+      "foundries"
+    ],
+    "minimum": 6,
+    "skill": "Craft (blacksmithing)"
+  },
+  {
+    "name": "Armourers' and Weaponsmiths' Guild",
+    "slug": "armourers-guild",
+    "source": "HOUSE",
+    "description": "Proves every blade and breastplate before it may be sold, and supplies the garrison by contract.",
+    "businesses": [
+      "armorers",
+      "weaponsmiths",
+      "scabbardmakers",
+      "bowyers-and-fletchers",
+      "siege-workshops"
+    ],
+    "minimum": 4,
+    "skill": "Craft (weaponsmithing)"
+  },
+  {
+    "name": "Goldsmiths' Guild",
+    "slug": "goldsmiths-guild",
+    "source": "HOUSE",
+    "description": "Assays gold and silver, hallmarks honest pieces and keeps a strongroom for its members.",
+    "businesses": [
+      "jewelers",
+      "engravers",
+      "clockmakers",
+      "lens-grinders"
+    ],
+    "minimum": 4,
+    "skill": "Craft (goldsmithing)"
+  },
+  {
+    "name": "Miners' Guild",
+    "slug": "miners-guild",
+    "source": "HOUSE",
+    "description": "Holds the mining rights, settles quarrels underground and pays the widows of men lost in the shafts.",
+    "businesses": [
+      "mines",
+      "smelters"
+    ],
+    "minimum": 4,
+    "skill": "Profession (miner)"
+  },
+  {
+    "name": "Masons' Guild",
+    "slug": "masons-guild",
+    "source": "HOUSE",
+    "description": "Keeps the secrets of the arch and the vault, and its lodge marks are cut in every great building.",
+    "businesses": [
+      "masons",
+      "plasterers",
+      "sculptors",
+      "quarries",
+      "lime-kilns",
+      "brickworks",
+      "roofers",
+      "architects-and-engineers"
+    ],
+    "minimum": 6,
+    "skill": "Craft (stonemasonry)"
+  },
+  {
+    "name": "Carpenters' Guild",
+    "slug": "carpenters-guild",
+    "source": "HOUSE",
+    "description": "Fixes the wages of journeymen and decides who may build a house and who only a shed.",
+    "businesses": [
+      "carpenters",
+      "joiners-and-cabinetmakers",
+      "woodcarvers",
+      "coopers",
+      "wheelwrights-and-cartwrights",
+      "sawmills-and-timber-yards",
+      "thatchers",
+      "woodsellers",
+      "charcoal-burners"
+    ],
+    "minimum": 6,
+    "skill": "Craft (carpentry)"
+  },
+  {
+    "name": "Weavers' and Clothworkers' Guild",
+    "slug": "weavers-guild",
+    "source": "HOUSE",
+    "description": "Seals each bolt of cloth that meets its measure; the dyers and fullers quarrel inside it.",
+    "businesses": [
+      "weavers",
+      "dyers",
+      "bleachers",
+      "rugmakers",
+      "embroiderers-and-lacemakers",
+      "ropemakers",
+      "sailmakers"
+    ],
+    "minimum": 6,
+    "skill": "Craft (weaving)"
+  },
+  {
+    "name": "Tailors' Guild",
+    "slug": "tailors-guild",
+    "source": "HOUSE",
+    "description": "Rules on cut and cloth, and keeps old-clothes dealers from passing off mended coats as new.",
+    "businesses": [
+      "tailors",
+      "hatmakers",
+      "glovemakers",
+      "wigmakers",
+      "old-clothes",
+      "furriers"
+    ],
+    "minimum": 6,
+    "skill": "Craft (tailoring)"
+  },
+  {
+    "name": "Cordwainers' and Leatherworkers' Guild",
+    "slug": "leatherworkers-guild",
+    "source": "HOUSE",
+    "description": "Keeps the stinking tanneries downstream and the cordwainers' good name upstream.",
+    "businesses": [
+      "tanners",
+      "leatherworkers",
+      "saddlers",
+      "harness-makers",
+      "shoemakers",
+      "pursemakers"
+    ],
+    "minimum": 6,
+    "skill": "Craft (leatherworking)"
+  },
+  {
+    "name": "Potters' and Glaziers' Guild",
+    "slug": "potters-guild",
+    "source": "HOUSE",
+    "description": "Shares the kilns' secrets of glaze and glass, and guards them from outsiders.",
+    "businesses": [
+      "potteries",
+      "glassworks",
+      "glaziers"
+    ],
+    "minimum": 4,
+    "skill": "Craft (pottery)"
+  },
+  {
+    "name": "Stationers' Guild",
+    "slug": "stationers-guild",
+    "source": "HOUSE",
+    "description": "Licenses copyists and printers, and burns books its masters dislike.",
+    "businesses": [
+      "bookbinders",
+      "booksellers",
+      "copyists",
+      "illuminators",
+      "papermills",
+      "parchment-makers",
+      "printing-houses",
+      "cartographers"
+    ],
+    "minimum": 4,
+    "skill": "Profession (scribe)"
+  },
+  {
+    "name": "Chandlers' and Soapmakers' Guild",
+    "slug": "chandlers-guild",
+    "source": "HOUSE",
+    "description": "Fixes the price of tallow and wax, and the quarrel over who may sell scent.",
+    "businesses": [
+      "chandlers",
+      "soapmakers",
+      "perfumers"
+    ],
+    "minimum": 4,
+    "skill": "Craft (candlemaking)"
+  },
+  {
+    "name": "Physicians' and Apothecaries' Guild",
+    "slug": "physicians-guild",
+    "source": "HOUSE",
+    "description": "Examines those who would heal for money, and drives out quacks when it can.",
+    "businesses": [
+      "doctors",
+      "apothecaries",
+      "herbalists",
+      "barbers",
+      "bathers"
+    ],
+    "minimum": 4,
+    "skill": "Profession (apothecary)"
+  },
+  {
+    "name": "Merchants' Guild",
+    "slug": "merchants-guild",
+    "source": "HOUSE",
+    "description": "The richest guild of all: it lends to the council, owns the cloth hall and sets the terms of trade.",
+    "businesses": [
+      "trading-houses",
+      "mercers",
+      "warehouses",
+      "auction-houses",
+      "antiquarians"
+    ],
+    "minimum": 4,
+    "skill": "Profession (merchant)"
+  },
+  {
+    "name": "Moneychangers' Guild",
+    "slug": "moneyers-guild",
+    "source": "HOUSE",
+    "description": "Keeps the rates of exchange and the lists of debtors, and knows every coin of every realm.",
+    "businesses": [
+      "banks",
+      "moneychangers",
+      "moneylenders"
+    ],
+    "minimum": 3,
+    "skill": "Profession (banker)"
+  },
+  {
+    "name": "Shipwrights' and Mariners' Guild",
+    "slug": "mariners-guild",
+    "source": "HOUSE",
+    "description": "Registers every ship and pilot, and cares for the sailors' widows and the drowned.",
+    "businesses": [
+      "shipyards",
+      "shipping-companies",
+      "ship-chandlers",
+      "boatmen-and-ferries"
+    ],
+    "minimum": 4,
+    "skill": "Profession (sailor)"
+  },
+  {
+    "name": "Carters' and Stablers' Guild",
+    "slug": "carters-guild",
+    "source": "HOUSE",
+    "description": "Holds the right to carry goods within the walls and to hire out horses.",
+    "businesses": [
+      "carriage-services",
+      "livery-stables",
+      "couriers"
+    ],
+    "minimum": 4,
+    "skill": "Profession (teamster)"
+  },
+  {
+    "name": "Guild of Arcanists",
+    "slug": "mages-guild",
+    "source": "HOUSE",
+    "description": "Licenses those who sell spells and potions, and keeps the dangerous ones on a list.",
+    "businesses": [
+      "alchemists",
+      "spellcasters-for-hire",
+      "enchanters-workshops",
+      "magic-shops",
+      "astrologers",
+      "sages"
+    ],
+    "minimum": 3,
+    "skill": "Craft (alchemy)"
+  },
+  {
+    "name": "Players' and Musicians' Guild",
+    "slug": "players-guild",
+    "source": "HOUSE",
+    "description": "Decides who may perform in the town and on which days, and keeps the minstrels' roll.",
+    "businesses": [
+      "theatres",
+      "music-halls",
+      "circuses",
+      "instrument-makers"
+    ],
+    "minimum": 3,
+    "skill": "Profession (impresario)"
+  }
+]

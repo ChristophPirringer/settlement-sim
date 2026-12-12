@@ -18,5 +18,6 @@
       {% endfor %}
     </tbody>
   </table>
+  <p><a href="{% url 'rules:settings_edit' %}">{% trans "Settings: resource price strength" %}</a></p>
   <p><a href="{% url 'rules:reset_confirm' %}">{% trans "Reset all rules data to the SRD standard…" %}</a></p>
 {% endblock %}

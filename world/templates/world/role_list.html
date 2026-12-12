@@ -19,7 +19,7 @@
             {% for role, offices in rows %}
               {% for office in offices %}
                 <tr>
-                  <td>{% if forloop.first %}<a href="{% url 'rules:role_detail' role.slug %}" title="{{ role.description }}">{{ role.name }}</a>{% endif %}{% if offices|length > 1 %} <span class="muted">{{ office.seat }}</span>{% endif %}</td>
+                  <td>{% if forloop.first %}<a href="{% url 'rules:role_detail' role.slug %}" title="{{ role.description }}">{{ role.name }}</a>{% endif %}{% if office.guild %} <span class="muted">{{ office.guild.name }}</span>{% elif offices|length > 1 %} <span class="muted">{{ office.seat }}</span>{% endif %}</td>
                   {% if office.holder %}
                     <td><a href="{% url 'world:person_detail' settlement.pk office.holder.number %}">#{{ office.holder.number }} {{ office.holder.full_name }}</a></td>
                     <td>{{ office.holder.profession.name|default:"—" }}</td>

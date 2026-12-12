@@ -26,16 +26,114 @@ PARAMETERS = {
     "isolation": "Isolation",
 }
 
-# Tags: yes/no facts about a settlement. Internal name -> meaning.
-TAGS = {
-    "water": "Has access to fresh or salt water",
-    "coastal": "On the coast",
-    "desert": "In a desert",
-    "forest": "In or beside a forest",
-    "mountain": "In the mountains",
-    "underground": "Built underground",
-    "polluted": "Heavily polluted land or water",
+# Tags: yes/no facts about a settlement, in groups. Internal name -> meaning.
+# The settlement form shows one group after the other; climate is a single
+# choice (TEMPERATE when none is chosen), the others any number.
+TAG_GROUPS = {
+    "climate": ("Climate", {
+        "arctic": "Arctic: ice and permafrost",
+        "cold": "Cold: long winters",
+        "temperate": "Temperate",
+        "warm": "Warm: mild winters, hot summers",
+        "tropical": "Tropical: hot and wet",
+        "arid": "Arid: hot and dry",
+    }),
+    "terrain": ("Terrain", {
+        "plains": "Plains or grassland",
+        "hills": "Hills",
+        "mountain": "In the mountains",
+        "forest": "In or beside a forest",
+        "jungle": "In or beside a jungle",
+        "marsh": "Marsh, fen or swamp",
+        "desert": "In a desert",
+        "tundra": "Tundra or glacier",
+        "volcanic": "Near a volcano",
+        "island": "On an island",
+        "underground": "Built underground",
+        "planar": "In a planar or wild-magic region",
+    }),
+    "water": ("Water", {
+        "river": "On a river",
+        "lake": "On a lake",
+        "coastal": "On the coast",
+        "delta": "On a river delta or estuary",
+        "oasis": "At a spring or oasis",
+    }),
+    "conditions": ("Conditions", {
+        "capital": "Capital or a lord's seat",
+        "trade-route": "On a trade route or at a crossroads",
+        "port": "A port",
+        "frontier": "On a frontier or border",
+        "fortress": "A fortress town",
+        "mining-town": "A mining town",
+        "university-town": "A university or academy town",
+        "pilgrimage-site": "A pilgrimage site",
+        "holy-city": "A holy city",
+        "magical-nexus": "On a magical nexus or ley lines",
+        "haunted": "Haunted or cursed",
+        "monster-threatened": "Threatened by monsters",
+        "bandit-country": "In bandit country",
+        "war-torn": "War-torn or besieged",
+        "plague": "Recently struck by plague or famine",
+        "occupied": "Under foreign occupation",
+        "boomtown": "A boomtown",
+        "declining": "In decline",
+        "polluted": "Heavily polluted land or water",
+    }),
 }
+TEMPERATE = "temperate"
+# Set by others, never chosen: "water" for any water and for a port; an
+# island is also "coastal".
+DERIVED_TAGS = {
+    "water": "Has access to fresh or salt water",
+}
+TAGS = {slug: label for _key, (_label, tags) in TAG_GROUPS.items() for slug, label in tags.items()}
+TAGS.update(DERIVED_TAGS)
+WATER_TAGS = {"river", "lake", "coastal", "delta", "oasis"}
+
+# Conditions that move the sliders (project decisions): added to the chosen
+# value, kept within 0 to 100.
+CONDITION_SHIFTS = {
+    "capital": {"wealth": 10, "development": 10, "militarization": 5},
+    "trade-route": {"trade_access": 20, "isolation": -15},
+    "port": {"trade_access": 15, "isolation": -10},
+    "frontier": {"militarization": 20, "isolation": 10},
+    "fortress": {"militarization": 25},
+    "mining-town": {"wealth": 5},
+    "university-town": {"development": 15, "magic": 5},
+    "pilgrimage-site": {"religiosity": 15, "isolation": -10},
+    "holy-city": {"religiosity": 25},
+    "magical-nexus": {"magic": 25},
+    "haunted": {"religiosity": 10, "wealth": -5},
+    "monster-threatened": {"militarization": 10, "wealth": -5},
+    "bandit-country": {"trade_access": -15, "militarization": 5},
+    "war-torn": {"wealth": -20, "militarization": 15, "trade_access": -15},
+    "plague": {"wealth": -10, "religiosity": 10},
+    "occupied": {"militarization": 15, "wealth": -5},
+    "boomtown": {"wealth": 10, "isolation": -20},
+    "declining": {"wealth": -15, "development": -5},
+}
+
+
+def full_tags(tags):
+    """The tags with the derived ones and the default climate added."""
+    tags = set(tags)
+    if not tags & set(TAG_GROUPS["climate"][1]):
+        tags.add(TEMPERATE)
+    if "island" in tags:
+        tags.add("coastal")
+    if tags & WATER_TAGS or "port" in tags:
+        tags.add("water")
+    return tags
+
+
+def shift_parameters(values, tags):
+    """Slider values moved by the settlement's conditions (CONDITION_SHIFTS)."""
+    values = dict(values)
+    for tag in sorted(tags):
+        for name, shift in CONDITION_SHIFTS.get(tag, {}).items():
+            values[name] = max(0, min(MAX_VALUE, values[name] + shift))
+    return values
 
 
 def with_defaults(overrides):

@@ -5,6 +5,7 @@
 
 {% block content %}
   <h1>{% trans "Classes" %}</h1>
+  <p><a href="{% url 'rules:familiar_list' %}">{% trans "Familiars" %}</a></p>
   {% rules_add "classes" %}
   {# "groups" is a list of (label, classes) pairs built in the view #}
   {% for label, classes in groups %}

@@ -81,11 +81,13 @@ CLASS_FEATS = {
         "dodge": 1, "weapon-finesse": 1, "extend-spell": 1, "improved-initiative": 1,
         "deceitful": 1, "iron-will": 1, "lightning-reflexes": 1,
     },
-    "adept": {**CASTER, "craft-wand": 0.5, "quicken-spell": 0.2, "skill-focus": 1},
+    # Improved Familiar needs arcane caster levels: adepts never take it.
+    "adept": {**CASTER, "craft-wand": 0.5, "quicken-spell": 0.2, "skill-focus": 1,
+              "improved-familiar": 0},
     "cleric": {**CASTER, "extra-turning": 3, "improved-turning": 2},
     "druid": {**CASTER, "natural-spell": 3, "self-sufficient": 1, "animal-affinity": 1},
-    "sorcerer": CASTER,
-    "wizard": {**CASTER, "spell-mastery": 0},
+    "sorcerer": {**CASTER, "improved-familiar": 1.5},
+    "wizard": {**CASTER, "spell-mastery": 0, "improved-familiar": 1.5},
 }
 # The profession's category adds these.
 CATEGORY_FEATS = {
@@ -123,7 +125,7 @@ CHOICES = {
 NEVER_CHOSEN = {"exotic-weapon-proficiency", "simple-weapon-proficiency",
                 "martial-weapon-proficiency", "armor-proficiency-light",
                 "armor-proficiency-medium", "armor-proficiency-heavy",
-                "shield-proficiency", "tower-shield-proficiency", "improved-familiar"}
+                "shield-proficiency", "tower-shield-proficiency"}
 
 # Feats only spellcasters take (with metamagic feats): useless without spells,
 # even where the SRD names no prerequisite.
@@ -380,6 +382,37 @@ def choose_feat(rng, character, feats, pool, weights, options, check=True):
     return {"slug": slug, "choice": choices[slug]}
 
 
+# The weight table and feat pools depend only on the class, the category and
+# the feat data; generating a settlement asks for them once per person, so
+# they are kept for the same feats dict (checked by identity, so new data is
+# never served old tables). Read only: callers must not change them.
+_TABLES = {}
+
+
+def _feat_tables(class_slug, category, feats):
+    key = (class_slug, category)
+    cached = _TABLES.get(key)
+    if cached and cached[0] is feats:
+        return cached[1]
+    weights = dict(CLASS_FEATS.get(class_slug, {}))
+    for slug, weight in CATEGORY_FEATS.get(category, {}).items():
+        weights[slug] = weights.get(slug, 0) + weight
+    factors = ROLE_FACTORS.get(class_slug, {})
+    for slug, feat in feats.items():
+        if slug not in weights:
+            weights[slug] = OTHER_FEAT_WEIGHT * factors.get(feat_role(slug, feat), 1)
+    # Sorted lists: choose_feat sorts its pool, which is quick when it already is.
+    general = sorted(feats)
+    fighter = sorted(slug for slug, feat in feats.items() if feat.get("fighter_bonus"))
+    wizard = sorted(slug for slug, feat in feats.items()
+                    if {"Metamagic", "Item Creation"} & set(feat.get("types", ())))
+    tables = (weights, general, fighter, wizard)
+    if len(_TABLES) > 256:
+        _TABLES.clear()
+    _TABLES[key] = (feats, tables)
+    return tables
+
+
 def plan_feats(rng, class_slug, level, feats, feat_grants, state_at, options,
                category=None, extra_first_level=0):
     """All feats of a person, level by level.
@@ -394,17 +427,7 @@ def plan_feats(rng, class_slug, level, feats, feat_grants, state_at, options,
     gained; level is the character level each one came at. The human's extra
     feat at 1st level has the source "race".
     """
-    weights = dict(CLASS_FEATS.get(class_slug, {}))
-    for slug, weight in CATEGORY_FEATS.get(category, {}).items():
-        weights[slug] = weights.get(slug, 0) + weight
-    factors = ROLE_FACTORS.get(class_slug, {})
-    for slug, feat in feats.items():
-        if slug not in weights:
-            weights[slug] = OTHER_FEAT_WEIGHT * factors.get(feat_role(slug, feat), 1)
-    general = set(feats)
-    fighter = {slug for slug, feat in feats.items() if feat.get("fighter_bonus")}
-    wizard = {slug for slug, feat in feats.items()
-              if {"Metamagic", "Item Creation"} & set(feat.get("types", ()))}
+    weights, general, fighter, wizard = _feat_tables(class_slug, category, feats)
     granted = feat_grants.get("granted", {})
     bonus = feat_grants.get("bonus", [])
     styles = feat_grants.get("styles", {})

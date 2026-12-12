@@ -194,6 +194,18 @@
       {
         "parameter": "militarization",
         "strength": 3.0
+      },
+      {
+        "boost_tag": "fortress",
+        "strength": 1.5
+      },
+      {
+        "boost_tag": "war-torn",
+        "strength": 1.5
+      },
+      {
+        "boost_tag": "occupied",
+        "strength": 1.3
       }
     ],
     "description": "A trained soldier, guard or fighter without a hero's special gifts.",
@@ -355,6 +367,18 @@
       {
         "parameter": "trade_access",
         "strength": 1.5
+      },
+      {
+        "boost_tag": "university-town",
+        "strength": 1.3
+      },
+      {
+        "boost_tag": "trade-route",
+        "strength": 1.3
+      },
+      {
+        "boost_tag": "mining-town",
+        "strength": 1.3
       }
     ],
     "description": "A skilled craftsperson, merchant or professional.",
@@ -516,6 +540,18 @@
       {
         "parameter": "religiosity",
         "strength": 3.0
+      },
+      {
+        "boost_tag": "jungle",
+        "strength": 1.3
+      },
+      {
+        "boost_tag": "marsh",
+        "strength": 1.3
+      },
+      {
+        "boost_tag": "haunted",
+        "strength": 1.5
       }
     ],
     "description": "A village spellcaster with minor divine magic, such as a hedge priest.",
@@ -1021,6 +1057,18 @@
       {
         "parameter": "development",
         "strength": 1.5
+      },
+      {
+        "boost_tag": "capital",
+        "strength": 2.0
+      },
+      {
+        "boost_tag": "boomtown",
+        "strength": 0.7
+      },
+      {
+        "boost_tag": "declining",
+        "strength": 0.7
       }
     ],
     "description": "A noble or wealthy person trained in leadership and etiquette.",
@@ -1192,6 +1240,26 @@
       {
         "parameter": "development",
         "strength": 0.5
+      },
+      {
+        "boost_tag": "jungle",
+        "strength": 1.5
+      },
+      {
+        "boost_tag": "tundra",
+        "strength": 2.0
+      },
+      {
+        "boost_tag": "arctic",
+        "strength": 2.0
+      },
+      {
+        "boost_tag": "capital",
+        "strength": 0.5
+      },
+      {
+        "boost_tag": "frontier",
+        "strength": 2.0
       }
     ],
     "description": "A fierce warrior from a wild land, driven by rage and instinct.",
@@ -1486,6 +1554,18 @@
       {
         "parameter": "trade_access",
         "strength": 1.5
+      },
+      {
+        "boost_tag": "pilgrimage-site",
+        "strength": 1.3
+      },
+      {
+        "boost_tag": "university-town",
+        "strength": 1.3
+      },
+      {
+        "boost_tag": "trade-route",
+        "strength": 1.3
       }
     ],
     "description": "A performer and jack-of-all-trades who works minor magic through music.",
@@ -2250,6 +2330,22 @@
       {
         "parameter": "religiosity",
         "strength": 3.0
+      },
+      {
+        "boost_tag": "holy-city",
+        "strength": 1.5
+      },
+      {
+        "boost_tag": "pilgrimage-site",
+        "strength": 1.5
+      },
+      {
+        "boost_tag": "haunted",
+        "strength": 1.3
+      },
+      {
+        "boost_tag": "plague",
+        "strength": 1.3
       }
     ],
     "description": "A priest who channels the power of a deity.",
@@ -2960,6 +3056,22 @@
       },
       {
         "parameter": "development",
+        "strength": 0.5
+      },
+      {
+        "boost_tag": "jungle",
+        "strength": 3.0
+      },
+      {
+        "boost_tag": "marsh",
+        "strength": 2.0
+      },
+      {
+        "boost_tag": "tundra",
+        "strength": 1.5
+      },
+      {
+        "boost_tag": "capital",
         "strength": 0.5
       }
     ],
@@ -3750,6 +3862,22 @@
       {
         "parameter": "militarization",
         "strength": 3.0
+      },
+      {
+        "boost_tag": "frontier",
+        "strength": 1.3
+      },
+      {
+        "boost_tag": "monster-threatened",
+        "strength": 1.3
+      },
+      {
+        "boost_tag": "fortress",
+        "strength": 1.5
+      },
+      {
+        "boost_tag": "war-torn",
+        "strength": 1.5
       }
     ],
     "description": "A master of weapons and armor, with unmatched combat training.",
@@ -3991,6 +4119,10 @@
       {
         "parameter": "religiosity",
         "strength": 2.0
+      },
+      {
+        "boost_tag": "holy-city",
+        "strength": 1.5
       }
     ],
     "description": "A disciplined martial artist who fights with fists and inner focus.",
@@ -4449,6 +4581,18 @@
       {
         "parameter": "religiosity",
         "strength": 3.0
+      },
+      {
+        "boost_tag": "monster-threatened",
+        "strength": 1.3
+      },
+      {
+        "boost_tag": "holy-city",
+        "strength": 1.5
+      },
+      {
+        "boost_tag": "haunted",
+        "strength": 1.5
       }
     ],
     "description": "A holy knight sworn to law and good.",
@@ -5007,6 +5151,30 @@
       {
         "boost_tag": "mountain",
         "strength": 1.5
+      },
+      {
+        "boost_tag": "jungle",
+        "strength": 2.5
+      },
+      {
+        "boost_tag": "marsh",
+        "strength": 1.5
+      },
+      {
+        "boost_tag": "tundra",
+        "strength": 1.5
+      },
+      {
+        "boost_tag": "hills",
+        "strength": 1.5
+      },
+      {
+        "boost_tag": "frontier",
+        "strength": 2.0
+      },
+      {
+        "boost_tag": "monster-threatened",
+        "strength": 2.0
       }
     ],
     "description": "A wilderness warrior, tracker and hunter.",
@@ -5532,6 +5700,22 @@
       {
         "parameter": "development",
         "strength": 1.5
+      },
+      {
+        "boost_tag": "occupied",
+        "strength": 1.3
+      },
+      {
+        "boost_tag": "bandit-country",
+        "strength": 2.0
+      },
+      {
+        "boost_tag": "port",
+        "strength": 1.3
+      },
+      {
+        "boost_tag": "boomtown",
+        "strength": 1.3
       }
     ],
     "description": "A stealthy, skilled opportunist who strikes where it hurts.",
@@ -5786,6 +5970,14 @@
       {
         "parameter": "magic",
         "strength": 3.0
+      },
+      {
+        "boost_tag": "planar",
+        "strength": 2.0
+      },
+      {
+        "boost_tag": "magical-nexus",
+        "strength": 2.0
       }
     ],
     "description": "A spellcaster whose magic comes from innate talent.",
@@ -6698,6 +6890,14 @@
       },
       {
         "parameter": "development",
+        "strength": 1.5
+      },
+      {
+        "boost_tag": "university-town",
+        "strength": 2.0
+      },
+      {
+        "boost_tag": "magical-nexus",
         "strength": 1.5
       }
     ],

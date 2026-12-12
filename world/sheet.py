@@ -7,6 +7,7 @@ spells, domains) stays as entered; where it breaks a rule, the sheet shows a
 warning (sheet_warnings) instead of refusing the edit.
 """
 from django.utils.translation import gettext as _
+from django.utils.translation import gettext_lazy as _lazy
 
 from engine.abilities import ABILITIES, modifier
 from engine.alignment import DEITY_BOUND_CLASSES, allowed_for, domain_allowed
@@ -19,7 +20,8 @@ from engine.spellcasting import caster_level, highest_castable, spells_per_day
 from engine.character_sheet import build_sheet
 from engine.equipment import RACE_WEAPON_TRAITS, can_use_weapon, can_wear, entry_value_cp, is_good
 from engine.wealth import format_cp
-from rules.models import Feat, Item, PersonalItem, Spell
+from engine.familiars import familiar_block
+from rules.models import Familiar, Feat, Item, PersonalItem, Spell
 
 
 def scores_of(person):
@@ -299,6 +301,47 @@ def item_info(item):
             "stats": item.stats or {}, "weight_lb": item.weight_lb, "cost_cp": item.cost_cp}
 
 
+# The familiar's special abilities by master level (engine/familiars.py
+# FAMILIAR_ABILITIES): name and SRD text.
+FAMILIAR_ABILITY_TEXT = {
+    "alertness": (_lazy("Alertness (Ex)"), _lazy(
+        "While the familiar is within arm's reach, the master gains the Alertness feat.")),
+    "improved-evasion": (_lazy("Improved evasion (Ex)"), _lazy(
+        "When subjected to an attack that normally allows a Reflex save for half damage, the familiar "
+        "takes no damage on a success and half damage on a failure.")),
+    "share-spells": (_lazy("Share spells"), _lazy(
+        "Any spell the master casts on themselves can also affect the familiar if it is within 5 feet; "
+        "the master may also cast a spell with a target of \"You\" on the familiar.")),
+    "empathic-link": (_lazy("Empathic link (Su)"), _lazy(
+        "The master has an empathic link with the familiar up to 1 mile away. They share emotions, "
+        "but cannot see through each other's eyes.")),
+    "deliver-touch-spells": (_lazy("Deliver touch spells (Su)"), _lazy(
+        "The familiar can deliver touch spells for the master, who must be in contact with it when "
+        "casting.")),
+    "speak-with-master": (_lazy("Speak with master (Ex)"), _lazy(
+        "The familiar and the master can talk as if they shared a language; others cannot understand "
+        "them without magical help.")),
+    "speak-with-animals": (_lazy("Speak with animals of its kind (Ex)"), _lazy(
+        "The familiar can talk with animals of about the same kind as itself.")),
+    "spell-resistance": (_lazy("Spell resistance (Ex)"), _lazy(
+        "The familiar has spell resistance equal to the master's level + 5.")),
+    "scry-on-familiar": (_lazy("Scry on familiar (Sp)"), _lazy(
+        "Once per day the master may scry on the familiar, as the scrying spell.")),
+}
+
+FAMILIAR_FIELDS = (
+    "name", "slug", "improved", "alignment", "size", "creature_type", "hit_dice", "initiative",
+    "speed", "ac", "ac_text", "bab", "grapple", "attacks", "space_reach", "special_attacks",
+    "special_qualities", "saves", "abilities", "skills", "feats", "special_abilities",
+    "master_benefit", "description",
+)
+
+
+def familiar_fields(familiar):
+    """A rules.Familiar as the dict engine/familiars.py works with."""
+    return {name: getattr(familiar, name) for name in FAMILIAR_FIELDS}
+
+
 def character_sheet(person):
     """Every number of the standard character sheet (engine/character_sheet.py),
     or None for a person without a class."""
@@ -307,7 +350,10 @@ def character_sheet(person):
         return None
     traits = list(person.race.traits.all())
     race_effects = [e for trait in traits for e in trait.effects]
-    effects = race_effects + feat_effects(person.feats or [])
+    familiar = Familiar.objects.filter(slug=person.familiar).first() if person.familiar else None
+    # The familiar's benefit to its master (a cat: +3 Move Silently).
+    familiar_effects = list(familiar.master_effects or []) if familiar else []
+    effects = race_effects + feat_effects(person.feats or []) + familiar_effects
     slugs = {e["slug"] for e in person.equipment or []} | {"unarmed-strike"}
     catalog = {item.slug: item_info(item) for item in Item.objects.filter(slug__in=slugs)}
     settings = cls.equipment or {}
@@ -332,6 +378,14 @@ def character_sheet(person):
         "languages": person.languages or [], "spellcasting": person.spellcasting or {},
     }, catalog)
     sheet["skill_budget"] = budget
+    if familiar:
+        sheet["familiar"] = familiar_block(familiar_fields(familiar), {
+            "level": person.level, "hp": sheet["hp"], "bab": sheet["bab"],
+            "saves": {save["key"]: save["base"] for save in sheet["saves"]},
+            "skills": person.skills or {},
+        })
+        sheet["familiar"]["familiar_abilities"] = [
+            FAMILIAR_ABILITY_TEXT[key] for key in sheet["familiar"]["familiar_abilities"]]
     sheet["special_abilities"] = (
         [{"name": f["name"], "slug": f.get("slug", ""),
           "source": _("class, level %(level)s") % {"level": f.get("level", "?")}}

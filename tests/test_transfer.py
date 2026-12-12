@@ -177,3 +177,28 @@ def test_a_settlement_import_needs_a_settlement_file(owner_client, town):
                                  follow=True)
 
     assert "no settlement" in response.content.decode()
+
+
+def test_the_people_page_takes_only_people_and_the_business_page_only_businesses(
+        owner_client, town, module_owner):
+    person = classed(town)
+    people = owner_client.get(reverse("world:person_export", args=[town.pk, person.number])).content
+    business = Business.objects.filter(settlement=town, owner__isnull=False).first()
+    shop = owner_client.get(reverse("world:business_export", args=[town.pk, business.pk])).content
+    target = other_town(module_owner)
+    url = reverse("world:import_into_settlement", args=[target.pk])
+
+    response = owner_client.post(url, {"kind": "people", "file": upload("b.zip", shop)})
+    assert response.url == reverse("world:person_list", args=[target.pk])
+    response = owner_client.post(url, {"kind": "businesses", "file": upload("p.csv", people)})
+    assert response.url == reverse("world:business_list", args=[target.pk])
+    assert not target.businesses.exists() and not target.people.exists()
+
+    owner_client.post(url, {"kind": "people", "file": upload("p.csv", people)})
+    owner_client.post(url, {"kind": "businesses", "file": upload("b.zip", shop)})
+    assert target.people.exists() and target.businesses.count() == 1
+
+    html = owner_client.get(reverse("world:person_list", args=[target.pk])).content.decode()
+    assert 'name="kind" value="people"' in html and 'accept=".csv"' in html
+    html = owner_client.get(reverse("world:business_list", args=[target.pk])).content.decode()
+    assert 'name="kind" value="businesses"' in html and 'accept=".zip"' in html

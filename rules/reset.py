@@ -23,7 +23,10 @@ from .models import (
     Domain,
     Feat,
     Item,
+    Familiar,
+    Guild,
     PersonalItem,
+    Resource,
     Profession,
     Race,
     RacialTrait,
@@ -48,6 +51,9 @@ FILES = [
     (Item, "items.json"),
     (Item, "magic_items.json"),
     (PersonalItem, "personal_items.json"),
+    (Resource, "resources.json"),
+    (Guild, "guilds.json"),
+    (Familiar, "familiars.json"),
 ]
 
 

@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% load i18n rules_editor %}
+
+{% block title %}{{ resource.name }} | Settlement Simulator{% endblock %}
+
+{% block content %}
+  <p><a href="{% url 'rules:resource_list' %}">&larr; {% trans "Resources" %}</a></p>
+  <h1>{{ resource.name }} {% rules_actions resource "resources" %}</h1>
+  <p>{{ resource.description }}</p>
+  <dl class="facts">
+    <dt>{% trans "Category" %}</dt><dd>{{ resource.get_category_display }}</dd>
+    <dt>{% trans "Rarity" %}</dt><dd>{{ resource.get_rarity_display }}</dd>
+    <dt>{% trans "Terrain or water" %}</dt><dd>{{ resource.terrain_labels|join:", "|default:_("anywhere") }}</dd>
+    <dt>{% trans "Climate" %}</dt><dd>{{ resource.climate_labels|join:", "|default:_("any") }}</dd>
+    <dt>{% trans "Staple" %}</dt><dd>{% if resource.staple %}{% trans "yes: every settlement needs it" %}{% else %}{% trans "no" %}{% endif %}</dd>
+    <dt>{% trans "Won or worked by" %}</dt>
+    <dd>{% for slug, name in resource.producer_names %}<a href="{% url 'rules:business_detail' slug %}">{{ name }}</a>{% if not forloop.last %}, {% endif %}{% empty %}—{% endfor %}</dd>
+    <dt>{% trans "Used by" %}</dt>
+    <dd>{% for slug, name in resource.user_names %}<a href="{% url 'rules:business_detail' slug %}">{{ name }}</a>{% if not forloop.last %}, {% endif %}{% empty %}—{% endfor %}</dd>
+    <dt>{% trans "Goods made from it" %}</dt>
+    <dd>{{ resource.goods|join:", "|default:"—" }} <span class="muted">({% trans "words found in the names of stock entries" %})</span></dd>
+    <dt>{% trans "Source" %}</dt><dd>{{ resource.source }}</dd>
+  </dl>
+{% endblock %}

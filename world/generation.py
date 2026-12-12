@@ -1,8 +1,9 @@
 """Generating and storing the people of a settlement."""
 import hashlib
 import json
+from collections import Counter
 
-from django.db import transaction
+from django.db import connections, router, transaction
 from django.utils.translation import gettext as _
 
 from accounts.models import ability_method_for
@@ -23,6 +24,7 @@ from engine.employment import (
     MILITARY_WORK,
     class_weights,
     country_work,
+    guard_count,
     military_work,
     staff_businesses,
     staff_size,
@@ -41,19 +43,27 @@ from engine.equipment import (
 from engine.languages import choose_languages
 from engine.wealth import roll_wealth
 from engine.skills import allocate_skills, skill_points_by_level
+from engine.familiars import choose_familiar
+from engine.guilds import active_guilds, choose_masters, guild_of_types, with_guild_skill
+from engine.resources import needs_and_surplus, price_rules
 from engine.stock import business_fortune, stock_for
 from engine.business_names import business_name
 from rules.models import (
-    BusinessType, CharacterClass, Deity, Item, PersonalItem, Profession, Race, Role, RoleCategory, Spell,
+    BusinessType, CharacterClass, Deity, Familiar, Guild, Item, PersonalItem, Profession, Race, Role, RoleCategory, RulesSettings,
+    Spell,
 )
 from engine.demographics import COMMUNITY_SIZES, community_size, size_minimum
 from engine.roles import SIZES as ROLE_SIZES, assign_holders, effective_seats, seat_counts, successor_stops
 
 from .character_build import Builder
-from .models import Business, MaritalStatus, Office, Person, Presence, Settlement, StockEntry
+from .models import Business, MaritalStatus, Office, Person, Presence, Settlement, StockEntry, Vacancy
 from .previews import (
-    business_rows, class_counts, faith_counts, highest_levels, holy_site_rows, race_counts,
+    business_rows, class_counts, faith_counts, highest_levels, holy_site_rows, race_counts, resource_catalog,
+    settlement_resources,
 )
+
+# The role whose seats are one per guild (engine/guilds.py).
+GUILDMASTER = "guildmaster"
 
 # Settlements with more inhabitants cannot be generated yet. Larger ones need
 # lazy generation, which comes later.
@@ -62,7 +72,7 @@ GENERATION_LIMIT = 10_000
 # Raise this number whenever a change to the engine makes the people of
 # existing settlements different. Their stored fingerprints then no longer
 # match, and the page marks them as outdated.
-GENERATION_VERSION = 22
+GENERATION_VERSION = 27
 
 
 class GenerationError(Exception):
@@ -83,6 +93,8 @@ def settlement_fingerprint(settlement):
         "parameters": settlement.effective_parameters,
         "tags": sorted(settlement.tags),
         "dominant": sorted(settlement.dominant_races.values_list("slug", flat=True)),
+        "resources": sorted(settlement.chosen_resources.values_list("slug", flat=True)),
+        "resources_only": settlement.resources_only,
         "ability_method": ability_method_for(settlement.owner),
     }
     text = json.dumps(data, sort_keys=True)
@@ -96,6 +108,23 @@ def people_status(settlement, people_count):
     if settlement.people_fingerprint == settlement_fingerprint(settlement):
         return "current"
     return "outdated"
+
+
+def _set_links(model, field_name, pairs):
+    """Sets one foreign key on many saved rows: [(row, target), ...].
+
+    One plain UPDATE per row, sent together (executemany). Much faster than
+    bulk_update, which builds one large CASE WHEN statement per batch. The
+    table and column names come from the model, never from outside."""
+    if not pairs:
+        return
+    connection = connections[router.db_for_write(model)]
+    quote = connection.ops.quote_name
+    column = model._meta.get_field(field_name).column
+    sql = (f"UPDATE {quote(model._meta.db_table)} SET {quote(column)} = %s "
+           f"WHERE {quote(model._meta.pk.column)} = %s")
+    with connection.cursor() as cursor:
+        cursor.executemany(sql, [(target.pk, row.pk) for row, target in pairs])
 
 
 def generate_people(settlement):
@@ -296,11 +325,18 @@ def generate_people(settlement):
     # of their deity. Commoners without a business job farm or labour,
     # warriors serve under arms; everyone else without a fitting job has no
     # profession.
-    businesses, jobs, owners, profession_of = plan_jobs(
+    businesses, jobs, owners, profession_of, fortunes = plan_jobs(
         settlement, class_of, level_of, deity_of, faiths["counts"])
     professions = {
         p.slug: p for p in Profession.objects.filter(slug__in=set(profession_of.values()))
     }
+
+    # Step 10b: guilds (engine/guilds.py). A trade with enough businesses
+    # has a guild; its master is one of their owners and holds the guild's
+    # skill as a second profession skill.
+    guild_entries, guild_masters = plan_guilds(settlement, businesses, owners, fortunes, level_of, traits)
+    guild_skill = {index: guild_entries[slug].skill for slug, index in guild_masters.items()
+                   if index is not None}
 
     # Step 11: skills (engine/skills.py). Class skill points plus Intelligence
     # (and the human bonus), spent mostly on the profession's skills, then on
@@ -321,9 +357,11 @@ def generate_people(settlement):
                 race_skill_bonus[slug],
             ),
             character_class.class_skills,
-            profession.skills if profession else (),
+            with_guild_skill(profession.skills if profession else (), guild_skill[index])
+            if index in guild_skill else (profession.skills if profession else ()),
             modifiers,
             character_class.free_class_skills,
+            guild_skill.get(index),
         )
 
     # Step 12: class features, feats and spells (world/character_build.py):
@@ -339,6 +377,25 @@ def generate_people(settlement):
             skills_of[index], slug, professions.get(profession_of.get(index)), deity_of[index],
             alignment_of[index],
         )
+
+    # Step 12b: familiars (engine/familiars.py): most wizards, sorcerers and
+    # adepts (from 2nd level) have one; with the Improved Familiar feat an
+    # improved familiar that fits their level and alignment. Its own random
+    # stream per person.
+    familiar_data = {
+        familiar.slug: {"improved": familiar.improved, "arcane_level": familiar.arcane_level,
+                        "alignment": familiar.alignment, "weight": familiar.weight,
+                        "boost_tags": familiar.boost_tags}
+        for familiar in Familiar.objects.filter(is_active=True)
+    }
+    settlement_tags = settlement.tag_set
+    familiar_of = {}
+    for index in range(len(traits)):
+        slug = choose_familiar(
+            make_rng(seed, "familiar", index), class_of[index], level_of[index], alignment_of[index],
+            {feat["slug"] for feat in built[index][1]}, settlement_tags, familiar_data)
+        if slug:
+            familiar_of[index] = slug
 
     # Step 13: wealth (engine/wealth.py): the DMG NPC gear value of the
     # level, times the class's share, more for business owners, with
@@ -459,7 +516,7 @@ def generate_people(settlement):
                      if record[1] == Presence.DECEASED and record[5] is not None and record[5] <= 2
                      and record[4] >= 30]
     office_seats, role_entries = plan_roles(
-        settlement, parameters, businesses, candidates, recent_deaths)
+        settlement, parameters, businesses, candidates, recent_deaths, guild_masters)
 
     # The records to store: inhabitants first, then the light records.
     fields = {}
@@ -479,6 +536,7 @@ def generate_people(settlement):
             deity=deities.get(deity_of[index]), alignment=alignment_of[index],
             skills=skills_of[index],
             class_features=built[index][0], feats=built[index][1], spellcasting=built[index][2],
+            familiar=familiar_of.get(index, ""),
             **{f"{ability}_score": ability_scores[index][ability] for ability in ABILITIES},
         )
     married = {index for couple in families.couples for index in couple}
@@ -513,15 +571,13 @@ def generate_people(settlement):
         names = plan_business_names(settlement, businesses, owners, fields, families)
         for key, (business_type, deity) in businesses.items():
             business = Business(settlement=settlement, business_type=business_type,
-                                number=key[1], deity=deities.get(deity), name=names.get(key, ""))
+                                number=key[1], deity=deities.get(deity), name=names.get(key, ""),
+                                fortune=fortunes.get(key, 0))
             stored[key] = business
             new_businesses.append(business)
         Business.objects.bulk_create(new_businesses, batch_size=1000)
         # Step 16: what each business has for sale (engine/stock.py).
-        fortunes, stock = plan_stock(settlement, parameters, businesses, jobs, catalog)
-        for key, fortune in fortunes.items():
-            stored[key].fortune = fortune
-        Business.objects.bulk_update(new_businesses, ["fortune"], batch_size=1000)
+        stock = plan_stock(settlement, parameters, businesses, fortunes, catalog)
         item_ids = dict(Item.objects.filter(slug__in={r["item"] for rows in stock.values()
                                                       for r in rows if r["item"]}).values_list("slug", "id"))
         StockEntry.objects.bulk_create([
@@ -553,21 +609,25 @@ def generate_people(settlement):
             partner_of[index], partner_of[spouse] = spouse, index
         for wife, husband in families.couples:
             partner_of[wife], partner_of[husband] = husband, wife
-        changed = []
         for index, other in partner_of.items():
             saved[index].partner = saved[other]
-            changed.append(saved[index])
-        Person.records.bulk_update(changed, ["partner"], batch_size=1000)
+        _set_links(Person, "partner", [(saved[i], saved[o]) for i, o in partner_of.items()])
 
         for key, owner_index in owners.items():
             stored[key].owner = saved[owner_index]
-        Business.objects.bulk_update(
-            [stored[key] for key in owners], ["owner"], batch_size=1000)
+        _set_links(Business, "owner", [(stored[key], saved[o]) for key, o in owners.items()])
 
         Office.objects.bulk_create([
             Office(settlement=settlement, role=role_entries[slug], seat=seat,
                    holder=saved.get(holder), vacancy=vacancy, predecessor=saved.get(predecessor))
             for slug, seat, holder, vacancy, predecessor in office_seats
+        ] + [
+            # One Guildmaster seat per guild.
+            Office(settlement=settlement, role=role_entries[GUILDMASTER], seat=seat,
+                   holder=saved.get(master), guild=guild_entries[slug],
+                   vacancy="" if master is not None else Vacancy.UNFILLED)
+            for seat, (slug, master) in enumerate(guild_masters.items(), 1)
+            if GUILDMASTER in role_entries
         ], batch_size=1000)
 
         # update() instead of save(), so "last changed" does not move.
@@ -609,31 +669,55 @@ def plan_business_names(settlement, businesses, owners, fields, families):
     return names
 
 
-STOCK_FIELDS = ("name", "description", "tier", "kind", "unit", "price_cp", "quantity", "skill", "dc", "masterwork")
+STOCK_FIELDS = ("name", "description", "tier", "kind", "unit", "price_cp", "quantity", "skill", "dc", "masterwork",
+                "origin")
 
 
-def plan_stock(settlement, parameters, businesses, jobs, catalog):
-    """The fortune and the stock of every business (engine/stock.py).
-
-    Returns ({key: fortune}, {key: rows}). Each business has its own random
-    generator, so one business's stock does not move when another changes."""
+def plan_stock(settlement, parameters, businesses, fortunes, catalog):
+    """The stock of every business (engine/stock.py): {key: rows}. Each
+    business has its own random generator, so one business's stock does not
+    move when another changes."""
     size = community_size(settlement.population)
-    staff = {}
-    for job in jobs.values():
-        staff[job[0]] = staff.get(job[0], 0) + 1
-    fortunes, stock = {}, {}
+    prices = stock_price_rules(settlement, parameters, businesses)
+    stock = {}
     for key, (business_type, _deity) in businesses.items():
-        rng = make_rng(settlement.seed, "stock", *key)
-        low, high = business_type.staff
-        staffing = 0.5 if high == low else (staff.get(key, low) - low) / (high - low)
-        fortune = business_fortune(rng, parameters["wealth"], max(0.0, min(1.0, staffing)))
-        fortunes[key] = fortune
-        stock[key] = stock_for(rng, business_type.stock or [], catalog, size,
-                               parameters["wealth"], parameters["magic"], fortune)
-    return fortunes, stock
+        stock[key] = stock_for(make_rng(settlement.seed, "stock", *key), business_type.stock or [], catalog, size,
+                               parameters["wealth"], parameters["magic"], fortunes.get(key, 0), prices)
+    return stock
 
 
-def plan_roles(settlement, parameters, businesses, candidates, recent_deaths=()):
+def stock_price_rules(settlement, parameters, businesses):
+    """The price rules of the settlement's local and imported resources
+    (engine/resources.py), scaled by the rules setting."""
+    catalog = resource_catalog()
+    local = settlement_resources(settlement, catalog)
+    counts = Counter(business_type.slug for business_type, _deity in businesses.values())
+    needs, _surplus = needs_and_surplus(local, catalog, counts, settlement.population)
+    strength = RulesSettings.current().resource_price_strength
+    return price_rules(local, needs, catalog, strength, parameters["trade_access"])
+
+
+def plan_guilds(settlement, businesses, owners, fortunes, level_of, traits):
+    """The settlement's guilds and their masters (engine/guilds.py).
+
+    Returns (entries, masters): entries {slug: rules.Guild} of every active
+    guild, masters {guild slug: person index or None} in catalogue order."""
+    entries = {g.slug: g for g in Guild.objects.filter(is_active=True).order_by("slug")}
+    catalog = {slug: {"businesses": g.businesses, "minimum": g.minimum} for slug, g in entries.items()}
+    counts = Counter(type_slug for type_slug, _number in businesses)
+    active = active_guilds(catalog, counts, community_size(settlement.population))
+    of_type = guild_of_types(catalog, active)
+    owned = {}
+    for key, owner_index in sorted(owners.items()):
+        if key[0] in of_type:
+            owned.setdefault(of_type[key[0]], []).append((owner_index, fortunes.get(key, 0)))
+    candidates = {index: {"level": level_of[index], "age_group": traits[index][2]}
+                  for pairs in owned.values() for index, _fortune in pairs}
+    masters = choose_masters(make_rng(settlement.seed, "guildmasters"), catalog, active, owned, candidates)
+    return {slug: entries[slug] for slug in active}, masters
+
+
+def plan_roles(settlement, parameters, businesses, candidates, recent_deaths=(), guild_masters=None):
     """The offices of a settlement (engine/roles.py).
 
     Returns (seats, roles): seats as assign_holders gives them, roles
@@ -668,7 +752,12 @@ def plan_roles(settlement, parameters, businesses, candidates, recent_deaths=())
     seed = settlement.seed
     counts = seat_counts(make_rng(seed, "role seats"), roles, size, position, parameters,
                          set(settlement.tags or ()), business_counts)
-    seats = assign_holders(make_rng(seed, "role holders"), roles, counts, candidates, size, recent_deaths)
+    # Guildmasters are chosen with the guilds (plan_guilds), one seat per
+    # guild; they count as holding a role already.
+    counts.pop(GUILDMASTER, None)
+    taken = [index for index in (guild_masters or {}).values() if index is not None]
+    seats = assign_holders(make_rng(seed, "role holders"), roles, counts, candidates, size, recent_deaths,
+                           taken)
     return seats, entries
 
 
@@ -679,12 +768,15 @@ def plan_jobs(settlement, class_of, level_of, deity_of=None, followers=None):
     deity_of:  dict of person index -> deity slug or None (default: nobody).
     followers: dict of deity slug -> followers, for the holy sites (default:
                the settlement's faiths, world/previews.py).
-    Returns (businesses, jobs, owners, profession_of):
+    Returns (businesses, jobs, owners, profession_of, fortunes):
       businesses:    dict of (type slug, number) -> (BusinessType, deity slug
                      or None), one per business;
       jobs:          dict of person index -> ((type slug, number), profession slug);
       owners:        dict of (type slug, number) -> person index;
-      profession_of: dict of person index -> profession slug.
+      profession_of: dict of person index -> profession slug;
+      fortunes:      dict of (type slug, number) -> fortune (engine/stock.py).
+    Businesses that deal in valuables (BusinessType.guards) get guards on
+    top of their staff: more for one doing well and in a wealthy settlement.
     """
     seed = settlement.seed
     deity_of = deity_of or {}
@@ -706,6 +798,16 @@ def plan_jobs(settlement, class_of, level_of, deity_of=None, followers=None):
     staffing = []
     weights = {}
     numbers = {}
+    # How well each business does (engine/stock.py), from its planned staff;
+    # it decides the number of guards and, later, the stock.
+    fortunes = {}
+    guards = {}
+    wealth = settlement.effective_parameters["wealth"]
+    guard_professions = {p.slug: p for p in Profession.objects.filter(
+        slug__in={(t.guards or {}).get("profession", "guard") for t in types.values() if t.guards})}
+    for profession in guard_professions.values():
+        weights[profession.slug] = (profession.category,
+                                    dict(class_weights(profession.category, profession.class_weights)))
     for row in rows:
         business_type = types[row["slug"]]
         listed = sorted(business_type.professions.all(), key=lambda p: p.slug)
@@ -727,12 +829,20 @@ def plan_jobs(settlement, class_of, level_of, deity_of=None, followers=None):
             if owner is None:
                 continue  # a business type without professions has no staff
             low, high = business_type.staff
-            entry = (key, owner.slug, [p.slug for p in listed] or [owner.slug],
-                     staff_size(seed, key, low, high))
+            size = staff_size(seed, key, low, high)
+            staffing_share = 0.5 if high == low else (size - low) / (high - low)
+            fortunes[key] = business_fortune(make_rng(seed, "fortune", *key), wealth, staffing_share)
+            entry = (key, owner.slug, [p.slug for p in listed] or [owner.slug], size)
             staffing.append((*entry, row["deity"]) if row["deity"] else entry)
+            plan = business_type.guards or {}
+            profession = plan.get("profession", "guard")
+            if plan and profession in guard_professions:
+                count = guard_count(make_rng(seed, "guards", *key), plan["count"], fortunes[key], wealth)
+                if count:
+                    guards[key] = (profession, count)
 
     people = [(index, class_of[index], level_of[index], deity_of.get(index)) for index in class_of]
-    jobs, owners = staff_businesses(seed, staffing, people, weights)
+    jobs, owners = staff_businesses(seed, staffing, people, weights, guards)
 
     profession_of = {index: profession for index, (_, profession) in jobs.items()}
     country = set(FARM_WORK) | {LABOUR}
@@ -746,7 +856,7 @@ def plan_jobs(settlement, class_of, level_of, deity_of=None, followers=None):
         for index, class_slug in class_of.items():
             if index not in jobs and class_slug in MILITARY_CLASSES:
                 profession_of[index] = military_work(seed, index, militarization)
-    return businesses, jobs, owners, profession_of
+    return businesses, jobs, owners, profession_of, fortunes
 
 
 def item_catalog():

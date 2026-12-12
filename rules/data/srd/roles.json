@@ -822,9 +822,9 @@
   },
   {
     "slug": "monster-warden",
-    "name": "Monster Warden",
+    "name": "Warden of the Wilds",
     "category": "law",
-    "description": "The monster warden protects inhabitants from dangerous creatures and hostile groups in the surrounding region. The position is most likely in a frontier or otherwise hazardous location.",
+    "description": "The warden of the wilds patrols the surrounding land, reads tracks and signs, and warns the settlement of creatures and raiders before they arrive. They organise the defence but rarely hunt alone.",
     "seats": {
       "thorp": [
         0,
@@ -845,14 +845,14 @@
       "barbarian"
     ],
     "professions": [
-      "monster-hunter",
-      "hunter",
-      "vermin-hunter"
+      "road-warden",
+      "forester",
+      "scoutmaster",
+      "watchtower-keeper",
+      "hunter"
     ],
     "profession_categories": [],
-    "businesses": [
-      "monster-hunters"
-    ],
+    "businesses": [],
     "requires_business": false,
     "qualities": [],
     "rules": [
@@ -1607,7 +1607,7 @@
     "slug": "monster-hunter",
     "name": "Monster Hunter",
     "category": "law",
-    "description": "The monster hunter deals with dangerous creatures threatening the hamlet and its surrounding farms. The role may be filled by a resident veteran or an independent specialist.",
+    "description": "The monster hunter is hired to track down and kill a particular threat, for a bounty: the wolf pack, the troll under the bridge. A resident veteran or a specialist who comes and goes.",
     "seats": {
       "hamlet": [
         0,
@@ -2897,7 +2897,7 @@
     "slug": "guildmaster",
     "name": "Guildmaster",
     "category": "trade",
-    "description": "The guildmaster leads a recognized association of merchants or craftspeople and represents its members in negotiations. In a small town, guilds are usually specialized and relatively limited in size.",
+    "description": "The guildmaster heads one of the settlement's guilds: one seat per guild. A guild forms where enough businesses of its trades exist, and its master is one of their owners. They hold the guild's skill as a second profession.",
     "seats": {
       "small-town": [
         0,
@@ -2993,7 +2993,7 @@
     "slug": "market-master",
     "name": "Market Master",
     "category": "trade",
-    "description": "The market master supervises trading spaces, fees, weights and measures and market regulations. They may employ assistants to inspect goods and resolve commercial disputes.",
+    "description": "The market master runs the market square: market days, stall places, fees and the honesty of weights and measures. A few assistants inspect goods and settle quarrels between traders on the spot.",
     "seats": {
       "small-town": [
         1,
@@ -3031,7 +3031,7 @@
         "strength": 2.0
       }
     ],
-    "successor": "master-of-markets",
+    "successor": "master-of-the-markets",
     "importance": 2,
     "source": "HOUSE"
   },
@@ -3379,7 +3379,7 @@
     "slug": "court-wizard",
     "name": "Court Wizard",
     "category": "magic",
-    "description": "The court wizard provides magical advice and services to the town's ruler or leading institutions. They may investigate supernatural events and maintain protective magic.",
+    "description": "The court wizard serves the town's ruler as their own mage: advice on magical matters, protective wards, and investigations of anything supernatural.",
     "seats": {
       "small-town": [
         0,
@@ -3415,7 +3415,7 @@
         "strength": 3.0
       }
     ],
-    "successor": "archmage",
+    "successor": "court-magister",
     "importance": 1,
     "source": "HOUSE"
   },
@@ -3716,10 +3716,6 @@
       "large-town": [
         0,
         1
-      ],
-      "large-city": [
-        0,
-        1
       ]
     },
     "npc_classes": [
@@ -3740,7 +3736,7 @@
       "wealthy"
     ],
     "rules": [],
-    "successor": "high-herald",
+    "successor": "chief-herald",
     "importance": 2,
     "source": "HOUSE"
   },
@@ -3896,10 +3892,6 @@
       "large-city": [
         1,
         3
-      ],
-      "metropolis": [
-        1,
-        1
       ]
     },
     "npc_classes": [
@@ -4220,7 +4212,7 @@
     "slug": "master-of-the-markets",
     "name": "Master of the Markets",
     "category": "trade",
-    "description": "The master of the markets supervises major trading spaces and commercial regulations. They may oversee inspectors, stall allocation and market fees.",
+    "description": "The master of the markets governs all of the town's markets and its yearly fairs, and presides over the market court, which judges cheating traders the same day. Market wardens report to them.",
     "seats": {
       "large-town": [
         1,
@@ -4754,7 +4746,7 @@
     "slug": "court-magister",
     "name": "Court Magister",
     "category": "magic",
-    "description": "The court magister advises civic or noble authorities on magical matters. Duties may include investigating supernatural events and arranging magical protections.",
+    "description": "The court magister heads the court's mages, a few court wizards and apprentices, and answers to the ruler for every magical protection, ward and investigation in the city.",
     "seats": {
       "large-town": [
         0,
@@ -5197,9 +5189,9 @@
     "slug": "lord-chamberlain",
     "name": "Lord Chamberlain",
     "category": "government",
-    "description": "The lord chamberlain manages a ruler's household, court personnel and official audiences. Control of access and patronage can make this office politically influential.",
+    "description": "The lord chamberlain heads a court household of hundreds, with under-chamberlains for the audiences, the wardrobe and the table; patronage flows through their hands.",
     "seats": {
-      "small-city": [
+      "large-city": [
         0,
         1
       ],
@@ -5526,9 +5518,9 @@
   },
   {
     "slug": "trade-commissioner",
-    "name": "Trade Commissioner",
+    "name": "Commissioner of Foreign Merchants",
     "category": "trade",
-    "description": "The trade commissioner negotiates commercial agreements and represents the city's interests in regional markets. They maintain relations with merchant houses and foreign trading communities.",
+    "description": "The commissioner supervises the foreign merchants in the city: their quarter, warehouses, privileges and the disputes between them and local traders.",
     "seats": {
       "small-city": [
         1,
@@ -5614,9 +5606,9 @@
   },
   {
     "slug": "hospital-master",
-    "name": "Hospital Master",
+    "name": "Master of the Lazar House",
     "category": "health",
-    "description": "The hospital master directs a major medical or charitable institution. They coordinate physicians, supplies and the care of the sick and poor.",
+    "description": "The master of the lazar house runs the isolation house outside the walls, where lepers and the victims of contagion are kept and cared for, away from the healthy.",
     "seats": {
       "small-city": [
         1,
@@ -5641,8 +5633,13 @@
     ],
     "requires_business": false,
     "qualities": [],
-    "rules": [],
-    "successor": "hospital-director",
+    "rules": [
+      {
+        "boost_tag": "plague",
+        "strength": 3.0
+      }
+    ],
+    "successor": "",
     "importance": 2,
     "source": "HOUSE"
   },
@@ -6207,9 +6204,9 @@
     "slug": "chamberlain",
     "name": "Chamberlain",
     "category": "government",
-    "description": "The chamberlain manages the sovereign's household, court personnel and official audiences. Control of access and patronage gives the office substantial informal influence.",
+    "description": "The chamberlain manages the ruler's household, servants and official audiences. Control of who may see the ruler gives the office real influence.",
     "seats": {
-      "large-city": [
+      "small-city": [
         0,
         1
       ]
@@ -6312,9 +6309,9 @@
   },
   {
     "slug": "master-of-internal-security",
-    "name": "Master of Internal Security",
+    "name": "Master of the Hidden Watch",
     "category": "law",
-    "description": "The master of internal security coordinates specialized security operations and monitors threats to the ruling establishment. Their organization may operate separately from the ordinary watch.",
+    "description": "The master of the hidden watch runs the ruler's secret police: informers, quiet arrests and watching those who plot against the ruling house. It works apart from the ordinary watch.",
     "seats": {
       "large-city": [
         1,
@@ -6867,9 +6864,9 @@
   },
   {
     "slug": "master-of-markets",
-    "name": "Master of Markets",
+    "name": "Superintendent of Markets",
     "category": "trade",
-    "description": "The master of markets oversees major markets and commercial regulations. They coordinate inspections, market fees and trading privileges.",
+    "description": "The superintendent heads a city-wide board of market wardens across many market squares, grants trading privileges to whole quarters and keeps the city fed through its markets.",
     "seats": {
       "large-city": [
         1,
@@ -7287,9 +7284,9 @@
   },
   {
     "slug": "arcane-academy-rector",
-    "name": "Arcane Academy Rector",
+    "name": "Archmagister of the Arcane College",
     "category": "magic",
-    "description": "The rector governs an advanced institution of magical learning. They supervise faculty, students, research and institutional magical resources.",
+    "description": "The archmagister governs the college of wizardry: its masters, students, research, library of spellbooks and stores of magical materials.",
     "seats": {
       "large-city": [
         0,
@@ -8573,9 +8570,9 @@
   },
   {
     "slug": "chief-of-internal-security",
-    "name": "Chief of Internal Security",
+    "name": "Chief of the Hidden Watch",
     "category": "law",
-    "description": "The chief of internal security monitors threats to the ruling establishment and coordinates specialized security operations. Their authority may extend beyond the ordinary city watch.",
+    "description": "The chief of the hidden watch commands the realm's secret police: networks of informers, agents in every quarter and prisons that appear in no record.",
     "seats": {
       "metropolis": [
         1,
@@ -9156,11 +9153,11 @@
     "slug": "high-almoner",
     "name": "High Almoner",
     "category": "health",
-    "description": "The high almoner directs religious charities, hospitals and relief institutions. They coordinate donations and assistance across the city and its dependent communities.",
+    "description": "The high almoner heads the city's almoners and directs religious charities, hospitals and relief; donations from the great houses pass through their office.",
     "seats": {
       "metropolis": [
         1,
-        3
+        1
       ]
     },
     "npc_classes": [
@@ -9737,9 +9734,9 @@
   },
   {
     "slug": "master-of-monster-wardens",
-    "name": "Master of Monster Wardens",
+    "name": "Lord Warden of the Wilds",
     "category": "nature",
-    "description": "The master directs an organization dedicated to monitoring and combating dangerous monsters. They coordinate hunters, researchers and specialist patrols.",
+    "description": "The lord warden commands the wardens of the wilds in all the lands the city controls: patrols, watchtowers, warning beacons, and the hunters hired when a threat must be killed.",
     "seats": {
       "metropolis": [
         1,
@@ -9755,14 +9752,14 @@
       "fighter"
     ],
     "professions": [
-      "monster-hunter",
-      "hunter",
-      "vermin-hunter"
+      "road-warden",
+      "forester",
+      "scoutmaster",
+      "watchtower-keeper",
+      "monster-hunter"
     ],
     "profession_categories": [],
-    "businesses": [
-      "monster-hunters"
-    ],
+    "businesses": [],
     "requires_business": false,
     "qualities": [],
     "rules": [
@@ -10021,9 +10018,9 @@
   },
   {
     "slug": "public-works-director",
-    "name": "Public Works Director",
+    "name": "Superintendent of Roads and Bridges",
     "category": "services",
-    "description": "The public works director supervises major construction and infrastructure programmes. They coordinate engineers, architects, contractors and large labour forces.",
+    "description": "The superintendent keeps the city's roads, bridges and quays in repair, with gangs of labourers and a yard of stone and timber; each one is responsible for part of the city.",
     "seats": {
       "metropolis": [
         1,
@@ -10039,10 +10036,9 @@
       "wizard"
     ],
     "professions": [
-      "master-builder",
-      "architect",
-      "engineer",
-      "road-builder"
+      "road-builder",
+      "bridge-builder",
+      "engineer"
     ],
     "profession_categories": [],
     "businesses": [

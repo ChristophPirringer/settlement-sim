@@ -33,6 +33,10 @@ from rules.models import (
     Feat,
     Item,
     PersonalItem,
+    Familiar,
+    Guild,
+    Resource,
+    RulesSettings,
     Profession,
     Race,
     RacialTrait,
@@ -133,6 +137,13 @@ class Command(BaseCommand):
         self._load("magic_items.json", Item, sources, quiet=True)
         self._load("personal_items.json", PersonalItem, sources, quiet=True)
         self._load("roles.json", Role, sources, quiet=True)
+        self._load("resources.json", Resource, sources, quiet=True)
+        self._load("guilds.json", Guild, sources, quiet=True)
+        self._load("familiars.json", Familiar, sources, quiet=True)
+        if self.reset:
+            RulesSettings.objects.update_or_create(pk=1, defaults=field_defaults(RulesSettings))
+        else:
+            RulesSettings.current()
 
     def _load(self, filename, model, sources, quiet=False):
         """Read one JSON file and create or update one row per entry.

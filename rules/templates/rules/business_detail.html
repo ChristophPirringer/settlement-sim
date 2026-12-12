@@ -26,6 +26,11 @@
       <dt>{% trans "Owner" %}</dt>
       <dd>{{ business_type.owner_profession.name }}</dd>
     {% endif %}
+    {% if business_type.guards %}
+      <dt>{% trans "Guards" %}</dt>
+      <dd>{% blocktrans with low=business_type.guards.count.0 high=business_type.guards.count.1 %}{{ low }} to {{ high }} on top of the staff{% endblocktrans %}
+        <span class="muted">({% trans "more for a business doing well and in a wealthy settlement, fewer otherwise" %})</span></dd>
+    {% endif %}
     <dt>{% trans "Professions" %}</dt>
     <dd>{{ business_type.professions.all|join:", "|default:"—" }}</dd>
   </dl>

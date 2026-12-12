@@ -7,6 +7,8 @@
   <p><a href="{% url 'world:person_list' settlement.pk %}">&larr; {% trans "People of" %} {{ settlement.name }}</a></p>
   <h1>{% trans "Businesses of" %} {{ settlement.name }}</h1>
 
+  {% include "world/_import_box.html" with kind="businesses" %}
+
   {% if page.paginator.count or filter_labels %}
     <p class="muted">{% trans "Generated together with the people. The owner is one of the staff. A place nobody of a fitting class was free for stays empty." %}</p>
     {% if filter_labels %}

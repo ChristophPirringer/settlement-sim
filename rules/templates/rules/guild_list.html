@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% load i18n rules_editor %}
+
+{% block title %}{% trans "Guilds" %} | Settlement Simulator{% endblock %}
+
+{% block content %}
+  <p><a href="{% url 'rules:business_list' %}">&larr; {% trans "Businesses" %}</a></p>
+  <h1>{% trans "Guilds" %}</h1>
+  <p class="muted">{% blocktrans %}A guild forms in a settlement of at least {{ min_size }} size once it has the given number of businesses of its trades between them; every business of those trades then belongs to it. Its master is one of their owners and holds the guild's skill as a second profession.{% endblocktrans %}</p>
+  {% rules_add "guilds" %}
+  <table>
+    <thead><tr><th>{% trans "Guild" %}</th><th>{% trans "Trades" %}</th><th class="number">{% trans "Businesses needed" %}</th><th>{% trans "Skill" %}</th><th>{% trans "Source" %}</th></tr></thead>
+    <tbody>
+      {% for guild in guilds %}
+        <tr>
+          <td>{{ guild.name }}<br><span class="muted">{{ guild.description }}</span></td>
+          <td>{% for slug, name in guild.business_names %}<a href="{% url 'rules:business_detail' slug %}">{{ name }}</a>{% if not forloop.last %}, {% endif %}{% endfor %}</td>
+          <td class="number">{{ guild.minimum }}</td>
+          <td>{{ guild.skill }}</td>
+          <td class="source-cell">{{ guild.source }} {% rules_actions guild "guilds" %}</td>
+        </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+{% endblock %}

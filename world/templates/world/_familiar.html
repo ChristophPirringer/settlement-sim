@@ -1,0 +1,86 @@
+{% load i18n %}{# The familiar's stat block (engine/familiars.py familiar_block) with roll buttons. #}
+<section class="familiar" id="familiar">
+  <h2>{% trans "Familiar" %}: <a href="{% url 'rules:familiar_list' %}#{{ familiar.slug }}">{{ familiar.name }}</a>{% if familiar.improved %} <span class="muted">({% trans "Improved Familiar" %})</span>{% endif %}</h2>
+  <p class="muted">{{ familiar.size }} {{ familiar.creature_type }}{% if familiar.augmented %} ({% trans "a magical beast as a familiar" %}){% endif %}{% if familiar.alignment %}, {{ familiar.alignment }}{% endif %}. {% blocktrans with level=familiar.master_level %}Numbers for a master of level {{ level }}.{% endblocktrans %}</p>
+  {% if familiar.master_benefit %}<p><strong>{% trans "Master's benefit" %}:</strong> {{ familiar.master_benefit }} {% trans "(included in the master's sheet above)" %}</p>{% endif %}
+  <div class="sheet-grid">
+    <section class="sheet-box">
+      <h3>{% trans "Combat" %}</h3>
+      <dl class="facts">
+        <dt>{% trans "Hit points" %}</dt><dd>{{ familiar.hp }} <span class="muted">({% trans "half the master's" %})</span></dd>
+        <dt>{% trans "Armor class" %}</dt><dd><strong>{{ familiar.ac }}</strong> <span class="muted">({{ familiar.ac_text }}; {% blocktrans with bonus=familiar.natural_armor_adjustment %}+{{ bonus }} natural armor as a familiar{% endblocktrans %})</span></dd>
+        <dt>{% trans "Initiative" %}</dt><dd>{{ familiar.initiative|stringformat:"+d" }} {% trans "Familiar's initiative" as initiative_label %}{% include "world/_d20.html" with bonus=familiar.initiative|stringformat:"+d" label=initiative_label %}</dd>
+        <dt>{% trans "Speed" %}</dt><dd>{{ familiar.speed }}</dd>
+        <dt>{% trans "Base attack bonus" %}</dt><dd>{{ familiar.bab|stringformat:"+d" }} <span class="muted">({% trans "the master's" %})</span></dd>
+        <dt>{% trans "Grapple" %}</dt><dd>{{ familiar.grapple|stringformat:"+d" }} {% trans "Familiar's grapple" as grapple_label %}{% include "world/_d20.html" with bonus=familiar.grapple|stringformat:"+d" label=grapple_label %}</dd>
+        <dt>{% trans "Space/reach" %}</dt><dd>{{ familiar.space_reach }}</dd>
+        <dt>{% trans "Spell resistance" %}</dt><dd>{{ familiar.spell_resistance|default:"—" }}</dd>
+      </dl>
+      <table>
+        <thead><tr><th>{% trans "Save" %}</th><th class="number">{% trans "Total" %}</th><th><span class="visually-hidden">{% trans "Roll" %}</span></th></tr></thead>
+        <tbody>
+          {% for save in familiar.saves %}
+            <tr><th scope="row">{{ save.label }}</th><td class="number"><strong>{{ save.total|stringformat:"+d" }}</strong></td><td>{% include "world/_d20.html" with bonus=save.total|stringformat:"+d" label=save.label %}</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </section>
+    <section class="sheet-box">
+      <h3>{% trans "Abilities" %}</h3>
+      <table>
+        <thead><tr><th>{% trans "Ability" %}</th><th class="number">{% trans "Score" %}</th><th class="number">{% trans "Modifier" %}</th><th><span class="visually-hidden">{% trans "Roll" %}</span></th></tr></thead>
+        <tbody>
+          {% for ability in familiar.abilities %}
+            <tr><th scope="row">{{ ability.label }}</th>
+              {% if ability.score is None %}<td class="number">—</td><td class="number">—</td><td></td>
+              {% else %}<td class="number">{{ ability.score }}</td><td class="number">{{ ability.modifier|stringformat:"+d" }}</td><td>{% include "world/_d20.html" with bonus=ability.modifier|stringformat:"+d" label=ability.label %}</td>{% endif %}
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+      {% if familiar.feats %}<p><strong>{% trans "Feats" %}:</strong> {{ familiar.feats|join:", " }}</p>{% endif %}
+    </section>
+  </div>
+
+  <h3>{% trans "Attacks" %}</h3>
+  {% if familiar.attacks %}
+    <div class="attack-grid">
+      {% for attack in familiar.attacks %}
+        <div class="attack-card">
+          <div class="attack-title">{% if attack.count > 1 %}{{ attack.count }} &times; {% endif %}{{ attack.name }}</div>
+          <dl>
+            <dt>{% trans "Attack bonus" %}</dt><dd>{{ attack.bonus_text }} <span class="muted">{{ attack.kind }}</span> {% include "world/_d20.html" with bonus=attack.bonus_text label=attack.name %}</dd>
+            <dt>{% trans "Damage" %}</dt><dd>{{ attack.damage }}{% if attack.rollable %} {% include "world/_damage.html" with dice=attack.damage label=attack.name %}{% endif %}</dd>
+          </dl>
+        </div>
+      {% endfor %}
+    </div>
+  {% else %}
+    <p class="muted">{% trans "No attacks." %}</p>
+  {% endif %}
+  {% if familiar.special_attacks and familiar.special_attacks != "—" %}<p><strong>{% trans "Special attacks" %}:</strong> {{ familiar.special_attacks }}</p>{% endif %}
+  {% if familiar.special_qualities and familiar.special_qualities != "—" %}<p><strong>{% trans "Special qualities" %}:</strong> {{ familiar.special_qualities }}</p>{% endif %}
+
+  <h3>{% trans "Skills" %}</h3>
+  <p class="muted">{% trans "For each skill, the better of the creature's own total and the master's ranks plus the familiar's ability modifier." %}</p>
+  <div class="table-scroll">
+    <table class="skill-table">
+      <thead><tr><th>{% trans "Skill" %}</th><th class="number">{% trans "Total" %}</th><th><span class="visually-hidden">{% trans "Roll" %}</span></th></tr></thead>
+      <tbody>
+        {% for skill in familiar.skills %}
+          <tr><td>{{ skill.name }}</td><td class="number"><strong>{{ skill.total|stringformat:"+d" }}</strong></td><td>{% include "world/_d20.html" with bonus=skill.total|stringformat:"+d" label=skill.name %}</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  <h3>{% trans "Special abilities" %}</h3>
+  <dl class="familiar-abilities">
+    {% for name, text in familiar.familiar_abilities %}
+      <dt>{{ name }}</dt><dd>{{ text }}</dd>
+    {% endfor %}
+    {% for ability in familiar.special_abilities %}
+      <dt>{{ ability.name }}</dt><dd>{{ ability.text|linebreaksbr }}</dd>
+    {% endfor %}
+  </dl>
+</section>

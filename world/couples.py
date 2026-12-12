@@ -16,7 +16,10 @@ def couple_stats(settlement):
     means the man is older.
     """
     # A widowed person's partner is their late spouse: not a couple here.
-    people = settlement.people.filter(marital_status__in=(MARRIED, COURTING)).select_related(
+    # Someone imported without their partner is married but has no partner
+    # here: not counted either.
+    people = settlement.people.filter(marital_status__in=(MARRIED, COURTING),
+                                      partner__isnull=False).select_related(
         "race", "partner__race"
     )
 

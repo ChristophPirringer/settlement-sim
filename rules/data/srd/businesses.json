@@ -239,7 +239,8 @@
         "Riding Boot",
         "Wooden Shoe"
       ]
-    }
+    },
+    "guards": {}
   },
   {
     "name": "Furriers",
@@ -255,6 +256,30 @@
       {
         "boost_tag": "forest",
         "strength": 2.0
+      },
+      {
+        "boost_tag": "tundra",
+        "strength": 2.5
+      },
+      {
+        "boost_tag": "arctic",
+        "strength": 3.0
+      },
+      {
+        "boost_tag": "cold",
+        "strength": 2.0
+      },
+      {
+        "boost_tag": "warm",
+        "strength": 0.5
+      },
+      {
+        "boost_tag": "tropical",
+        "strength": 0.2
+      },
+      {
+        "boost_tag": "arid",
+        "strength": 0.5
       }
     ],
     "professions": [
@@ -413,7 +438,8 @@
         "Muff",
         "Mantle"
       ]
-    }
+    },
+    "guards": {}
   },
   {
     "name": "Maidservants",
@@ -618,7 +644,8 @@
         "dc": null
       }
     ],
-    "naming": {}
+    "naming": {},
+    "guards": {}
   },
   {
     "name": "Tailors",
@@ -853,7 +880,14 @@
         "Tape",
         "Pin"
       ]
-    }
+    },
+    "guards": {},
+    "rules": [
+      {
+        "boost_tag": "capital",
+        "strength": 1.3
+      }
+    ]
   },
   {
     "name": "Barbers",
@@ -1062,7 +1096,8 @@
         "Scissors",
         "Brush"
       ]
-    }
+    },
+    "guards": {}
   },
   {
     "name": "Jewelers",
@@ -1078,6 +1113,14 @@
       {
         "parameter": "wealth",
         "strength": 2.0
+      },
+      {
+        "boost_tag": "capital",
+        "strength": 1.5
+      },
+      {
+        "boost_tag": "war-torn",
+        "strength": 0.5
       }
     ],
     "professions": [
@@ -1315,6 +1358,13 @@
         "Locket",
         "Signet"
       ]
+    },
+    "guards": {
+      "count": [
+        0,
+        2
+      ],
+      "profession": "guard"
     }
   },
   {
@@ -1633,7 +1683,30 @@
         "Pot",
         "Kettle"
       ]
-    }
+    },
+    "guards": {},
+    "rules": [
+      {
+        "boost_tag": "port",
+        "strength": 1.3
+      },
+      {
+        "boost_tag": "mining-town",
+        "strength": 1.5
+      },
+      {
+        "boost_tag": "university-town",
+        "strength": 1.3
+      },
+      {
+        "boost_tag": "plague",
+        "strength": 0.7
+      },
+      {
+        "boost_tag": "boomtown",
+        "strength": 2.0
+      }
+    ]
   },
   {
     "name": "Old-Clothes Dealers",
@@ -1807,7 +1880,14 @@
         "Remnant",
         "Peg"
       ]
-    }
+    },
+    "guards": {},
+    "rules": [
+      {
+        "boost_tag": "declining",
+        "strength": 1.5
+      }
+    ]
   },
   {
     "name": "Pastrycooks",
@@ -2025,7 +2105,8 @@
         "Pastry",
         "Sugarloaf"
       ]
-    }
+    },
+    "guards": {}
   },
   {
     "name": "Masons",
@@ -2229,7 +2310,18 @@
         "Trowel",
         "Gargoyle"
       ]
-    }
+    },
+    "guards": {},
+    "rules": [
+      {
+        "boost_tag": "boomtown",
+        "strength": 1.5
+      },
+      {
+        "boost_tag": "declining",
+        "strength": 0.7
+      }
+    ]
   },
   {
     "name": "Carpenters",
@@ -2451,7 +2543,18 @@
         "Mallet",
         "Lathe"
       ]
-    }
+    },
+    "guards": {},
+    "rules": [
+      {
+        "boost_tag": "boomtown",
+        "strength": 1.5
+      },
+      {
+        "boost_tag": "declining",
+        "strength": 0.7
+      }
+    ]
   },
   {
     "name": "Weavers",
@@ -2676,7 +2779,14 @@
         "Fleece",
         "Spinning Wheel"
       ]
-    }
+    },
+    "guards": {},
+    "rules": [
+      {
+        "boost_tag": "hills",
+        "strength": 1.3
+      }
+    ]
   },
   {
     "name": "Chandlers",
@@ -2904,7 +3014,18 @@
         "Candlestick",
         "Flame"
       ]
-    }
+    },
+    "guards": {},
+    "rules": [
+      {
+        "boost_tag": "arctic",
+        "strength": 1.5
+      },
+      {
+        "boost_tag": "pilgrimage-site",
+        "strength": 1.5
+      }
+    ]
   },
   {
     "name": "Mercers",
@@ -3088,6 +3209,13 @@
         "Bolt",
         "Taffeta"
       ]
+    },
+    "guards": {
+      "count": [
+        0,
+        1
+      ],
+      "profession": "guard"
     }
   },
   {
@@ -3225,7 +3353,8 @@
         "Keg",
         "Bucket"
       ]
-    }
+    },
+    "guards": {}
   },
   {
     "name": "Bakers",
@@ -3447,7 +3576,8 @@
         "Rye",
         "Manchet"
       ]
-    }
+    },
+    "guards": {}
   },
   {
     "name": "Watercarriers",
@@ -3614,7 +3744,14 @@
         "dc": null
       }
     ],
-    "naming": {}
+    "naming": {},
+    "guards": {},
+    "rules": [
+      {
+        "boost_tag": "arid",
+        "strength": 3.0
+      }
+    ]
   },
   {
     "name": "Scabbardmakers",
@@ -3742,7 +3879,8 @@
         "Quiver",
         "Blade"
       ]
-    }
+    },
+    "guards": {}
   },
   {
     "name": "Wine-Sellers",
@@ -3929,7 +4067,8 @@
         "Cork",
         "Cellar Door"
       ]
-    }
+    },
+    "guards": {}
   },
   {
     "name": "Hatmakers",
@@ -4076,7 +4215,8 @@
         "Ribbon",
         "Felt"
       ]
-    }
+    },
+    "guards": {}
   },
   {
     "name": "Saddlers",
@@ -4159,7 +4299,8 @@
         "Rein",
         "Horseshoe"
       ]
-    }
+    },
+    "guards": {}
   },
   {
     "name": "Chicken Butchers",
@@ -4354,7 +4495,8 @@
         "Cockerel",
         "Pullet"
       ]
-    }
+    },
+    "guards": {}
   },
   {
     "name": "Pursemakers",
@@ -4467,7 +4609,8 @@
         "Drawstring",
         "Belt"
       ]
-    }
+    },
+    "guards": {}
   },
   {
     "name": "Woodsellers",
@@ -4585,7 +4728,22 @@
         "Hearth",
         "Billet"
       ]
-    }
+    },
+    "guards": {},
+    "rules": [
+      {
+        "boost_tag": "arctic",
+        "strength": 2.0
+      },
+      {
+        "boost_tag": "cold",
+        "strength": 1.5
+      },
+      {
+        "boost_tag": "tropical",
+        "strength": 0.6
+      }
+    ]
   },
   {
     "name": "Magic-Shops",
@@ -4605,6 +4763,14 @@
       {
         "parameter": "development",
         "strength": 1.5
+      },
+      {
+        "boost_tag": "planar",
+        "strength": 2.0
+      },
+      {
+        "boost_tag": "magical-nexus",
+        "strength": 2.5
       }
     ],
     "professions": [
@@ -4743,6 +4909,13 @@
         "Familiar",
         "Grimoire"
       ]
+    },
+    "guards": {
+      "count": [
+        1,
+        2
+      ],
+      "profession": "guard"
     }
   },
   {
@@ -4758,6 +4931,10 @@
     "rules": [
       {
         "parameter": "development",
+        "strength": 2.0
+      },
+      {
+        "boost_tag": "university-town",
         "strength": 2.0
       }
     ],
@@ -4952,7 +5129,8 @@
         "Gilt Edge",
         "Bookmark"
       ]
-    }
+    },
+    "guards": {}
   },
   {
     "name": "Butchers",
@@ -5184,7 +5362,8 @@
         "Sausage",
         "Hook"
       ]
-    }
+    },
+    "guards": {}
   },
   {
     "name": "Fishmongers",
@@ -5203,6 +5382,14 @@
       {
         "boost_tag": "coastal",
         "strength": 2.0
+      },
+      {
+        "boost_tag": "lake",
+        "strength": 1.5
+      },
+      {
+        "boost_tag": "polluted",
+        "strength": 0.6
       }
     ],
     "professions": [
@@ -5408,7 +5595,8 @@
         "Creel",
         "Shell"
       ]
-    }
+    },
+    "guards": {}
   },
   {
     "name": "Beer-Sellers",
@@ -5553,7 +5741,8 @@
         "Firkin",
         "Froth"
       ]
-    }
+    },
+    "guards": {}
   },
   {
     "name": "Buckle Makers",
@@ -5676,7 +5865,8 @@
         "Stud",
         "Chape"
       ]
-    }
+    },
+    "guards": {}
   },
   {
     "name": "Plasterers",
@@ -5809,7 +5999,8 @@
         "Lath",
         "Cornice"
       ]
-    }
+    },
+    "guards": {}
   },
   {
     "name": "Spice Merchants",
@@ -5824,6 +6015,18 @@
     "rules": [
       {
         "parameter": "trade_access",
+        "strength": 2.0
+      },
+      {
+        "boost_tag": "jungle",
+        "strength": 1.5
+      },
+      {
+        "boost_tag": "oasis",
+        "strength": 1.5
+      },
+      {
+        "boost_tag": "tropical",
         "strength": 2.0
       }
     ],
@@ -6028,6 +6231,13 @@
         "Cardamom",
         "Anise"
       ]
+    },
+    "guards": {
+      "count": [
+        0,
+        2
+      ],
+      "profession": "guard"
     }
   },
   {
@@ -6044,6 +6254,10 @@
     "rules": [
       {
         "parameter": "militarization",
+        "strength": 1.5
+      },
+      {
+        "boost_tag": "mining-town",
         "strength": 1.5
       }
     ],
@@ -6270,7 +6484,8 @@
         "Ember",
         "Iron"
       ]
-    }
+    },
+    "guards": {}
   },
   {
     "name": "Painters",
@@ -6426,7 +6641,8 @@
         "Ochre",
         "Lapis"
       ]
-    }
+    },
+    "guards": {}
   },
   {
     "name": "Doctors (licensed)",
@@ -6640,7 +6856,26 @@
         "Serpent",
         "Salve"
       ]
-    }
+    },
+    "guards": {},
+    "rules": [
+      {
+        "boost_tag": "mining-town",
+        "strength": 1.3
+      },
+      {
+        "boost_tag": "war-torn",
+        "strength": 1.5
+      },
+      {
+        "boost_tag": "plague",
+        "strength": 2.0
+      },
+      {
+        "boost_tag": "polluted",
+        "strength": 1.3
+      }
+    ]
   },
   {
     "name": "Roofers",
@@ -6758,7 +6993,8 @@
         "Eave",
         "Shingle"
       ]
-    }
+    },
+    "guards": {}
   },
   {
     "name": "Locksmiths",
@@ -6953,7 +7189,8 @@
         "Hasp",
         "Ward"
       ]
-    }
+    },
+    "guards": {}
   },
   {
     "name": "Bathers",
@@ -6969,6 +7206,22 @@
       {
         "parameter": "development",
         "strength": 1.5
+      },
+      {
+        "boost_tag": "volcanic",
+        "strength": 2.0
+      },
+      {
+        "boost_tag": "warm",
+        "strength": 1.3
+      },
+      {
+        "boost_tag": "plague",
+        "strength": 0.6
+      },
+      {
+        "boost_tag": "polluted",
+        "strength": 0.5
       }
     ],
     "professions": [
@@ -7166,7 +7419,8 @@
         "Fountain",
         "Pearl"
       ]
-    }
+    },
+    "guards": {}
   },
   {
     "name": "Ropemakers",
@@ -7182,6 +7436,10 @@
       {
         "boost_tag": "coastal",
         "strength": 2.0
+      },
+      {
+        "boost_tag": "port",
+        "strength": 1.5
       }
     ],
     "professions": [
@@ -7307,7 +7565,8 @@
         "Cable",
         "Twine"
       ]
-    }
+    },
+    "guards": {}
   },
   {
     "name": "Inns",
@@ -7542,7 +7801,30 @@
         "Rest",
         "Welcome"
       ]
-    }
+    },
+    "guards": {},
+    "rules": [
+      {
+        "boost_tag": "trade-route",
+        "strength": 2.0
+      },
+      {
+        "boost_tag": "pilgrimage-site",
+        "strength": 2.0
+      },
+      {
+        "boost_tag": "haunted",
+        "strength": 0.7
+      },
+      {
+        "boost_tag": "plague",
+        "strength": 0.6
+      },
+      {
+        "boost_tag": "boomtown",
+        "strength": 2.0
+      }
+    ]
   },
   {
     "name": "Tanners",
@@ -7646,7 +7928,18 @@
         "Pit",
         "Vat"
       ]
-    }
+    },
+    "guards": {},
+    "rules": [
+      {
+        "boost_tag": "river",
+        "strength": 1.3
+      },
+      {
+        "boost_tag": "polluted",
+        "strength": 1.5
+      }
+    ]
   },
   {
     "name": "Copyists",
@@ -7662,6 +7955,10 @@
       {
         "parameter": "development",
         "strength": 1.5
+      },
+      {
+        "boost_tag": "university-town",
+        "strength": 2.0
       }
     ],
     "professions": [
@@ -7858,7 +8155,8 @@
         "Inkwell",
         "Pen"
       ]
-    }
+    },
+    "guards": {}
   },
   {
     "name": "Sculptors",
@@ -7998,7 +8296,8 @@
         "Plinth",
         "Muse"
       ]
-    }
+    },
+    "guards": {}
   },
   {
     "name": "Rugmakers",
@@ -8120,7 +8419,8 @@
         "Weft",
         "Tapestry"
       ]
-    }
+    },
+    "guards": {}
   },
   {
     "name": "Harness-Makers",
@@ -8232,7 +8532,8 @@
         "Harness",
         "Halter"
       ]
-    }
+    },
+    "guards": {}
   },
   {
     "name": "Bleachers",
@@ -8355,7 +8656,8 @@
         "Sunlight",
         "Green"
       ]
-    }
+    },
+    "guards": {}
   },
   {
     "name": "Hay Merchants",
@@ -8457,7 +8759,14 @@
         "Pitchfork",
         "Scythe"
       ]
-    }
+    },
+    "guards": {},
+    "rules": [
+      {
+        "boost_tag": "plains",
+        "strength": 1.5
+      }
+    ]
   },
   {
     "name": "Cutlers",
@@ -8590,7 +8899,8 @@
         "Razor",
         "Shears"
       ]
-    }
+    },
+    "guards": {}
   },
   {
     "name": "Glovemakers",
@@ -8702,7 +9012,8 @@
         "Finger",
         "Cuff"
       ]
-    }
+    },
+    "guards": {}
   },
   {
     "name": "Woodcarvers",
@@ -8834,7 +9145,8 @@
         "Spoon",
         "Figure"
       ]
-    }
+    },
+    "guards": {}
   },
   {
     "name": "Booksellers",
@@ -8850,6 +9162,10 @@
       {
         "parameter": "development",
         "strength": 2.0
+      },
+      {
+        "boost_tag": "university-town",
+        "strength": 2.5
       }
     ],
     "professions": [
@@ -9085,7 +9401,8 @@
         "Inkwell",
         "Codex"
       ]
-    }
+    },
+    "guards": {}
   },
   {
     "name": "Illuminators",
@@ -9104,6 +9421,10 @@
       },
       {
         "parameter": "religiosity",
+        "strength": 1.5
+      },
+      {
+        "boost_tag": "holy-city",
         "strength": 1.5
       }
     ],
@@ -9279,7 +9600,8 @@
         "Lapis",
         "Miniature"
       ]
-    }
+    },
+    "guards": {}
   },
   {
     "name": "Mills",
@@ -9297,6 +9619,14 @@
         "boost_tag": "water",
         "strength": 1.5,
         "note": "watermills"
+      },
+      {
+        "boost_tag": "plains",
+        "strength": 1.3
+      },
+      {
+        "boost_tag": "river",
+        "strength": 1.5
       }
     ],
     "professions": [
@@ -9484,7 +9814,8 @@
         "Sack",
         "Grain"
       ]
-    }
+    },
+    "guards": {}
   },
   {
     "name": "Granaries",
@@ -9499,6 +9830,10 @@
     "rules": [
       {
         "parameter": "development",
+        "strength": 1.5
+      },
+      {
+        "boost_tag": "plains",
         "strength": 1.5
       }
     ],
@@ -9695,7 +10030,8 @@
         "Barley",
         "Corn"
       ]
-    }
+    },
+    "guards": {}
   },
   {
     "name": "Dairies and Cheesemakers",
@@ -9853,7 +10189,18 @@
         "Cow",
         "Curd"
       ]
-    }
+    },
+    "guards": {},
+    "rules": [
+      {
+        "boost_tag": "plains",
+        "strength": 1.5
+      },
+      {
+        "boost_tag": "hills",
+        "strength": 1.3
+      }
+    ]
   },
   {
     "name": "Breweries",
@@ -9988,7 +10335,14 @@
         "Barrel",
         "Tun"
       ]
-    }
+    },
+    "guards": {},
+    "rules": [
+      {
+        "boost_tag": "cold",
+        "strength": 1.3
+      }
+    ]
   },
   {
     "name": "Distilleries",
@@ -10003,6 +10357,10 @@
     "rules": [
       {
         "parameter": "development",
+        "strength": 1.5
+      },
+      {
+        "boost_tag": "cold",
         "strength": 1.5
       }
     ],
@@ -10125,7 +10483,8 @@
         "Juniper",
         "Barrel"
       ]
-    }
+    },
+    "guards": {}
   },
   {
     "name": "Wineries",
@@ -10146,6 +10505,42 @@
       {
         "forbids_tag": "underground",
         "note": "vines need sunlight"
+      },
+      {
+        "boost_tag": "hills",
+        "strength": 1.5
+      },
+      {
+        "boost_tag": "marsh",
+        "strength": 0.3
+      },
+      {
+        "boost_tag": "tundra",
+        "strength": 0.1
+      },
+      {
+        "boost_tag": "volcanic",
+        "strength": 1.5
+      },
+      {
+        "boost_tag": "arctic",
+        "strength": 0.05
+      },
+      {
+        "boost_tag": "cold",
+        "strength": 0.3
+      },
+      {
+        "boost_tag": "warm",
+        "strength": 1.5
+      },
+      {
+        "boost_tag": "tropical",
+        "strength": 0.5
+      },
+      {
+        "boost_tag": "arid",
+        "strength": 0.3
       }
     ],
     "professions": [
@@ -10271,7 +10666,8 @@
         "Cellar",
         "Cask"
       ]
-    }
+    },
+    "guards": {}
   },
   {
     "name": "Market Gardens",
@@ -10288,6 +10684,30 @@
         "boost_tag": "underground",
         "strength": 0.3,
         "note": "little light for crops"
+      },
+      {
+        "boost_tag": "tundra",
+        "strength": 0.3
+      },
+      {
+        "boost_tag": "delta",
+        "strength": 1.5
+      },
+      {
+        "boost_tag": "oasis",
+        "strength": 1.5
+      },
+      {
+        "boost_tag": "arctic",
+        "strength": 0.2
+      },
+      {
+        "boost_tag": "arid",
+        "strength": 0.5
+      },
+      {
+        "boost_tag": "polluted",
+        "strength": 0.6
       }
     ],
     "professions": [
@@ -10434,7 +10854,8 @@
         "Herb",
         "Plum"
       ]
-    }
+    },
+    "guards": {}
   },
   {
     "name": "Apiaries",
@@ -10455,6 +10876,18 @@
         "boost_tag": "underground",
         "strength": 0.2,
         "note": "bees need open air"
+      },
+      {
+        "boost_tag": "tundra",
+        "strength": 0.3
+      },
+      {
+        "boost_tag": "arctic",
+        "strength": 0.1
+      },
+      {
+        "boost_tag": "cold",
+        "strength": 0.5
       }
     ],
     "professions": [
@@ -10562,7 +10995,8 @@
         "Skep",
         "Clover"
       ]
-    }
+    },
+    "guards": {}
   },
   {
     "name": "Food Preservers",
@@ -10726,7 +11160,8 @@
         "Salt",
         "Pickle"
       ]
-    }
+    },
+    "guards": {}
   },
   {
     "name": "Fish Smokehouses",
@@ -10885,7 +11320,8 @@
         "Kipper",
         "Eel"
       ]
-    }
+    },
+    "guards": {}
   },
   {
     "name": "Oil Presses",
@@ -10995,7 +11431,14 @@
         "Seed",
         "Flask"
       ]
-    }
+    },
+    "guards": {},
+    "rules": [
+      {
+        "boost_tag": "warm",
+        "strength": 2.0
+      }
+    ]
   },
   {
     "name": "Livestock Markets",
@@ -11010,6 +11453,10 @@
     "rules": [
       {
         "parameter": "trade_access",
+        "strength": 1.5
+      },
+      {
+        "boost_tag": "plains",
         "strength": 1.5
       }
     ],
@@ -11137,7 +11584,8 @@
         "Pen",
         "Drover"
       ]
-    }
+    },
+    "guards": {}
   },
   {
     "name": "Dovecotes",
@@ -11237,7 +11685,8 @@
         "Squab",
         "Loft"
       ]
-    }
+    },
+    "guards": {}
   },
   {
     "name": "Sawmills and Timber Yards",
@@ -11258,6 +11707,10 @@
         "boost_tag": "desert",
         "strength": 0.2,
         "note": "no timber nearby"
+      },
+      {
+        "boost_tag": "jungle",
+        "strength": 2.0
       }
     ],
     "professions": [
@@ -11403,7 +11856,8 @@
         "Beam",
         "Plank"
       ]
-    }
+    },
+    "guards": {}
   },
   {
     "name": "Charcoal Burners",
@@ -11516,7 +11970,8 @@
         "Clamp",
         "Ash"
       ]
-    }
+    },
+    "guards": {}
   },
   {
     "name": "Mines",
@@ -11538,6 +11993,18 @@
         "boost_tag": "underground",
         "strength": 5.0,
         "note": "rare without ore nearby"
+      },
+      {
+        "boost_tag": "hills",
+        "strength": 2.0
+      },
+      {
+        "boost_tag": "volcanic",
+        "strength": 2.0
+      },
+      {
+        "boost_tag": "mining-town",
+        "strength": 5.0
       }
     ],
     "professions": [
@@ -11675,6 +12142,13 @@
         "Ore",
         "Vein"
       ]
+    },
+    "guards": {
+      "count": [
+        0,
+        2
+      ],
+      "profession": "guard"
     }
   },
   {
@@ -11694,6 +12168,18 @@
       },
       {
         "boost_tag": "underground",
+        "strength": 2.0
+      },
+      {
+        "boost_tag": "hills",
+        "strength": 2.0
+      },
+      {
+        "boost_tag": "volcanic",
+        "strength": 2.0
+      },
+      {
+        "boost_tag": "mining-town",
         "strength": 2.0
       }
     ],
@@ -11808,7 +12294,8 @@
         "Block",
         "Cutting"
       ]
-    }
+    },
+    "guards": {}
   },
   {
     "name": "Smelters",
@@ -11827,6 +12314,14 @@
       },
       {
         "boost_tag": "underground",
+        "strength": 3.0
+      },
+      {
+        "boost_tag": "volcanic",
+        "strength": 1.5
+      },
+      {
+        "boost_tag": "mining-town",
         "strength": 3.0
       }
     ],
@@ -11941,6 +12436,13 @@
         "Slag",
         "Ingot"
       ]
+    },
+    "guards": {
+      "count": [
+        0,
+        1
+      ],
+      "profession": "guard"
     }
   },
   {
@@ -11961,6 +12463,18 @@
       {
         "boost_tag": "coastal",
         "strength": 2.0
+      },
+      {
+        "boost_tag": "lake",
+        "strength": 1.5
+      },
+      {
+        "boost_tag": "delta",
+        "strength": 1.5
+      },
+      {
+        "boost_tag": "polluted",
+        "strength": 0.6
       }
     ],
     "professions": [
@@ -12155,7 +12669,8 @@
         "Rose",
         "Fortune"
       ]
-    }
+    },
+    "guards": {}
   },
   {
     "name": "Whaling Stations",
@@ -12262,7 +12777,8 @@
         "Blubber",
         "Ambergris"
       ]
-    }
+    },
+    "guards": {}
   },
   {
     "name": "Saltworks",
@@ -12284,6 +12800,10 @@
         "boost_tag": "desert",
         "strength": 2.0,
         "note": "salt flats"
+      },
+      {
+        "boost_tag": "arid",
+        "strength": 1.5
       }
     ],
     "professions": [
@@ -12365,7 +12885,8 @@
         "Brine",
         "Pan"
       ]
-    }
+    },
+    "guards": {}
   },
   {
     "name": "Hunters and Trappers",
@@ -12385,6 +12906,18 @@
       {
         "boost_tag": "mountain",
         "strength": 1.5
+      },
+      {
+        "boost_tag": "jungle",
+        "strength": 2.0
+      },
+      {
+        "boost_tag": "tundra",
+        "strength": 2.0
+      },
+      {
+        "boost_tag": "arctic",
+        "strength": 2.0
       }
     ],
     "professions": [
@@ -12576,7 +13109,8 @@
         "dc": null
       }
     ],
-    "naming": {}
+    "naming": {},
+    "guards": {}
   },
   {
     "name": "Lime Kilns",
@@ -12695,7 +13229,8 @@
         "Kiln",
         "Chalk"
       ]
-    }
+    },
+    "guards": {}
   },
   {
     "name": "Brickworks",
@@ -12796,7 +13331,8 @@
         "Kiln",
         "Clay"
       ]
-    }
+    },
+    "guards": {}
   },
   {
     "name": "Bowyers and Fletchers",
@@ -12815,6 +13351,14 @@
       },
       {
         "boost_tag": "forest",
+        "strength": 1.5
+      },
+      {
+        "boost_tag": "fortress",
+        "strength": 1.5
+      },
+      {
+        "boost_tag": "monster-threatened",
         "strength": 1.5
       }
     ],
@@ -12935,7 +13479,8 @@
         "String",
         "Target"
       ]
-    }
+    },
+    "guards": {}
   },
   {
     "name": "Armorers",
@@ -12951,6 +13496,18 @@
       {
         "parameter": "militarization",
         "strength": 3.0
+      },
+      {
+        "boost_tag": "fortress",
+        "strength": 2.0
+      },
+      {
+        "boost_tag": "monster-threatened",
+        "strength": 1.5
+      },
+      {
+        "boost_tag": "war-torn",
+        "strength": 2.0
       }
     ],
     "professions": [
@@ -13052,7 +13609,8 @@
         "Vambrace",
         "Visor"
       ]
-    }
+    },
+    "guards": {}
   },
   {
     "name": "Weaponsmiths",
@@ -13068,6 +13626,18 @@
       {
         "parameter": "militarization",
         "strength": 3.0
+      },
+      {
+        "boost_tag": "fortress",
+        "strength": 2.0
+      },
+      {
+        "boost_tag": "monster-threatened",
+        "strength": 1.5
+      },
+      {
+        "boost_tag": "war-torn",
+        "strength": 2.0
       }
     ],
     "professions": [
@@ -13173,7 +13743,8 @@
         "Hilt",
         "Pommel"
       ]
-    }
+    },
+    "guards": {}
   },
   {
     "name": "Siege Workshops",
@@ -13190,6 +13761,14 @@
         "parameter": "militarization",
         "strength": 4.0,
         "note": "almost only in fortified, warlike places"
+      },
+      {
+        "boost_tag": "fortress",
+        "strength": 3.0
+      },
+      {
+        "boost_tag": "war-torn",
+        "strength": 2.0
       }
     ],
     "professions": [
@@ -13292,7 +13871,8 @@
         "Ram",
         "Trebuchet"
       ]
-    }
+    },
+    "guards": {}
   },
   {
     "name": "Wheelwrights and Cartwrights",
@@ -13307,6 +13887,10 @@
     "rules": [
       {
         "parameter": "trade_access",
+        "strength": 1.5
+      },
+      {
+        "boost_tag": "trade-route",
         "strength": 1.5
       }
     ],
@@ -13428,7 +14012,8 @@
         "Felloe",
         "Cart"
       ]
-    }
+    },
+    "guards": {}
   },
   {
     "name": "Shipyards",
@@ -13450,6 +14035,14 @@
       },
       {
         "parameter": "trade_access",
+        "strength": 1.5
+      },
+      {
+        "boost_tag": "island",
+        "strength": 1.5
+      },
+      {
+        "boost_tag": "port",
         "strength": 1.5
       }
     ],
@@ -13638,7 +14231,8 @@
         "Hull",
         "Rib"
       ]
-    }
+    },
+    "guards": {}
   },
   {
     "name": "Sailmakers",
@@ -13657,6 +14251,10 @@
       {
         "boost_tag": "coastal",
         "strength": 2.0
+      },
+      {
+        "boost_tag": "port",
+        "strength": 1.5
       }
     ],
     "professions": [
@@ -13758,7 +14356,8 @@
         "Topsail",
         "Wind"
       ]
-    }
+    },
+    "guards": {}
   },
   {
     "name": "Netmakers",
@@ -13873,7 +14472,8 @@
         "Knot",
         "Float"
       ]
-    }
+    },
+    "guards": {}
   },
   {
     "name": "Dyers",
@@ -13890,6 +14490,10 @@
         "boost_tag": "water",
         "strength": 1.3,
         "note": "dyeing needs plenty of water"
+      },
+      {
+        "boost_tag": "river",
+        "strength": 1.3
       }
     ],
     "professions": [
@@ -14042,7 +14646,8 @@
         "Vat",
         "Scarlet"
       ]
-    }
+    },
+    "guards": {}
   },
   {
     "name": "Leatherworkers",
@@ -14195,7 +14800,8 @@
         "Thong",
         "Hide"
       ]
-    }
+    },
+    "guards": {}
   },
   {
     "name": "Embroiderers and Lacemakers",
@@ -14211,6 +14817,10 @@
       {
         "parameter": "wealth",
         "strength": 2.0
+      },
+      {
+        "boost_tag": "capital",
+        "strength": 1.5
       }
     ],
     "professions": [
@@ -14315,7 +14925,8 @@
         "Rose",
         "Lily"
       ]
-    }
+    },
+    "guards": {}
   },
   {
     "name": "Basketmakers",
@@ -14418,7 +15029,14 @@
         "Basket",
         "Creel"
       ]
-    }
+    },
+    "guards": {},
+    "rules": [
+      {
+        "boost_tag": "marsh",
+        "strength": 2.0
+      }
+    ]
   },
   {
     "name": "Potteries",
@@ -14545,7 +15163,8 @@
         "Glaze",
         "Clay"
       ]
-    }
+    },
+    "guards": {}
   },
   {
     "name": "Glassworks",
@@ -14727,7 +15346,8 @@
         "Bottle",
         "Crystal"
       ]
-    }
+    },
+    "guards": {}
   },
   {
     "name": "Glaziers",
@@ -14839,7 +15459,8 @@
         "Lead",
         "Diamond Pane"
       ]
-    }
+    },
+    "guards": {}
   },
   {
     "name": "Papermills",
@@ -14860,6 +15481,10 @@
         "boost_tag": "water",
         "strength": 2.0,
         "note": "water-powered stamping mills"
+      },
+      {
+        "boost_tag": "university-town",
+        "strength": 1.5
       }
     ],
     "professions": [
@@ -15046,7 +15671,8 @@
         "Sheet",
         "Rag"
       ]
-    }
+    },
+    "guards": {}
   },
   {
     "name": "Parchment Makers",
@@ -15061,6 +15687,10 @@
     "rules": [
       {
         "parameter": "development",
+        "strength": 1.5
+      },
+      {
+        "boost_tag": "university-town",
         "strength": 1.5
       }
     ],
@@ -15244,7 +15874,8 @@
         "Scroll",
         "Frame"
       ]
-    }
+    },
+    "guards": {}
   },
   {
     "name": "Printing Houses",
@@ -15261,6 +15892,10 @@
         "parameter": "development",
         "strength": 4.0,
         "note": "a rare invention; common only in advanced places"
+      },
+      {
+        "boost_tag": "university-town",
+        "strength": 2.0
       }
     ],
     "professions": [
@@ -15462,7 +16097,8 @@
         "Broadsheet",
         "Wheel"
       ]
-    }
+    },
+    "guards": {}
   },
   {
     "name": "Engravers",
@@ -15630,6 +16266,13 @@
         "Plate",
         "Line"
       ]
+    },
+    "guards": {
+      "count": [
+        0,
+        1
+      ],
+      "profession": "guard"
     }
   },
   {
@@ -15795,7 +16438,8 @@
         "String",
         "Bow"
       ]
-    }
+    },
+    "guards": {}
   },
   {
     "name": "Tattooists",
@@ -15897,7 +16541,8 @@
         "Serpent",
         "Star"
       ]
-    }
+    },
+    "guards": {}
   },
   {
     "name": "Clockmakers",
@@ -16032,7 +16677,8 @@
         "Spring",
         "Dial"
       ]
-    }
+    },
+    "guards": {}
   },
   {
     "name": "Lens Grinders",
@@ -16049,6 +16695,10 @@
         "parameter": "development",
         "strength": 3.0,
         "note": "a rare invention"
+      },
+      {
+        "boost_tag": "university-town",
+        "strength": 1.5
       }
     ],
     "professions": [
@@ -16140,7 +16790,8 @@
         "Eye",
         "Spectacles"
       ]
-    }
+    },
+    "guards": {}
   },
   {
     "name": "Toymakers",
@@ -16281,7 +16932,8 @@
         "Kite",
         "Drum"
       ]
-    }
+    },
+    "guards": {}
   },
   {
     "name": "Soapmakers",
@@ -16404,7 +17056,8 @@
         "Bubble",
         "Lavender"
       ]
-    }
+    },
+    "guards": {}
   },
   {
     "name": "Coppersmiths and Tinsmiths",
@@ -16559,7 +17212,8 @@
         "Tankard",
         "Ladle"
       ]
-    }
+    },
+    "guards": {}
   },
   {
     "name": "Foundries",
@@ -16575,6 +17229,10 @@
       {
         "parameter": "development",
         "strength": 1.5
+      },
+      {
+        "boost_tag": "mining-town",
+        "strength": 2.0
       }
     ],
     "professions": [
@@ -16738,7 +17396,8 @@
         "Crucible",
         "Bronze"
       ]
-    }
+    },
+    "guards": {}
   },
   {
     "name": "Joiners and Cabinetmakers",
@@ -16909,7 +17568,8 @@
         "Panel",
         "Inlay"
       ]
-    }
+    },
+    "guards": {}
   },
   {
     "name": "Thatchers",
@@ -17008,7 +17668,8 @@
         "Ridge",
         "Spar"
       ]
-    }
+    },
+    "guards": {}
   },
   {
     "name": "Perfumers",
@@ -17024,6 +17685,26 @@
       {
         "parameter": "wealth",
         "strength": 2.0
+      },
+      {
+        "boost_tag": "jungle",
+        "strength": 1.3
+      },
+      {
+        "boost_tag": "warm",
+        "strength": 1.3
+      },
+      {
+        "boost_tag": "tropical",
+        "strength": 1.5
+      },
+      {
+        "boost_tag": "capital",
+        "strength": 1.3
+      },
+      {
+        "boost_tag": "war-torn",
+        "strength": 0.5
       }
     ],
     "professions": [
@@ -17158,7 +17839,8 @@
         "Phial",
         "Myrrh"
       ]
-    }
+    },
+    "guards": {}
   },
   {
     "name": "Wigmakers",
@@ -17174,6 +17856,10 @@
       {
         "parameter": "wealth",
         "strength": 2.0
+      },
+      {
+        "boost_tag": "capital",
+        "strength": 1.5
       }
     ],
     "professions": [
@@ -17314,7 +18000,8 @@
         "Powder",
         "Lock"
       ]
-    }
+    },
+    "guards": {}
   },
   {
     "name": "General Stores",
@@ -17332,6 +18019,10 @@
         "parameter": "development",
         "strength": 0.5,
         "note": "specialist shops replace the general store"
+      },
+      {
+        "boost_tag": "boomtown",
+        "strength": 2.0
       }
     ],
     "professions": [
@@ -17535,7 +18226,8 @@
         "Crate",
         "Sack"
       ]
-    }
+    },
+    "guards": {}
   },
   {
     "name": "Street Vendors",
@@ -17551,6 +18243,14 @@
       {
         "parameter": "trade_access",
         "strength": 1.3
+      },
+      {
+        "boost_tag": "pilgrimage-site",
+        "strength": 1.5
+      },
+      {
+        "boost_tag": "boomtown",
+        "strength": 1.5
       }
     ],
     "professions": [
@@ -17740,7 +18440,8 @@
         "dc": null
       }
     ],
-    "naming": {}
+    "naming": {},
+    "guards": {}
   },
   {
     "name": "Salt Merchants",
@@ -17865,6 +18566,13 @@
         "Cellar",
         "Brine"
       ]
+    },
+    "guards": {
+      "count": [
+        0,
+        1
+      ],
+      "profession": "guard"
     }
   },
   {
@@ -17881,6 +18589,14 @@
       {
         "parameter": "trade_access",
         "strength": 2.0
+      },
+      {
+        "boost_tag": "trade-route",
+        "strength": 1.5
+      },
+      {
+        "boost_tag": "mining-town",
+        "strength": 1.3
       }
     ],
     "professions": [
@@ -18026,6 +18742,13 @@
         "Ducat",
         "Crown"
       ]
+    },
+    "guards": {
+      "count": [
+        1,
+        2
+      ],
+      "profession": "guard"
     }
   },
   {
@@ -18042,6 +18765,14 @@
       {
         "parameter": "wealth",
         "strength": 1.3
+      },
+      {
+        "boost_tag": "boomtown",
+        "strength": 1.5
+      },
+      {
+        "boost_tag": "declining",
+        "strength": 1.5
       }
     ],
     "professions": [
@@ -18163,6 +18894,13 @@
         "Pledge",
         "Scale"
       ]
+    },
+    "guards": {
+      "count": [
+        0,
+        2
+      ],
+      "profession": "guard"
     }
   },
   {
@@ -18188,6 +18926,18 @@
       {
         "parameter": "development",
         "strength": 1.5
+      },
+      {
+        "boost_tag": "frontier",
+        "strength": 0.6
+      },
+      {
+        "boost_tag": "war-torn",
+        "strength": 0.6
+      },
+      {
+        "boost_tag": "declining",
+        "strength": 0.6
       }
     ],
     "professions": [
@@ -18375,6 +19125,13 @@
         "Key",
         "Seal"
       ]
+    },
+    "guards": {
+      "count": [
+        2,
+        6
+      ],
+      "profession": "guard"
     }
   },
   {
@@ -18391,6 +19148,14 @@
       {
         "parameter": "trade_access",
         "strength": 2.5
+      },
+      {
+        "boost_tag": "trade-route",
+        "strength": 1.5
+      },
+      {
+        "boost_tag": "bandit-country",
+        "strength": 0.8
       }
     ],
     "professions": [
@@ -18587,6 +19352,13 @@
         "Caravel",
         "Bale"
       ]
+    },
+    "guards": {
+      "count": [
+        1,
+        3
+      ],
+      "profession": "guard"
     }
   },
   {
@@ -18607,6 +19379,10 @@
       {
         "parameter": "trade_access",
         "strength": 1.5
+      },
+      {
+        "boost_tag": "war-torn",
+        "strength": 0.6
       }
     ],
     "professions": [
@@ -18781,6 +19557,13 @@
         "Hammer",
         "Bid"
       ]
+    },
+    "guards": {
+      "count": [
+        1,
+        3
+      ],
+      "profession": "guard"
     }
   },
   {
@@ -18796,6 +19579,10 @@
     "rules": [
       {
         "parameter": "wealth",
+        "strength": 1.5
+      },
+      {
+        "boost_tag": "declining",
         "strength": 1.5
       }
     ],
@@ -18993,6 +19780,13 @@
         "Bust",
         "Shard"
       ]
+    },
+    "guards": {
+      "count": [
+        0,
+        1
+      ],
+      "profession": "guard"
     }
   },
   {
@@ -19008,6 +19802,18 @@
     "rules": [
       {
         "parameter": "trade_access",
+        "strength": 2.0
+      },
+      {
+        "boost_tag": "delta",
+        "strength": 1.3
+      },
+      {
+        "boost_tag": "trade-route",
+        "strength": 1.5
+      },
+      {
+        "boost_tag": "port",
         "strength": 2.0
       }
     ],
@@ -19133,6 +19939,13 @@
         "Hook",
         "Crane"
       ]
+    },
+    "guards": {
+      "count": [
+        1,
+        4
+      ],
+      "profession": "guard"
     }
   },
   {
@@ -19154,6 +19967,22 @@
         "boost_tag": "desert",
         "strength": 2.0,
         "note": "caravan routes"
+      },
+      {
+        "boost_tag": "island",
+        "strength": 0.3
+      },
+      {
+        "boost_tag": "oasis",
+        "strength": 3.0
+      },
+      {
+        "boost_tag": "arid",
+        "strength": 1.5
+      },
+      {
+        "boost_tag": "trade-route",
+        "strength": 2.5
       }
     ],
     "professions": [
@@ -19387,6 +20216,13 @@
         "Palm",
         "Well"
       ]
+    },
+    "guards": {
+      "count": [
+        1,
+        3
+      ],
+      "profession": "caravan-guard"
     }
   },
   {
@@ -19409,6 +20245,14 @@
       },
       {
         "parameter": "trade_access",
+        "strength": 2.0
+      },
+      {
+        "boost_tag": "delta",
+        "strength": 1.5
+      },
+      {
+        "boost_tag": "port",
         "strength": 2.0
       }
     ],
@@ -19543,6 +20387,13 @@
         "Star",
         "Wave"
       ]
+    },
+    "guards": {
+      "count": [
+        1,
+        3
+      ],
+      "profession": "guard"
     }
   },
   {
@@ -19567,6 +20418,10 @@
       {
         "parameter": "trade_access",
         "strength": 1.5
+      },
+      {
+        "boost_tag": "port",
+        "strength": 3.0
       }
     ],
     "professions": [
@@ -19740,7 +20595,14 @@
         "dc": null
       }
     ],
-    "naming": {}
+    "naming": {},
+    "guards": {
+      "count": [
+        0,
+        2
+      ],
+      "profession": "guard"
+    }
   },
   {
     "name": "Ship Chandlers",
@@ -19758,6 +20620,10 @@
       },
       {
         "boost_tag": "coastal",
+        "strength": 2.0
+      },
+      {
+        "boost_tag": "port",
         "strength": 2.0
       }
     ],
@@ -19886,7 +20752,8 @@
         "Compass",
         "Oar"
       ]
-    }
+    },
+    "guards": {}
   },
   {
     "name": "Toll Houses",
@@ -19902,6 +20769,14 @@
       {
         "parameter": "trade_access",
         "strength": 1.5
+      },
+      {
+        "boost_tag": "river",
+        "strength": 1.3
+      },
+      {
+        "boost_tag": "trade-route",
+        "strength": 2.0
       }
     ],
     "professions": [
@@ -20080,7 +20955,8 @@
         "dc": null
       }
     ],
-    "naming": {}
+    "naming": {},
+    "guards": {}
   },
   {
     "name": "Adventurers' Outfitters",
@@ -20311,7 +21187,22 @@
         "Torch",
         "Pick"
       ]
-    }
+    },
+    "guards": {},
+    "rules": [
+      {
+        "boost_tag": "frontier",
+        "strength": 2.0
+      },
+      {
+        "boost_tag": "monster-threatened",
+        "strength": 2.0
+      },
+      {
+        "boost_tag": "boomtown",
+        "strength": 1.3
+      }
+    ]
   },
   {
     "name": "Livery Stables",
@@ -20330,6 +21221,18 @@
       },
       {
         "parameter": "militarization",
+        "strength": 1.3
+      },
+      {
+        "boost_tag": "island",
+        "strength": 0.6
+      },
+      {
+        "boost_tag": "trade-route",
+        "strength": 2.0
+      },
+      {
+        "boost_tag": "boomtown",
         "strength": 1.3
       }
     ],
@@ -20483,7 +21386,8 @@
         "Stallion",
         "Horseshoe"
       ]
-    }
+    },
+    "guards": {}
   },
   {
     "name": "Stud Farms",
@@ -20503,6 +21407,14 @@
       {
         "parameter": "militarization",
         "strength": 1.5
+      },
+      {
+        "boost_tag": "plains",
+        "strength": 2.0
+      },
+      {
+        "boost_tag": "marsh",
+        "strength": 0.5
       }
     ],
     "professions": [
@@ -20643,7 +21555,8 @@
         "Foal",
         "Paddock"
       ]
-    }
+    },
+    "guards": {}
   },
   {
     "name": "Kennels",
@@ -20824,7 +21737,8 @@
         "Pup",
         "Collar"
       ]
-    }
+    },
+    "guards": {}
   },
   {
     "name": "Animal Healers",
@@ -20975,7 +21889,8 @@
         "Salve",
         "Hoof"
       ]
-    }
+    },
+    "guards": {}
   },
   {
     "name": "Carriage Services",
@@ -20990,6 +21905,10 @@
     "rules": [
       {
         "parameter": "wealth",
+        "strength": 1.5
+      },
+      {
+        "boost_tag": "capital",
         "strength": 1.5
       }
     ],
@@ -21084,7 +22003,8 @@
         "Whip",
         "Post Horn"
       ]
-    }
+    },
+    "guards": {}
   },
   {
     "name": "Boatmen and Ferries",
@@ -21099,6 +22019,18 @@
     "rules": [
       {
         "requires_tag": "water"
+      },
+      {
+        "boost_tag": "island",
+        "strength": 1.5
+      },
+      {
+        "boost_tag": "river",
+        "strength": 2.0
+      },
+      {
+        "boost_tag": "lake",
+        "strength": 1.5
       }
     ],
     "professions": [
@@ -21214,7 +22146,8 @@
         "Willow",
         "Swan"
       ]
-    }
+    },
+    "guards": {}
   },
   {
     "name": "Couriers",
@@ -21230,6 +22163,14 @@
       {
         "parameter": "trade_access",
         "strength": 1.5
+      },
+      {
+        "boost_tag": "trade-route",
+        "strength": 1.5
+      },
+      {
+        "boost_tag": "bandit-country",
+        "strength": 0.7
       }
     ],
     "professions": [
@@ -21356,7 +22297,8 @@
         "Feather",
         "Hawk"
       ]
-    }
+    },
+    "guards": {}
   },
   {
     "name": "Guides",
@@ -21380,6 +22322,26 @@
       {
         "boost_tag": "forest",
         "strength": 1.5
+      },
+      {
+        "boost_tag": "jungle",
+        "strength": 2.0
+      },
+      {
+        "boost_tag": "marsh",
+        "strength": 1.5
+      },
+      {
+        "boost_tag": "trade-route",
+        "strength": 1.5
+      },
+      {
+        "boost_tag": "frontier",
+        "strength": 1.5
+      },
+      {
+        "boost_tag": "pilgrimage-site",
+        "strength": 1.3
       }
     ],
     "professions": [
@@ -21470,7 +22432,8 @@
         "dc": null
       }
     ],
-    "naming": {}
+    "naming": {},
+    "guards": {}
   },
   {
     "name": "Laundries",
@@ -21578,7 +22541,8 @@
         "Mangle",
         "Line"
       ]
-    }
+    },
+    "guards": {}
   },
   {
     "name": "Chimney Sweeps",
@@ -21661,7 +22625,8 @@
         "dc": null
       }
     ],
-    "naming": {}
+    "naming": {},
+    "guards": {}
   },
   {
     "name": "Ratcatchers",
@@ -21759,7 +22724,18 @@
         "dc": null
       }
     ],
-    "naming": {}
+    "naming": {},
+    "guards": {},
+    "rules": [
+      {
+        "boost_tag": "marsh",
+        "strength": 1.5
+      },
+      {
+        "boost_tag": "plague",
+        "strength": 2.0
+      }
+    ]
   },
   {
     "name": "Street Cleaners",
@@ -21774,6 +22750,10 @@
     "rules": [
       {
         "parameter": "development",
+        "strength": 1.5
+      },
+      {
+        "boost_tag": "polluted",
         "strength": 1.5
       }
     ],
@@ -21878,7 +22858,8 @@
         "dc": null
       }
     ],
-    "naming": {}
+    "naming": {},
+    "guards": {}
   },
   {
     "name": "Undertakers",
@@ -22086,7 +23067,22 @@
         "Candle",
         "Shroud"
       ]
-    }
+    },
+    "guards": {},
+    "rules": [
+      {
+        "boost_tag": "haunted",
+        "strength": 2.0
+      },
+      {
+        "boost_tag": "war-torn",
+        "strength": 2.0
+      },
+      {
+        "boost_tag": "plague",
+        "strength": 3.0
+      }
+    ]
   },
   {
     "name": "Well Diggers and Plumbers",
@@ -22102,6 +23098,14 @@
       {
         "boost_tag": "desert",
         "strength": 1.5
+      },
+      {
+        "boost_tag": "oasis",
+        "strength": 2.0
+      },
+      {
+        "boost_tag": "arid",
+        "strength": 2.0
       }
     ],
     "professions": [
@@ -22275,7 +23279,8 @@
         "Bucket",
         "Pump"
       ]
-    }
+    },
+    "guards": {}
   },
   {
     "name": "Aqueducts and Cisterns",
@@ -22291,6 +23296,10 @@
       {
         "parameter": "development",
         "strength": 3.0
+      },
+      {
+        "boost_tag": "arid",
+        "strength": 1.5
       }
     ],
     "professions": [
@@ -22450,7 +23459,8 @@
         "dc": null
       }
     ],
-    "naming": {}
+    "naming": {},
+    "guards": {}
   },
   {
     "name": "Fire Wardens",
@@ -22555,7 +23565,8 @@
         "dc": null
       }
     ],
-    "naming": {}
+    "naming": {},
+    "guards": {}
   },
   {
     "name": "Midwives",
@@ -22673,7 +23684,8 @@
         "dc": null
       }
     ],
-    "naming": {}
+    "naming": {},
+    "guards": {}
   },
   {
     "name": "Nurses",
@@ -22689,6 +23701,10 @@
       {
         "parameter": "wealth",
         "strength": 1.5
+      },
+      {
+        "boost_tag": "plague",
+        "strength": 2.0
       }
     ],
     "professions": [
@@ -22818,7 +23834,8 @@
         "dc": null
       }
     ],
-    "naming": {}
+    "naming": {},
+    "guards": {}
   },
   {
     "name": "Apothecaries",
@@ -22835,6 +23852,22 @@
       {
         "parameter": "development",
         "strength": 1.5
+      },
+      {
+        "boost_tag": "marsh",
+        "strength": 1.3
+      },
+      {
+        "boost_tag": "tropical",
+        "strength": 1.3
+      },
+      {
+        "boost_tag": "plague",
+        "strength": 2.0
+      },
+      {
+        "boost_tag": "polluted",
+        "strength": 1.3
       }
     ],
     "professions": [
@@ -23046,7 +24079,8 @@
         "Herb",
         "Jar"
       ]
-    }
+    },
+    "guards": {}
   },
   {
     "name": "Herbalists",
@@ -23064,6 +24098,18 @@
         "parameter": "development",
         "strength": 0.7,
         "note": "folk remedies where doctors are scarce"
+      },
+      {
+        "boost_tag": "jungle",
+        "strength": 2.0
+      },
+      {
+        "boost_tag": "marsh",
+        "strength": 2.0
+      },
+      {
+        "boost_tag": "plague",
+        "strength": 1.5
       }
     ],
     "professions": [
@@ -23271,7 +24317,8 @@
         "Mandrake",
         "Willow"
       ]
-    }
+    },
+    "guards": {}
   },
   {
     "name": "Hospitals",
@@ -23293,6 +24340,18 @@
         "parameter": "religiosity",
         "strength": 1.5,
         "note": "often run by temples"
+      },
+      {
+        "boost_tag": "holy-city",
+        "strength": 1.5
+      },
+      {
+        "boost_tag": "war-torn",
+        "strength": 2.0
+      },
+      {
+        "boost_tag": "plague",
+        "strength": 2.0
       }
     ],
     "professions": [
@@ -23495,7 +24554,8 @@
         "The {family} {trade}",
         "{trade} of {word}"
       ]
-    }
+    },
+    "guards": {}
   },
   {
     "name": "Almshouses",
@@ -23515,6 +24575,22 @@
       {
         "parameter": "wealth",
         "strength": 1.3
+      },
+      {
+        "boost_tag": "pilgrimage-site",
+        "strength": 1.5
+      },
+      {
+        "boost_tag": "holy-city",
+        "strength": 1.5
+      },
+      {
+        "boost_tag": "war-torn",
+        "strength": 1.5
+      },
+      {
+        "boost_tag": "plague",
+        "strength": 1.5
       }
     ],
     "professions": [
@@ -23706,7 +24782,8 @@
         "{trade} of {word}",
         "The {word} {trade}"
       ]
-    }
+    },
+    "guards": {}
   },
   {
     "name": "Pilgrim Hospices",
@@ -23722,6 +24799,14 @@
       {
         "parameter": "religiosity",
         "strength": 2.5
+      },
+      {
+        "boost_tag": "pilgrimage-site",
+        "strength": 3.0
+      },
+      {
+        "boost_tag": "holy-city",
+        "strength": 2.0
       }
     ],
     "professions": [
@@ -23898,7 +24983,8 @@
         "{place} {trade}",
         "The {word} {trade}"
       ]
-    }
+    },
+    "guards": {}
   },
   {
     "name": "Schools",
@@ -23915,6 +25001,10 @@
       {
         "parameter": "development",
         "strength": 2.0
+      },
+      {
+        "boost_tag": "university-town",
+        "strength": 3.0
       }
     ],
     "professions": [
@@ -24059,7 +25149,8 @@
         "The {word} {trade}",
         "{compound} {trade}"
       ]
-    }
+    },
+    "guards": {}
   },
   {
     "name": "Libraries",
@@ -24076,6 +25167,10 @@
       {
         "parameter": "development",
         "strength": 2.5
+      },
+      {
+        "boost_tag": "university-town",
+        "strength": 3.0
       }
     ],
     "professions": [
@@ -24284,6 +25379,13 @@
         "The {word} {trade}",
         "The {adj} {word}"
       ]
+    },
+    "guards": {
+      "count": [
+        0,
+        1
+      ],
+      "profession": "guard"
     }
   },
   {
@@ -24304,6 +25406,18 @@
       {
         "parameter": "magic",
         "strength": 1.5
+      },
+      {
+        "boost_tag": "planar",
+        "strength": 1.5
+      },
+      {
+        "boost_tag": "university-town",
+        "strength": 2.5
+      },
+      {
+        "boost_tag": "magical-nexus",
+        "strength": 2.0
       }
     ],
     "professions": [
@@ -24488,7 +25602,8 @@
         "Lamp",
         "Globe"
       ]
-    }
+    },
+    "guards": {}
   },
   {
     "name": "Astrologers",
@@ -24504,6 +25619,10 @@
       {
         "parameter": "magic",
         "strength": 1.5
+      },
+      {
+        "boost_tag": "magical-nexus",
+        "strength": 2.0
       }
     ],
     "professions": [
@@ -24596,7 +25715,8 @@
         "Sphere",
         "Astrolabe"
       ]
-    }
+    },
+    "guards": {}
   },
   {
     "name": "Cartographers",
@@ -24615,6 +25735,10 @@
       },
       {
         "parameter": "development",
+        "strength": 1.5
+      },
+      {
+        "boost_tag": "university-town",
         "strength": 1.5
       }
     ],
@@ -24724,7 +25848,8 @@
         "Map",
         "Meridian"
       ]
-    }
+    },
+    "guards": {}
   },
   {
     "name": "Surveyors",
@@ -24842,7 +25967,8 @@
         "Staff",
         "Theodolite"
       ]
-    }
+    },
+    "guards": {}
   },
   {
     "name": "Architects and Engineers",
@@ -24862,6 +25988,10 @@
       {
         "parameter": "wealth",
         "strength": 1.3
+      },
+      {
+        "boost_tag": "declining",
+        "strength": 0.5
       }
     ],
     "professions": [
@@ -24981,7 +26111,8 @@
         "Column",
         "Plumb"
       ]
-    }
+    },
+    "guards": {}
   },
   {
     "name": "Advocates",
@@ -25001,6 +26132,10 @@
       {
         "parameter": "wealth",
         "strength": 1.3
+      },
+      {
+        "boost_tag": "capital",
+        "strength": 2.0
       }
     ],
     "professions": [
@@ -25177,7 +26312,8 @@
         "Gavel",
         "Quill"
       ]
-    }
+    },
+    "guards": {}
   },
   {
     "name": "Notaries",
@@ -25193,6 +26329,10 @@
       {
         "parameter": "development",
         "strength": 1.3
+      },
+      {
+        "boost_tag": "capital",
+        "strength": 1.5
       }
     ],
     "professions": [
@@ -25364,7 +26504,8 @@
         "Wax",
         "Ribbon"
       ]
-    }
+    },
+    "guards": {}
   },
   {
     "name": "Alchemists",
@@ -25384,6 +26525,18 @@
       {
         "parameter": "development",
         "strength": 1.3
+      },
+      {
+        "boost_tag": "volcanic",
+        "strength": 1.5
+      },
+      {
+        "boost_tag": "planar",
+        "strength": 1.5
+      },
+      {
+        "boost_tag": "magical-nexus",
+        "strength": 2.0
       }
     ],
     "professions": [
@@ -25591,6 +26744,13 @@
         "Phial",
         "Athanor"
       ]
+    },
+    "guards": {
+      "count": [
+        0,
+        1
+      ],
+      "profession": "guard"
     }
   },
   {
@@ -25607,6 +26767,14 @@
       {
         "parameter": "magic",
         "strength": 3.0
+      },
+      {
+        "boost_tag": "planar",
+        "strength": 2.0
+      },
+      {
+        "boost_tag": "magical-nexus",
+        "strength": 2.0
       }
     ],
     "professions": [
@@ -25755,7 +26923,8 @@
         "Spark",
         "Sigil"
       ]
-    }
+    },
+    "guards": {}
   },
   {
     "name": "Enchanters' Workshops",
@@ -25771,6 +26940,14 @@
       {
         "parameter": "magic",
         "strength": 4.0
+      },
+      {
+        "boost_tag": "planar",
+        "strength": 2.0
+      },
+      {
+        "boost_tag": "magical-nexus",
+        "strength": 2.5
       }
     ],
     "professions": [
@@ -25933,6 +27110,13 @@
         "Wand",
         "Star"
       ]
+    },
+    "guards": {
+      "count": [
+        1,
+        3
+      ],
+      "profession": "guard"
     }
   },
   {
@@ -25953,6 +27137,14 @@
       {
         "parameter": "development",
         "strength": 2.0
+      },
+      {
+        "boost_tag": "university-town",
+        "strength": 2.0
+      },
+      {
+        "boost_tag": "magical-nexus",
+        "strength": 2.5
       }
     ],
     "professions": [
@@ -26145,6 +27337,13 @@
         "{compound} {trade}",
         "The {family} {trade}"
       ]
+    },
+    "guards": {
+      "count": [
+        1,
+        3
+      ],
+      "profession": "guard"
     }
   },
   {
@@ -26165,6 +27364,14 @@
       {
         "parameter": "wealth",
         "strength": 1.5
+      },
+      {
+        "boost_tag": "planar",
+        "strength": 2.0
+      },
+      {
+        "boost_tag": "magical-nexus",
+        "strength": 2.0
       }
     ],
     "professions": [
@@ -26345,6 +27552,13 @@
         "{place} {trade}",
         "The {colour} {word}"
       ]
+    },
+    "guards": {
+      "count": [
+        1,
+        2
+      ],
+      "profession": "guard"
     }
   },
   {
@@ -26365,6 +27579,22 @@
       {
         "parameter": "development",
         "strength": 1.5
+      },
+      {
+        "boost_tag": "frontier",
+        "strength": 0.6
+      },
+      {
+        "boost_tag": "war-torn",
+        "strength": 0.4
+      },
+      {
+        "boost_tag": "plague",
+        "strength": 0.5
+      },
+      {
+        "boost_tag": "declining",
+        "strength": 0.7
       }
     ],
     "professions": [
@@ -26562,7 +27792,8 @@
         "The {place} {trade}",
         "The {family} {trade}"
       ]
-    }
+    },
+    "guards": {}
   },
   {
     "name": "Music Halls",
@@ -26756,7 +27987,8 @@
         "Bell",
         "Lark"
       ]
-    }
+    },
+    "guards": {}
   },
   {
     "name": "Circuses",
@@ -26944,7 +28176,8 @@
         "Stars",
         "Jugglers"
       ]
-    }
+    },
+    "guards": {}
   },
   {
     "name": "Arenas",
@@ -27155,7 +28388,8 @@
         "The {adj} {word}",
         "{compound} {trade}"
       ]
-    }
+    },
+    "guards": {}
   },
   {
     "name": "Gambling Halls",
@@ -27171,6 +28405,14 @@
       {
         "parameter": "wealth",
         "strength": 1.3
+      },
+      {
+        "boost_tag": "holy-city",
+        "strength": 0.5
+      },
+      {
+        "boost_tag": "boomtown",
+        "strength": 2.0
       }
     ],
     "professions": [
@@ -27351,6 +28593,13 @@
         "Wheel",
         "Coin"
       ]
+    },
+    "guards": {
+      "count": [
+        1,
+        3
+      ],
+      "profession": "guard"
     }
   },
   {
@@ -27367,6 +28616,22 @@
       {
         "parameter": "trade_access",
         "strength": 1.3
+      },
+      {
+        "boost_tag": "port",
+        "strength": 1.5
+      },
+      {
+        "boost_tag": "mining-town",
+        "strength": 1.3
+      },
+      {
+        "boost_tag": "holy-city",
+        "strength": 0.5
+      },
+      {
+        "boost_tag": "boomtown",
+        "strength": 2.0
       }
     ],
     "professions": [
@@ -27542,6 +28807,13 @@
         "Moon",
         "Garter"
       ]
+    },
+    "guards": {
+      "count": [
+        1,
+        2
+      ],
+      "profession": "guard"
     }
   },
   {
@@ -27559,6 +28831,10 @@
       {
         "parameter": "development",
         "strength": 1.5
+      },
+      {
+        "boost_tag": "capital",
+        "strength": 3.0
       }
     ],
     "professions": [
@@ -27738,7 +29014,14 @@
         "dc": null
       }
     ],
-    "naming": {}
+    "naming": {},
+    "guards": {
+      "count": [
+        0,
+        2
+      ],
+      "profession": "guard"
+    }
   },
   {
     "name": "Courts of Law",
@@ -27755,6 +29038,10 @@
       {
         "parameter": "development",
         "strength": 1.5
+      },
+      {
+        "boost_tag": "capital",
+        "strength": 2.5
       }
     ],
     "professions": [
@@ -27929,7 +29216,14 @@
         "dc": null
       }
     ],
-    "naming": {}
+    "naming": {},
+    "guards": {
+      "count": [
+        1,
+        2
+      ],
+      "profession": "guard"
+    }
   },
   {
     "name": "Tax and Customs Offices",
@@ -27945,6 +29239,18 @@
     "rules": [
       {
         "parameter": "trade_access",
+        "strength": 1.5
+      },
+      {
+        "boost_tag": "capital",
+        "strength": 2.0
+      },
+      {
+        "boost_tag": "port",
+        "strength": 1.5
+      },
+      {
+        "boost_tag": "occupied",
         "strength": 1.5
       }
     ],
@@ -28115,7 +29421,14 @@
         "dc": null
       }
     ],
-    "naming": {}
+    "naming": {},
+    "guards": {
+      "count": [
+        1,
+        3
+      ],
+      "profession": "guard"
+    }
   },
   {
     "name": "Guild Halls",
@@ -28313,7 +29626,8 @@
         "dc": null
       }
     ],
-    "naming": {}
+    "naming": {},
+    "guards": {}
   },
   {
     "name": "Prisons",
@@ -28330,6 +29644,14 @@
       {
         "parameter": "militarization",
         "strength": 1.5
+      },
+      {
+        "boost_tag": "fortress",
+        "strength": 1.5
+      },
+      {
+        "boost_tag": "occupied",
+        "strength": 2.0
       }
     ],
     "professions": [
@@ -28399,7 +29721,8 @@
         "dc": null
       }
     ],
-    "naming": {}
+    "naming": {},
+    "guards": {}
   },
   {
     "name": "Watch Houses",
@@ -28487,7 +29810,8 @@
         "dc": null
       }
     ],
-    "naming": {}
+    "naming": {},
+    "guards": {}
   },
   {
     "name": "Garrisons and Barracks",
@@ -28504,6 +29828,22 @@
         "parameter": "militarization",
         "strength": 3.0,
         "note": "soldiers are stationed where the settlement is militarized"
+      },
+      {
+        "boost_tag": "frontier",
+        "strength": 2.0
+      },
+      {
+        "boost_tag": "fortress",
+        "strength": 3.0
+      },
+      {
+        "boost_tag": "war-torn",
+        "strength": 2.0
+      },
+      {
+        "boost_tag": "occupied",
+        "strength": 2.5
       }
     ],
     "professions": [
@@ -28627,7 +29967,8 @@
         "dc": null
       }
     ],
-    "naming": {}
+    "naming": {},
+    "guards": {}
   },
   {
     "name": "Militia Halls",
@@ -28643,6 +29984,18 @@
       {
         "parameter": "militarization",
         "strength": 2.0
+      },
+      {
+        "boost_tag": "fortress",
+        "strength": 1.5
+      },
+      {
+        "boost_tag": "monster-threatened",
+        "strength": 2.0
+      },
+      {
+        "boost_tag": "occupied",
+        "strength": 0.4
       }
     ],
     "professions": [
@@ -28772,7 +30125,8 @@
         "dc": null
       }
     ],
-    "naming": {}
+    "naming": {},
+    "guards": {}
   },
   {
     "name": "Gatehouses and Watchtowers",
@@ -28788,6 +30142,22 @@
       {
         "parameter": "militarization",
         "strength": 2.0
+      },
+      {
+        "boost_tag": "frontier",
+        "strength": 2.0
+      },
+      {
+        "boost_tag": "fortress",
+        "strength": 3.0
+      },
+      {
+        "boost_tag": "monster-threatened",
+        "strength": 2.0
+      },
+      {
+        "boost_tag": "bandit-country",
+        "strength": 1.5
       }
     ],
     "professions": [
@@ -28848,7 +30218,8 @@
         "dc": null
       }
     ],
-    "naming": {}
+    "naming": {},
+    "guards": {}
   },
   {
     "name": "Mercenary Companies",
@@ -28868,6 +30239,22 @@
       {
         "parameter": "wealth",
         "strength": 1.3
+      },
+      {
+        "boost_tag": "frontier",
+        "strength": 1.5
+      },
+      {
+        "boost_tag": "monster-threatened",
+        "strength": 2.0
+      },
+      {
+        "boost_tag": "bandit-country",
+        "strength": 2.0
+      },
+      {
+        "boost_tag": "war-torn",
+        "strength": 2.0
       }
     ],
     "professions": [
@@ -28998,7 +30385,8 @@
         "Spears",
         "Ravens"
       ]
-    }
+    },
+    "guards": {}
   },
   {
     "name": "Bodyguard Services",
@@ -29013,6 +30401,14 @@
     "rules": [
       {
         "parameter": "wealth",
+        "strength": 2.0
+      },
+      {
+        "boost_tag": "capital",
+        "strength": 2.0
+      },
+      {
+        "boost_tag": "bandit-country",
         "strength": 2.0
       }
     ],
@@ -29121,7 +30517,8 @@
         "The {adj} {word} {trade}",
         "The {word} {trade}"
       ]
-    }
+    },
+    "guards": {}
   },
   {
     "name": "Bounty Hunters",
@@ -29137,6 +30534,18 @@
       {
         "parameter": "militarization",
         "strength": 1.3
+      },
+      {
+        "boost_tag": "frontier",
+        "strength": 1.5
+      },
+      {
+        "boost_tag": "monster-threatened",
+        "strength": 1.5
+      },
+      {
+        "boost_tag": "bandit-country",
+        "strength": 2.0
       }
     ],
     "professions": [
@@ -29197,7 +30606,8 @@
         "Hawks",
         "Shadows"
       ]
-    }
+    },
+    "guards": {}
   },
   {
     "name": "Monster Hunters",
@@ -29221,6 +30631,26 @@
       {
         "boost_tag": "underground",
         "strength": 1.5
+      },
+      {
+        "boost_tag": "jungle",
+        "strength": 1.5
+      },
+      {
+        "boost_tag": "planar",
+        "strength": 2.0
+      },
+      {
+        "boost_tag": "frontier",
+        "strength": 1.5
+      },
+      {
+        "boost_tag": "haunted",
+        "strength": 2.0
+      },
+      {
+        "boost_tag": "monster-threatened",
+        "strength": 3.0
       }
     ],
     "professions": [
@@ -29322,7 +30752,8 @@
         "Torches",
         "Hounds"
       ]
-    }
+    },
+    "guards": {}
   },
   {
     "name": "Fences",
@@ -29341,6 +30772,22 @@
       },
       {
         "parameter": "trade_access",
+        "strength": 1.3
+      },
+      {
+        "boost_tag": "bandit-country",
+        "strength": 1.5
+      },
+      {
+        "boost_tag": "war-torn",
+        "strength": 1.5
+      },
+      {
+        "boost_tag": "occupied",
+        "strength": 1.5
+      },
+      {
+        "boost_tag": "declining",
         "strength": 1.3
       }
     ],
@@ -29527,7 +30974,8 @@
         "dc": null
       }
     ],
-    "naming": {}
+    "naming": {},
+    "guards": {}
   },
   {
     "name": "Smugglers",
@@ -29546,6 +30994,22 @@
       },
       {
         "boost_tag": "coastal",
+        "strength": 2.0
+      },
+      {
+        "boost_tag": "delta",
+        "strength": 1.5
+      },
+      {
+        "boost_tag": "port",
+        "strength": 1.5
+      },
+      {
+        "boost_tag": "frontier",
+        "strength": 1.3
+      },
+      {
+        "boost_tag": "occupied",
         "strength": 2.0
       }
     ],
@@ -29717,7 +31181,8 @@
         "dc": null
       }
     ],
-    "naming": {}
+    "naming": {},
+    "guards": {}
   },
   {
     "name": "Thieves' Guilds",
@@ -29738,6 +31203,10 @@
         "parameter": "militarization",
         "strength": 0.7,
         "note": "a strong watch keeps organized crime down"
+      },
+      {
+        "boost_tag": "occupied",
+        "strength": 1.5
       }
     ],
     "professions": [
@@ -29949,7 +31418,8 @@
         "Daggers",
         "Ravens"
       ]
-    }
+    },
+    "guards": {}
   },
   {
     "name": "Counterfeiters",
@@ -30134,7 +31604,8 @@
         "dc": null
       }
     ],
-    "naming": {}
+    "naming": {},
+    "guards": {}
   },
   {
     "name": "Spy Networks",
@@ -30150,6 +31621,18 @@
       {
         "parameter": "trade_access",
         "strength": 1.3
+      },
+      {
+        "boost_tag": "capital",
+        "strength": 2.0
+      },
+      {
+        "boost_tag": "frontier",
+        "strength": 1.5
+      },
+      {
+        "boost_tag": "occupied",
+        "strength": 2.0
       }
     ],
     "professions": [
@@ -30309,7 +31792,8 @@
         "dc": null
       }
     ],
-    "naming": {}
+    "naming": {},
+    "guards": {}
   },
   {
     "name": "Assassins' Guilds",
@@ -30325,6 +31809,10 @@
       {
         "parameter": "wealth",
         "strength": 1.5
+      },
+      {
+        "boost_tag": "holy-city",
+        "strength": 0.5
       }
     ],
     "professions": [
@@ -30514,7 +32002,8 @@
         "Silences",
         "Hands"
       ]
-    }
+    },
+    "guards": {}
   },
   {
     "name": "Shrines",
@@ -30533,6 +32022,18 @@
         "parameter": "religiosity",
         "strength": 1.5,
         "note": "more and bigger holy sites where faith matters"
+      },
+      {
+        "boost_tag": "pilgrimage-site",
+        "strength": 2.0
+      },
+      {
+        "boost_tag": "holy-city",
+        "strength": 1.5
+      },
+      {
+        "boost_tag": "haunted",
+        "strength": 1.5
       }
     ],
     "professions": [
@@ -30701,7 +32202,8 @@
         "dc": null
       }
     ],
-    "naming": {}
+    "naming": {},
+    "guards": {}
   },
   {
     "name": "Chapels",
@@ -30719,6 +32221,18 @@
         "parameter": "religiosity",
         "strength": 1.5,
         "note": "more and bigger holy sites where faith matters"
+      },
+      {
+        "boost_tag": "pilgrimage-site",
+        "strength": 1.5
+      },
+      {
+        "boost_tag": "holy-city",
+        "strength": 1.5
+      },
+      {
+        "boost_tag": "haunted",
+        "strength": 1.5
       }
     ],
     "professions": [
@@ -30899,7 +32413,8 @@
         "dc": null
       }
     ],
-    "naming": {}
+    "naming": {},
+    "guards": {}
   },
   {
     "name": "Temples",
@@ -30917,6 +32432,14 @@
         "parameter": "religiosity",
         "strength": 2.0,
         "note": "more and bigger holy sites where faith matters"
+      },
+      {
+        "boost_tag": "pilgrimage-site",
+        "strength": 1.5
+      },
+      {
+        "boost_tag": "holy-city",
+        "strength": 2.0
       }
     ],
     "professions": [
@@ -31114,7 +32637,8 @@
         "dc": null
       }
     ],
-    "naming": {}
+    "naming": {},
+    "guards": {}
   },
   {
     "name": "Great Temples and Cathedrals",
@@ -31132,6 +32656,10 @@
         "parameter": "religiosity",
         "strength": 2.0,
         "note": "more and bigger holy sites where faith matters"
+      },
+      {
+        "boost_tag": "holy-city",
+        "strength": 2.5
       }
     ],
     "professions": [
@@ -31332,7 +32860,14 @@
         "dc": null
       }
     ],
-    "naming": {}
+    "naming": {},
+    "guards": {
+      "count": [
+        0,
+        2
+      ],
+      "profession": "temple-guard"
+    }
   },
   {
     "name": "Monasteries and Abbeys",
@@ -31350,6 +32885,10 @@
         "parameter": "religiosity",
         "strength": 2.5,
         "note": "more and bigger holy sites where faith matters"
+      },
+      {
+        "boost_tag": "holy-city",
+        "strength": 2.0
       }
     ],
     "professions": [
@@ -31530,6 +33069,7 @@
         "dc": null
       }
     ],
-    "naming": {}
+    "naming": {},
+    "guards": {}
   }
 ]

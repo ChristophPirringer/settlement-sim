@@ -293,7 +293,8 @@ def build_sheet(person, catalog):
 
     return {
         "abilities": abilities, "mods": mods,
-        "hp": person.get("hit_points") or 0,
+        # Hit points: as stored, plus effects on them (a toad familiar's +3).
+        "hp": (person.get("hit_points") or 0) + total_bonus(effects, "hp"),
         "ac": {"total": ac_total, "armor": armor_bonus, "shield": shield_bonus, "dex": dex_to_ac,
                "size": size_mod, "natural": natural, "deflection": deflection, "misc": misc_ac,
                "touch": touch, "flat_footed": flat_footed},

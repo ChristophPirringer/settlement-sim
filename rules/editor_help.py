@@ -211,6 +211,10 @@ HELP = {
                                 "\"masterwork\": chance, \"kind\": optional}. Each business carries its own "
                                 "selection and prices; goods above the DMG gp limit of the community size are left out."),
                               []),
+    ("businesses", "guards"): (_("Guards on top of the staff, for businesses that deal in valuables: "
+                                 "{\"count\": [fewest, most], \"profession\": \"guard\"}; empty {} for none. The "
+                                 "number drawn grows by a quarter per step of the business's fortune and by up to 30 % "
+                                 "in a wealthy settlement (fewer in a poor one)."), []),
     ("businesses", "naming"): (_("How its businesses are named; empty {} for no names (temples, offices). "
                                  "{\"style\": sign (inns: The Drowsy Badger) / shop (The Silver Thimble) / house "
                                  "(House Ambrell, Corvin & Marsh) / band (The Grey Knives) / site (Blackcrag Quarry) / "
@@ -221,6 +225,36 @@ HELP = {
                                  "{family} {family2}."), []),
     ("businesses", "staff"): (_("Fewest and most people working at one business, owner included: "
                                 "[fewest, most], e.g. [2, 4]."), []),
+    # --- guilds ----------------------------------------------------------------
+    ("guilds", "businesses"): (_("The business type slugs of the guild's trades, e.g. [\"blacksmiths\", "
+                                 "\"locksmiths\"]. A business type belongs to one guild at most."), []),
+    # --- familiars -------------------------------------------------------------
+    ("familiars", "boost_tags"): (_("Settlement tags where masters choose this familiar twice as often, "
+                                    "e.g. [\"forest\", \"haunted\"]."), []),
+    ("familiars", "master_effects"): (_("What the master gains, as effects on their sheet: "
+                                        "[{\"target\": \"skill.move-silently\", \"bonus\": 3, \"type\": "
+                                        "\"untyped\"}]. Targets as for racial traits, and \"hp\" for hit "
+                                        "points; a \"condition\" makes it situational."), []),
+    ("familiars", "attacks"): (_("The creature's full attack: [{\"name\": \"Bite\", \"count\": 1, "
+                                 "\"bonus\": 4, \"kind\": \"melee\", \"damage\": \"1d3-4\"}], the bonus as "
+                                 "in its stat block. A familiar's bonus changes by its master's base attack "
+                                 "bonus minus the creature's."), []),
+    # --- resources -------------------------------------------------------------
+    ("resources", "terrains"): (_("Where it is found: a list of terrain and water tags (plains, hills, mountain, "
+                                  "forest, jungle, marsh, desert, tundra, volcanic, island, underground, planar, "
+                                  "river, lake, coastal, delta, oasis). Any one is enough; empty [] means anywhere."),
+                                []),
+    ("resources", "climates"): (_("The climates it is found in (arctic, cold, temperate, warm, tropical, arid); "
+                                  "any one is enough, empty [] means any."), []),
+    ("resources", "producers"): (_("Business type slugs that win or work it, e.g. [\"mines\", \"smelters\"]: "
+                                   "x1.5, x2 or x2.5 more of them where it is local, plentiful or abundant."), []),
+    ("resources", "users"): (_("Business type slugs that use it, e.g. [\"blacksmiths\"]: a few more of them "
+                               "where it is local (x1.15 to x1.45); where it is not, it counts as a need."), []),
+    ("resources", "goods"): (_("Words in the names of stock entries made from it, e.g. [\"iron\", \"nail\"]: "
+                               "whole words, any case. Those goods and dishes are cheaper where it is local and "
+                               "dearer where it must be imported."), []),
+    ("resources", "staple"): (_("Everyone needs it (grain, salt, timber): demand grows with the population, "
+                                "not only with the businesses that use it."), []),
     # --- items -----------------------------------------------------------------
     ("items", "stats"): (
         _("The numbers the category needs; other categories leave it {} or use only some keys."),

@@ -8,7 +8,9 @@ from django.utils.translation import gettext_lazy as _
 
 from engine.demographics import community_size
 from engine.marriage import may_have_children
-from engine.parameters import MAX_POPULATION, MIN_POPULATION, TAGS, with_defaults
+from engine.parameters import (
+    DERIVED_TAGS, MAX_POPULATION, MIN_POPULATION, TAG_GROUPS, TAGS, full_tags, shift_parameters, with_defaults,
+)
 from rules.models import Alignment
 
 # The largest seed we accept: it must fit in a PositiveIntegerField on every database.
@@ -56,6 +58,13 @@ class Settlement(models.Model):
         "rules.Race", blank=True, related_name="dominated_settlements"
     )
 
+    # Resources picked by hand: always local, suitable or not. With
+    # resources_only, no others are drawn (engine/resources.py).
+    chosen_resources = models.ManyToManyField(
+        "rules.Resource", blank=True, related_name="chosen_by"
+    )
+    resources_only = models.BooleanField(default=False)
+
     # A fingerprint of the inputs the stored people were generated from.
     # If the inputs change, the people are outdated (see world/generation.py).
     people_fingerprint = models.CharField(max_length=64, blank=True)
@@ -79,19 +88,28 @@ class Settlement(models.Model):
         except ValueError as error:
             raise ValidationError(f"Invalid parameters: {error}")
 
-        unknown = set(self.tags) - set(TAGS)
+        unknown = set(self.tags) - set(TAGS) - set(DERIVED_TAGS)
         if unknown:
             raise ValidationError(f"Unknown tag(s): {sorted(unknown)}")
+        if len(set(self.tags) & set(TAG_GROUPS["climate"][1])) > 1:
+            raise ValidationError("Choose one climate.")
 
     @property
-    def effective_parameters(self):
-        """All slider values, with 50 filled in for any that are missing."""
+    def chosen_parameters(self):
+        """The sliders as chosen, with 50 filled in for any that are missing."""
         return with_defaults(self.parameters)
 
     @property
+    def effective_parameters(self):
+        """The sliders as the generator uses them: as chosen, moved by the
+        settlement's conditions (engine.parameters.CONDITION_SHIFTS)."""
+        return shift_parameters(with_defaults(self.parameters), self.tag_set)
+
+    @property
     def tag_set(self):
-        """The tags as a set, the form the engine expects."""
-        return set(self.tags)
+        """The tags as a set, the form the engine expects: as chosen, plus
+        "water" for any water and the default climate (temperate)."""
+        return full_tags(self.tags)
 
     @property
     def size_class(self):
@@ -258,6 +276,10 @@ class Person(models.Model):
     # [{"level": 0, "count": 4, "domain": 0}, ...], "known": {"1": [slugs]},
     # "spellbook": {...}, "domains": ["sun", "healing"], "style": "prepared"}.
     spellcasting = models.JSONField(default=dict, blank=True)
+    # The slug of the person's familiar (rules.Familiar, engine/familiars.py),
+    # or empty. A slug, not a link: deleting a familiar from the rules leaves
+    # the person without its stat block rather than failing.
+    familiar = models.CharField(max_length=100, blank=True, default="")
 
     # Job (engine/employment.py): a profession, and for business staff the
     # business they work at. Commoners without a business job farm or labour;
@@ -389,6 +411,10 @@ class StockEntry(models.Model):
     dc = models.PositiveSmallIntegerField(null=True, blank=True)
     masterwork = models.BooleanField(default=False)
     item = models.ForeignKey("rules.Item", null=True, blank=True, on_delete=models.SET_NULL, related_name="+")
+    # "local": made from a local resource (cheaper); "import": from one the
+    # settlement lacks (dearer); "" neither (engine/resources.py).
+    origin = models.CharField(max_length=10, blank=True, default="",
+                              choices=[("", "—"), ("local", _("local")), ("import", _("imported"))])
 
     class Meta:
         ordering = ["business", "position"]
@@ -427,6 +453,9 @@ class Office(models.Model):
         Person, null=True, blank=True, on_delete=models.SET_NULL, related_name="former_offices")
     # Changed by hand (see Person.edited).
     edited = models.BooleanField(default=False)
+    # For a Guildmaster seat: the guild it heads (engine/guilds.py).
+    guild = models.ForeignKey("rules.Guild", null=True, blank=True, on_delete=models.PROTECT,
+                              related_name="offices")
 
     class Meta:
         ordering = ["role__name", "seat"]
@@ -436,3 +465,9 @@ class Office(models.Model):
 
     def __str__(self):
         return f"{self.role.name} #{self.seat}"
+
+    @property
+    def title(self):
+        """The role's name, with the guild for a guildmaster: "Guildmaster
+        (Smiths' Guild)"."""
+        return f"{self.role.name} ({self.guild.name})" if self.guild_id else self.role.name

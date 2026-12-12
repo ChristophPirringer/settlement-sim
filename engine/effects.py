@@ -33,7 +33,7 @@ ABILITY_TARGETS = ("ability.str", "ability.dex", "ability.con",
 
 FIXED_TARGETS = frozenset({
     *SAVES, "save.all", "ac", "attack", "initiative", "skill_points", "bonus_feats",
-    *ABILITY_TARGETS, "speed",
+    *ABILITY_TARGETS, "speed", "hp",
 })
 
 _SKILL_TARGET = re.compile(r"skill\.[a-z0-9]+(-[a-z0-9]+)*")

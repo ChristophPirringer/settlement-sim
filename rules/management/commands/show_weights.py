@@ -8,7 +8,7 @@ Examples:
 """
 from django.core.management.base import BaseCommand, CommandError
 
-from engine.parameters import with_defaults
+from engine.parameters import full_tags, shift_parameters, with_defaults
 from rules.weighting import class_weights, deity_weights
 
 
@@ -44,7 +44,9 @@ class Command(BaseCommand):
         except ValueError as error:
             raise CommandError(str(error))
 
-        tags = {t.strip() for t in options["tags"].split(",") if t.strip()}
+        # As a settlement would: derived tags added, sliders moved by conditions.
+        tags = full_tags(t.strip() for t in options["tags"].split(",") if t.strip())
+        parameters = shift_parameters(parameters, tags)
 
         compute = deity_weights if options["deities"] else class_weights
         weights = compute(parameters, tags)

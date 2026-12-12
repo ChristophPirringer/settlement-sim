@@ -1,0 +1,16 @@
+{% load i18n %}
+{# kind: "people", "businesses" or empty (both). #}
+<details class="import-box">
+  <summary>{% if kind == "people" %}{% trans "Import people" %}{% elif kind == "businesses" %}{% trans "Import businesses" %}{% else %}{% trans "Import people or businesses" %}{% endif %}</summary>
+  <form method="post" action="{% url 'world:import_into_settlement' settlement.pk %}" enctype="multipart/form-data">
+    {% csrf_token %}
+    <input type="hidden" name="kind" value="{{ kind|default:'' }}">
+    <p><input type="file" name="file" accept="{% if kind == 'people' %}.csv{% elif kind == 'businesses' %}.zip{% else %}.csv,.zip{% endif %}" required>
+      <button type="submit">{% trans "Import" %}</button></p>
+    <p class="muted">
+      {% if kind == "people" %}{% trans "A people CSV file (from \"Export people\" or a character's export), from any settlement. The people join this settlement with new numbers; family links are kept when both ends are in the file. Imported people count as edited by hand." %}
+      {% elif kind == "businesses" %}{% trans "A businesses ZIP file (from \"Export businesses\" or a business's export), from any settlement. The businesses join this settlement with their owners, staff and stock. Imported businesses and people count as edited by hand." %}
+      {% else %}{% trans "A people CSV file or a businesses ZIP file exported from any settlement. They join this settlement with new numbers; family links, workplaces and stock are kept when both ends are in the file. Imported people and businesses count as edited by hand." %}{% endif %}
+    </p>
+  </form>
+</details>

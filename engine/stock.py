@@ -30,7 +30,13 @@ Each business of the type carries its own selection:
 6. Quantities: goods and magic items are counted, plain goods by the
    dozen, rich ones one or two; a business doing badly has run out of
    some of them.
+7. Local resources (engine/resources.py, price_rules): goods and dishes
+   made from a local resource are cheaper and carried a little more often;
+   those made from a resource the settlement must import are dearer and
+   carried a little less often. Each row notes its "origin".
 """
+from engine.resources import AVAILABILITY_SHIFT, price_effect
+
 
 SIZE_GP_LIMIT = {             # DMG Table 5-2, gp
     "Thorp": 40, "Hamlet": 100, "Village": 200, "Small town": 800, "Large town": 3_000,
@@ -106,14 +112,15 @@ def _quantity(rng, tier, kind, fortune):
     return count
 
 
-def stock_for(rng, entries, catalog, size, wealth, magic, fortune):
+def stock_for(rng, entries, catalog, size, wealth, magic, fortune, prices=()):
     """The stock of one business: a list of rows ("name", "description",
     "tier", "kind", "unit", "price_cp", "quantity", "skill", "dc", "item",
     "masterwork"), goods first, then cheapest first within each kind.
 
     entries: the type's stock list; catalog: {slug: {"name", "description",
     "category", "group", "cost_cp"}} with the SRD items the draws may use;
-    size: the community size name; wealth, magic: the sliders (0-100)."""
+    size: the community size name; wealth, magic: the sliders (0-100);
+    prices: engine.resources.price_rules for the settlement."""
     limit = SIZE_GP_LIMIT[size] * 100
     chances = tier_chances(size, wealth, fortune)
     level = 1 + (wealth - 50) / 50 * PRICE_LEVEL_SPAN
@@ -121,9 +128,10 @@ def stock_for(rng, entries, catalog, size, wealth, magic, fortune):
     rows, skipped = [], []
 
     def add(base, tier, kind, jitter, **fields):
-        price = round_price(base * level * markup * rng.uniform(*jitter)) if base else 0
+        factor, origin = price_effect(prices, fields["name"], kind)
+        price = round_price(base * level * markup * factor * rng.uniform(*jitter)) if base else 0
         rows.append({"tier": tier, "kind": kind, "price_cp": price,
-                     "quantity": _quantity(rng, tier, kind, fortune), **fields})
+                     "quantity": _quantity(rng, tier, kind, fortune), "origin": origin, **fields})
 
     for entry in entries:
         if "name" in entry:
@@ -131,6 +139,8 @@ def stock_for(rng, entries, catalog, size, wealth, magic, fortune):
             if kind != "service" and entry["price_cp"] > limit:
                 continue
             chance = chances[entry["tier"]] + (0.1 if kind == "service" else 0)
+            origin = price_effect(prices, entry["name"], kind)[1]
+            chance += AVAILABILITY_SHIFT if origin == "local" else -AVAILABILITY_SHIFT if origin else 0
             if rng.random() >= chance:
                 skipped.append(entry)
                 continue

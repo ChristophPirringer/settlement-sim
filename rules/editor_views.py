@@ -146,3 +146,18 @@ def reset_run(request):
 
 
 KIND_LABELS = {kind.model: kind.label for kind in KINDS.values()}
+
+
+@superuser_required
+def settings_edit(request):
+    """The rules-wide settings (one row), such as the resource price strength."""
+    from .editor import SettingsForm
+    from .models import RulesSettings
+
+    settings = RulesSettings.current()
+    form = SettingsForm(request.POST or None, instance=settings)
+    if request.method == "POST" and form.is_valid():
+        form.save()
+        messages.success(request, _("The settings were saved."))
+        return redirect("rules:editor_index")
+    return render(request, "rules/editor/settings.html", {"form": form})

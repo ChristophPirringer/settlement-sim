@@ -25,7 +25,35 @@
       <div class="field">{{ field.as_field_group }}</div>
     {% endfor %}
 
-    <div class="field">{{ form.tags.as_field_group }}</div>
+    <h2>{% trans "Terrain and conditions" %}</h2>
+    <p class="muted">{% trans "Conditions also move some sliders when the settlement is generated, for example a fortress town is more militarised." %}</p>
+    <div class="tag-groups">
+      {% for field in form.tag_fields %}
+        <div class="field">{{ field.as_field_group }}</div>
+      {% endfor %}
+    </div>
+
+    <h2>{% trans "Local resources" %}</h2>
+    {{ form.chosen_resources.errors }}
+    <p class="muted">{{ form.chosen_resources.help_text }}</p>
+    <div class="field">{{ form.resources_only.as_field_group }}</div>
+    <details class="resource-picker"{% if form.chosen_resources.value %} open{% endif %}>
+      <summary>{% trans "Pick resources by hand" %}</summary>
+      <div class="resource-groups">
+        {% for label, resources in form.resource_groups %}
+          <fieldset>
+            <legend>{{ label }}</legend>
+            {% for resource, checked in resources %}
+              <label class="resource-option" title="{{ resource.description }}"
+                     data-terrains="{{ resource.terrains|join:' ' }}" data-climates="{{ resource.climates|join:' ' }}">
+                <input type="checkbox" name="{{ form.chosen_resources.html_name }}" value="{{ resource.pk }}"{% if checked %} checked{% endif %}>
+                {{ resource.name }}{% if resource.rarity != "common" %} <span class="muted">({{ resource.get_rarity_display|lower }})</span>{% endif %}
+              </label>
+            {% endfor %}
+          </fieldset>
+        {% endfor %}
+      </div>
+    </details>
 
     <p class="actions">
       <button type="submit">{% trans "Save" %}</button>
@@ -44,5 +72,30 @@
         output.textContent = slider.value;
       });
     });
+
+    // Grey out resources that do not fit the chosen terrain and climate
+    // (engine/resources.py, suitable). Cosmetic only: any can be picked.
+    function chosenTags() {
+      var tags = new Set();
+      document.querySelectorAll('input[name^="tags_"]:checked').forEach(function (box) { tags.add(box.value); });
+      if (!document.querySelector('input[name="tags_climate"]:checked')) { tags.add('temperate'); }
+      if (tags.has('island')) { tags.add('coastal'); }
+      return tags;
+    }
+    function fits(list, tags) {
+      var words = list.split(' ').filter(Boolean);
+      return !words.length || words.some(function (word) { return tags.has(word); });
+    }
+    function markResources() {
+      var tags = chosenTags();
+      document.querySelectorAll('.resource-option').forEach(function (label) {
+        var ok = fits(label.dataset.terrains, tags) && fits(label.dataset.climates, tags);
+        label.classList.toggle('unsuitable', !ok);
+      });
+    }
+    document.querySelectorAll('input[name^="tags_"]').forEach(function (box) {
+      box.addEventListener('change', markResources);
+    });
+    markResources();
   </script>
 {% endblock %}

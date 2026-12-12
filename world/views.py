@@ -11,7 +11,7 @@ from django.utils.translation import gettext_lazy
 from django.views.decorators.http import require_POST
 
 from engine.character_sheet import sheet_skill_rows
-from engine.parameters import PARAMETERS
+from engine.parameters import PARAMETERS, TAG_GROUPS
 from rules.models import BusinessType, CharacterClass, Deity, Domain, Feat, Race, Spell
 
 from .forms import SettlementForm
@@ -23,7 +23,8 @@ from .sheet import character_sheet, equipment_summary, sheet_warnings
 from .sheet_pdf import SheetMissing, render_sheet
 from .couples import couple_stats
 from .previews import (
-    business_rows, class_counts, faith_counts, highest_levels, holy_site_rows, race_counts,
+    business_rows, class_counts, faith_counts, highest_levels, holy_site_rows, race_counts, resource_summary,
+    settlement_guilds,
 )
 
 PEOPLE_PER_PAGE = 50
@@ -69,6 +70,16 @@ def settlement_create(request):
     )
 
 
+def _columns(rows, count=3, minimum=6):
+    """rows split into up to count runs of about equal length, top to
+    bottom then left to right, for tables side by side; short lists stay
+    one table."""
+    rows = list(rows)
+    count = max(1, min(count, len(rows) // minimum or 1))
+    size = -(-len(rows) // count) if rows else 0
+    return [rows[i:i + size] for i in range(0, len(rows), size)] if rows else []
+
+
 @login_required
 def settlement_detail(request, pk):
     # The owner filter is the access control: someone else's settlement
@@ -86,6 +97,15 @@ def settlement_detail(request, pk):
     tops = highest_levels(settlement)
     for row in class_rows:
         row["highest_level"] = tops[row["slug"]]
+    # Once generated: the highest-level resident of each class, to link to.
+    best = {}
+    for slug, index, level in (Person.objects.filter(settlement=settlement, character_class__isnull=False)
+                               .order_by("-level", "index")
+                               .values_list("character_class__slug", "index", "level")):
+        best.setdefault(slug, (index + 1, level))
+    for row in class_rows:
+        if row["slug"] in best:
+            row["top_number"], row["top_level"] = best[row["slug"]]
 
     # Races: the dominant race(s) take a share set by the homogeneity slider;
     # the other races share the rest (world/previews.py, engine/races.py).
@@ -114,6 +134,18 @@ def settlement_detail(request, pk):
 
     # Businesses: how many of each kind the population supports (engine/businesses.py).
     businesses, businesses_ruled_out = business_rows(settlement)
+    # Holy sites grouped by deity: one short line per faith.
+    holy_sites = holy_site_rows(settlement, deity_counts)
+    holy_by_deity = {}
+    for row in holy_sites:
+        holy_by_deity.setdefault((row["deity_name"], row["deity"]), []).append(row)
+
+    # Local resources, the top 10 needs and surplus, what it is known for.
+    # Demand counts every business and holy site, as the generator does.
+    type_counts = {}
+    for row in businesses + holy_sites:
+        type_counts[row["slug"]] = type_counts.get(row["slug"], 0) + row["count"]
+    resources = resource_summary(settlement, type_counts)
 
     # The stored people: how many exist, and whether they still match the inputs.
     people_count = settlement.people.count()
@@ -126,11 +158,19 @@ def settlement_detail(request, pk):
     context = {
         "settlement": settlement,
         "leaders": leaders,
-        "sliders": [(PARAMETERS[name], value) for name, value in parameters.items()],
+        "leader_columns": _columns(leaders, minimum=4),
+        "sliders": [(PARAMETERS[name], settlement.chosen_parameters[name], value)
+                    for name, value in parameters.items()],
+        "tag_groups": [(_(label), [_(text) for slug, text in group.items() if slug in tags])
+                       for _key, (label, group) in TAG_GROUPS.items()],
         "race_rows": race_rows,
+        "resources": resources,
         "business_rows": businesses,
+        "business_columns": _columns(sorted(businesses, key=lambda row: row["name"])),
         "business_total": sum(row["count"] for row in businesses),
-        "holy_site_rows": holy_site_rows(settlement, deity_counts),
+        "holy_site_rows": holy_sites,
+        "holy_by_deity": sorted(holy_by_deity.items()),
+        "holy_site_total": sum(row["count"] for row in holy_sites),
         "businesses_ruled_out": businesses_ruled_out,
         "dominant_names": [race.name for race in dominant],
         "races_absent": races_absent,
@@ -381,8 +421,8 @@ def person_detail(request, pk, number):
     return render(request, "world/person_detail.html", {
         "settlement": settlement, "person": person, "family": family,
         "sheet": sheet, "status": life_status(person),
-        "offices": person.offices.select_related("role").order_by("role__name", "seat"),
-        "former_offices": person.former_offices.select_related("role").order_by("role__name"),
+        "offices": person.offices.select_related("role", "guild").order_by("role__name", "seat"),
+        "former_offices": person.former_offices.select_related("role", "guild").order_by("role__name"),
         "feats": feat_rows(person.feats or []),
         "magic": magic_view(person.spellcasting or {}),
         "warnings": sheet_warnings(person),
@@ -526,8 +566,10 @@ def business_detail(request, pk, business_id):
     for entry in business.stock.select_related("item"):
         sections.setdefault(entry.kind, []).append(entry)
     stock = [(labels.get(kind, kind), sections[kind]) for kind in StockEntry.Kind.values if kind in sections]
+    guild, guild_office = settlement_guilds(settlement).get(business.business_type.slug, (None, None))
     return render(request, "world/business_detail.html", {
         "settlement": settlement, "business": business, "staff": staff, "stock": stock,
+        "guild": guild, "guild_office": guild_office,
         "gp_limit": SIZE_GP_LIMIT[community_size(settlement.population)],
     })
 

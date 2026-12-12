@@ -145,7 +145,35 @@ class _Pool:
         return members.pop()
 
 
-def staff_businesses(seed, businesses, people, professions):
+GUARD_FORTUNE = 0.25   # each fortune step: a quarter more (or fewer) guards
+GUARD_WEALTH = 0.3     # wealth 100: 30 % more guards, 0: 30 % fewer
+
+
+def guard_count(rng, count, fortune, wealth):
+    """How many guards a business keeps: a number within the type's
+    [fewest, most], more for one doing well and in a wealthy settlement
+    (richer goods to steal and the money to pay for watching them)."""
+    low, high = count
+    factor = 1 + GUARD_FORTUNE * fortune + GUARD_WEALTH * (wealth - 50) / 50
+    return max(0, round(rng.randint(low, high) * factor))
+
+
+def validate_guards(guards):
+    """Raise ValueError unless guards is empty or {"count": [fewest, most],
+    "profession": slug}."""
+    if not guards:
+        return
+    if not isinstance(guards, dict):
+        raise ValueError("Guards must be an object: {\"count\": [fewest, most], \"profession\": slug}.")
+    count = guards.get("count")
+    if not (isinstance(count, list) and len(count) == 2 and all(isinstance(n, int) for n in count)
+            and 0 <= count[0] <= count[1]):
+        raise ValueError("Guards need a count [fewest, most] with 0 <= fewest <= most.")
+    if not isinstance(guards.get("profession", "guard"), str) or not guards.get("profession", "guard"):
+        raise ValueError("The guards' profession must be a profession slug.")
+
+
+def staff_businesses(seed, businesses, people, professions, guards=None):
     """Fill the places of every business with people of a fitting class.
 
     businesses:  list of (key, owner profession slug, [profession slugs], staff
@@ -155,6 +183,8 @@ def staff_businesses(seed, businesses, people, professions):
     people:      list of (index, class slug, level) or (index, class slug,
                  level, deity slug or None).
     professions: dict of profession slug -> (category, class weights).
+    guards:      dict of business key -> (profession slug, count): that many
+                 more places, for guards.
     Returns (jobs, owners): jobs is a dict of person index -> (business key,
     profession slug); owners a dict of business key -> person index.
 
@@ -182,6 +212,10 @@ def staff_businesses(seed, businesses, people, professions):
             profession = weighted_choice(rng, weights)
             places.append((True, FILL_ORDER.index(professions[profession][0]), key, number,
                            profession, deity))
+        guard_profession, count = (guards or {}).get(key, (None, 0))
+        for number in range(size, size + count):
+            places.append((True, FILL_ORDER.index(professions[guard_profession][0]), key, number,
+                           guard_profession, deity))
     places.sort(key=lambda place: place[:5])
 
     for is_staff, _, key, number, profession, deity in places:

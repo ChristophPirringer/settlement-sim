@@ -114,3 +114,20 @@ def test_rules_business_pages(member_client, srd_loaded):
     assert "Holy sites" in html and "Blacksmiths" in html
     html = _get(member_client, reverse("rules:business_detail", args=["blacksmiths"]))
     assert "forge" in html and "Blacksmith" in html
+
+
+def test_numbers_lead_to_businesses_holy_sites_and_the_top_character(town, owner):
+    from world.models import Person
+    html = _get(owner, reverse("world:settlement_detail", args=[town.pk]))
+    businesses = reverse("world:business_list", args=[town.pk])
+    trade = town.businesses.filter(business_type__holy_site=False).select_related("business_type").first()
+    assert f'{businesses}?type={trade.business_type.slug}"' in html
+    site = town.businesses.filter(business_type__holy_site=True).select_related("business_type", "deity").first()
+    assert f"{businesses}?type={site.business_type.slug}&amp;deity={site.deity.slug}" in html
+    # The list behind a holy-site number shows those sites and leads into each.
+    listing = _get(owner, f"{businesses}?type={site.business_type.slug}&deity={site.deity.slug}")
+    assert reverse("world:business_detail", args=[town.pk, site.pk]) in listing
+
+    top = Person.objects.filter(settlement=town, character_class__isnull=False).order_by("-level", "index").first()
+    link = reverse("world:person_detail", args=[town.pk, top.number])
+    assert f'href="{link}" title="The highest-level character of this class">{top.level}<' in html

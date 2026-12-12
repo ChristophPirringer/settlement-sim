@@ -627,3 +627,96 @@ tfoot td {
 /* An import form folded away under its summary line. */
 .import-box { margin: 0.5rem 0 1rem; }
 .import-box summary { cursor: pointer; color: var(--accent); }
+
+/* The settlement page: compact panels side by side. */
+.overview-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(22rem, 1fr));
+  gap: 1rem 1.5rem;
+  align-items: start;
+}
+.overview-card {
+  margin: 1rem 0;
+}
+.overview-grid .overview-card { margin: 0; }
+.overview-card h2 { margin: 0.6rem 0 0.4rem; font-size: 1.2rem; }
+.overview-card table.compact { width: 100%; margin: 0.25rem 0; }
+table.compact th, table.compact td { padding: 0.2rem 0.5rem; }
+.overview-card details.notes { margin-top: 0.5rem; font-size: 0.9rem; color: var(--muted); }
+.overview-card details.notes summary { cursor: pointer; }
+.overview-card details.notes p { margin: 0.4rem 0; }
+.count-list, .deity-sites {
+  list-style: none;
+  padding: 0;
+  margin: 0.25rem 0;
+}
+.count-list {
+  columns: 15rem;
+  column-gap: 2rem;
+}
+.count-list li {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.15rem 0;
+  border-bottom: 1px dotted var(--muted);
+  break-inside: avoid;
+}
+.count-list .count { font-variant-numeric: tabular-nums; }
+.deity-sites {
+  columns: 24rem;
+  column-gap: 2rem;
+}
+.deity-sites li { padding: 0.2rem 0; break-inside: avoid; }
+.deity-sites .site { white-space: nowrap; }
+.deity-sites .site-name { color: inherit; }
+
+/* A long table split into tables side by side (businesses, leading figures). */
+.table-columns {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(20rem, 1fr));
+  gap: 0 2rem;
+  align-items: start;
+}
+.table-columns table { width: 100%; margin: 0.25rem 0; }
+
+/* Settlement form: the tag groups side by side, their checkboxes in columns. */
+.tag-groups { display: grid; grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr)); gap: 0 1.5rem; }
+.tag-groups ul, .tag-groups div > div { list-style: none; padding-left: 0; }
+
+/* Settlement form: the resource picker, by category in columns. Resources
+   that do not fit the terrain and climate are lighter, but can be picked. */
+.resource-groups { display: grid; grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr)); gap: 0.5rem 1.5rem; }
+.resource-groups fieldset { border: 0; padding: 0; margin: 0.5rem 0; }
+.resource-groups legend { font-weight: bold; }
+.resource-option { display: block; font-weight: normal; }
+.resource-option.unsuitable { color: #aaa; }
+.resource-picker summary { cursor: pointer; margin: 0.5rem 0; }
+
+/* Stock prices: goods made from a local resource, or imported. */
+.origin { font-size: 0.8em; padding: 0 0.3em; border-radius: 3px; }
+.origin.local { background: #e3f1e0; color: #2d5a27; }
+.origin.import { background: #f6e7d8; color: #7a4a1c; }
+
+/* d20 rolls on the character sheet (static/js/dice.js). */
+.roller { display: inline-flex; align-items: center; gap: 0.3rem; white-space: nowrap; vertical-align: middle; }
+.d20-button { background: none; border: 0; padding: 0 0.1rem; color: var(--accent); cursor: pointer; line-height: 1; }
+.d20-button:hover, .d20-button:focus-visible { color: var(--text); transform: rotate(30deg); transition: transform 0.15s; }
+.roll-result { display: inline-flex; align-items: center; gap: 0.2rem; }
+.roll-result .die {
+  display: inline-flex; align-items: center; justify-content: center; min-width: 1.9em; height: 2.1em;
+  padding: 0 0.15em; font-weight: bold; font-size: 0.85em; color: var(--bg); background: var(--accent);
+  clip-path: polygon(50% 0, 96% 25%, 96% 75%, 50% 100%, 4% 75%, 4% 25%);
+  animation: die-in 0.3s ease-out;
+}
+.roll-result .die.natural-20 { background: #2d7a3a; }
+.roll-result .die.natural-1 { background: #a33a2c; }
+.roll-result .roll-detail { font-size: 0.75em; color: var(--muted); }
+.roll-result .die.damage { clip-path: none; border-radius: 0.3em; min-width: 1.6em; height: 1.6em; }
+@keyframes die-in { from { transform: rotate(-120deg) scale(0.4); opacity: 0; } to { transform: none; opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .roll-result .die { animation: none; } .d20-button:hover { transform: none; } }
+
+/* A familiar's stat block on the character sheet (world/_familiar.html). */
+.familiar { margin-top: 2rem; padding-top: 0.5rem; border-top: 2px solid var(--accent); }
+.familiar-abilities dt { font-weight: bold; margin-top: 0.6rem; }
+.familiar-abilities dd { margin-left: 1.2rem; }

@@ -20,7 +20,7 @@ def test_a_new_settlement_gets_a_seed_and_neutral_sliders(owner):
     assert 0 <= town.seed < 2**31
     # No sliders were set, so all of them count as 50.
     assert town.effective_parameters == {name: 50 for name in PARAMETERS}
-    assert town.tag_set == set()
+    assert town.tag_set == {"temperate"}  # the default climate
     assert town.size_class == "Small town"
     assert str(town) == "Oakford"
 

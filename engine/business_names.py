@@ -66,6 +66,23 @@ TAG_PLACES = {
     "mountain": ["Highcrag", "Pass Road", "Stonefield", "Fellside"],
     "desert": ["Oasis", "Dune Road", "Sandgate"],
     "underground": ["Deepway", "Lower Hall", "Lamplight Row"],
+    "river": ["Bridge Street", "Millrace", "Ferry Lane"],
+    "lake": ["Lakeside", "Mere Lane", "Reed Bank"],
+    "delta": ["Silt Quay", "Channel Row", "Sandbar Lane"],
+    "oasis": ["Palm Row", "Spring Court", "Well Square"],
+    "hills": ["Hillside", "Barrow Lane", "Downs Road"],
+    "plains": ["Meadow Lane", "Wheatfield", "Common Road"],
+    "marsh": ["Fen Lane", "Causeway", "Peat Row"],
+    "jungle": ["Vine Street", "Canopy Walk", "Fern Row"],
+    "tundra": ["Snowfield", "Frost Lane", "Lichen Row"],
+    "volcanic": ["Ash Road", "Cinder Lane", "Hot Springs"],
+    "port": ["Dock Street", "Customs Row", "Anchor Lane"],
+    "trade-route": ["Caravan Road", "Crossroads", "Kingsway"],
+    "capital": ["Crown Street", "Palace Row", "Royal Mile"],
+    "university-town": ["College Lane", "Scholars' Row", "Inkwell Street"],
+    "pilgrimage-site": ["Pilgrims' Way", "Shrine Road", "Penitent's Walk"],
+    "fortress": ["Rampart Street", "Barbican Lane", "Bastion Row"],
+    "mining-town": ["Pithead Lane", "Ore Street", "Slag Row"],
 }
 PREFIXES = ["Black", "Grey", "White", "Red", "Iron", "Stone", "Oak", "Ash", "Elm", "Thorn",
             "Hollow", "High", "Low", "Deep", "Long", "Cold", "Bright", "Moss", "Raven", "Wolf",
@@ -179,7 +196,7 @@ def business_name(rng, naming, size, tags=(), owner=None, families=(), taken=())
     if not naming or naming.get("style") not in STYLES:
         return ""
     style = naming["style"]
-    places = PLACES + [p for tag in tags for p in TAG_PLACES.get(tag, [])]
+    places = PLACES + [p for tag in sorted(tags) for p in TAG_PLACES.get(tag, [])]
     chance = min(0.95, OWNER_CHANCE.get(size, 0.3) * naming.get("owner", 1.0))
     by_owner = bool(owner and owner.get("given")) and rng.random() < chance
     patterns = list(naming.get("patterns") or STYLES[style])

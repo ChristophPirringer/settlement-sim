@@ -27,7 +27,10 @@ from .models import (
     Domain,
     Feat,
     Item,
+    Familiar,
+    Guild,
     PersonalItem,
+    Resource,
     Profession,
     Race,
     RacialTrait,
@@ -54,6 +57,9 @@ KINDS = {kind.key: kind for kind in [
     Kind("domains", Domain, _("Domains"), "rules:domain_detail"),
     Kind("items", Item, _("Equipment"), "rules:item_detail"),
     Kind("personal-items", PersonalItem, _("Personal items")),
+    Kind("resources", Resource, _("Resources"), "rules:resource_detail"),
+    Kind("guilds", Guild, _("Guilds")),
+    Kind("familiars", Familiar, _("Familiars")),
     Kind("deities", Deity, _("Deities"), "rules:deity_detail", (DeityWeightRule, "deity")),
     Kind("races", Race, _("Races"), "rules:race_detail"),
     Kind("traits", RacialTrait, _("Racial traits")),
@@ -198,3 +204,16 @@ def rules_formset(kind):
         kind.model, rule_model, fk_name=link, exclude=("created_at", "updated_at"),
         extra=1, can_delete=True,
     )
+
+
+class SettingsForm(forms.ModelForm):
+    """The rules-wide settings; the strength is a slider (0-200%)."""
+
+    class Meta:
+        from .models import RulesSettings
+
+        model = RulesSettings
+        fields = ["resource_price_strength"]
+        labels = {"resource_price_strength": _("Resource price strength (%)")}
+        widgets = {"resource_price_strength": forms.NumberInput(
+            attrs={"type": "range", "min": 0, "max": 200, "step": 5})}

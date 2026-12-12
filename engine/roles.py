@@ -243,15 +243,16 @@ def role_score(role, candidate, held):
     return score if fits else -score  # below 0: possible, but nothing fits
 
 
-def assign_holders(rng, roles, counts, candidates, size, recent_deaths=()):
+def assign_holders(rng, roles, counts, candidates, size, recent_deaths=(), taken=()):
     """The seats: [(role slug, seat number, holder index or None, vacancy,
     predecessor index or None)].
 
     candidates:    {index: candidate dict (role_score)}.
     recent_deaths: indexes of adults who died lately, for "died" vacancies.
+    taken:         indexes that hold a role given elsewhere (guildmasters).
     """
     limit = ROLE_LIMIT.get(size, 1)
-    held = {}
+    held = {index: 1 for index in taken}
     deaths = list(recent_deaths)
     # Indexes to look at per role: everyone with a matching profession or
     # business, plus the highest-level members of each likely class.

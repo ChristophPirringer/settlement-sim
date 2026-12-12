@@ -21,6 +21,8 @@
     {% endif %}
     <dt>{% trans "Fortune" %}</dt>
     <dd>{{ business.get_fortune_display }}</dd>
+    <dt>{% trans "Guild" %}</dt>
+    <dd>{% if guild %}<a href="{% url 'rules:guild_list' %}" title="{{ guild.description }}">{{ guild.name }}</a>{% if guild_office.holder %} &middot; {% trans "Guildmaster" %}: <a href="{% url 'world:person_detail' settlement.pk guild_office.holder.number %}">{{ guild_office.holder.full_name }}</a>{% elif guild_office %} &middot; {% trans "the guildmaster's seat is vacant" %}{% endif %}{% else %}<span class="muted">{% trans "none" %}</span>{% endif %}</dd>
     <dt>{% trans "Owner" %}</dt>
     <dd>{% if business.owner %}<a href="{% url 'world:person_detail' settlement.pk business.owner.number %}">{{ business.owner.full_name }}</a> <span class="muted">({{ business.owner.profession.name }})</span>{% else %}—{% endif %}</dd>
   </dl>
@@ -48,7 +50,7 @@
                 <td>{% if entry.item %}<a href="{% url 'rules:item_detail' entry.item.slug %}">{{ entry.name }}</a>{% else %}<span title="{{ entry.description }}">{{ entry.name }}</span>{% endif %}
                   {% if entry.description %}<br><span class="muted">{{ entry.description }}</span>{% endif %}</td>
                 <td>{{ entry.get_tier_display }}</td>
-                <td class="number">{{ entry.price_text }}</td>
+                <td class="number">{{ entry.price_text }}{% if entry.origin == "local" %} <span class="origin local" title="{% trans "Made from a local resource: cheaper" %}">{% trans "local" %}</span>{% elif entry.origin == "import" %} <span class="origin import" title="{% trans "Made from a resource the settlement imports: dearer" %}">{% trans "imported" %}</span>{% endif %}</td>
                 <td>{{ entry.unit }}</td>
                 <td class="number">{% if entry.quantity is None %}—{% elif entry.quantity == 0 %}<span class="muted">{% trans "sold out" %}</span>{% else %}{{ entry.quantity }}{% endif %}</td>
                 <td>{{ entry.skill|default:"—" }}{% if entry.dc %} ({{ entry.dc }}){% endif %}</td>

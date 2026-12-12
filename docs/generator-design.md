@@ -27,8 +27,32 @@ building is in a settlement.
 - Sliders (0 to 100, 50 = typical): wealth, development, militarization,
   religiosity, magic, trade access, homogeneity, segregation,
   intermarriage acceptance.
-- Tags: water, coastal, desert, forest, mountain, underground, polluted
-  (terrain choices set default tags; more can be added by hand).
+- Tags, in four groups (`TAG_GROUPS` in `engine/parameters.py`):
+  - Climate, one choice, temperate when none is chosen: arctic, cold,
+    temperate, warm, tropical, arid.
+  - Terrain, any number: plains, hills, mountain, forest, jungle, marsh,
+    desert, tundra, volcanic, island, underground, planar.
+  - Water, any number: river, lake, coastal, delta, oasis.
+  - Conditions, on/off: capital, trade route, port, frontier, fortress, mining
+    town, university town, pilgrimage site, holy city, magical nexus, haunted,
+    monster-threatened, bandit country, war-torn, plague, occupied, boomtown,
+    declining, polluted.
+- Derived tags (`full_tags`, used by `Settlement.tag_set`): "water" for any
+  water tag or a port; "coastal" for an island; the default climate. Rules
+  keep using "water" for "any water". Settlements saved with the old plain
+  "water" tag were moved to "river" (migration world 0021).
+- Conditions also move sliders (`CONDITION_SHIFTS`, a project decision): e.g.
+  fortress +25 militarization, holy city +25 religiosity, war-torn -20 wealth,
+  +15 militarization, -15 trade access. The shift is added to the chosen value
+  and kept within 0-100. `Settlement.effective_parameters` is the shifted
+  value the generator uses; `chosen_parameters` is what the form shows. The
+  settlement page shows both ("50 → 75") when they differ.
+- Terrain, climate, water and conditions boost or damp businesses, classes and
+  deities through ordinary boost-tag rules in the rules data, for example
+  port: harbour offices x3; plague: undertakers x3, theatres x0.5; arctic:
+  furriers x3, wineries x0.05; jungle: druids x3; war-torn: Erythnul x2.
+  Damping uses a boost below 1 rather than a forbid, so nothing becomes
+  impossible.
 - Slider names and tags live in `engine/parameters.py`.
 
 ## Seed rules and tags
@@ -40,8 +64,9 @@ rules sit under `"rules"` in the entry they belong to, e.g.
 `python manage.py load_srd`. The loader creates or updates rules but never
 deletes them: remove an unwanted rule in the admin.
 
-Allowed tags are listed in `engine/parameters.py` (TAGS). A test fails if a
-seed rule uses a tag that is not in that list.
+Allowed tags are listed in `engine/parameters.py` (TAGS: every group tag
+plus the derived "water"). A test fails if a seed rule uses a tag that is not
+in that list.
 
 Inspect the effect of settings without a web page:
 `python manage.py show_weights --set militarization=100 --tags forest`
@@ -950,6 +975,11 @@ JSON cells; links between rows by the person's number and
   (`businesses.json`, house text, editable). The pages `/rules/businesses/`
   (trades and holy sites) and one per type show it with the support value,
   staff, owner's profession and professions.
+- The settlement page is laid out in compact panels side by side
+  (character, races, classes, deities; businesses as a multi-column list,
+  holy sites one line per deity); the explanations fold away under "How
+  this is worked out". Once the people are generated, a class's highest
+  level links to the highest-level character of that class.
 - On the settlement page, race, class, deity and business names link to
   their rules pages. Once the people are generated, every number links to
   the people or businesses behind it: the people list filtered by
@@ -1023,6 +1053,27 @@ class or a profession, but a position an adult inhabitant holds
   catalogue `/rules/roles/` (seats per size, carried-over ones marked *) and one page per role.
   Hand edits change the holder or the vacancy.
 
+## Guards
+Businesses that deal in valuables keep guards on top of their staff
+(`BusinessType.guards`, `engine/employment.guard_count`; a project decision,
+the user's wish). 29 types: banks 2-6, magical academies, tax and customs
+offices, enchanters, caravanserais (caravan guards), trading and shipping
+houses, auction houses, gambling halls 1-3, warehouses 1-4, moneychangers,
+magic shops, vice houses, menageries, courts 1-2, and 0-1 or 0-2 for
+jewellers, engravers, antiquarians, alchemists, spice, cloth and salt
+merchants, libraries, smelters, mines, harbour offices, town halls and great
+temples (temple guards). A new profession, Guard (martial: mostly warriors,
+some fighters and experts), works there.
+- Count: a number within the type's range (`make_rng(seed, "guards", type,
+  number)`), x (1 + 0.25 x fortune + 0.3 x (wealth - 50)/50), rounded: a
+  thriving bank in a wealthy city keeps about twice the guards of a
+  struggling one in a poor town.
+- The fortune (see Business stock) is now drawn before the staff are hired
+  (`make_rng(seed, "fortune", type, number)`, from the planned staff count),
+  so the guards and the stock follow the same fortune.
+- Guard places are filled like other staff, by the class weights of the
+  guard's profession; with too few fighting people some stay empty.
+
 ## Business names
 `engine/business_names.py`; `rules.BusinessType.naming`, `Business.name`
 (shown as "Name (Type)"; without a name "Type #n").
@@ -1049,8 +1100,10 @@ class or a profession, but a position an adult inhabitant holds
   son), "Marsh & Daughters", "Widow Tull's Bakehouse", "Old Wat's Mill".
 - Otherwise a pattern of the style, filled from shared lists (70
   adjectives, 20 colours, 60 animals, 60 sign objects, 20 plural signs,
-  27 streets and quarters plus river, harbour, forest, mountain, desert and
-  underground places where the settlement has the tag, 600 compound place
+  27 streets and quarters plus places for the settlement's terrain, water
+  and some conditions (riverside, harbour, fen, crossroads, college lane;
+  `TAG_PLACES`, taken in sorted tag order so the result does not depend on
+  set order; fixed in `GENERATION_VERSION` 24), 600 compound place
   names such as Blackcrag) and the type's words. Family names for houses
   come from the settlement's families.
 - Unique within the settlement (`make_rng(seed, "business name", type,
@@ -1076,7 +1129,8 @@ What each business has for sale (`engine/stock.py`; `rules.BusinessType.stock`,
   gear, inn, alchemical, poison and magic shops draw a number of real items
   ("items": a slug list, or "pool": a category and group, e.g. potions), so
   their stock and prices follow the SRD and differ from shop to shop.
-- Fortune (`business_fortune`, `make_rng(seed, "stock", type, number)`):
+- Fortune (`business_fortune`, `make_rng(seed, "fortune", type, number)`, drawn when the
+  staff are planned):
   (wealth - 50)/50 x 0.6 + (staffing - 0.5) x 0.8 + a normal draw (sd
   0.6); below -1 failing, -0.35 struggling, 0.35 getting by, 1 doing well,
   above thriving. Staffing is where the staff count lies within the type's
@@ -1105,6 +1159,167 @@ What each business has for sale (`engine/stock.py`; `rules.BusinessType.stock`,
   magic, services) with quality, price, unit, how many and the skill; the
   business list shows the fortune; the rules page of a business type shows
   its catalogue stock and draws. The fortune can be edited by hand.
+
+## Local resources
+What a settlement's land and water give, and what it lacks
+(`engine/resources.py`; `rules.Resource`, `rules/data/srd/resources.json`;
+`Settlement.chosen_resources`, `resources_only`; `world/previews.py`).
+All numbers are project decisions.
+- Catalogue: 119 resources in 20 categories (grain, produce, livestock, fish,
+  game, timber, fuel, stone, clay, minerals, metal, precious metals, gems,
+  fibre, dye, herbs, spice, water, magical, creatures), each with a rarity
+  (common, uncommon, rare, legendary; 10 legendary ones such as mithral,
+  adamantine, a darkwood grove, a planar rift), where it is found (terrain or
+  water tags, any one; climates, any one; empty = anywhere), its producer and
+  user business types, goods words (matched as whole words in stock entry
+  names) and whether it is a staple. Written in the scratchpad as text and
+  converted (conversion script outside the project).
+- Draw (seeded, `make_rng(seed, "resources")`): the hand-picked resources
+  first, always, suitable or not; then, unless "only these", drawn by weight
+  among the suitable ones up to a count by size: thorp 2-4, hamlet 3-5,
+  village 4-7, small town 5-8, large town 6-10, small city 8-12, large city
+  10-15, metropolis 15-20 (a larger place draws on a wider area). Weights:
+  common 10, uncommon 4, rare 1, legendary 0.25, x1.5 for each further
+  matching tag; at most one legendary. Abundance 1 local, 2 plentiful, 3
+  abundant, by rarity (common 3:4:3, uncommon 5:3:1, rare 7:2:0.5, legendary
+  always 1).
+- Businesses: producers x(1 + 0.5 x abundance), users x(1 + 0.15 x
+  abundance), multiplied with the weight-rule multipliers; at most x4 from
+  resources. Applies to the page's counts and the generated businesses.
+- Needs (top 10): resources the settlement does not have, ranked by demand:
+  the number of its businesses that use them, half of those that produce
+  them, and 1 per 100 inhabitants for staples. Legendary resources are never
+  needs. The settlement page shows the local resources and the needs; a
+  separate surplus list was dropped (the user's decision), since it only
+  repeated the local resources (`needs_and_surplus` still ranks them,
+  abundance x rarity value 1, 2, 4, 8). Known
+  for: up to three, legendary first, then uncommon or rarer ones and
+  abundant common ones.
+- Prices and availability (stock): goods and dishes whose name matches a
+  local resource's goods words cost x0.85 / x0.75 / x0.65 by abundance and
+  are carried 15 % more often; those matching a need are imported: x(1.15 +
+  0.35 x (1 - trade access/100)), carried 15 % less often. Services and
+  magic do not change. The first matching rule counts (local before
+  import). Both effects are scaled by the rules setting "resource price
+  strength" (`rules.RulesSettings`, 0-200 %, default 100 %; the superadmin
+  sets it under Rules editor -> Settings; the SRD reset puts it back to 100).
+  Each stock entry keeps its `origin` ("local", "import" or empty), shown as
+  a tag next to the price. Resources whose words match no stock names (rice,
+  coral, jade, ...) still count for businesses and needs.
+- Form: the resources are ticked in a fold-out list by category; ones that
+  do not fit the chosen terrain and climate are shown lighter (a script
+  re-checks them as the terrain boxes change) but can still be picked.
+  "Only these resources" draws no others. The chosen resources are part of
+  the settlement fingerprint and travel with a settlement export
+  (`resources`, `resources_only` in settlement.csv; `origin` in stock.csv,
+  both optional on import). A resource a settlement chose cannot be
+  deleted or removed by a reset.
+- Rules data changes (catalogue, the strength setting) are not part of the
+  fingerprint, like the rest of the rules data: generate again by hand.
+- `GENERATION_VERSION` 25.
+
+## Guilds
+Trades organised in guilds (`engine/guilds.py`; `rules.Guild`,
+`rules/data/srd/guilds.json`; `Office.guild`; `world/previews.py`,
+`settlement_guilds`). Numbers are project decisions.
+- Catalogue: 25 guilds (bakers and millers, butchers, brewers and vintners,
+  innkeepers, fishmongers, grocers and spicers, smiths, armourers, goldsmiths,
+  miners, masons, carpenters, weavers, tailors, cordwainers, potters and
+  glaziers, stationers, chandlers, physicians and apothecaries, merchants,
+  moneychangers, shipwrights and mariners, carters, arcanists, players), 125
+  business types; a business type belongs to one guild at most. Each has the
+  number of businesses it needs and its skill ("Craft (blacksmithing)").
+- A guild forms in a settlement of at least a small town once it has that
+  many businesses of its types between them (3 to 6). Every business of
+  those types belongs to it; the business page names the guild and its
+  master.
+- Master (step 10b, `make_rng(seed, "guildmasters")`): one of the owners of
+  the guild's businesses, drawn among the best four by (1 + level)^1.3 x age
+  (adult 0.6, middle 1.5, old 1.8, venerable 1.0) x (1 + 0.2 x the
+  business's fortune). Nobody masters two guilds. The master gets the
+  guild's skill as a second profession skill: after the main skill it is
+  raised each level to half its cap, at least one rank
+  (`allocate_skills(second=...)`).
+- Office: the Guildmaster role has one seat per guild instead of its listed
+  seats, its `guild` set; a guild without an owner to choose from leaves the
+  seat unfilled. Guildmasters count as holding a role for the other offices.
+  The office shows as "Guildmaster (Smiths' Guild)" on the role list and the
+  person page. `guild` travels in roles.csv (optional on import).
+- `GENERATION_VERSION` 26.
+
+## Role names
+Roles that existed side by side with the same job were made distinct (the
+user found them redundant): Market Master -> Master of the Markets ->
+Superintendent of Markets as a ladder (successors); Warden of the Wilds
+(patrols and warns) apart from the Monster Hunter (hired to kill), led by
+the Lord Warden of the Wilds; Court Wizard -> Court Magister as a ladder;
+Master of the Lazar House (isolation house, x3 with plague) instead of a
+second hospital head; Superintendent of Roads and Bridges; Commissioner of
+Foreign Merchants; Master and Chief of the Hidden Watch (secret police,
+apart from the interior ministers); Archmagister of the Arcane College;
+herald, chamberlain and chief justice ladders fixed so one holds the
+office at a time. A test checks that no two roles share a name.
+
+## Dice on the character sheet
+Every number one rolls a d20 for has a d20 button beside it: the six
+abilities (the modifier with items, if any), initiative, grapple, the three
+saves, each attack (one d20 per iterative attack) and every skill.
+`static/js/dice.js` rolls in the browser (crypto random, equal faces) and
+shows each total inside a die shape beside the button, green on a natural
+20, red on a natural 1, with the roll and bonus in brackets. Nothing is
+sent or saved: the result stays until the next roll on that row or a
+reload.
+
+Damage has a button too (`world/_damage.html`, `data-dice`): it rolls the
+dice of "1d8+2" ("1d6/1d6": each part of a double weapon), at least 1
+damage per part, and shows each total in a square die with the single dice
+in brackets. Damage without dice ("1 plus poison") has no button. The dice
+and their results use the column-header colour (`--accent`).
+
+## Familiars
+`engine/familiars.py`, data `rules/data/srd/familiars.json` (rules.Familiar,
+converted from the SRD monster pages: each creature's stat block and
+special abilities). Generation step 12b, after feats; its own random stream
+per person (`make_rng(seed, "familiar", index)`). Stored as a slug in
+`Person.familiar`; the stat block is worked out when the sheet is shown.
+
+- Who: wizards and sorcerers from 1st level, adepts from 2nd (SRD; DMG for
+  the adept). Calling one is optional in the SRD. Project decision
+  (`FAMILIAR_CHANCE`): 85% of wizards, 75% of sorcerers, 50% of adepts have
+  one.
+- Which: the ten SRD familiars (bat, cat, hawk, lizard, owl, rat, raven, Tiny
+  viper, toad, weasel), weighted by `weight`, doubled where one of the
+  familiar's `boost_tags` is a settlement tag (toads in marshes, cats and
+  rats in capitals and ports, ravens in haunted places). Project decision.
+- Improved Familiar: the feat's prerequisites are now structured (familiar
+  class feature, caster level 5), so wizards and sorcerers can take it (feat
+  weight 1.5); adepts never do (weight 0: the SRD wants arcane levels). A
+  person with the feat always has an improved familiar from the feat's main
+  table whose arcane level (shocker lizard and stirge 5th; formian worker,
+  imp, pseudodragon and quasit 7th) they have and whose alignment is within
+  one step of theirs on each axis (N always is, so one always fits). The
+  feat's second table (celestial/fiendish animals, elementals, homunculus,
+  mephits) is left out.
+- Its numbers (SRD): hit points half the master's; the master's base attack
+  bonus, the creature's attacks and grapple changed by the difference; each
+  base save the better of its own and the master's (its own = listed save
+  minus the ability modifier); skills the better of its own total and the
+  master's ranks plus its own ability modifier (a skill only the master has
+  is shown when that gives at least +1, a project simplification); natural
+  armor adjustment and Intelligence by master level (+1/6 at 1st-2nd up to
+  +10/15 at 19th-20th); special abilities by master level (Alertness,
+  improved evasion, share spells and empathic link; deliver touch spells
+  3rd; speak with master 5th; speak with animals of its kind 7th; spell
+  resistance level + 5 at 11th; scry on familiar 13th). An animal familiar
+  counts as a magical beast. The master level is the class level (people
+  have one class).
+- The master's benefit (`master_effects`) goes onto the master's sheet as
+  effects: +3 on a skill, +2 on a save, +3 hit points for a toad (the new
+  effect target `hp`); the hawk's and owl's are situational. The familiar
+  section of the person page shows its stat block with d20 and damage
+  buttons. It travels with exports (`people.csv`, optional column
+  `familiar`); the PDF sheet does not show it.
+- `GENERATION_VERSION` 27.
 
 ## Planned
 - Race affinity rules (a deity or class depends on the settlement's races).

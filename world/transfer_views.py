@@ -81,20 +81,32 @@ def _report(request, report):
 @login_required
 @require_POST
 def import_into_settlement(request, pk):
-    """People or businesses (with their people) into this settlement."""
+    """People or businesses (with their people) into this settlement.
+
+    kind (a form field): "people" takes only a people CSV, "businesses"
+    only a businesses ZIP; without it (the settlement page) either."""
     settlement = get_object_or_404(Settlement, pk=pk, owner=request.user)
+    kind = request.POST.get("kind", "")
+    back = {"people": "world:person_list", "businesses": "world:business_list"}.get(
+        kind, "world:settlement_detail")
     form = ImportForm(request.POST, request.FILES)
     if not form.is_valid():
         messages.error(request, _("Choose a file to import."))
-        return redirect("world:person_list", pk=settlement.pk)
+        return redirect(back, pk=settlement.pk)
     try:
         content = transfer.read_upload(form.cleaned_data["file"])
+        if kind == "people" and ("businesses" in content or "settlement" in content):
+            raise transfer.TransferError(
+                _("Only people can be imported here (a people CSV file). Import businesses on the businesses page."))
+        if kind == "businesses" and "businesses" not in content:
+            raise transfer.TransferError(
+                _("Only businesses can be imported here (a businesses ZIP file). Import people on the people page."))
         report = transfer.import_into(settlement, content)
     except transfer.TransferError as error:
         messages.error(request, str(error))
-        return redirect("world:person_list", pk=settlement.pk)
+        return redirect(back, pk=settlement.pk)
     _report(request, report)
-    return redirect("world:person_list", pk=settlement.pk)
+    return redirect(back, pk=settlement.pk)
 
 
 @login_required

@@ -108,10 +108,17 @@ def test_generated_names_are_unique_and_holy_sites_unnamed(town):
     assert str(named[0]) == f"{named[0].name} ({named[0].business_type.name})"
 
 
-def test_names_are_reproducible(town, make_town):
-    again = make_town("Nameford again", 3000, 31, parameters={"wealth": 60})
-    assert sorted(again.businesses.values_list("name", flat=True)) == \
-        sorted(town.businesses.values_list("name", flat=True))
+@pytest.fixture(scope="module")
+def small(make_town):
+    """A small town for the checks that generate or copy it again (fast)."""
+    return make_town("Namby", 500, 31, parameters={"wealth": 60})
+
+
+def test_names_are_reproducible(small, make_town):
+    again = make_town("Namby again", 500, 31, parameters={"wealth": 60})
+    names = sorted(small.businesses.values_list("name", flat=True))
+    assert any(names)
+    assert sorted(again.businesses.values_list("name", flat=True)) == names
 
 
 @pytest.fixture
@@ -135,7 +142,8 @@ def test_the_name_shows_and_can_be_edited(owner_client, town):
     assert business.name == "The Renamed Shop" and business.edited
 
 
-def test_names_travel_with_a_settlement_export(owner_client, town, module_owner):
+def test_names_travel_with_a_settlement_export(owner_client, small, module_owner):
+    town = small
     data = owner_client.get(reverse("world:settlement_export", args=[town.pk])).content
     owner_client.post(reverse("world:settlement_import"), {"file": SimpleUploadedFile("n.zip", data)})
     copy = Settlement.objects.filter(owner=module_owner, name=town.name).exclude(pk=town.pk).get()

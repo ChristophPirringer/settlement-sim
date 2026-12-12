@@ -208,7 +208,7 @@ def test_most_people_are_commoners(town):
 def test_militarized_settlements_have_more_warriors(town):
     def warriors(militarization):
         settlement = Settlement.objects.create(
-            owner=town.owner, name=f"Fort {militarization}", population=2000, seed=5,
+            owner=town.owner, name=f"Fort {militarization}", population=400, seed=5,
             parameters={"militarization": militarization})
         settlement.dominant_races.set(town.dominant_races.all())
         generate_people(settlement)

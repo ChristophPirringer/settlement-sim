@@ -18,8 +18,8 @@ def role_list(request, pk):
     section the leading figures first, then notables, then the rest."""
     settlement = get_object_or_404(Settlement, pk=pk, owner=request.user)
     offices = (settlement.offices
-               .select_related("role", "holder__character_class", "holder__profession", "predecessor")
-               .order_by("role__importance", "role__name", "seat"))
+               .select_related("role", "holder__character_class", "holder__profession", "predecessor", "guild")
+               .order_by("role__importance", "role__name", "guild__name", "seat"))
     sections = {category: [] for category in RoleCategory.values}
     roles = {}
     for office in offices:

@@ -33,7 +33,7 @@ def entry(entries, slug):
 
 
 def test_rules_inside_business_entries_are_loaded(srd_loaded):
-    blacksmiths = BusinessType.objects.get(slug="blacksmiths").weight_rules.get()
+    blacksmiths = BusinessType.objects.get(slug="blacksmiths").weight_rules.get(parameter="militarization")
     fishmongers = BusinessType.objects.get(slug="fishmongers").weight_rules
 
     assert (blacksmiths.parameter, blacksmiths.strength) == ("militarization", 1.5)
@@ -84,9 +84,9 @@ def test_class_and_deity_rules_come_from_their_own_files():
     from rules.models import CharacterClass, Deity
 
 
-    fighter = CharacterClass.objects.get(slug="fighter").weight_rules.get()
+    fighter = CharacterClass.objects.get(slug="fighter").weight_rules.get(parameter="militarization")
     assert (fighter.parameter, fighter.strength) == ("militarization", 3.0)
-    assert Deity.objects.filter(weight_rules__isnull=False).distinct().count() == 19
+    assert Deity.objects.filter(weight_rules__isnull=False).distinct().count() == 23
 
 
 def test_race_traits_come_from_races_json_and_shared_traits_are_one_row():

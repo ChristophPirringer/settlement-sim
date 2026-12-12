@@ -10,7 +10,7 @@ from engine.effects import describe_effect, summarize, target_label
 from .models import (
     Role, RoleCategory,
     BusinessType, CharacterClass, ClassType, Deity, DeityRank, Domain, Feat, Item, ItemCategory, PersonalItem,
-    PersonalItemCategory, Profession, Race, Spell,
+    Familiar, Guild, PersonalItemCategory, Profession, Race, Resource, ResourceCategory, Spell,
 )
 from .srd_text import default_linker
 
@@ -505,3 +505,61 @@ def describe_role_rule(rule):
     if rule.get("requires_tag"):
         return _("only with the tag %(tag)s") % {"tag": rule["requires_tag"]}
     return _("never with the tag %(tag)s") % {"tag": rule.get("forbids_tag", "")}
+
+
+def _resource_view(resource, tag_labels, business_names):
+    """Labels for a resource's lists, for the catalogue pages."""
+    resource.terrain_labels = [tag_labels.get(t, t) for t in resource.terrains]
+    resource.climate_labels = [tag_labels.get(c, c) for c in resource.climates]
+    resource.producer_names = [(s, business_names.get(s, s)) for s in resource.producers]
+    resource.user_names = [(s, business_names.get(s, s)) for s in resource.users]
+    return resource
+
+
+@login_required
+def resource_list(request):
+    """Local resources by category, with where they are found."""
+    from engine.parameters import TAGS
+
+    names = dict(BusinessType.objects.values_list("slug", "name"))
+    by_category = {}
+    for resource in Resource.objects.filter(is_active=True).select_related("source"):
+        by_category.setdefault(resource.category, []).append(_resource_view(resource, TAGS, names))
+    sections = [(label, by_category[value])
+                for value, label in ResourceCategory.choices if value in by_category]
+    return render(request, "rules/resource_list.html", {"sections": sections})
+
+
+@login_required
+def resource_detail(request, slug):
+    from engine.parameters import TAGS
+
+    resource = get_object_or_404(Resource, slug=slug, is_active=True)
+    names = dict(BusinessType.objects.values_list("slug", "name"))
+    return render(request, "rules/resource_detail.html",
+                  {"resource": _resource_view(resource, TAGS, names)})
+
+
+@login_required
+def guild_list(request):
+    """The guilds, their trades and how many businesses they need."""
+    from engine.guilds import MIN_SIZE
+
+    names = dict(BusinessType.objects.values_list("slug", "name"))
+    guilds = list(Guild.objects.filter(is_active=True).select_related("source"))
+    for guild in guilds:
+        guild.business_names = [(slug, names.get(slug, slug)) for slug in guild.businesses]
+    return render(request, "rules/guild_list.html", {"guilds": guilds, "min_size": MIN_SIZE})
+
+
+def familiar_list(request):
+    """The familiars with their stat blocks, standard ones first."""
+    from engine.familiars import FAMILIAR_CHANCE, MASTER_LEVEL
+
+    familiars = list(Familiar.objects.filter(is_active=True).select_related("source")
+                     .order_by("improved", "arcane_level", "name"))
+    return render(request, "rules/familiar_list.html", {
+        "familiars": familiars,
+        "masters": [(slug, level, round(FAMILIAR_CHANCE.get(slug, 0) * 100))
+                    for slug, level in MASTER_LEVEL.items()],
+    })

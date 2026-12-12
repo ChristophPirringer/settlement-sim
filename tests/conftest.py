@@ -46,7 +46,8 @@ def empty_rules(db):
     # Entries that point to others first; sources last (they are PROTECTed).
     for model in (models.Role, models.BusinessType, models.Deity, models.Domain, models.Profession,
                   models.Race, models.RacialTrait, models.CharacterClass, models.Spell,
-                  models.Feat, models.Item, models.PersonalItem, models.Source):
+                  models.Feat, models.Item, models.PersonalItem, models.Resource, models.Guild, models.Familiar,
+                  models.Source):
         model.objects.all().delete()
 
 

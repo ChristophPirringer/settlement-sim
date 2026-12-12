@@ -39,7 +39,7 @@ from django.db import transaction
 from django.db.models import Max
 from django.utils.translation import gettext as _
 
-from rules.models import BusinessType, CharacterClass, Deity, Item, Profession, Race, Role
+from rules.models import BusinessType, CharacterClass, Deity, Guild, Item, Profession, Race, Resource, Role
 
 from .models import (
     AgeGroup, Business, MaritalStatus, Office, Person, Presence, Settlement, Sex, StockEntry, Vacancy,
@@ -55,14 +55,20 @@ PEOPLE_COLUMNS = [
 ]
 JSON_COLUMNS = {"skills": dict, "feats": list, "class_features": list, "spellcasting": dict,
                 "equipment": list, "personal_items": list, "languages": list}
+# Read when present (files from before familiars existed import too).
+PEOPLE_OPTIONAL = ["familiar"]
 BUSINESS_COLUMNS = ["key", "business_type", "number", "deity", "owner"]
 # Read when present, not required: files from before they existed import too.
 BUSINESS_OPTIONAL = ["fortune", "name"]
 ROLE_COLUMNS = ["role", "seat", "holder", "vacancy", "predecessor"]
+ROLE_OPTIONAL = ["guild"]
 STOCK_COLUMNS = ["business", "name", "description", "tier", "kind", "unit", "price_cp", "quantity",
                  "skill", "dc", "masterwork", "item"]
 SETTLEMENT_COLUMNS = ["name", "population", "seed", "tags", "parameters", "dominant_races",
                       "people_fingerprint"]
+# Read when present (files from before they existed import too).
+STOCK_OPTIONAL = ["origin"]
+SETTLEMENT_OPTIONAL = ["resources", "resources_only"]
 MAX_UPLOAD_BYTES = 20 * 1024 * 1024
 MAX_ROWS = 20000
 
@@ -110,6 +116,7 @@ def person_row(person, numbers):
         "workplace": business_key(person.workplace) if person.workplace else "",
         **{column: json.dumps(getattr(person, column) or kind(), ensure_ascii=False)
            for column, kind in JSON_COLUMNS.items()},
+        "familiar": person.familiar,
     }
 
 
@@ -122,7 +129,7 @@ def _people(queryset):
 def people_csv(queryset):
     people = _people(queryset)
     numbers = {person.pk: person.number for person in people}
-    return _csv(PEOPLE_COLUMNS, [person_row(person, numbers) for person in people])
+    return _csv(PEOPLE_COLUMNS + PEOPLE_OPTIONAL, [person_row(person, numbers) for person in people])
 
 
 def businesses_csv(businesses):
@@ -137,12 +144,12 @@ def stock_csv(businesses):
     keys = {b.pk: business_key(b) for b in businesses}
     entries = StockEntry.objects.filter(business_id__in=keys).select_related("item").order_by(
         "business_id", "position")
-    return _csv(STOCK_COLUMNS, [{
+    return _csv(STOCK_COLUMNS + STOCK_OPTIONAL, [{
         "business": keys[e.business_id], "name": e.name, "description": e.description, "tier": e.tier,
         "kind": e.kind, "unit": e.unit, "price_cp": e.price_cp,
         "quantity": "" if e.quantity is None else e.quantity, "skill": e.skill,
         "dc": "" if e.dc is None else e.dc, "masterwork": int(e.masterwork),
-        "item": e.item.slug if e.item else "",
+        "item": e.item.slug if e.item else "", "origin": e.origin,
     } for e in entries])
 
 
@@ -171,19 +178,22 @@ def settlement_zip(settlement):
         "parameters": json.dumps(settlement.parameters or {}, ensure_ascii=False),
         "dominant_races": " ".join(settlement.dominant_races.values_list("slug", flat=True)),
         "people_fingerprint": settlement.people_fingerprint,
+        "resources": " ".join(settlement.chosen_resources.values_list("slug", flat=True)),
+        "resources_only": int(settlement.resources_only),
     }
     businesses = list(settlement.businesses.select_related("business_type", "deity", "owner"))
     return _zip({
-        "settlement.csv": _csv(SETTLEMENT_COLUMNS, [row]),
+        "settlement.csv": _csv(SETTLEMENT_COLUMNS + SETTLEMENT_OPTIONAL, [row]),
         "people.csv": people_csv(Person.records.filter(settlement=settlement)),
         "businesses.csv": businesses_csv(businesses),
         "stock.csv": stock_csv(businesses),
-        "roles.csv": _csv(ROLE_COLUMNS, [{
+        "roles.csv": _csv(ROLE_COLUMNS + ROLE_OPTIONAL, [{
             "role": office.role.slug, "seat": office.seat,
             "holder": office.holder.number if office.holder else "",
             "vacancy": office.vacancy,
             "predecessor": office.predecessor.number if office.predecessor else "",
-        } for office in settlement.offices.select_related("role", "holder", "predecessor")]),
+            "guild": office.guild.slug if office.guild_id else "",
+        } for office in settlement.offices.select_related("role", "holder", "predecessor", "guild")]),
     })
 
 
@@ -312,7 +322,8 @@ def import_into(settlement, content, lookup=None):
             price_cp=_int(row["price_cp"], 0), skill=row["skill"][:100],
             quantity=_int(row["quantity"], 0) if row["quantity"] else None,
             dc=_int(row["dc"], 0, 0, 100) if row["dc"] else None, masterwork=row["masterwork"] == "1",
-            item_id=items.get(row["item"])))
+            item_id=items.get(row["item"]),
+            origin=row.get("origin") if row.get("origin") in ("local", "import") else ""))
     StockEntry.objects.bulk_create(stock, batch_size=2000)
 
     next_index = (Person.records.filter(settlement=settlement).aggregate(Max("index"))["index__max"]
@@ -353,6 +364,7 @@ def import_into(settlement, content, lookup=None):
             edited=True, **fields,
             **{f"{a}_score": _int(row[a], 10, 1, 99) for a in ("str", "dex", "con", "int", "wis", "cha")},
             **{column: _json(row[column], kind) for column, kind in JSON_COLUMNS.items()},
+            familiar=(row.get("familiar") or "")[:100],
         )
         workplace = businesses.get(row["workplace"], (None, None))[0] if row["workplace"] else None
         person.workplace = workplace
@@ -403,12 +415,15 @@ def import_settlement(owner, content):
         population=_int(row["population"], 100, 1, 10**7), seed=_int(row["seed"], 1),
         tags=_json(row["tags"], list), parameters=_json(row["parameters"], dict),
         people_fingerprint=row["people_fingerprint"][:64],
+        resources_only=row.get("resources_only") == "1",
     )
     races = [lookup.races[slug] for slug in row["dominant_races"].split() if slug in lookup.races]
     settlement.dominant_races.set(races)
+    settlement.chosen_resources.set(Resource.objects.filter(slug__in=(row.get("resources") or "").split()))
     report = import_into(settlement, content, lookup)
     created = report.pop("created")
     roles = {role.slug: role for role in Role.objects.all()}
+    guilds = {guild.slug: guild for guild in Guild.objects.all()}
     vacancies = set(Vacancy.values)
     offices, skipped = [], set()
     for row in content.get("roles") or []:
@@ -419,7 +434,8 @@ def import_settlement(owner, content):
         offices.append(Office(
             settlement=settlement, role=role, seat=_int(row["seat"], 1, 1, 1000),
             holder=created.get(row["holder"]), predecessor=created.get(row["predecessor"]),
-            vacancy=row["vacancy"] if row["vacancy"] in vacancies else ""))
+            vacancy=row["vacancy"] if row["vacancy"] in vacancies else "",
+            guild=guilds.get(row.get("guild") or "")))
     for office in offices:
         if office.holder is None and not office.vacancy:
             office.vacancy = Vacancy.UNFILLED
