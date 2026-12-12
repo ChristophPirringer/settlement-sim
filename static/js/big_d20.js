@@ -1,13 +1,11 @@
 // The big d20 on the landing page (core/templates/core/home.html).
 // A real icosahedron: twenty triangular faces placed in 3D with matrix3d,
-// worked out here from the twelve corners. It turns slowly; a click (or
-// Enter/Space) rolls it: it tumbles and lands with a random face toward the
-// viewer. Nothing is sent or saved.
+// worked out here from the twelve corners. Decoration: it turns slowly on
+// its own and a click makes it spin faster for a moment.
 (function () {
   var die = document.querySelector('.big-d20');
   if (!die) { return; }
   var body = die.querySelector('.d20-body');
-  var output = document.querySelector('.big-d20-result');
   var still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   var EDGE = 130;  // px; the die is about 1.9 edges across
 
@@ -43,16 +41,10 @@
       normal = cross(ex, ey);
     }
     var origin = sub(a, mul(ex, EDGE / 2));
-    // The die's rotation that turns this face to the viewer, its top corner up.
-    var up = mul(ey, -1);
-    var right = cross(normal, up);
-    var rows = [right, mul(up, -1), normal];
     return {
       normal: normal,
       place: css([ex[0], ex[1], ex[2], 0, ey[0], ey[1], ey[2], 0,
-                  normal[0], normal[1], normal[2], 0, origin[0], origin[1], origin[2], 1]),
-      show: css([rows[0][0], rows[1][0], rows[2][0], 0, rows[0][1], rows[1][1], rows[2][1], 0,
-                 rows[0][2], rows[1][2], rows[2][2], 0, 0, 0, 0, 1])
+                  normal[0], normal[1], normal[2], 0, origin[0], origin[1], origin[2], 1])
     };
   });
 
@@ -66,7 +58,7 @@
     next += 1;
   });
 
-  built.forEach(function (face, index) {
+  built.forEach(function (face) {
     var element = document.createElement('div');
     element.className = 'd20-face';
     element.style.width = EDGE + 'px';
@@ -79,55 +71,27 @@
     label.textContent = face.number;
     if (face.number === 6 || face.number === 9) { label.className = 'underlined'; }
     element.appendChild(label);
-    element.dataset.number = face.number;
     body.appendChild(element);
   });
 
-  function roll() {
-    var values = new Uint32Array(1);
-    var limit = Math.floor(4294967296 / 20) * 20;
-    do { window.crypto.getRandomValues(values); } while (values[0] >= limit);
-    return values[0] % 20 + 1;
-  }
-
-  var rolling = false;
-  function throwDie() {
-    if (rolling) { return; }
-    var result = roll();
-    var target = built.filter(function (face) { return face.number === result; })[0].show;
-    var current = getComputedStyle(body).transform;
-    body.classList.remove('idle');
-    die.classList.remove('natural-20', 'natural-1');
-    if (still || !body.animate) {
-      body.style.transform = target;
-      done(result);
-      return;
+  // Decoration only: it turns slowly on its own; a click speeds it up,
+  // and it slows back down over a few seconds. Nothing is rolled.
+  if (still) { return; }
+  body.classList.add('idle');
+  var spin = null;
+  var easing = null;
+  function speedUp() {
+    spin = spin || (body.getAnimations ? body.getAnimations()[0] : null);
+    if (!spin) { return; }
+    var start = performance.now();
+    var from = Math.min(spin.playbackRate + 14, 30);
+    cancelAnimationFrame(easing);
+    function step(now) {
+      var t = Math.min(1, (now - start) / 3500);
+      spin.playbackRate = 1 + (from - 1) * Math.pow(1 - t, 2);
+      if (t < 1) { easing = requestAnimationFrame(step); }
     }
-    rolling = true;
-    var spin = function () { return Math.round(360 + Math.random() * 540); };
-    var animation = body.animate([
-      { transform: current === 'none' ? 'rotateX(0deg)' : current },
-      { transform: 'rotateX(' + spin() + 'deg) rotateY(' + spin() + 'deg) rotateZ(' + spin() / 2 + 'deg)' },
-      { transform: 'rotateX(' + -spin() + 'deg) rotateY(' + spin() / 2 + 'deg)' },
-      { transform: target }
-    ], { duration: 1700, easing: 'cubic-bezier(.15,.6,.25,1)', fill: 'forwards' });
-    animation.onfinish = function () {
-      body.style.transform = target;
-      animation.cancel();
-      rolling = false;
-      done(result);
-    };
+    easing = requestAnimationFrame(step);
   }
-
-  function done(result) {
-    if (result === 20) { die.classList.add('natural-20'); }
-    if (result === 1) { die.classList.add('natural-1'); }
-    if (output) { output.textContent = output.dataset.template.replace('__N__', result); }
-  }
-
-  if (!still) { body.classList.add('idle'); }
-  die.addEventListener('click', throwDie);
-  die.addEventListener('keydown', function (event) {
-    if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); throwDie(); }
-  });
+  die.addEventListener('click', speedUp);
 })();

@@ -1,23 +1,72 @@
 # Settlement Simulator
 
-A web application that generates D&D 3.5 settlements: demographics,
-people, businesses, relationships, temples, and more.
+A web application that generates settlements for Dungeons & Dragons 3.5
+from a seed: the same inputs always give the same town.
 
-## Status
-Phase 0: project skeleton.
+## What it makes
+- **People**: race, age, sex and names, class and level, ability scores, hit
+  points, skills, feats, spells, alignment, faith, languages, wealth,
+  equipment and personal items. Includes families over several generations,
+  couples and the dead. Wizards, sorcerers and adepts may have a familiar.
+- **Character sheets**: dice buttons for every roll and damage, hand editing
+  with rules warnings, export as the official PDF sheet or CSV.
+- **Economy**: businesses and holy sites with owners and staff, the goods they
+  sell and their prices, local resources and needs, and guilds.
+- **Government**: settlement roles and offices from village to metropolis,
+  the garrison and guards.
+- **Terrain and character**: climate, terrain, water and conditions (port,
+  fortress, haunted, ...) together with sliders (wealth, magic, religiosity,
+  ...). They shape everything above.
+- **Rules editor**: the superadmin can change the rules data (races, classes,
+  feats, spells, deities, businesses, roles, resources, guilds, familiars)
+  and reset it to the SRD.
 
-## Quick start (Windows, PowerShell)
-1. Install Git, VS Code and Python 3.13.
-2. `py -3.13 -m venv .venv`
-3. `.venv\Scripts\Activate.ps1`
-4. `pip install -r requirements.txt`
-5. `python manage.py migrate`
-6. `python manage.py runserver`
-7. Open http://127.0.0.1:8000
+Settlements of up to 10,000 inhabitants can be generated. Notable people
+(owners, office holders, the highest levels of each class) are stored in
+full. Everyone else gets their character sheet worked out the first time
+it is opened.
 
-## Documentation
-See the `docs/` folder.
+## Getting started
+Follow **[setup-guide.html](setup-guide.html)**. It covers Windows, macOS
+and Linux step by step. Download the file or open it from your copy of the
+project in a browser; GitHub only shows its source.
 
-## Credits
-Business-density formulas are based on "Medieval Demographics Made Easy"
-by S. John Ross (cumberlandgames.com).
+In short, with Python 3.13 and Git installed:
+
+```
+git clone https://github.com/ChristophPirringer/settlement-sim.git
+cd settlement-sim
+python -m venv .venv            # Windows: py -3.13 -m venv .venv
+.venv\Scripts\Activate.ps1      # macOS/Linux: source .venv/bin/activate
+pip install -r requirements.txt
+cp .env.example .env            # then put a new SECRET_KEY in .env
+python manage.py migrate
+python manage.py load_srd
+python manage.py createsuperuser
+python manage.py runserver
+```
+
+Then open http://127.0.0.1:8000.
+
+## Tests
+```
+python -m pytest -q -p no:cacheprovider
+```
+The full run takes about four minutes.
+
+## Project layout
+| Folder | Contents |
+|---|---|
+| `engine/` | The rules and generation maths in plain Python, seeded randomness only |
+| `rules/` | Rules data (`rules/data/srd/*.json`), reference pages, the rules editor |
+| `world/` | Settlements, people, businesses, roles; generation and character sheets |
+| `accounts/`, `core/`, `config/` | Accounts and settings, the landing page, Django configuration |
+| `templates/`, `static/` | Shared page layout, styles and scripts |
+| `docs/` | How generation works and why (`generator-design.md`), a Django primer, the security checklist |
+
+## Credits and licence
+Rules data comes from the System Reference Document 3.5 under the Open Game
+License (linked in the footer of every page). Business-density
+formulas are based on "Medieval Demographics Made Easy" by S. John Ross
+(cumberlandgames.com). The official character sheet PDF is not included; see
+the setup guide.

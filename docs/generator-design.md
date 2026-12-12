@@ -1367,9 +1367,10 @@ forms work as before.
 ## Landing page die and favicon
 `static/js/big_d20.js` builds a real icosahedron from its twelve corners:
 twenty triangular faces placed with `matrix3d`, numbered so opposite faces
-add up to 21, shaded from the accent colour. It turns slowly; a click
-rolls it (crypto random) and it tumbles to land with that face to the
-viewer. Reduced motion: no turning, the result shows at once. The favicon
+add up to 21, shaded from the accent colour. Decoration only: it turns
+slowly on its own, and a click makes it spin faster for a moment (the CSS
+animation's playback rate, eased back to normal over a few seconds).
+Reduced motion: it stands still. The favicon
 (`static/img/favicon.svg`) is a d20 in the accent colour.
 
 ## Planned
