@@ -7,7 +7,7 @@ Files
   they come from; partner, mother and father refer to other rows by that key,
   workplace to a business by "<business type>#<number>".
 - businesses.csv: one row per business: key, type, number, deity, owner,
-  fortune (optional: older files have none).
+  fortune and name (optional: older files have none).
 - stock.csv (business and settlement ZIPs, optional): one row per thing a
   business has for sale; "business" is the business's key, "item" the
   slug of the SRD item it came from (if any).
@@ -57,7 +57,7 @@ JSON_COLUMNS = {"skills": dict, "feats": list, "class_features": list, "spellcas
                 "equipment": list, "personal_items": list, "languages": list}
 BUSINESS_COLUMNS = ["key", "business_type", "number", "deity", "owner"]
 # Read when present, not required: files from before they existed import too.
-BUSINESS_OPTIONAL = ["fortune"]
+BUSINESS_OPTIONAL = ["fortune", "name"]
 ROLE_COLUMNS = ["role", "seat", "holder", "vacancy", "predecessor"]
 STOCK_COLUMNS = ["business", "name", "description", "tier", "kind", "unit", "price_cp", "quantity",
                  "skill", "dc", "masterwork", "item"]
@@ -129,7 +129,7 @@ def businesses_csv(businesses):
     return _csv(BUSINESS_COLUMNS + BUSINESS_OPTIONAL, [{
         "key": business_key(b), "business_type": b.business_type.slug, "number": b.number,
         "deity": b.deity.slug if b.deity else "", "owner": b.owner.number if b.owner else "",
-        "fortune": b.fortune,
+        "fortune": b.fortune, "name": b.name,
     } for b in businesses])
 
 
@@ -293,7 +293,7 @@ def import_into(settlement, content, lookup=None):
                             % {"key": row["key"], "deity": row["deity"]})
         businesses[row["key"]] = (Business.objects.create(
             settlement=settlement, business_type=business_type, number=number, deity=deity,
-            fortune=_int(row.get("fortune"), 0, -2, 2),
+            fortune=_int(row.get("fortune"), 0, -2, 2), name=(row.get("name") or "")[:120],
             edited=True), row["owner"])
 
     # Their stock: rows for businesses not in the file are left out.

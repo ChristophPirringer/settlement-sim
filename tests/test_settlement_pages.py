@@ -177,6 +177,12 @@ def test_users_cannot_see_or_change_someone_elses_settlement(other_client, town)
     assert town.name == "Oakford"
 
 
+def test_list_has_edit_and_delete_buttons(owner_client, town):
+    html = owner_client.get(reverse("world:settlement_list")).content.decode()
+    assert reverse("world:settlement_edit", args=[town.pk]) in html
+    assert reverse("world:settlement_delete", args=[town.pk]) in html
+
+
 def test_list_shows_only_own_settlements(owner_client, town, other_user):
     Settlement.objects.create(owner=other_user, name="Hidden Hold", population=300)
 

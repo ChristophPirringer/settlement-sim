@@ -13,6 +13,7 @@ from engine.employment import CATEGORIES, validate_class_weights
 from engine.parameters import PARAMETERS, TAGS
 from engine.roles import validate_role_data
 from engine.stock import validate_stock
+from engine.business_names import validate_naming
 from engine.skills import validate_class_skills, validate_profession_data
 from engine.weights import Rule
 
@@ -701,6 +702,11 @@ class BusinessType(RulesEntity):
     stock = models.JSONField(
         default=list, blank=True,
         help_text="Fixed entries {name, tier, kind, price_cp, unit, ...} and SRD draws {items or pool, count}.")
+    # How its businesses are named (engine/business_names.py). Empty: they
+    # have no names ("Temples #2").
+    naming = models.JSONField(
+        default=dict, blank=True,
+        help_text="{style, trade, words, owner, patterns}; empty for no names.")
 
     class Meta:
         ordering = ["name"]
@@ -711,6 +717,10 @@ class BusinessType(RulesEntity):
             validate_stock(self.stock)
         except ValueError as error:
             raise ValidationError({"stock": str(error)})
+        try:
+            validate_naming(self.naming)
+        except ValueError as error:
+            raise ValidationError({"naming": str(error)})
         staff = self.staff
         if (not isinstance(staff, list) or len(staff) != 2
                 or not all(isinstance(n, int) and not isinstance(n, bool) for n in staff)

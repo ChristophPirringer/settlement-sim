@@ -172,7 +172,7 @@ class BusinessForm(forms.ModelForm):
 
     class Meta:
         model = Business
-        fields = ["business_type", "owner", "deity", "fortune"]
+        fields = ["name", "business_type", "owner", "deity", "fortune"]
 
     def clean_fortune(self):
         value = self.cleaned_data.get("fortune")

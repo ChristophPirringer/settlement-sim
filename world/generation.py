@@ -42,6 +42,7 @@ from engine.languages import choose_languages
 from engine.wealth import roll_wealth
 from engine.skills import allocate_skills, skill_points_by_level
 from engine.stock import business_fortune, stock_for
+from engine.business_names import business_name
 from rules.models import (
     BusinessType, CharacterClass, Deity, Item, PersonalItem, Profession, Race, Role, RoleCategory, Spell,
 )
@@ -61,7 +62,7 @@ GENERATION_LIMIT = 10_000
 # Raise this number whenever a change to the engine makes the people of
 # existing settlements different. Their stored fingerprints then no longer
 # match, and the page marks them as outdated.
-GENERATION_VERSION = 21
+GENERATION_VERSION = 22
 
 
 class GenerationError(Exception):
@@ -509,9 +510,10 @@ def generate_people(settlement):
         Person.records.filter(settlement=settlement).delete()
         stored = {}
         new_businesses = []
+        names = plan_business_names(settlement, businesses, owners, fields, families)
         for key, (business_type, deity) in businesses.items():
             business = Business(settlement=settlement, business_type=business_type,
-                                number=key[1], deity=deities.get(deity))
+                                number=key[1], deity=deities.get(deity), name=names.get(key, ""))
             stored[key] = business
             new_businesses.append(business)
         Business.objects.bulk_create(new_businesses, batch_size=1000)
@@ -572,6 +574,39 @@ def generate_people(settlement):
         Settlement.objects.filter(pk=settlement.pk).update(people_fingerprint=fingerprint)
     settlement.people_fingerprint = fingerprint
     return len(traits)
+
+
+def plan_business_names(settlement, businesses, owners, fields, families):
+    """{key: name} for the businesses whose type has names
+    (engine/business_names.py). Drawn in a fixed order, each with its own
+    generator; a name already used in the settlement is drawn again."""
+    size = community_size(settlement.population)
+    tags = settlement.tag_set
+    children = {}
+    for child, parent in [*families.mother.items(), *families.father.items()]:
+        if parent is not None:
+            children.setdefault(parent, []).append(child)
+    surnames = sorted({f["family_name"] for f in fields.values() if f.get("family_name")})
+    taken, names = set(), {}
+    for key in sorted(businesses):
+        business_type = businesses[key][0]
+        if not business_type.naming:
+            continue
+        owner = None
+        if key in owners:
+            person = fields[owners[key]]
+            kids = [fields[c] for c in children.get(owners[key], []) if c in fields]
+            owner = {"given": person["given_name"], "family": person["family_name"],
+                     "sons": any(k["sex"] == "male" and k["age_group"] != "child" for k in kids),
+                     "daughters": any(k["sex"] == "female" and k["age_group"] != "child" for k in kids),
+                     "widow": person["sex"] == "female" and person["marital_status"] == MaritalStatus.WIDOWED,
+                     "old": person["age_group"] in ("old", "venerable")}
+        name = business_name(make_rng(settlement.seed, "business name", *key), business_type.naming, size,
+                             tags, owner, surnames, taken)
+        if name:
+            taken.add(name.lower())
+            names[key] = name
+    return names
 
 
 STOCK_FIELDS = ("name", "description", "tier", "kind", "unit", "price_cp", "quantity", "skill", "dc", "masterwork")

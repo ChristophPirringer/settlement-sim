@@ -335,6 +335,8 @@ class Business(models.Model):
     # follow it. PROTECT: a deity with holy sites cannot be deleted.
     deity = models.ForeignKey(
         "rules.Deity", null=True, blank=True, on_delete=models.PROTECT, related_name="holy_sites")
+    # Its name (engine/business_names.py); empty for one without.
+    name = models.CharField(max_length=120, blank=True)
     # How well it does (engine/stock.py): -2 failing to +2 thriving.
     fortune = models.SmallIntegerField(default=0, choices=[
         (-2, _("Failing")), (-1, _("Struggling")), (0, _("Getting by")), (1, _("Doing well")), (2, _("Thriving"))])
@@ -349,6 +351,8 @@ class Business(models.Model):
         ]
 
     def __str__(self):
+        if self.name:
+            return f"{self.name} ({self.business_type.name})"
         if self.deity_id:
             return f"{self.business_type.name} #{self.number} ({self.deity.name})"
         return f"{self.business_type.name} #{self.number}"

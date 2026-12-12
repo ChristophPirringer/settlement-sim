@@ -24,6 +24,7 @@
           <th>{% trans "Size" %}</th>
           <th>{% trans "Population" %}</th>
           <th>{% trans "Last changed" %}</th>
+          <th><span class="visually-hidden">{% trans "Actions" %}</span></th>
         </tr>
       </thead>
       <tbody>
@@ -34,6 +35,7 @@
             <td>{{ settlement.size_class }}</td>
             <td>{{ settlement.population }}</td>
             <td>{{ settlement.updated_at|date:"d M Y" }}</td>
+            <td><span class="entry-actions"><a href="{% url 'world:settlement_edit' settlement.pk %}" title="{% trans 'Edit' %} {{ settlement.name }}" aria-label="{% trans 'Edit' %} {{ settlement.name }}"><svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true"><path d="M11.5 1.5l3 3L5 14H2v-3z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg></a><a href="{% url 'world:settlement_delete' settlement.pk %}" class="danger" title="{% trans 'Delete' %} {{ settlement.name }}" aria-label="{% trans 'Delete' %} {{ settlement.name }}"><svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true"><path d="M2.5 4h11M6 4V2.5h4V4M4 4l.8 10h6.4L12 4M6.8 6.5v5M9.2 6.5v5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"/></svg></a></span></td>
           </tr>
         {% endfor %}
       </tbody>

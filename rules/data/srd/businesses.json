@@ -216,7 +216,30 @@
         "skill": "Craft (cobbling)",
         "dc": 20
       }
-    ]
+    ],
+    "naming": {
+      "style": "shop",
+      "owner": 1.2,
+      "trade": [
+        "Shoes",
+        "Bootmakers",
+        "Cobblery",
+        "Shoe Shop"
+      ],
+      "words": [
+        "Boot",
+        "Last",
+        "Awl",
+        "Buckle",
+        "Slipper",
+        "Clog",
+        "Heel",
+        "Sole",
+        "Laces",
+        "Riding Boot",
+        "Wooden Shoe"
+      ]
+    }
   },
   {
     "name": "Furriers",
@@ -370,7 +393,27 @@
         "skill": "Craft (leatherworking)",
         "dc": 15
       }
-    ]
+    ],
+    "naming": {
+      "style": "shop",
+      "owner": 1.0,
+      "trade": [
+        "Furriers",
+        "Fur House",
+        "Pelts"
+      ],
+      "words": [
+        "Ermine",
+        "Sable",
+        "Marten",
+        "Fox Fur",
+        "Beaver",
+        "Mink",
+        "Pelt",
+        "Muff",
+        "Mantle"
+      ]
+    }
   },
   {
     "name": "Maidservants",
@@ -574,7 +617,8 @@
         "skill": "Profession (servant)",
         "dc": null
       }
-    ]
+    ],
+    "naming": {}
   },
   {
     "name": "Tailors",
@@ -787,7 +831,29 @@
         "skill": "Craft (weaving)",
         "dc": 20
       }
-    ]
+    ],
+    "naming": {
+      "style": "shop",
+      "owner": 1.2,
+      "trade": [
+        "Tailors",
+        "Tailoring",
+        "Needlework"
+      ],
+      "words": [
+        "Needle",
+        "Thimble",
+        "Shears",
+        "Spool",
+        "Bobbin",
+        "Doublet",
+        "Cloak",
+        "Button",
+        "Seam",
+        "Tape",
+        "Pin"
+      ]
+    }
   },
   {
     "name": "Barbers",
@@ -976,7 +1042,27 @@
         "skill": null,
         "dc": null
       }
-    ]
+    ],
+    "naming": {
+      "style": "shop",
+      "owner": 1.3,
+      "trade": [
+        "Barbers",
+        "Barbershop",
+        "Shaving Rooms"
+      ],
+      "words": [
+        "Razor",
+        "Pole",
+        "Strop",
+        "Comb",
+        "Basin",
+        "Lather",
+        "Mirror",
+        "Scissors",
+        "Brush"
+      ]
+    }
   },
   {
     "name": "Jewelers",
@@ -1207,7 +1293,29 @@
         "skill": "Craft (jewelry)",
         "dc": null
       }
-    ]
+    ],
+    "naming": {
+      "style": "shop",
+      "owner": 0.8,
+      "trade": [
+        "Jewellers",
+        "Goldsmiths",
+        "Gem House"
+      ],
+      "words": [
+        "Pearl",
+        "Ruby",
+        "Sapphire",
+        "Emerald",
+        "Diamond",
+        "Garnet",
+        "Ring",
+        "Brooch",
+        "Chain",
+        "Locket",
+        "Signet"
+      ]
+    }
   },
   {
     "name": "Taverns/Restaurants",
@@ -1501,7 +1609,31 @@
         "skill": "Profession (cook)",
         "dc": null
       }
-    ]
+    ],
+    "naming": {
+      "style": "sign",
+      "owner": 0.4,
+      "trade": [
+        "Tavern",
+        "Taproom",
+        "Alehouse",
+        "Eating House"
+      ],
+      "words": [
+        "Tankard",
+        "Flagon",
+        "Barrel",
+        "Cask",
+        "Spit",
+        "Ladle",
+        "Pie",
+        "Trencher",
+        "Hearth",
+        "Hogshead",
+        "Pot",
+        "Kettle"
+      ]
+    }
   },
   {
     "name": "Old-Clothes Dealers",
@@ -1657,7 +1789,25 @@
         "skill": "Profession (merchant)",
         "dc": null
       }
-    ]
+    ],
+    "naming": {
+      "style": "shop",
+      "owner": 1.4,
+      "trade": [
+        "Old Clothes",
+        "Rag Shop",
+        "Second-Hand Clothes"
+      ],
+      "words": [
+        "Rag",
+        "Patch",
+        "Old Coat",
+        "Mended Cloak",
+        "Hand-Me-Down",
+        "Remnant",
+        "Peg"
+      ]
+    }
   },
   {
     "name": "Pastrycooks",
@@ -1854,7 +2004,28 @@
         "skill": "Profession (cook)",
         "dc": null
       }
-    ]
+    ],
+    "naming": {
+      "style": "shop",
+      "owner": 1.1,
+      "trade": [
+        "Pastries",
+        "Pie Shop",
+        "Confectionery"
+      ],
+      "words": [
+        "Pie",
+        "Tart",
+        "Bun",
+        "Custard",
+        "Marchpane",
+        "Wafer",
+        "Gingerbread",
+        "Honey Cake",
+        "Pastry",
+        "Sugarloaf"
+      ]
+    }
   },
   {
     "name": "Masons",
@@ -2038,7 +2209,27 @@
         "skill": "Craft (stonemasonry)",
         "dc": null
       }
-    ]
+    ],
+    "naming": {
+      "style": "shop",
+      "owner": 1.3,
+      "trade": [
+        "Masons",
+        "Stoneworks",
+        "Stoneyard"
+      ],
+      "words": [
+        "Chisel",
+        "Mallet",
+        "Plumb Line",
+        "Keystone",
+        "Square",
+        "Cornerstone",
+        "Arch",
+        "Trowel",
+        "Gargoyle"
+      ]
+    }
   },
   {
     "name": "Carpenters",
@@ -2240,7 +2431,27 @@
         "skill": "Craft (carpentry)",
         "dc": null
       }
-    ]
+    ],
+    "naming": {
+      "style": "shop",
+      "owner": 1.3,
+      "trade": [
+        "Carpentry",
+        "Joinery",
+        "Woodyard"
+      ],
+      "words": [
+        "Plane",
+        "Saw",
+        "Adze",
+        "Chisel",
+        "Beam",
+        "Rafter",
+        "Dovetail",
+        "Mallet",
+        "Lathe"
+      ]
+    }
   },
   {
     "name": "Weavers",
@@ -2445,7 +2656,27 @@
         "skill": "Craft (weaving)",
         "dc": 20
       }
-    ]
+    ],
+    "naming": {
+      "style": "shop",
+      "owner": 1.1,
+      "trade": [
+        "Weavers",
+        "Weaving House",
+        "Looms"
+      ],
+      "words": [
+        "Loom",
+        "Shuttle",
+        "Spindle",
+        "Distaff",
+        "Skein",
+        "Warp",
+        "Bolt",
+        "Fleece",
+        "Spinning Wheel"
+      ]
+    }
   },
   {
     "name": "Chandlers",
@@ -2653,7 +2884,27 @@
         "skill": "Craft (candlemaking)",
         "dc": 20
       }
-    ]
+    ],
+    "naming": {
+      "style": "shop",
+      "owner": 1.1,
+      "trade": [
+        "Chandlery",
+        "Candlemakers",
+        "Wax House"
+      ],
+      "words": [
+        "Candle",
+        "Taper",
+        "Wick",
+        "Lantern",
+        "Beeswax",
+        "Tallow",
+        "Rushlight",
+        "Candlestick",
+        "Flame"
+      ]
+    }
   },
   {
     "name": "Mercers",
@@ -2819,7 +3070,25 @@
         "skill": "Craft (weaving)",
         "dc": null
       }
-    ]
+    ],
+    "naming": {
+      "style": "house",
+      "owner": 1.0,
+      "trade": [
+        "Mercers",
+        "Cloth Hall",
+        "Drapers"
+      ],
+      "words": [
+        "Silk",
+        "Velvet",
+        "Damask",
+        "Brocade",
+        "Ell",
+        "Bolt",
+        "Taffeta"
+      ]
+    }
   },
   {
     "name": "Coopers",
@@ -2936,7 +3205,27 @@
         "skill": "Craft (carpentry)",
         "dc": 15
       }
-    ]
+    ],
+    "naming": {
+      "style": "shop",
+      "owner": 1.3,
+      "trade": [
+        "Coopers",
+        "Cooperage",
+        "Barrel Works"
+      ],
+      "words": [
+        "Barrel",
+        "Cask",
+        "Stave",
+        "Hoop",
+        "Tun",
+        "Firkin",
+        "Hogshead",
+        "Keg",
+        "Bucket"
+      ]
+    }
   },
   {
     "name": "Bakers",
@@ -3135,7 +3424,30 @@
         "skill": "Profession (baker)",
         "dc": null
       }
-    ]
+    ],
+    "naming": {
+      "style": "shop",
+      "owner": 1.2,
+      "trade": [
+        "Bakery",
+        "Bakehouse",
+        "Ovens",
+        "Breadhouse"
+      ],
+      "words": [
+        "Loaf",
+        "Oven",
+        "Wheatsheaf",
+        "Crust",
+        "Peel",
+        "Sheaf",
+        "Bun",
+        "Hearth",
+        "Ear of Wheat",
+        "Rye",
+        "Manchet"
+      ]
+    }
   },
   {
     "name": "Watercarriers",
@@ -3301,7 +3613,8 @@
         "skill": "Profession (watercarrier)",
         "dc": null
       }
-    ]
+    ],
+    "naming": {}
   },
   {
     "name": "Scabbardmakers",
@@ -3413,7 +3726,23 @@
         "skill": "Craft (leatherworking)",
         "dc": 20
       }
-    ]
+    ],
+    "naming": {
+      "style": "shop",
+      "owner": 1.2,
+      "trade": [
+        "Scabbards",
+        "Sheathmakers"
+      ],
+      "words": [
+        "Scabbard",
+        "Sheath",
+        "Chape",
+        "Baldric",
+        "Quiver",
+        "Blade"
+      ]
+    }
   },
   {
     "name": "Wine-Sellers",
@@ -3580,7 +3909,27 @@
         "skill": "Profession (merchant)",
         "dc": null
       }
-    ]
+    ],
+    "naming": {
+      "style": "shop",
+      "owner": 0.8,
+      "trade": [
+        "Wine Shop",
+        "Vintners",
+        "Wine Cellar"
+      ],
+      "words": [
+        "Grape",
+        "Vine",
+        "Bunch",
+        "Cask",
+        "Goblet",
+        "Flagon",
+        "Decanter",
+        "Cork",
+        "Cellar Door"
+      ]
+    }
   },
   {
     "name": "Hatmakers",
@@ -3707,7 +4056,27 @@
         "skill": "Craft (hatmaking)",
         "dc": 15
       }
-    ]
+    ],
+    "naming": {
+      "style": "shop",
+      "owner": 1.2,
+      "trade": [
+        "Hats",
+        "Hatters",
+        "Millinery"
+      ],
+      "words": [
+        "Feather",
+        "Plume",
+        "Brim",
+        "Bonnet",
+        "Hood",
+        "Cap",
+        "Hat",
+        "Ribbon",
+        "Felt"
+      ]
+    }
   },
   {
     "name": "Saddlers",
@@ -3772,7 +4141,25 @@
         "skill": "Craft (leatherworking)",
         "dc": 20
       }
-    ]
+    ],
+    "naming": {
+      "style": "shop",
+      "owner": 1.2,
+      "trade": [
+        "Saddlery",
+        "Saddlers",
+        "Tack House"
+      ],
+      "words": [
+        "Saddle",
+        "Stirrup",
+        "Bridle",
+        "Girth",
+        "Bit",
+        "Rein",
+        "Horseshoe"
+      ]
+    }
   },
   {
     "name": "Chicken Butchers",
@@ -3948,7 +4335,26 @@
         "skill": "Profession (poulterer)",
         "dc": null
       }
-    ]
+    ],
+    "naming": {
+      "style": "shop",
+      "owner": 1.3,
+      "trade": [
+        "Poultry",
+        "Poulterers",
+        "Fowl House"
+      ],
+      "words": [
+        "Hen",
+        "Goose",
+        "Capon",
+        "Duck",
+        "Egg",
+        "Feather",
+        "Cockerel",
+        "Pullet"
+      ]
+    }
   },
   {
     "name": "Pursemakers",
@@ -4044,7 +4450,24 @@
         "skill": "Craft (leatherworking)",
         "dc": 15
       }
-    ]
+    ],
+    "naming": {
+      "style": "shop",
+      "owner": 1.1,
+      "trade": [
+        "Purses",
+        "Pursemakers",
+        "Pouches"
+      ],
+      "words": [
+        "Purse",
+        "Pouch",
+        "Coin",
+        "Satchel",
+        "Drawstring",
+        "Belt"
+      ]
+    }
   },
   {
     "name": "Woodsellers",
@@ -4144,7 +4567,25 @@
         "skill": "Profession (woodcutter)",
         "dc": null
       }
-    ]
+    ],
+    "naming": {
+      "style": "shop",
+      "owner": 1.5,
+      "trade": [
+        "Woodyard",
+        "Firewood",
+        "Woodsellers"
+      ],
+      "words": [
+        "Log",
+        "Faggot",
+        "Kindling",
+        "Cord",
+        "Axe",
+        "Hearth",
+        "Billet"
+      ]
+    }
   },
   {
     "name": "Magic-Shops",
@@ -4278,7 +4719,31 @@
         "skill": "Spellcraft",
         "dc": null
       }
-    ]
+    ],
+    "naming": {
+      "style": "shop",
+      "owner": 0.6,
+      "trade": [
+        "Curios",
+        "Arcana",
+        "Emporium",
+        "Wonders"
+      ],
+      "words": [
+        "Wand",
+        "Scroll",
+        "Orb",
+        "Crystal",
+        "Phial",
+        "Pentacle",
+        "Rune",
+        "Star",
+        "Moon",
+        "Eye",
+        "Familiar",
+        "Grimoire"
+      ]
+    }
   },
   {
     "name": "Bookbinders",
@@ -4469,7 +4934,25 @@
         "skill": "Craft (bookbinding)",
         "dc": 20
       }
-    ]
+    ],
+    "naming": {
+      "style": "shop",
+      "owner": 1.1,
+      "trade": [
+        "Bindery",
+        "Bookbinders"
+      ],
+      "words": [
+        "Book",
+        "Clasp",
+        "Spine",
+        "Folio",
+        "Quire",
+        "Vellum",
+        "Gilt Edge",
+        "Bookmark"
+      ]
+    }
   },
   {
     "name": "Butchers",
@@ -4681,7 +5164,27 @@
         "skill": "Profession (butcher)",
         "dc": null
       }
-    ]
+    ],
+    "naming": {
+      "style": "shop",
+      "owner": 1.3,
+      "trade": [
+        "Butchery",
+        "Butchers",
+        "Meat Shop"
+      ],
+      "words": [
+        "Cleaver",
+        "Block",
+        "Ham",
+        "Hock",
+        "Bull",
+        "Pig",
+        "Ox",
+        "Sausage",
+        "Hook"
+      ]
+    }
   },
   {
     "name": "Fishmongers",
@@ -4886,7 +5389,26 @@
         "skill": "Profession (fishmonger)",
         "dc": null
       }
-    ]
+    ],
+    "naming": {
+      "style": "shop",
+      "owner": 1.2,
+      "trade": [
+        "Fishmongers",
+        "Fish Shop",
+        "Fish Stall"
+      ],
+      "words": [
+        "Pike",
+        "Herring",
+        "Eel",
+        "Cod",
+        "Salmon",
+        "Net",
+        "Creel",
+        "Shell"
+      ]
+    }
   },
   {
     "name": "Beer-Sellers",
@@ -5013,7 +5535,25 @@
         "skill": "Profession (brewer)",
         "dc": null
       }
-    ]
+    ],
+    "naming": {
+      "style": "sign",
+      "owner": 0.6,
+      "trade": [
+        "Alehouse",
+        "Beer House",
+        "Ale Shop"
+      ],
+      "words": [
+        "Tankard",
+        "Barrel",
+        "Hop",
+        "Barley",
+        "Mug",
+        "Firkin",
+        "Froth"
+      ]
+    }
   },
   {
     "name": "Buckle Makers",
@@ -5119,7 +5659,24 @@
         "skill": "Craft (blacksmithing)",
         "dc": 20
       }
-    ]
+    ],
+    "naming": {
+      "style": "shop",
+      "owner": 1.2,
+      "trade": [
+        "Buckles",
+        "Buckle Shop",
+        "Fittings"
+      ],
+      "words": [
+        "Buckle",
+        "Clasp",
+        "Hasp",
+        "Ring",
+        "Stud",
+        "Chape"
+      ]
+    }
   },
   {
     "name": "Plasterers",
@@ -5236,7 +5793,23 @@
         "skill": "Craft (plastering)",
         "dc": null
       }
-    ]
+    ],
+    "naming": {
+      "style": "shop",
+      "owner": 1.4,
+      "trade": [
+        "Plasterers",
+        "Pargeters"
+      ],
+      "words": [
+        "Trowel",
+        "Float",
+        "Lime",
+        "Hawk",
+        "Lath",
+        "Cornice"
+      ]
+    }
   },
   {
     "name": "Spice Merchants",
@@ -5435,7 +6008,27 @@
         "skill": "Profession (merchant)",
         "dc": null
       }
-    ]
+    ],
+    "naming": {
+      "style": "house",
+      "owner": 0.7,
+      "trade": [
+        "Spice House",
+        "Spicery",
+        "Spice Merchants"
+      ],
+      "words": [
+        "Pepper",
+        "Saffron",
+        "Clove",
+        "Nutmeg",
+        "Cinnamon",
+        "Ginger",
+        "Mace",
+        "Cardamom",
+        "Anise"
+      ]
+    }
   },
   {
     "name": "Blacksmiths",
@@ -5657,7 +6250,27 @@
         "skill": "Craft (blacksmithing)",
         "dc": 10
       }
-    ]
+    ],
+    "naming": {
+      "style": "shop",
+      "owner": 1.4,
+      "trade": [
+        "Smithy",
+        "Forge",
+        "Smithworks"
+      ],
+      "words": [
+        "Anvil",
+        "Hammer",
+        "Horseshoe",
+        "Bellows",
+        "Tongs",
+        "Furnace",
+        "Spark",
+        "Ember",
+        "Iron"
+      ]
+    }
   },
   {
     "name": "Painters",
@@ -5794,7 +6407,26 @@
         "skill": "Craft (painting)",
         "dc": 20
       }
-    ]
+    ],
+    "naming": {
+      "style": "shop",
+      "owner": 1.0,
+      "trade": [
+        "Painters",
+        "Studio",
+        "Limners"
+      ],
+      "words": [
+        "Brush",
+        "Palette",
+        "Easel",
+        "Pigment",
+        "Canvas",
+        "Gesso",
+        "Ochre",
+        "Lapis"
+      ]
+    }
   },
   {
     "name": "Doctors (licensed)",
@@ -5991,7 +6623,24 @@
         "skill": "Heal",
         "dc": null
       }
-    ]
+    ],
+    "naming": {
+      "style": "shop",
+      "owner": 1.6,
+      "trade": [
+        "Physicians",
+        "Surgery",
+        "Healing House"
+      ],
+      "words": [
+        "Caduceus",
+        "Lancet",
+        "Phial",
+        "Mortar",
+        "Serpent",
+        "Salve"
+      ]
+    }
   },
   {
     "name": "Roofers",
@@ -6092,7 +6741,24 @@
         "skill": "Craft (pottery)",
         "dc": null
       }
-    ]
+    ],
+    "naming": {
+      "style": "shop",
+      "owner": 1.4,
+      "trade": [
+        "Roofers",
+        "Slaters",
+        "Tilers"
+      ],
+      "words": [
+        "Slate",
+        "Tile",
+        "Ridge",
+        "Gable",
+        "Eave",
+        "Shingle"
+      ]
+    }
   },
   {
     "name": "Locksmiths",
@@ -6269,7 +6935,25 @@
         "skill": "Craft (locksmithing)",
         "dc": null
       }
-    ]
+    ],
+    "naming": {
+      "style": "shop",
+      "owner": 1.2,
+      "trade": [
+        "Locks",
+        "Locksmiths",
+        "Keys"
+      ],
+      "words": [
+        "Key",
+        "Lock",
+        "Padlock",
+        "Bolt",
+        "Latch",
+        "Hasp",
+        "Ward"
+      ]
+    }
   },
   {
     "name": "Bathers",
@@ -6463,7 +7147,26 @@
         "skill": null,
         "dc": null
       }
-    ]
+    ],
+    "naming": {
+      "style": "sign",
+      "owner": 0.6,
+      "trade": [
+        "Bathhouse",
+        "Baths",
+        "Steam Rooms"
+      ],
+      "words": [
+        "Basin",
+        "Steam",
+        "Spring",
+        "Tub",
+        "Sponge",
+        "Towel",
+        "Fountain",
+        "Pearl"
+      ]
+    }
   },
   {
     "name": "Ropemakers",
@@ -6586,7 +7289,25 @@
         "skill": "Craft (weaving)",
         "dc": 20
       }
-    ]
+    ],
+    "naming": {
+      "style": "shop",
+      "owner": 1.3,
+      "trade": [
+        "Ropewalk",
+        "Ropemakers",
+        "Cordage"
+      ],
+      "words": [
+        "Rope",
+        "Hawser",
+        "Knot",
+        "Coil",
+        "Hemp",
+        "Cable",
+        "Twine"
+      ]
+    }
   },
   {
     "name": "Inns",
@@ -6799,7 +7520,29 @@
         "skill": "Profession (innkeeper)",
         "dc": null
       }
-    ]
+    ],
+    "naming": {
+      "style": "sign",
+      "owner": 0.4,
+      "trade": [
+        "Inn",
+        "Hostelry",
+        "Rest",
+        "Lodge"
+      ],
+      "words": [
+        "Hearth",
+        "Wayfarer",
+        "Pilgrim",
+        "Traveller",
+        "Lantern",
+        "Coach",
+        "Pillow",
+        "Bed",
+        "Rest",
+        "Welcome"
+      ]
+    }
   },
   {
     "name": "Tanners",
@@ -6887,7 +7630,23 @@
         "skill": "Craft (leatherworking)",
         "dc": 15
       }
-    ]
+    ],
+    "naming": {
+      "style": "site",
+      "owner": 1.4,
+      "trade": [
+        "Tannery",
+        "Tanyard",
+        "Leather Pits"
+      ],
+      "words": [
+        "Hide",
+        "Bark",
+        "Oak",
+        "Pit",
+        "Vat"
+      ]
+    }
   },
   {
     "name": "Copyists",
@@ -7082,7 +7841,24 @@
         "skill": "Craft (calligraphy)",
         "dc": null
       }
-    ]
+    ],
+    "naming": {
+      "style": "shop",
+      "owner": 1.2,
+      "trade": [
+        "Scriptorium",
+        "Copy House",
+        "Writing Room"
+      ],
+      "words": [
+        "Quill",
+        "Ink",
+        "Scroll",
+        "Letter",
+        "Inkwell",
+        "Pen"
+      ]
+    }
   },
   {
     "name": "Sculptors",
@@ -7205,7 +7981,24 @@
         "skill": "Craft (sculpting)",
         "dc": 25
       }
-    ]
+    ],
+    "naming": {
+      "style": "shop",
+      "owner": 1.0,
+      "trade": [
+        "Sculpture Yard",
+        "Atelier",
+        "Workshop"
+      ],
+      "words": [
+        "Chisel",
+        "Marble",
+        "Bust",
+        "Statue",
+        "Plinth",
+        "Muse"
+      ]
+    }
   },
   {
     "name": "Rugmakers",
@@ -7311,7 +8104,23 @@
         "skill": "Craft (weaving)",
         "dc": 20
       }
-    ]
+    ],
+    "naming": {
+      "style": "shop",
+      "owner": 1.1,
+      "trade": [
+        "Rugs",
+        "Carpets",
+        "Rug Looms"
+      ],
+      "words": [
+        "Rug",
+        "Carpet",
+        "Knot",
+        "Weft",
+        "Tapestry"
+      ]
+    }
   },
   {
     "name": "Harness-Makers",
@@ -7407,7 +8216,23 @@
         "skill": "Craft (leatherworking)",
         "dc": 20
       }
-    ]
+    ],
+    "naming": {
+      "style": "shop",
+      "owner": 1.3,
+      "trade": [
+        "Harness Shop",
+        "Harness Makers"
+      ],
+      "words": [
+        "Collar",
+        "Trace",
+        "Yoke",
+        "Bridle",
+        "Harness",
+        "Halter"
+      ]
+    }
   },
   {
     "name": "Bleachers",
@@ -7515,7 +8340,22 @@
         "skill": "Craft (weaving)",
         "dc": 20
       }
-    ]
+    ],
+    "naming": {
+      "style": "site",
+      "owner": 1.3,
+      "trade": [
+        "Bleachfield",
+        "Bleaching Green",
+        "Bleachers"
+      ],
+      "words": [
+        "Linen",
+        "Lye",
+        "Sunlight",
+        "Green"
+      ]
+    }
   },
   {
     "name": "Hay Merchants",
@@ -7601,7 +8441,23 @@
         "skill": "Profession (merchant)",
         "dc": null
       }
-    ]
+    ],
+    "naming": {
+      "style": "shop",
+      "owner": 1.4,
+      "trade": [
+        "Hay Barn",
+        "Hay and Straw",
+        "Fodder House"
+      ],
+      "words": [
+        "Haystack",
+        "Bale",
+        "Sheaf",
+        "Pitchfork",
+        "Scythe"
+      ]
+    }
   },
   {
     "name": "Cutlers",
@@ -7717,7 +8573,24 @@
         "skill": "Craft (weaponsmithing)",
         "dc": 15
       }
-    ]
+    ],
+    "naming": {
+      "style": "shop",
+      "owner": 1.1,
+      "trade": [
+        "Cutlery",
+        "Cutlers",
+        "Blade Shop"
+      ],
+      "words": [
+        "Blade",
+        "Knife",
+        "Edge",
+        "Whetstone",
+        "Razor",
+        "Shears"
+      ]
+    }
   },
   {
     "name": "Glovemakers",
@@ -7814,7 +8687,22 @@
         "skill": "Craft (leatherworking)",
         "dc": 20
       }
-    ]
+    ],
+    "naming": {
+      "style": "shop",
+      "owner": 1.1,
+      "trade": [
+        "Gloves",
+        "Glovers"
+      ],
+      "words": [
+        "Glove",
+        "Gauntlet",
+        "Mitten",
+        "Finger",
+        "Cuff"
+      ]
+    }
   },
   {
     "name": "Woodcarvers",
@@ -7930,7 +8818,23 @@
         "skill": "Craft (woodcarving)",
         "dc": 20
       }
-    ]
+    ],
+    "naming": {
+      "style": "shop",
+      "owner": 1.2,
+      "trade": [
+        "Carving Shop",
+        "Woodcarvers"
+      ],
+      "words": [
+        "Knot",
+        "Grain",
+        "Oak Leaf",
+        "Acorn",
+        "Spoon",
+        "Figure"
+      ]
+    }
   },
   {
     "name": "Booksellers",
@@ -8161,7 +9065,27 @@
         "skill": null,
         "dc": null
       }
-    ]
+    ],
+    "naming": {
+      "style": "shop",
+      "owner": 0.8,
+      "trade": [
+        "Books",
+        "Booksellers",
+        "Book House"
+      ],
+      "words": [
+        "Book",
+        "Page",
+        "Scroll",
+        "Quill",
+        "Folio",
+        "Lamp",
+        "Owl",
+        "Inkwell",
+        "Codex"
+      ]
+    }
   },
   {
     "name": "Illuminators",
@@ -8338,7 +9262,24 @@
         "skill": "Craft (painting)",
         "dc": null
       }
-    ]
+    ],
+    "naming": {
+      "style": "shop",
+      "owner": 1.0,
+      "trade": [
+        "Illuminators",
+        "Atelier",
+        "Limning House"
+      ],
+      "words": [
+        "Gilt",
+        "Gold Leaf",
+        "Initial",
+        "Vellum",
+        "Lapis",
+        "Miniature"
+      ]
+    }
   },
   {
     "name": "Mills",
@@ -8526,7 +9467,24 @@
         "skill": "Profession (miller)",
         "dc": null
       }
-    ]
+    ],
+    "naming": {
+      "style": "site",
+      "owner": 1.4,
+      "trade": [
+        "Mill",
+        "Watermill",
+        "Windmill",
+        "Grist Mill"
+      ],
+      "words": [
+        "Wheel",
+        "Sail",
+        "Millstone",
+        "Sack",
+        "Grain"
+      ]
+    }
   },
   {
     "name": "Granaries",
@@ -8722,7 +9680,22 @@
         "skill": "Profession (granary keeper)",
         "dc": null
       }
-    ]
+    ],
+    "naming": {
+      "style": "site",
+      "owner": 0.8,
+      "trade": [
+        "Granary",
+        "Grain Store",
+        "Barns"
+      ],
+      "words": [
+        "Sheaf",
+        "Grain",
+        "Barley",
+        "Corn"
+      ]
+    }
   },
   {
     "name": "Dairies and Cheesemakers",
@@ -8863,7 +9836,24 @@
         "skill": "Profession (cheesemaker)",
         "dc": null
       }
-    ]
+    ],
+    "naming": {
+      "style": "shop",
+      "owner": 1.3,
+      "trade": [
+        "Dairy",
+        "Cheese House",
+        "Creamery"
+      ],
+      "words": [
+        "Churn",
+        "Cheese",
+        "Butter",
+        "Milk Pail",
+        "Cow",
+        "Curd"
+      ]
+    }
   },
   {
     "name": "Breweries",
@@ -8981,7 +9971,24 @@
         "skill": "Profession (brewer)",
         "dc": null
       }
-    ]
+    ],
+    "naming": {
+      "style": "sign",
+      "owner": 0.8,
+      "trade": [
+        "Brewery",
+        "Brewhouse"
+      ],
+      "words": [
+        "Hop",
+        "Barley",
+        "Malt",
+        "Mash",
+        "Vat",
+        "Barrel",
+        "Tun"
+      ]
+    }
   },
   {
     "name": "Distilleries",
@@ -9103,7 +10110,22 @@
         "skill": "Profession (distiller)",
         "dc": null
       }
-    ]
+    ],
+    "naming": {
+      "style": "site",
+      "owner": 0.9,
+      "trade": [
+        "Distillery",
+        "Still House"
+      ],
+      "words": [
+        "Still",
+        "Copper",
+        "Spirit",
+        "Juniper",
+        "Barrel"
+      ]
+    }
   },
   {
     "name": "Wineries",
@@ -9233,7 +10255,23 @@
         "skill": "Profession (vintner)",
         "dc": null
       }
-    ]
+    ],
+    "naming": {
+      "style": "site",
+      "owner": 0.9,
+      "trade": [
+        "Winery",
+        "Vineyard",
+        "Wine Press"
+      ],
+      "words": [
+        "Vine",
+        "Grape",
+        "Press",
+        "Cellar",
+        "Cask"
+      ]
+    }
   },
   {
     "name": "Market Gardens",
@@ -9379,7 +10417,24 @@
         "skill": "Profession (gardener)",
         "dc": null
       }
-    ]
+    ],
+    "naming": {
+      "style": "site",
+      "owner": 1.5,
+      "trade": [
+        "Gardens",
+        "Market Garden",
+        "Orchard"
+      ],
+      "words": [
+        "Apple",
+        "Cabbage",
+        "Onion",
+        "Leek",
+        "Herb",
+        "Plum"
+      ]
+    }
   },
   {
     "name": "Apiaries",
@@ -9490,7 +10545,24 @@
         "skill": "Profession (beekeeper)",
         "dc": null
       }
-    ]
+    ],
+    "naming": {
+      "style": "site",
+      "owner": 1.4,
+      "trade": [
+        "Apiary",
+        "Bee Gardens",
+        "Hives"
+      ],
+      "words": [
+        "Bee",
+        "Hive",
+        "Honey",
+        "Comb",
+        "Skep",
+        "Clover"
+      ]
+    }
   },
   {
     "name": "Food Preservers",
@@ -9638,7 +10710,23 @@
         "skill": "Profession (butcher)",
         "dc": null
       }
-    ]
+    ],
+    "naming": {
+      "style": "shop",
+      "owner": 1.2,
+      "trade": [
+        "Larder",
+        "Salting House",
+        "Preserves"
+      ],
+      "words": [
+        "Jar",
+        "Brine",
+        "Smoke",
+        "Salt",
+        "Pickle"
+      ]
+    }
   },
   {
     "name": "Fish Smokehouses",
@@ -9783,7 +10871,21 @@
         "skill": "Profession (preserver)",
         "dc": null
       }
-    ]
+    ],
+    "naming": {
+      "style": "site",
+      "owner": 1.2,
+      "trade": [
+        "Smokehouse",
+        "Fish Smokery"
+      ],
+      "words": [
+        "Herring",
+        "Smoke",
+        "Kipper",
+        "Eel"
+      ]
+    }
   },
   {
     "name": "Oil Presses",
@@ -9879,7 +10981,21 @@
         "skill": "Profession (oil presser)",
         "dc": null
       }
-    ]
+    ],
+    "naming": {
+      "style": "site",
+      "owner": 1.2,
+      "trade": [
+        "Oil Press",
+        "Pressing House"
+      ],
+      "words": [
+        "Olive",
+        "Press",
+        "Seed",
+        "Flask"
+      ]
+    }
   },
   {
     "name": "Livestock Markets",
@@ -10005,7 +11121,23 @@
         "skill": "Handle Animal",
         "dc": null
       }
-    ]
+    ],
+    "naming": {
+      "style": "site",
+      "owner": 0.7,
+      "trade": [
+        "Cattle Market",
+        "Stockyard",
+        "Livestock Fair"
+      ],
+      "words": [
+        "Bull",
+        "Ox",
+        "Ram",
+        "Pen",
+        "Drover"
+      ]
+    }
   },
   {
     "name": "Dovecotes",
@@ -10091,7 +11223,21 @@
         "skill": "Profession (pigeon keeper)",
         "dc": null
       }
-    ]
+    ],
+    "naming": {
+      "style": "site",
+      "owner": 1.3,
+      "trade": [
+        "Dovecote",
+        "Pigeon Loft"
+      ],
+      "words": [
+        "Dove",
+        "Pigeon",
+        "Squab",
+        "Loft"
+      ]
+    }
   },
   {
     "name": "Sawmills and Timber Yards",
@@ -10242,7 +11388,22 @@
         "skill": "Profession (sawyer)",
         "dc": null
       }
-    ]
+    ],
+    "naming": {
+      "style": "site",
+      "owner": 1.0,
+      "trade": [
+        "Sawmill",
+        "Timber Yard",
+        "Wood Yard"
+      ],
+      "words": [
+        "Saw",
+        "Log",
+        "Beam",
+        "Plank"
+      ]
+    }
   },
   {
     "name": "Charcoal Burners",
@@ -10340,7 +11501,22 @@
         "skill": "Profession (charcoal burner)",
         "dc": null
       }
-    ]
+    ],
+    "naming": {
+      "style": "site",
+      "owner": 1.3,
+      "trade": [
+        "Charcoal Burners",
+        "Kilns",
+        "Coal Hearths"
+      ],
+      "words": [
+        "Ember",
+        "Smoke",
+        "Clamp",
+        "Ash"
+      ]
+    }
   },
   {
     "name": "Mines",
@@ -10482,7 +11658,24 @@
         "skill": "Profession (miner)",
         "dc": null
       }
-    ]
+    ],
+    "naming": {
+      "style": "site",
+      "owner": 0.6,
+      "trade": [
+        "Mine",
+        "Pit",
+        "Delvings",
+        "Workings"
+      ],
+      "words": [
+        "Shaft",
+        "Lode",
+        "Seam",
+        "Ore",
+        "Vein"
+      ]
+    }
   },
   {
     "name": "Quarries",
@@ -10601,7 +11794,21 @@
         "skill": "Profession (quarryman)",
         "dc": null
       }
-    ]
+    ],
+    "naming": {
+      "style": "site",
+      "owner": 0.6,
+      "trade": [
+        "Quarry",
+        "Stone Pit",
+        "Delph"
+      ],
+      "words": [
+        "Stone",
+        "Block",
+        "Cutting"
+      ]
+    }
   },
   {
     "name": "Smelters",
@@ -10719,7 +11926,22 @@
         "skill": "Profession (smelter)",
         "dc": null
       }
-    ]
+    ],
+    "naming": {
+      "style": "site",
+      "owner": 0.7,
+      "trade": [
+        "Smelter",
+        "Smeltworks",
+        "Furnaces"
+      ],
+      "words": [
+        "Furnace",
+        "Bloom",
+        "Slag",
+        "Ingot"
+      ]
+    }
   },
   {
     "name": "Fishing Boats",
@@ -10908,7 +12130,32 @@
         "skill": "Profession (fisherman)",
         "dc": null
       }
-    ]
+    ],
+    "naming": {
+      "style": "boat",
+      "owner": 0.6,
+      "trade": [
+        "Boat",
+        "Fishing Boat",
+        "Smack"
+      ],
+      "words": [
+        "Herring",
+        "Gull",
+        "Wave",
+        "Tide",
+        "Mermaid",
+        "Pearl",
+        "Mackerel",
+        "Shell",
+        "Breeze",
+        "Star",
+        "Maid",
+        "Dolphin",
+        "Rose",
+        "Fortune"
+      ]
+    }
   },
   {
     "name": "Whaling Stations",
@@ -11001,7 +12248,21 @@
         "skill": "Profession (whaler)",
         "dc": null
       }
-    ]
+    ],
+    "naming": {
+      "style": "site",
+      "owner": 0.6,
+      "trade": [
+        "Whaling Station",
+        "Tryworks"
+      ],
+      "words": [
+        "Whale",
+        "Harpoon",
+        "Blubber",
+        "Ambergris"
+      ]
+    }
   },
   {
     "name": "Saltworks",
@@ -11090,7 +12351,21 @@
         "skill": "Profession (salt worker)",
         "dc": null
       }
-    ]
+    ],
+    "naming": {
+      "style": "site",
+      "owner": 0.7,
+      "trade": [
+        "Saltworks",
+        "Salt Pans",
+        "Salterns"
+      ],
+      "words": [
+        "Salt",
+        "Brine",
+        "Pan"
+      ]
+    }
   },
   {
     "name": "Hunters and Trappers",
@@ -11300,7 +12575,8 @@
         "skill": "Survival",
         "dc": null
       }
-    ]
+    ],
+    "naming": {}
   },
   {
     "name": "Lime Kilns",
@@ -11406,7 +12682,20 @@
         "skill": "Profession (lime burner)",
         "dc": null
       }
-    ]
+    ],
+    "naming": {
+      "style": "site",
+      "owner": 1.0,
+      "trade": [
+        "Lime Kilns",
+        "Limeworks"
+      ],
+      "words": [
+        "Lime",
+        "Kiln",
+        "Chalk"
+      ]
+    }
   },
   {
     "name": "Brickworks",
@@ -11493,7 +12782,21 @@
         "skill": "Craft (pottery)",
         "dc": 20
       }
-    ]
+    ],
+    "naming": {
+      "style": "site",
+      "owner": 1.0,
+      "trade": [
+        "Brickworks",
+        "Brickfield",
+        "Tile Works"
+      ],
+      "words": [
+        "Brick",
+        "Kiln",
+        "Clay"
+      ]
+    }
   },
   {
     "name": "Bowyers and Fletchers",
@@ -11614,7 +12917,25 @@
         "skill": "Craft (bowmaking)",
         "dc": 15
       }
-    ]
+    ],
+    "naming": {
+      "style": "shop",
+      "owner": 1.2,
+      "trade": [
+        "Bowyers",
+        "Fletchers",
+        "Archery House"
+      ],
+      "words": [
+        "Bow",
+        "Arrow",
+        "Quiver",
+        "Fletching",
+        "Yew",
+        "String",
+        "Target"
+      ]
+    }
   },
   {
     "name": "Armorers",
@@ -11713,7 +13034,25 @@
         "skill": "Craft (armorsmithing)",
         "dc": null
       }
-    ]
+    ],
+    "naming": {
+      "style": "shop",
+      "owner": 1.1,
+      "trade": [
+        "Armoury",
+        "Armourers",
+        "Plate Works"
+      ],
+      "words": [
+        "Helm",
+        "Gauntlet",
+        "Breastplate",
+        "Shield",
+        "Mail",
+        "Vambrace",
+        "Visor"
+      ]
+    }
   },
   {
     "name": "Weaponsmiths",
@@ -11815,7 +13154,26 @@
         "skill": "Craft (weaponsmithing)",
         "dc": null
       }
-    ]
+    ],
+    "naming": {
+      "style": "shop",
+      "owner": 1.1,
+      "trade": [
+        "Weaponsmiths",
+        "Blade Forge",
+        "Arms House"
+      ],
+      "words": [
+        "Sword",
+        "Blade",
+        "Axe",
+        "Spear",
+        "Mace",
+        "Edge",
+        "Hilt",
+        "Pommel"
+      ]
+    }
   },
   {
     "name": "Siege Workshops",
@@ -11920,7 +13278,21 @@
         "skill": "Craft (carpentry)",
         "dc": null
       }
-    ]
+    ],
+    "naming": {
+      "style": "site",
+      "owner": 0.6,
+      "trade": [
+        "Siege Works",
+        "Engine Yard"
+      ],
+      "words": [
+        "Ballista",
+        "Catapult",
+        "Ram",
+        "Trebuchet"
+      ]
+    }
   },
   {
     "name": "Wheelwrights and Cartwrights",
@@ -12039,7 +13411,24 @@
         "skill": "Craft (carpentry)",
         "dc": 20
       }
-    ]
+    ],
+    "naming": {
+      "style": "shop",
+      "owner": 1.3,
+      "trade": [
+        "Wheelwrights",
+        "Cartwrights",
+        "Wagon Works"
+      ],
+      "words": [
+        "Wheel",
+        "Spoke",
+        "Axle",
+        "Hub",
+        "Felloe",
+        "Cart"
+      ]
+    }
   },
   {
     "name": "Shipyards",
@@ -12233,7 +13622,23 @@
         "skill": "Craft (shipmaking)",
         "dc": 20
       }
-    ]
+    ],
+    "naming": {
+      "style": "site",
+      "owner": 0.6,
+      "trade": [
+        "Shipyard",
+        "Slipway",
+        "Dockyard"
+      ],
+      "words": [
+        "Keel",
+        "Mast",
+        "Slip",
+        "Hull",
+        "Rib"
+      ]
+    }
   },
   {
     "name": "Sailmakers",
@@ -12338,7 +13743,22 @@
         "skill": "Craft (weaving)",
         "dc": 20
       }
-    ]
+    ],
+    "naming": {
+      "style": "shop",
+      "owner": 1.2,
+      "trade": [
+        "Sail Loft",
+        "Sailmakers"
+      ],
+      "words": [
+        "Sail",
+        "Canvas",
+        "Mainsail",
+        "Topsail",
+        "Wind"
+      ]
+    }
   },
   {
     "name": "Netmakers",
@@ -12439,7 +13859,21 @@
         "skill": "Craft (weaving)",
         "dc": 15
       }
-    ]
+    ],
+    "naming": {
+      "style": "shop",
+      "owner": 1.3,
+      "trade": [
+        "Net Loft",
+        "Netmakers"
+      ],
+      "words": [
+        "Net",
+        "Mesh",
+        "Knot",
+        "Float"
+      ]
+    }
   },
   {
     "name": "Dyers",
@@ -12592,7 +14026,23 @@
         "skill": "Craft (dyeing)",
         "dc": null
       }
-    ]
+    ],
+    "naming": {
+      "style": "site",
+      "owner": 1.2,
+      "trade": [
+        "Dye Works",
+        "Dyehouse",
+        "Dyers"
+      ],
+      "words": [
+        "Woad",
+        "Madder",
+        "Indigo",
+        "Vat",
+        "Scarlet"
+      ]
+    }
   },
   {
     "name": "Leatherworkers",
@@ -12730,7 +14180,22 @@
         "skill": "Craft (leatherworking)",
         "dc": 13
       }
-    ]
+    ],
+    "naming": {
+      "style": "shop",
+      "owner": 1.2,
+      "trade": [
+        "Leather Shop",
+        "Leatherworks"
+      ],
+      "words": [
+        "Leather",
+        "Strap",
+        "Awl",
+        "Thong",
+        "Hide"
+      ]
+    }
   },
   {
     "name": "Embroiderers and Lacemakers",
@@ -12834,7 +14299,23 @@
         "skill": "Craft (embroidery)",
         "dc": 20
       }
-    ]
+    ],
+    "naming": {
+      "style": "shop",
+      "owner": 1.0,
+      "trade": [
+        "Lacemakers",
+        "Embroidery Rooms"
+      ],
+      "words": [
+        "Lace",
+        "Thread",
+        "Bobbin",
+        "Needle",
+        "Rose",
+        "Lily"
+      ]
+    }
   },
   {
     "name": "Basketmakers",
@@ -12922,7 +14403,22 @@
         "skill": "Craft (basketweaving)",
         "dc": 15
       }
-    ]
+    ],
+    "naming": {
+      "style": "shop",
+      "owner": 1.4,
+      "trade": [
+        "Baskets",
+        "Basketmakers"
+      ],
+      "words": [
+        "Wicker",
+        "Willow",
+        "Reed",
+        "Basket",
+        "Creel"
+      ]
+    }
   },
   {
     "name": "Potteries",
@@ -13032,7 +14528,24 @@
         "skill": "Craft (pottery)",
         "dc": null
       }
-    ]
+    ],
+    "naming": {
+      "style": "shop",
+      "owner": 1.2,
+      "trade": [
+        "Pottery",
+        "Potters",
+        "Kiln House"
+      ],
+      "words": [
+        "Pot",
+        "Jug",
+        "Wheel",
+        "Kiln",
+        "Glaze",
+        "Clay"
+      ]
+    }
   },
   {
     "name": "Glassworks",
@@ -13200,7 +14713,21 @@
         "skill": "Craft (glassblowing)",
         "dc": 20
       }
-    ]
+    ],
+    "naming": {
+      "style": "site",
+      "owner": 0.8,
+      "trade": [
+        "Glassworks",
+        "Glasshouse"
+      ],
+      "words": [
+        "Furnace",
+        "Bead",
+        "Bottle",
+        "Crystal"
+      ]
+    }
   },
   {
     "name": "Glaziers",
@@ -13298,7 +14825,21 @@
         "skill": "Craft (glassblowing)",
         "dc": 20
       }
-    ]
+    ],
+    "naming": {
+      "style": "shop",
+      "owner": 1.2,
+      "trade": [
+        "Glaziers",
+        "Windows"
+      ],
+      "words": [
+        "Pane",
+        "Window",
+        "Lead",
+        "Diamond Pane"
+      ]
+    }
   },
   {
     "name": "Papermills",
@@ -13491,7 +15032,21 @@
         "skill": "Craft (papermaking)",
         "dc": 20
       }
-    ]
+    ],
+    "naming": {
+      "style": "site",
+      "owner": 0.7,
+      "trade": [
+        "Paper Mill",
+        "Paperworks"
+      ],
+      "words": [
+        "Ream",
+        "Watermark",
+        "Sheet",
+        "Rag"
+      ]
+    }
   },
   {
     "name": "Parchment Makers",
@@ -13675,7 +15230,21 @@
         "skill": "Craft (parchment making)",
         "dc": 20
       }
-    ]
+    ],
+    "naming": {
+      "style": "shop",
+      "owner": 1.2,
+      "trade": [
+        "Parchment Makers",
+        "Vellum House"
+      ],
+      "words": [
+        "Vellum",
+        "Skin",
+        "Scroll",
+        "Frame"
+      ]
+    }
   },
   {
     "name": "Printing Houses",
@@ -13875,7 +15444,25 @@
         "skill": "Decipher Script",
         "dc": null
       }
-    ]
+    ],
+    "naming": {
+      "style": "house",
+      "owner": 0.8,
+      "trade": [
+        "Press",
+        "Printing House",
+        "Printers"
+      ],
+      "words": [
+        "Type",
+        "Press",
+        "Ink",
+        "Page",
+        "Folio",
+        "Broadsheet",
+        "Wheel"
+      ]
+    }
   },
   {
     "name": "Engravers",
@@ -14029,7 +15616,21 @@
         "skill": "Craft (engraving)",
         "dc": null
       }
-    ]
+    ],
+    "naming": {
+      "style": "shop",
+      "owner": 1.1,
+      "trade": [
+        "Engravers",
+        "Seal Cutters"
+      ],
+      "words": [
+        "Burin",
+        "Seal",
+        "Plate",
+        "Line"
+      ]
+    }
   },
   {
     "name": "Instrument Makers",
@@ -14175,7 +15776,26 @@
         "skill": "Craft (instrument making)",
         "dc": 25
       }
-    ]
+    ],
+    "naming": {
+      "style": "shop",
+      "owner": 1.0,
+      "trade": [
+        "Instruments",
+        "Lute Shop",
+        "Music Shop"
+      ],
+      "words": [
+        "Lute",
+        "Harp",
+        "Fiddle",
+        "Flute",
+        "Drum",
+        "Horn",
+        "String",
+        "Bow"
+      ]
+    }
   },
   {
     "name": "Tattooists",
@@ -14261,7 +15881,23 @@
         "skill": "Craft (tattooing)",
         "dc": null
       }
-    ]
+    ],
+    "naming": {
+      "style": "shop",
+      "owner": 1.2,
+      "trade": [
+        "Tattoo Parlour",
+        "Ink Rooms"
+      ],
+      "words": [
+        "Needle",
+        "Ink",
+        "Anchor",
+        "Rose",
+        "Serpent",
+        "Star"
+      ]
+    }
   },
   {
     "name": "Clockmakers",
@@ -14379,7 +16015,24 @@
         "skill": "Craft (clockmaking)",
         "dc": null
       }
-    ]
+    ],
+    "naming": {
+      "style": "shop",
+      "owner": 1.0,
+      "trade": [
+        "Clockmakers",
+        "Horologers"
+      ],
+      "words": [
+        "Clock",
+        "Hour",
+        "Gear",
+        "Pendulum",
+        "Escapement",
+        "Spring",
+        "Dial"
+      ]
+    }
   },
   {
     "name": "Lens Grinders",
@@ -14473,7 +16126,21 @@
         "skill": "Craft (lensmaking)",
         "dc": 25
       }
-    ]
+    ],
+    "naming": {
+      "style": "shop",
+      "owner": 1.0,
+      "trade": [
+        "Lens Grinders",
+        "Opticians"
+      ],
+      "words": [
+        "Lens",
+        "Glass",
+        "Eye",
+        "Spectacles"
+      ]
+    }
   },
   {
     "name": "Toymakers",
@@ -14596,7 +16263,25 @@
         "skill": "Craft (carpentry)",
         "dc": 25
       }
-    ]
+    ],
+    "naming": {
+      "style": "shop",
+      "owner": 1.1,
+      "trade": [
+        "Toys",
+        "Toyshop",
+        "Toy Makers"
+      ],
+      "words": [
+        "Top",
+        "Doll",
+        "Puppet",
+        "Hobby Horse",
+        "Marble",
+        "Kite",
+        "Drum"
+      ]
+    }
   },
   {
     "name": "Soapmakers",
@@ -14704,7 +16389,22 @@
         "skill": "Craft (alchemy)",
         "dc": 15
       }
-    ]
+    ],
+    "naming": {
+      "style": "shop",
+      "owner": 1.2,
+      "trade": [
+        "Soap Works",
+        "Soapmakers"
+      ],
+      "words": [
+        "Soap",
+        "Lye",
+        "Lather",
+        "Bubble",
+        "Lavender"
+      ]
+    }
   },
   {
     "name": "Coppersmiths and Tinsmiths",
@@ -14843,7 +16543,23 @@
         "skill": "Craft (blacksmithing)",
         "dc": 20
       }
-    ]
+    ],
+    "naming": {
+      "style": "shop",
+      "owner": 1.3,
+      "trade": [
+        "Coppersmiths",
+        "Tinsmiths",
+        "Pewterers"
+      ],
+      "words": [
+        "Kettle",
+        "Pan",
+        "Pot",
+        "Tankard",
+        "Ladle"
+      ]
+    }
   },
   {
     "name": "Foundries",
@@ -15007,7 +16723,22 @@
         "skill": "Craft (blacksmithing)",
         "dc": 20
       }
-    ]
+    ],
+    "naming": {
+      "style": "site",
+      "owner": 0.8,
+      "trade": [
+        "Foundry",
+        "Bell Foundry",
+        "Casting House"
+      ],
+      "words": [
+        "Bell",
+        "Mould",
+        "Crucible",
+        "Bronze"
+      ]
+    }
   },
   {
     "name": "Joiners and Cabinetmakers",
@@ -15161,7 +16892,24 @@
         "skill": "Craft (carpentry)",
         "dc": 20
       }
-    ]
+    ],
+    "naming": {
+      "style": "shop",
+      "owner": 1.2,
+      "trade": [
+        "Cabinetmakers",
+        "Joinery",
+        "Furniture House"
+      ],
+      "words": [
+        "Cabinet",
+        "Chest",
+        "Chair",
+        "Dovetail",
+        "Panel",
+        "Inlay"
+      ]
+    }
   },
   {
     "name": "Thatchers",
@@ -15246,7 +16994,21 @@
         "skill": "Craft (thatching)",
         "dc": null
       }
-    ]
+    ],
+    "naming": {
+      "style": "shop",
+      "owner": 1.5,
+      "trade": [
+        "Thatchers",
+        "Thatching"
+      ],
+      "words": [
+        "Reed",
+        "Straw",
+        "Ridge",
+        "Spar"
+      ]
+    }
   },
   {
     "name": "Perfumers",
@@ -15378,7 +17140,25 @@
         "skill": "Craft (alchemy)",
         "dc": 15
       }
-    ]
+    ],
+    "naming": {
+      "style": "shop",
+      "owner": 0.8,
+      "trade": [
+        "Perfumery",
+        "Scent House"
+      ],
+      "words": [
+        "Rose",
+        "Lavender",
+        "Musk",
+        "Amber",
+        "Violet",
+        "Jasmine",
+        "Phial",
+        "Myrrh"
+      ]
+    }
   },
   {
     "name": "Wigmakers",
@@ -15520,7 +17300,21 @@
         "skill": null,
         "dc": 20
       }
-    ]
+    ],
+    "naming": {
+      "style": "shop",
+      "owner": 0.9,
+      "trade": [
+        "Wigmakers",
+        "Perukiers"
+      ],
+      "words": [
+        "Curl",
+        "Peruke",
+        "Powder",
+        "Lock"
+      ]
+    }
   },
   {
     "name": "General Stores",
@@ -15722,7 +17516,26 @@
         "skill": "Profession (merchant)",
         "dc": null
       }
-    ]
+    ],
+    "naming": {
+      "style": "shop",
+      "owner": 1.5,
+      "trade": [
+        "Store",
+        "General Store",
+        "Supplies",
+        "Sundries"
+      ],
+      "words": [
+        "Barrel",
+        "Basket",
+        "Scale",
+        "Lantern",
+        "Rope",
+        "Crate",
+        "Sack"
+      ]
+    }
   },
   {
     "name": "Street Vendors",
@@ -15926,7 +17739,8 @@
         "skill": "Profession (cook)",
         "dc": null
       }
-    ]
+    ],
+    "naming": {}
   },
   {
     "name": "Salt Merchants",
@@ -16038,7 +17852,20 @@
         "skill": "Profession (merchant)",
         "dc": null
       }
-    ]
+    ],
+    "naming": {
+      "style": "house",
+      "owner": 0.8,
+      "trade": [
+        "Salt House",
+        "Salt Merchants"
+      ],
+      "words": [
+        "Salt",
+        "Cellar",
+        "Brine"
+      ]
+    }
   },
   {
     "name": "Moneychangers",
@@ -16183,7 +18010,23 @@
         "skill": "Appraise",
         "dc": null
       }
-    ]
+    ],
+    "naming": {
+      "style": "house",
+      "owner": 1.0,
+      "trade": [
+        "Exchange",
+        "Moneychangers",
+        "Counting House"
+      ],
+      "words": [
+        "Scale",
+        "Coin",
+        "Balance",
+        "Ducat",
+        "Crown"
+      ]
+    }
   },
   {
     "name": "Moneylenders",
@@ -16306,7 +18149,21 @@
         "skill": "Appraise",
         "dc": null
       }
-    ]
+    ],
+    "naming": {
+      "style": "house",
+      "owner": 1.2,
+      "trade": [
+        "Lending House",
+        "Counting House"
+      ],
+      "words": [
+        "Coin",
+        "Ledger",
+        "Pledge",
+        "Scale"
+      ]
+    }
   },
   {
     "name": "Banks",
@@ -16501,7 +18358,24 @@
         "skill": "Appraise",
         "dc": null
       }
-    ]
+    ],
+    "naming": {
+      "style": "house",
+      "owner": 1.0,
+      "trade": [
+        "Bank",
+        "Banking House",
+        "Treasury"
+      ],
+      "words": [
+        "Coin",
+        "Vault",
+        "Ledger",
+        "Lion",
+        "Key",
+        "Seal"
+      ]
+    }
   },
   {
     "name": "Trading Houses",
@@ -16694,7 +18568,26 @@
         "skill": "Appraise",
         "dc": null
       }
-    ]
+    ],
+    "naming": {
+      "style": "house",
+      "owner": 1.0,
+      "trade": [
+        "Trading House",
+        "Trading Company",
+        "Merchants",
+        "Company"
+      ],
+      "words": [
+        "Ship",
+        "Compass",
+        "Scale",
+        "Anchor",
+        "Star",
+        "Caravel",
+        "Bale"
+      ]
+    }
   },
   {
     "name": "Auction Houses",
@@ -16873,7 +18766,22 @@
         "skill": "Appraise",
         "dc": null
       }
-    ]
+    ],
+    "naming": {
+      "style": "house",
+      "owner": 0.8,
+      "trade": [
+        "Auction House",
+        "Auction Rooms",
+        "Salerooms"
+      ],
+      "words": [
+        "Gavel",
+        "Lot",
+        "Hammer",
+        "Bid"
+      ]
+    }
   },
   {
     "name": "Antiquarians",
@@ -17067,7 +18975,25 @@
         "skill": "Appraise",
         "dc": null
       }
-    ]
+    ],
+    "naming": {
+      "style": "shop",
+      "owner": 0.8,
+      "trade": [
+        "Antiquities",
+        "Curiosities",
+        "Collector's Rooms"
+      ],
+      "words": [
+        "Relic",
+        "Urn",
+        "Coin",
+        "Scroll",
+        "Lamp",
+        "Bust",
+        "Shard"
+      ]
+    }
   },
   {
     "name": "Warehouses",
@@ -17192,7 +19118,22 @@
         "skill": "Appraise",
         "dc": null
       }
-    ]
+    ],
+    "naming": {
+      "style": "site",
+      "owner": 0.7,
+      "trade": [
+        "Warehouse",
+        "Store",
+        "Depot"
+      ],
+      "words": [
+        "Crate",
+        "Bale",
+        "Hook",
+        "Crane"
+      ]
+    }
   },
   {
     "name": "Caravanserais",
@@ -17428,7 +19369,25 @@
         "skill": "Profession (innkeeper)",
         "dc": null
       }
-    ]
+    ],
+    "naming": {
+      "style": "sign",
+      "owner": 0.4,
+      "trade": [
+        "Caravanserai",
+        "Khan",
+        "Caravan Inn"
+      ],
+      "words": [
+        "Camel",
+        "Caravan",
+        "Oasis",
+        "Star",
+        "Lantern",
+        "Palm",
+        "Well"
+      ]
+    }
   },
   {
     "name": "Shipping Companies",
@@ -17566,7 +19525,25 @@
         "skill": "Diplomacy",
         "dc": null
       }
-    ]
+    ],
+    "naming": {
+      "style": "house",
+      "owner": 0.9,
+      "trade": [
+        "Shipping Company",
+        "Shipping Line",
+        "Carriers"
+      ],
+      "words": [
+        "Anchor",
+        "Compass",
+        "Mast",
+        "Tide",
+        "Gull",
+        "Star",
+        "Wave"
+      ]
+    }
   },
   {
     "name": "Harbour Offices",
@@ -17762,7 +19739,8 @@
         "skill": "Profession (harbourmaster)",
         "dc": null
       }
-    ]
+    ],
+    "naming": {}
   },
   {
     "name": "Ship Chandlers",
@@ -17892,7 +19870,23 @@
         "skill": null,
         "dc": null
       }
-    ]
+    ],
+    "naming": {
+      "style": "shop",
+      "owner": 1.1,
+      "trade": [
+        "Ship Chandlers",
+        "Ship Stores"
+      ],
+      "words": [
+        "Anchor",
+        "Rope",
+        "Lantern",
+        "Tar",
+        "Compass",
+        "Oar"
+      ]
+    }
   },
   {
     "name": "Toll Houses",
@@ -18085,7 +20079,8 @@
         "skill": "Profession (toll keeper)",
         "dc": null
       }
-    ]
+    ],
+    "naming": {}
   },
   {
     "name": "Adventurers' Outfitters",
@@ -18297,7 +20292,26 @@
         "skill": "Profession (merchant)",
         "dc": null
       }
-    ]
+    ],
+    "naming": {
+      "style": "shop",
+      "owner": 0.8,
+      "trade": [
+        "Outfitters",
+        "Provisioners",
+        "Expedition Supply"
+      ],
+      "words": [
+        "Pack",
+        "Rope",
+        "Lantern",
+        "Compass",
+        "Map",
+        "Boot",
+        "Torch",
+        "Pick"
+      ]
+    }
   },
   {
     "name": "Livery Stables",
@@ -18452,7 +20466,24 @@
         "skill": "Handle Animal",
         "dc": null
       }
-    ]
+    ],
+    "naming": {
+      "style": "site",
+      "owner": 1.1,
+      "trade": [
+        "Stables",
+        "Livery",
+        "Mews"
+      ],
+      "words": [
+        "Horse",
+        "Saddle",
+        "Stall",
+        "Mare",
+        "Stallion",
+        "Horseshoe"
+      ]
+    }
   },
   {
     "name": "Stud Farms",
@@ -18598,7 +20629,21 @@
         "skill": "Handle Animal",
         "dc": null
       }
-    ]
+    ],
+    "naming": {
+      "style": "site",
+      "owner": 0.9,
+      "trade": [
+        "Stud",
+        "Stud Farm"
+      ],
+      "words": [
+        "Stallion",
+        "Mare",
+        "Foal",
+        "Paddock"
+      ]
+    }
   },
   {
     "name": "Kennels",
@@ -18765,7 +20810,21 @@
         "skill": "Handle Animal",
         "dc": null
       }
-    ]
+    ],
+    "naming": {
+      "style": "site",
+      "owner": 1.2,
+      "trade": [
+        "Kennels",
+        "Hound House"
+      ],
+      "words": [
+        "Hound",
+        "Kennel",
+        "Pup",
+        "Collar"
+      ]
+    }
   },
   {
     "name": "Animal Healers",
@@ -18903,7 +20962,20 @@
         "skill": "Heal",
         "dc": null
       }
-    ]
+    ],
+    "naming": {
+      "style": "shop",
+      "owner": 1.5,
+      "trade": [
+        "Animal Healers",
+        "Horse Doctors"
+      ],
+      "words": [
+        "Horseshoe",
+        "Salve",
+        "Hoof"
+      ]
+    }
   },
   {
     "name": "Carriage Services",
@@ -18996,7 +21068,23 @@
         "skill": "Profession (teamster)",
         "dc": null
       }
-    ]
+    ],
+    "naming": {
+      "style": "house",
+      "owner": 0.9,
+      "trade": [
+        "Coaches",
+        "Carriage Company",
+        "Coaching House"
+      ],
+      "words": [
+        "Coach",
+        "Wheel",
+        "Horse",
+        "Whip",
+        "Post Horn"
+      ]
+    }
   },
   {
     "name": "Boatmen and Ferries",
@@ -19109,7 +21197,24 @@
         "skill": "Diplomacy",
         "dc": null
       }
-    ]
+    ],
+    "naming": {
+      "style": "boat",
+      "owner": 0.8,
+      "trade": [
+        "Ferry",
+        "Crossing",
+        "Boats"
+      ],
+      "words": [
+        "Oar",
+        "Ferry",
+        "Tide",
+        "Heron",
+        "Willow",
+        "Swan"
+      ]
+    }
   },
   {
     "name": "Couriers",
@@ -19234,7 +21339,24 @@
         "skill": "Survival",
         "dc": null
       }
-    ]
+    ],
+    "naming": {
+      "style": "house",
+      "owner": 1.0,
+      "trade": [
+        "Couriers",
+        "Post",
+        "Messengers"
+      ],
+      "words": [
+        "Wing",
+        "Arrow",
+        "Horn",
+        "Swift",
+        "Feather",
+        "Hawk"
+      ]
+    }
   },
   {
     "name": "Guides",
@@ -19347,7 +21469,8 @@
         "skill": "Survival",
         "dc": null
       }
-    ]
+    ],
+    "naming": {}
   },
   {
     "name": "Laundries",
@@ -19440,7 +21563,22 @@
         "skill": null,
         "dc": null
       }
-    ]
+    ],
+    "naming": {
+      "style": "shop",
+      "owner": 1.4,
+      "trade": [
+        "Laundry",
+        "Wash House"
+      ],
+      "words": [
+        "Tub",
+        "Suds",
+        "Linen",
+        "Mangle",
+        "Line"
+      ]
+    }
   },
   {
     "name": "Chimney Sweeps",
@@ -19522,7 +21660,8 @@
         "skill": "Profession (chimney sweep)",
         "dc": null
       }
-    ]
+    ],
+    "naming": {}
   },
   {
     "name": "Ratcatchers",
@@ -19619,7 +21758,8 @@
         "skill": "Profession (ratcatcher)",
         "dc": null
       }
-    ]
+    ],
+    "naming": {}
   },
   {
     "name": "Street Cleaners",
@@ -19737,7 +21877,8 @@
         "skill": "Profession (laborer)",
         "dc": null
       }
-    ]
+    ],
+    "naming": {}
   },
   {
     "name": "Undertakers",
@@ -19930,7 +22071,22 @@
         "skill": "Craft (carpentry)",
         "dc": null
       }
-    ]
+    ],
+    "naming": {
+      "style": "shop",
+      "owner": 1.3,
+      "trade": [
+        "Undertakers",
+        "Funeral House"
+      ],
+      "words": [
+        "Lily",
+        "Willow",
+        "Raven",
+        "Candle",
+        "Shroud"
+      ]
+    }
   },
   {
     "name": "Well Diggers and Plumbers",
@@ -20104,7 +22260,22 @@
         "skill": "Profession (well digger)",
         "dc": null
       }
-    ]
+    ],
+    "naming": {
+      "style": "shop",
+      "owner": 1.4,
+      "trade": [
+        "Well Diggers",
+        "Plumbers",
+        "Waterworks"
+      ],
+      "words": [
+        "Well",
+        "Pipe",
+        "Bucket",
+        "Pump"
+      ]
+    }
   },
   {
     "name": "Aqueducts and Cisterns",
@@ -20278,7 +22449,8 @@
         "skill": "Profession (waterworks keeper)",
         "dc": null
       }
-    ]
+    ],
+    "naming": {}
   },
   {
     "name": "Fire Wardens",
@@ -20382,7 +22554,8 @@
         "skill": "Profession (fire warden)",
         "dc": null
       }
-    ]
+    ],
+    "naming": {}
   },
   {
     "name": "Midwives",
@@ -20499,7 +22672,8 @@
         "skill": "Heal",
         "dc": null
       }
-    ]
+    ],
+    "naming": {}
   },
   {
     "name": "Nurses",
@@ -20643,7 +22817,8 @@
         "skill": "Heal",
         "dc": null
       }
-    ]
+    ],
+    "naming": {}
   },
   {
     "name": "Apothecaries",
@@ -20853,7 +23028,25 @@
         "skill": "Heal",
         "dc": null
       }
-    ]
+    ],
+    "naming": {
+      "style": "shop",
+      "owner": 1.0,
+      "trade": [
+        "Apothecary",
+        "Pharmacy",
+        "Physic Shop"
+      ],
+      "words": [
+        "Mortar",
+        "Pestle",
+        "Phial",
+        "Serpent",
+        "Unicorn",
+        "Herb",
+        "Jar"
+      ]
+    }
   },
   {
     "name": "Herbalists",
@@ -21060,7 +23253,25 @@
         "skill": "Heal",
         "dc": null
       }
-    ]
+    ],
+    "naming": {
+      "style": "shop",
+      "owner": 1.3,
+      "trade": [
+        "Herbs",
+        "Herbalist",
+        "Herb Shop"
+      ],
+      "words": [
+        "Sage",
+        "Thyme",
+        "Rue",
+        "Fennel",
+        "Comfrey",
+        "Mandrake",
+        "Willow"
+      ]
+    }
   },
   {
     "name": "Hospitals",
@@ -21263,7 +23474,28 @@
         "skill": "Heal",
         "dc": null
       }
-    ]
+    ],
+    "naming": {
+      "style": "house",
+      "owner": 0.3,
+      "trade": [
+        "Hospital",
+        "Infirmary",
+        "House of Healing"
+      ],
+      "words": [
+        "Mercy",
+        "Healing",
+        "Grace",
+        "Hope"
+      ],
+      "patterns": [
+        "House of {word}",
+        "{place} {trade}",
+        "The {family} {trade}",
+        "{trade} of {word}"
+      ]
+    }
   },
   {
     "name": "Almshouses",
@@ -21453,7 +23685,28 @@
         "skill": "Profession (housekeeper)",
         "dc": null
       }
-    ]
+    ],
+    "naming": {
+      "style": "house",
+      "owner": 0.5,
+      "trade": [
+        "Almshouse",
+        "Hospice",
+        "Bede House"
+      ],
+      "words": [
+        "Mercy",
+        "Charity",
+        "Bread",
+        "Grace"
+      ],
+      "patterns": [
+        "The {family} {trade}",
+        "{place} {trade}",
+        "{trade} of {word}",
+        "The {word} {trade}"
+      ]
+    }
   },
   {
     "name": "Pilgrim Hospices",
@@ -21626,7 +23879,26 @@
         "skill": "Knowledge (religion)",
         "dc": null
       }
-    ]
+    ],
+    "naming": {
+      "style": "house",
+      "owner": 0.3,
+      "trade": [
+        "Hospice",
+        "Pilgrim House"
+      ],
+      "words": [
+        "Scallop",
+        "Pilgrim",
+        "Staff",
+        "Way"
+      ],
+      "patterns": [
+        "{trade} of the {word}",
+        "{place} {trade}",
+        "The {word} {trade}"
+      ]
+    }
   },
   {
     "name": "Schools",
@@ -21765,7 +24037,29 @@
         "skill": "Profession (instructor)",
         "dc": null
       }
-    ]
+    ],
+    "naming": {
+      "style": "house",
+      "owner": 0.8,
+      "trade": [
+        "School",
+        "Academy",
+        "Grammar School"
+      ],
+      "words": [
+        "Owl",
+        "Lamp",
+        "Book",
+        "Quill",
+        "Slate"
+      ],
+      "patterns": [
+        "{place} {trade}",
+        "The {family} {trade}",
+        "The {word} {trade}",
+        "{compound} {trade}"
+      ]
+    }
   },
   {
     "name": "Libraries",
@@ -21968,7 +24262,29 @@
         "skill": null,
         "dc": null
       }
-    ]
+    ],
+    "naming": {
+      "style": "house",
+      "owner": 0.4,
+      "trade": [
+        "Library",
+        "Athenaeum",
+        "Reading Rooms"
+      ],
+      "words": [
+        "Owl",
+        "Lamp",
+        "Book",
+        "Scroll",
+        "Lantern"
+      ],
+      "patterns": [
+        "The {family} {trade}",
+        "{place} {trade}",
+        "The {word} {trade}",
+        "The {adj} {word}"
+      ]
+    }
   },
   {
     "name": "Sages",
@@ -22156,7 +24472,23 @@
         "skill": "Knowledge (arcana)",
         "dc": null
       }
-    ]
+    ],
+    "naming": {
+      "style": "shop",
+      "owner": 1.3,
+      "trade": [
+        "Sage",
+        "Study",
+        "Lore Rooms"
+      ],
+      "words": [
+        "Owl",
+        "Eye",
+        "Scroll",
+        "Lamp",
+        "Globe"
+      ]
+    }
   },
   {
     "name": "Astrologers",
@@ -22248,7 +24580,23 @@
         "skill": "Profession (astrologer)",
         "dc": null
       }
-    ]
+    ],
+    "naming": {
+      "style": "shop",
+      "owner": 1.2,
+      "trade": [
+        "Observatory",
+        "Star Rooms"
+      ],
+      "words": [
+        "Star",
+        "Moon",
+        "Comet",
+        "Planet",
+        "Sphere",
+        "Astrolabe"
+      ]
+    }
   },
   {
     "name": "Cartographers",
@@ -22360,7 +24708,23 @@
         "skill": "Craft (mapmaking)",
         "dc": null
       }
-    ]
+    ],
+    "naming": {
+      "style": "shop",
+      "owner": 1.0,
+      "trade": [
+        "Cartographers",
+        "Map House",
+        "Chart Room"
+      ],
+      "words": [
+        "Compass",
+        "Chart",
+        "Globe",
+        "Map",
+        "Meridian"
+      ]
+    }
   },
   {
     "name": "Surveyors",
@@ -22463,7 +24827,22 @@
         "skill": "Profession (surveyor)",
         "dc": null
       }
-    ]
+    ],
+    "naming": {
+      "style": "shop",
+      "owner": 1.3,
+      "trade": [
+        "Surveyors",
+        "Survey Office"
+      ],
+      "words": [
+        "Chain",
+        "Rod",
+        "Pole",
+        "Staff",
+        "Theodolite"
+      ]
+    }
   },
   {
     "name": "Architects and Engineers",
@@ -22586,7 +24965,23 @@
         "skill": "Profession (architect)",
         "dc": null
       }
-    ]
+    ],
+    "naming": {
+      "style": "house",
+      "owner": 1.0,
+      "trade": [
+        "Architects",
+        "Engineers",
+        "Builders"
+      ],
+      "words": [
+        "Compass",
+        "Square",
+        "Arch",
+        "Column",
+        "Plumb"
+      ]
+    }
   },
   {
     "name": "Advocates",
@@ -22767,7 +25162,22 @@
         "skill": "Profession (scribe)",
         "dc": null
       }
-    ]
+    ],
+    "naming": {
+      "style": "house",
+      "owner": 1.3,
+      "trade": [
+        "Advocates",
+        "Chambers",
+        "Counsel"
+      ],
+      "words": [
+        "Scale",
+        "Seal",
+        "Gavel",
+        "Quill"
+      ]
+    }
   },
   {
     "name": "Notaries",
@@ -22940,7 +25350,21 @@
         "skill": "Profession (notary)",
         "dc": null
       }
-    ]
+    ],
+    "naming": {
+      "style": "house",
+      "owner": 1.4,
+      "trade": [
+        "Notary",
+        "Notarial Office"
+      ],
+      "words": [
+        "Seal",
+        "Quill",
+        "Wax",
+        "Ribbon"
+      ]
+    }
   },
   {
     "name": "Alchemists",
@@ -23149,7 +25573,25 @@
         "skill": "Craft (alchemy)",
         "dc": null
       }
-    ]
+    ],
+    "naming": {
+      "style": "shop",
+      "owner": 1.0,
+      "trade": [
+        "Alchemy",
+        "Laboratory",
+        "Alchemist's Rooms"
+      ],
+      "words": [
+        "Alembic",
+        "Crucible",
+        "Retort",
+        "Salamander",
+        "Mercury",
+        "Phial",
+        "Athanor"
+      ]
+    }
   },
   {
     "name": "Spellcasters for Hire",
@@ -23295,7 +25737,25 @@
         "dc": null,
         "masterwork": 0.0
       }
-    ]
+    ],
+    "naming": {
+      "style": "shop",
+      "owner": 1.2,
+      "trade": [
+        "Spells",
+        "Arcane Services",
+        "Conjury"
+      ],
+      "words": [
+        "Wand",
+        "Star",
+        "Moon",
+        "Eye",
+        "Rune",
+        "Spark",
+        "Sigil"
+      ]
+    }
   },
   {
     "name": "Enchanters' Workshops",
@@ -23455,7 +25915,25 @@
         "skill": "Spellcraft",
         "dc": null
       }
-    ]
+    ],
+    "naming": {
+      "style": "shop",
+      "owner": 0.8,
+      "trade": [
+        "Enchantery",
+        "Workshop",
+        "Atelier"
+      ],
+      "words": [
+        "Rune",
+        "Sigil",
+        "Crystal",
+        "Ring",
+        "Orb",
+        "Wand",
+        "Star"
+      ]
+    }
   },
   {
     "name": "Magical Academies",
@@ -23642,7 +26120,32 @@
         "skill": "Knowledge (arcana)",
         "dc": null
       }
-    ]
+    ],
+    "naming": {
+      "style": "house",
+      "owner": 0.2,
+      "trade": [
+        "Academy",
+        "College",
+        "Collegium",
+        "School of Magic"
+      ],
+      "words": [
+        "Star",
+        "Tower",
+        "Eye",
+        "Owl",
+        "Rune",
+        "Sphere",
+        "Key"
+      ],
+      "patterns": [
+        "The {colour} {word} {trade}",
+        "The {trade} of the {adj} {word}",
+        "{compound} {trade}",
+        "The {family} {trade}"
+      ]
+    }
   },
   {
     "name": "Magical Menageries",
@@ -23819,7 +26322,30 @@
         "skill": "Handle Animal",
         "dc": null
       }
-    ]
+    ],
+    "naming": {
+      "style": "house",
+      "owner": 0.4,
+      "trade": [
+        "Menagerie",
+        "Bestiary",
+        "Beast Gardens"
+      ],
+      "words": [
+        "Griffon",
+        "Unicorn",
+        "Basilisk",
+        "Phoenix",
+        "Chimera",
+        "Wyvern"
+      ],
+      "patterns": [
+        "The {family} {trade}",
+        "The {adj} {word} {trade}",
+        "{place} {trade}",
+        "The {colour} {word}"
+      ]
+    }
   },
   {
     "name": "Theatres",
@@ -24011,7 +26537,32 @@
         "skill": "Perform (act)",
         "dc": null
       }
-    ]
+    ],
+    "naming": {
+      "style": "house",
+      "owner": 0.4,
+      "trade": [
+        "Theatre",
+        "Playhouse",
+        "Stage"
+      ],
+      "words": [
+        "Mask",
+        "Curtain",
+        "Globe",
+        "Lantern",
+        "Swan",
+        "Rose",
+        "Fortune"
+      ],
+      "patterns": [
+        "The {word}",
+        "The {adj} {word}",
+        "The {colour} {word}",
+        "The {place} {trade}",
+        "The {family} {trade}"
+      ]
+    }
   },
   {
     "name": "Music Halls",
@@ -24187,7 +26738,25 @@
         "skill": "Perform (sing)",
         "dc": null
       }
-    ]
+    ],
+    "naming": {
+      "style": "sign",
+      "owner": 0.5,
+      "trade": [
+        "Music Hall",
+        "Hall",
+        "Song Rooms"
+      ],
+      "words": [
+        "Lute",
+        "Harp",
+        "Fiddle",
+        "Drum",
+        "Song",
+        "Bell",
+        "Lark"
+      ]
+    }
   },
   {
     "name": "Circuses",
@@ -24357,7 +26926,25 @@
         "skill": "Perform (act)",
         "dc": null
       }
-    ]
+    ],
+    "naming": {
+      "style": "band",
+      "owner": 0.5,
+      "trade": [
+        "Circus",
+        "Carnival",
+        "Troupe"
+      ],
+      "words": [
+        "Marvels",
+        "Wonders",
+        "Clowns",
+        "Tumblers",
+        "Lions",
+        "Stars",
+        "Jugglers"
+      ]
+    }
   },
   {
     "name": "Arenas",
@@ -24546,7 +27133,29 @@
         "skill": "Profession (arena master)",
         "dc": null
       }
-    ]
+    ],
+    "naming": {
+      "style": "house",
+      "owner": 0.3,
+      "trade": [
+        "Arena",
+        "Pit",
+        "Fighting Ring"
+      ],
+      "words": [
+        "Bull",
+        "Lion",
+        "Champion",
+        "Blade",
+        "Shield"
+      ],
+      "patterns": [
+        "The {word} {trade}",
+        "The {place} {trade}",
+        "The {adj} {word}",
+        "{compound} {trade}"
+      ]
+    }
   },
   {
     "name": "Gambling Halls",
@@ -24723,7 +27332,26 @@
         "skill": "Craft (carpentry)",
         "dc": null
       }
-    ]
+    ],
+    "naming": {
+      "style": "sign",
+      "owner": 0.6,
+      "trade": [
+        "Gaming House",
+        "Dice Hall",
+        "Card Rooms"
+      ],
+      "words": [
+        "Dice",
+        "Ace",
+        "Knave",
+        "Queen",
+        "Crown",
+        "Fortune",
+        "Wheel",
+        "Coin"
+      ]
+    }
   },
   {
     "name": "Vice Houses",
@@ -24896,7 +27524,25 @@
         "skill": "Diplomacy",
         "dc": null
       }
-    ]
+    ],
+    "naming": {
+      "style": "sign",
+      "owner": 0.5,
+      "trade": [
+        "House",
+        "Rooms",
+        "Parlour"
+      ],
+      "words": [
+        "Velvet",
+        "Rose",
+        "Lily",
+        "Silk",
+        "Lantern",
+        "Moon",
+        "Garter"
+      ]
+    }
   },
   {
     "name": "Town Halls and Chanceries",
@@ -25091,7 +27737,8 @@
         "skill": "Profession (scribe)",
         "dc": null
       }
-    ]
+    ],
+    "naming": {}
   },
   {
     "name": "Courts of Law",
@@ -25281,7 +27928,8 @@
         "skill": "Profession (scribe)",
         "dc": null
       }
-    ]
+    ],
+    "naming": {}
   },
   {
     "name": "Tax and Customs Offices",
@@ -25466,7 +28114,8 @@
         "skill": "Profession (tax collector)",
         "dc": null
       }
-    ]
+    ],
+    "naming": {}
   },
   {
     "name": "Guild Halls",
@@ -25663,7 +28312,8 @@
         "skill": "Profession (scribe)",
         "dc": null
       }
-    ]
+    ],
+    "naming": {}
   },
   {
     "name": "Prisons",
@@ -25748,7 +28398,8 @@
         "skill": "Profession (jailer)",
         "dc": null
       }
-    ]
+    ],
+    "naming": {}
   },
   {
     "name": "Watch Houses",
@@ -25835,7 +28486,8 @@
         "skill": "Profession (watchman)",
         "dc": null
       }
-    ]
+    ],
+    "naming": {}
   },
   {
     "name": "Garrisons and Barracks",
@@ -25974,7 +28626,8 @@
         "skill": "Craft (blacksmithing)",
         "dc": null
       }
-    ]
+    ],
+    "naming": {}
   },
   {
     "name": "Militia Halls",
@@ -26118,7 +28771,8 @@
         "skill": "Profession (soldier)",
         "dc": null
       }
-    ]
+    ],
+    "naming": {}
   },
   {
     "name": "Gatehouses and Watchtowers",
@@ -26193,7 +28847,8 @@
         "skill": "Profession (gate keeper)",
         "dc": null
       }
-    ]
+    ],
+    "naming": {}
   },
   {
     "name": "Mercenary Companies",
@@ -26324,7 +28979,26 @@
         "skill": "Profession (soldier)",
         "dc": null
       }
-    ]
+    ],
+    "naming": {
+      "style": "band",
+      "owner": 0.5,
+      "trade": [
+        "Company",
+        "Free Company",
+        "Band"
+      ],
+      "words": [
+        "Swords",
+        "Lances",
+        "Blades",
+        "Shields",
+        "Wolves",
+        "Lions",
+        "Spears",
+        "Ravens"
+      ]
+    }
   },
   {
     "name": "Bodyguard Services",
@@ -26426,7 +29100,28 @@
         "skill": "Sense Motive",
         "dc": null
       }
-    ]
+    ],
+    "naming": {
+      "style": "house",
+      "owner": 1.0,
+      "trade": [
+        "Guards",
+        "Wardens",
+        "Protection"
+      ],
+      "words": [
+        "Shield",
+        "Watch",
+        "Eye",
+        "Gate"
+      ],
+      "patterns": [
+        "The {colour} {word}",
+        "{family} {trade}",
+        "The {adj} {word} {trade}",
+        "The {word} {trade}"
+      ]
+    }
   },
   {
     "name": "Bounty Hunters",
@@ -26488,7 +29183,21 @@
         "skill": "Survival",
         "dc": null
       }
-    ]
+    ],
+    "naming": {
+      "style": "band",
+      "owner": 0.8,
+      "trade": [
+        "Hunters",
+        "Trackers"
+      ],
+      "words": [
+        "Hounds",
+        "Wolves",
+        "Hawks",
+        "Shadows"
+      ]
+    }
   },
   {
     "name": "Monster Hunters",
@@ -26598,7 +29307,22 @@
         "skill": "Survival",
         "dc": null
       }
-    ]
+    ],
+    "naming": {
+      "style": "band",
+      "owner": 0.8,
+      "trade": [
+        "Hunters",
+        "Slayers"
+      ],
+      "words": [
+        "Blades",
+        "Spears",
+        "Wolves",
+        "Torches",
+        "Hounds"
+      ]
+    }
   },
   {
     "name": "Fences",
@@ -26802,7 +29526,8 @@
         "skill": "Gather Information",
         "dc": null
       }
-    ]
+    ],
+    "naming": {}
   },
   {
     "name": "Smugglers",
@@ -26991,7 +29716,8 @@
         "skill": "Bluff",
         "dc": null
       }
-    ]
+    ],
+    "naming": {}
   },
   {
     "name": "Thieves' Guilds",
@@ -27202,7 +29928,28 @@
         "skill": "Gather Information",
         "dc": null
       }
-    ]
+    ],
+    "naming": {
+      "style": "band",
+      "owner": 0.0,
+      "trade": [
+        "Guild",
+        "Brotherhood",
+        "Fellowship"
+      ],
+      "words": [
+        "Hands",
+        "Knives",
+        "Shadows",
+        "Rats",
+        "Cats",
+        "Masks",
+        "Whispers",
+        "Fingers",
+        "Daggers",
+        "Ravens"
+      ]
+    }
   },
   {
     "name": "Counterfeiters",
@@ -27386,7 +30133,8 @@
         "skill": "Appraise",
         "dc": null
       }
-    ]
+    ],
+    "naming": {}
   },
   {
     "name": "Spy Networks",
@@ -27560,7 +30308,8 @@
         "skill": "Gather Information",
         "dc": null
       }
-    ]
+    ],
+    "naming": {}
   },
   {
     "name": "Assassins' Guilds",
@@ -27747,7 +30496,25 @@
         "skill": "Hide",
         "dc": null
       }
-    ]
+    ],
+    "naming": {
+      "style": "band",
+      "owner": 0.0,
+      "trade": [
+        "Guild",
+        "Order",
+        "Brotherhood"
+      ],
+      "words": [
+        "Daggers",
+        "Shadows",
+        "Masks",
+        "Knives",
+        "Vipers",
+        "Silences",
+        "Hands"
+      ]
+    }
   },
   {
     "name": "Shrines",
@@ -27933,7 +30700,8 @@
         "skill": "Knowledge (religion)",
         "dc": null
       }
-    ]
+    ],
+    "naming": {}
   },
   {
     "name": "Chapels",
@@ -28130,7 +30898,8 @@
         "skill": "Knowledge (religion)",
         "dc": null
       }
-    ]
+    ],
+    "naming": {}
   },
   {
     "name": "Temples",
@@ -28344,7 +31113,8 @@
         "skill": "Knowledge (religion)",
         "dc": null
       }
-    ]
+    ],
+    "naming": {}
   },
   {
     "name": "Great Temples and Cathedrals",
@@ -28561,7 +31331,8 @@
         "skill": "Knowledge (religion)",
         "dc": null
       }
-    ]
+    ],
+    "naming": {}
   },
   {
     "name": "Monasteries and Abbeys",
@@ -28758,6 +31529,7 @@
         "skill": "Knowledge (religion)",
         "dc": null
       }
-    ]
+    ],
+    "naming": {}
   }
 ]

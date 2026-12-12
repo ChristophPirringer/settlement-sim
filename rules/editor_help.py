@@ -211,6 +211,14 @@ HELP = {
                                 "\"masterwork\": chance, \"kind\": optional}. Each business carries its own "
                                 "selection and prices; goods above the DMG gp limit of the community size are left out."),
                               []),
+    ("businesses", "naming"): (_("How its businesses are named; empty {} for no names (temples, offices). "
+                                 "{\"style\": sign (inns: The Drowsy Badger) / shop (The Silver Thimble) / house "
+                                 "(House Ambrell, Corvin & Marsh) / band (The Grey Knives) / site (Blackcrag Quarry) / "
+                                 "boat, \"trade\": [the trade's nouns: Smithy, Forge], \"words\": [theme words: Anvil], "
+                                 "\"owner\": how much likelier an owner's name is (1 as usual, 0 never), "
+                                 "\"patterns\": optional, e.g. \"The {adj} {word}\"}. Placeholders: {adj} {colour} "
+                                 "{animal} {object} {plural} {number} {place} {compound} {word} {word2} {trade} "
+                                 "{family} {family2}."), []),
     ("businesses", "staff"): (_("Fewest and most people working at one business, owner included: "
                                 "[fewest, most], e.g. [2, 4]."), []),
     # --- items -----------------------------------------------------------------

@@ -931,7 +931,7 @@ download page says where to put it.
 with its filters); businesses as a ZIP with `businesses.csv` and the
 people.csv of their owners and staff; a whole settlement as a ZIP with
 `settlement.csv`, `people.csv` (light records included), `businesses.csv`
-(with each business's fortune), `stock.csv` and `roles.csv`; a businesses ZIP
+(with each business's fortune and name), `stock.csv` and `roles.csv`; a businesses ZIP
 carries their `stock.csv` too. Files without fortune or stock import as well. Rules entries are referenced by slug, the sheet's lists as
 JSON cells; links between rows by the person's number and
 "<business type>#<number>".
@@ -1022,6 +1022,42 @@ class or a profession, but a position an adult inhabitant holds
   `/settlements/<id>/roles/` (by category, holder or vacancy, edit link), the person page (roles held, former roles of the dead), the
   catalogue `/rules/roles/` (seats per size, carried-over ones marked *) and one page per role.
   Hand edits change the holder or the vacancy.
+
+## Business names
+`engine/business_names.py`; `rules.BusinessType.naming`, `Business.name`
+(shown as "Name (Type)"; without a name "Type #n").
+- Which types have names (a project decision, the user's): 158 of 190.
+  Holy sites, offices (town hall, courts, tax, toll, harbour office, guild
+  hall), the watch, prisons, garrisons, militia, gatehouses, waterworks
+  and street cleaners, household servants, nurses and midwives, street
+  hawkers, guides, hunters and the secret trades (fences, smugglers,
+  counterfeiters, spies) have none.
+- Each named type has a style, the trade's nouns ("Smithy", "Forge"),
+  theme words ("Anvil", "Horseshoe"), an owner factor and optional patterns
+  (data written by hand, merged into `businesses.json` by a script outside
+  the project; editable). Styles: sign (inns, taverns, alehouses, bathhouses,
+  gaming and vice houses: "The Drowsy Badger", "The Three Keys"), shop ("The
+  Silver Thimble", "Cheapside Hatters", "Blackcrag Tannery"), house (trading
+  houses, banks, advocates: "House Ambrell", "Corvin & Marsh"), band
+  (thieves' guilds, mercenaries, circuses: "The Grey Knives"), site (mines,
+  mills, quarries: "Oakridge Mill"), boat (fishing boats, ferries).
+- Owner's name (the user's wish: smaller places go by the owner): with
+  thorp 90 %, hamlet 80 %, village 65 %, small town 50 %, large town 35 %,
+  small city 25 %, large city 20 %, metropolis 15 %, x the type's factor
+  (inns x0.4, thieves' guilds 0), a business with an owner is named after
+  them: "Hobb's Smithy", "The Marsh Bakehouse", "Marsh & Sons" (a grown
+  son), "Marsh & Daughters", "Widow Tull's Bakehouse", "Old Wat's Mill".
+- Otherwise a pattern of the style, filled from shared lists (70
+  adjectives, 20 colours, 60 animals, 60 sign objects, 20 plural signs,
+  27 streets and quarters plus river, harbour, forest, mountain, desert and
+  underground places where the settlement has the tag, 600 compound place
+  names such as Blackcrag) and the type's words. Family names for houses
+  come from the settlement's families.
+- Unique within the settlement (`make_rng(seed, "business name", type,
+  number)`, in a fixed order): a name already taken is drawn again up to
+  40 times, then the place or the owner is added. A simulated metropolis
+  of 100,000 (about 9,400 named businesses) has no shared names.
+- The name can be edited by hand and travels in `businesses.csv`.
 
 ## Business stock
 What each business has for sale (`engine/stock.py`; `rules.BusinessType.stock`,

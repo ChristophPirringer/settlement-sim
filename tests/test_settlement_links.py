@@ -79,7 +79,8 @@ def test_a_business_number_lists_those_businesses(town, owner):
     noun = "business" if count == 1 else "businesses"
     assert f"Showing {count} {noun}" in html
     assert reverse("world:business_detail", args=[town.pk, business.pk]) in html
-    assert html.count(f"{kind.name} #") >= count
+    for other in town.businesses.filter(business_type=kind):
+        assert str(other).replace("&", "&amp;").replace("'", "&#x27;") in html
 
 
 def test_business_page_shows_kind_owner_and_staff(town, owner):
