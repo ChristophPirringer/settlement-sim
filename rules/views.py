@@ -10,7 +10,7 @@ from engine.effects import describe_effect, summarize, target_label
 from .models import (
     Role, RoleCategory,
     BusinessType, CharacterClass, ClassType, Deity, DeityRank, Domain, Feat, Item, ItemCategory, PersonalItem,
-    Familiar, Guild, PersonalItemCategory, Profession, Race, Resource, ResourceCategory, Spell,
+    Familiar, Guild, PersonalityType, PersonalItemCategory, Profession, Race, Resource, ResourceCategory, Spell,
 )
 from .srd_text import default_linker
 
@@ -419,10 +419,13 @@ def business_detail(request, slug):
     from engine.stock import TIERS
     from engine.wealth import format_cp
     labels = {"poor": _("Plain"), "average": _("Good"), "rich": _("Fine")}
-    kinds = {"goods": _("goods"), "menu": _("food and drink"), "magic": _("magic"), "service": _("service")}
+    kinds = {"goods": _("goods"), "menu": _("food and drink"), "magic": _("magic"), "service": _("service"),
+             "fee": _("fee")}
     fixed = [e for e in business_type.stock or [] if "name" in e]
     tiers = [(labels[tier], [dict(e, price=format_cp(e["price_cp"]) if e["price_cp"] else _("on request"),
-                                 kind_label=kinds.get(e["kind"], e["kind"]))
+                                 kind_label=kinds.get(e["kind"], e["kind"]) if not e.get("from") else
+                                 _("%(kind)s, from %(size)s") % {"kind": kinds.get(e["kind"], e["kind"]),
+                                                                 "size": _(e["from"])})
                              for e in fixed if e["tier"] == tier]) for tier in TIERS]
     names = dict(Item.objects.values_list("slug", "name"))
     draws = []
@@ -550,6 +553,18 @@ def guild_list(request):
     for guild in guilds:
         guild.business_names = [(slug, names.get(slug, slug)) for slug in guild.businesses]
     return render(request, "rules/guild_list.html", {"guilds": guilds, "min_size": MIN_SIZE})
+
+
+@login_required
+def personality_list(request):
+    """The sixteen personality types and how they lean on alignment."""
+    from engine.personality import alignment_fit
+
+    alignments = ["LG", "NG", "CG", "LN", "N", "CN", "LE", "NE", "CE"]
+    types = list(PersonalityType.objects.filter(is_active=True).select_related("source"))
+    for entry in types:
+        entry.fits = [round(alignment_fit(entry.alignment_weights, a), 2) for a in alignments]
+    return render(request, "rules/personality_list.html", {"types": types, "alignments": alignments})
 
 
 def familiar_list(request):

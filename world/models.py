@@ -303,6 +303,14 @@ class Person(models.Model):
     # or empty. A slug, not a link: deleting a familiar from the rules leaves
     # the person without its stat block rather than failing.
     familiar = models.CharField(max_length=100, blank=True, default="")
+    # Personality type (engine/personality.py), drawn for every inhabitant
+    # from their alignment. SET_NULL: deleting a type leaves people without one.
+    personality = models.ForeignKey(
+        "rules.PersonalityType", null=True, blank=True, on_delete=models.SET_NULL, related_name="people")
+    # True once the person's relationships are made (world/relationships.py):
+    # for the notable people when the settlement is generated, for everyone
+    # else when their page or sheet is first opened.
+    related = models.BooleanField(default=False)
     # False for an inhabitant stored without details (skills, feats, spells,
     # familiar, equipment, personal items, languages): they are made the
     # first time the character sheet is opened (world/details.py).
@@ -480,6 +488,7 @@ class StockEntry(models.Model):
         MENU = "menu", _("Food and drink")
         MAGIC = "magic", _("Magic")
         SERVICE = "service", _("Services")
+        FEE = "fee", _("Fees and dues")
 
     business = models.ForeignKey(Business, on_delete=models.CASCADE, related_name="stock")
     position = models.PositiveIntegerField(default=0)
@@ -555,3 +564,34 @@ class Office(models.Model):
         """The role's name, with the guild for a guildmaster: "Guildmaster
         (Smiths' Guild)"."""
         return f"{self.role.name} ({self.guild.name})" if self.guild_id else self.role.name
+
+
+class Relationship(models.Model):
+    """How one inhabitant sees another (engine/relationships.py): a close
+    friend, amicable, adverse or hostile. One-sided: the other person's view
+    of them is their own row, or none. Made once per person (Person.related)."""
+
+    class Category(models.TextChoices):
+        # The stored values must match engine/relationships.py.
+        CLOSE = "close", _("Close friend")
+        AMICABLE = "amicable", _("Amicable")
+        ADVERSE = "adverse", _("Adverse")
+        HOSTILE = "hostile", _("Hostile")
+
+    class Source(models.TextChoices):
+        WORK = "work", _("Work")
+        FAMILY = "family", _("Extended family")
+        CLASS = "class", _("Same class")
+        CITIZEN = "citizen", _("Fellow inhabitant")
+
+    person = models.ForeignKey(Person, on_delete=models.CASCADE, related_name="relationships")
+    other = models.ForeignKey(Person, on_delete=models.CASCADE, related_name="regarded_by")
+    category = models.CharField(max_length=10, choices=Category.choices)
+    source = models.CharField(max_length=10, choices=Source.choices)
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=["person", "other"], name="one_view_per_pair")]
+        ordering = ["person", "category", "other"]
+
+    def __str__(self):
+        return f"{self.person} -> {self.other}: {self.category}"

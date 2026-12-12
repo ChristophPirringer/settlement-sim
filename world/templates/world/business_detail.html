@@ -32,6 +32,7 @@
     <p class="muted">{% blocktrans %}Prices are this business's own: they follow the settlement's wealth and how well the business does. Goods dearer than the settlement's limit of {{ gp_limit }} gp (DMG) are not stocked here; services and commissions are made to order.{% endblocktrans %}</p>
     {% for label, entries in stock %}
       <h3>{{ label }}</h3>
+      {% if entries.0.kind == "fee" %}<p class="muted">{% trans "The settlement's official charges: the same at every office of this kind, whatever its fortune." %}</p>{% endif %}
       <div class="table-scroll">
         <table>
           <thead>

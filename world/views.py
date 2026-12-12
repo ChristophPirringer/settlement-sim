@@ -25,6 +25,7 @@ from .generation import GENERATION_LIMIT, GenerationError, generate_people, peop
 from .models import AgeGroup, Business, MaritalStatus, Person, Presence, Settlement, Sex, StockEntry
 from engine.demographics import community_size
 from engine.stock import SIZE_GP_LIMIT
+from .relationships import relationship_rows
 from .sheet import casting_entries, character_sheet, equipment_summary, prepare, sheet_warnings
 from .sheet_pdf import SheetMissing, render_sheet
 from .couples import couple_stats
@@ -160,11 +161,25 @@ def settlement_detail(request, pk):
     leaders = list(settlement.offices.filter(role__importance=1)
                    .select_related("role", "holder__character_class", "holder__profession")
                    .order_by("role__category", "role__name", "seat"))
+    # Where they sit: the business types the leading figures work at that
+    # this settlement has (holy sites have their own box), one line each with
+    # the roles seated there.
+    business_by_slug = {row["slug"]: row for row in businesses}
+    seats = {}
+    for office in leaders:
+        for slug in office.role.businesses:
+            if slug in business_by_slug:
+                roles = seats.setdefault(slug, [])
+                if office.role not in roles:
+                    roles.append(office.role)
+    leader_seats = sorted(((business_by_slug[slug], roles) for slug, roles in seats.items()),
+                          key=lambda pair: pair[0]["name"])
 
     context = {
         "settlement": settlement,
         "leaders": leaders,
         "leader_columns": _columns(leaders, minimum=4),
+        "leader_seats": leader_seats,
         "sliders": [(PARAMETERS[name], settlement.chosen_parameters[name], value)
                     for name, value in parameters.items()],
         "tag_groups": [(_(label), [_(text) for slug, text in group.items() if slug in tags])
@@ -470,6 +485,7 @@ def person_detail(request, pk, number):
         "castings": castings,
         "warnings": sheet_warnings(person),
         "equipment": equipment_summary(person) if person.is_resident else None,
+        "relationships": relationship_rows(person) if person.is_resident else [],
     })
 
 

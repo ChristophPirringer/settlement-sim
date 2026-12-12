@@ -1,0 +1,226 @@
+[
+  {
+    "name": "The Steward",
+    "slug": "istj",
+    "source": "HOUSE",
+    "code": "ISTJ",
+    "description": "Dutiful, exact and private. Keeps the accounts, the promises and the old ways, and trusts what has been proved over what is merely clever.",
+    "weight": 1,
+    "alignment_weights": {
+      "lawful": 1.6,
+      "chaotic": 0.6,
+      "good": 0.85,
+      "evil": 1.15
+    }
+  },
+  {
+    "name": "The Hearthkeeper",
+    "slug": "isfj",
+    "source": "HOUSE",
+    "code": "ISFJ",
+    "description": "Quiet, loyal and caring. Remembers everyone's needs and birthdays, works hard without asking for thanks and is slow to forgive a slight to their own.",
+    "weight": 1,
+    "alignment_weights": {
+      "lawful": 1.6,
+      "chaotic": 0.6,
+      "good": 1.3,
+      "evil": 0.7
+    }
+  },
+  {
+    "name": "The Seer",
+    "slug": "infj",
+    "source": "HOUSE",
+    "code": "INFJ",
+    "description": "Reserved, earnest and far-sighted. Reads people well, holds firm ideals and quietly works toward a future only they seem to see.",
+    "weight": 1,
+    "alignment_weights": {
+      "lawful": 1.6,
+      "chaotic": 0.6,
+      "good": 1.3,
+      "evil": 0.7
+    }
+  },
+  {
+    "name": "The Strategist",
+    "slug": "intj",
+    "source": "HOUSE",
+    "code": "INTJ",
+    "description": "Independent, sharp and self-assured. Plans several moves ahead, has little patience for fools or tradition for its own sake, and keeps their own counsel.",
+    "weight": 1,
+    "alignment_weights": {
+      "lawful": 1.6,
+      "chaotic": 0.6,
+      "good": 0.85,
+      "evil": 1.15
+    }
+  },
+  {
+    "name": "The Tinker",
+    "slug": "istp",
+    "source": "HOUSE",
+    "code": "ISTP",
+    "description": "Cool, practical and restless. Happiest taking things apart and making them work, says little and acts quickly when something goes wrong.",
+    "weight": 1,
+    "alignment_weights": {
+      "lawful": 0.6,
+      "chaotic": 1.6,
+      "good": 0.85,
+      "evil": 1.15
+    }
+  },
+  {
+    "name": "The Wanderer",
+    "slug": "isfp",
+    "source": "HOUSE",
+    "code": "ISFP",
+    "description": "Gentle, sensitive and free-spirited. Lives in the moment, loves beauty and craft, and quietly goes their own way rather than argue.",
+    "weight": 1,
+    "alignment_weights": {
+      "lawful": 0.6,
+      "chaotic": 1.6,
+      "good": 1.3,
+      "evil": 0.7
+    }
+  },
+  {
+    "name": "The Dreamer",
+    "slug": "infp",
+    "source": "HOUSE",
+    "code": "INFP",
+    "description": "Idealistic, kind and inward. Guided by a private sense of right, moved by stories and causes, and stubborn when their values are touched.",
+    "weight": 1,
+    "alignment_weights": {
+      "lawful": 0.6,
+      "chaotic": 1.6,
+      "good": 1.3,
+      "evil": 0.7
+    }
+  },
+  {
+    "name": "The Sage",
+    "slug": "intp",
+    "source": "HOUSE",
+    "code": "INTP",
+    "description": "Curious, detached and precise. Lives in ideas, questions everything and forgets to eat when a problem has caught them.",
+    "weight": 1,
+    "alignment_weights": {
+      "lawful": 0.6,
+      "chaotic": 1.6,
+      "good": 0.85,
+      "evil": 1.15
+    }
+  },
+  {
+    "name": "The Marshal",
+    "slug": "estj",
+    "source": "HOUSE",
+    "code": "ESTJ",
+    "description": "Decisive, orderly and blunt. Takes charge, sets the rules and expects them kept; values hard work, duty and plain speaking.",
+    "weight": 1,
+    "alignment_weights": {
+      "lawful": 1.6,
+      "chaotic": 0.6,
+      "good": 0.85,
+      "evil": 1.15
+    }
+  },
+  {
+    "name": "The Host",
+    "slug": "esfj",
+    "source": "HOUSE",
+    "code": "ESFJ",
+    "description": "Warm, sociable and conscientious. Knows everyone, keeps the peace and the customs, and is hurt when kindness goes unnoticed.",
+    "weight": 1,
+    "alignment_weights": {
+      "lawful": 1.6,
+      "chaotic": 0.6,
+      "good": 1.3,
+      "evil": 0.7
+    }
+  },
+  {
+    "name": "The Herald",
+    "slug": "enfj",
+    "source": "HOUSE",
+    "code": "ENFJ",
+    "description": "Charismatic, caring and persuasive. Draws people together behind a cause and brings out the best in them, sometimes whether they like it or not.",
+    "weight": 1,
+    "alignment_weights": {
+      "lawful": 1.6,
+      "chaotic": 0.6,
+      "good": 1.3,
+      "evil": 0.7
+    }
+  },
+  {
+    "name": "The Chancellor",
+    "slug": "entj",
+    "source": "HOUSE",
+    "code": "ENTJ",
+    "description": "Commanding, driven and strategic. Sees what must be done, organises others to do it and does not suffer delay or incompetence.",
+    "weight": 1,
+    "alignment_weights": {
+      "lawful": 1.6,
+      "chaotic": 0.6,
+      "good": 0.85,
+      "evil": 1.15
+    }
+  },
+  {
+    "name": "The Daredevil",
+    "slug": "estp",
+    "source": "HOUSE",
+    "code": "ESTP",
+    "description": "Bold, energetic and shrewd. Lives for action and a wager, talks their way in and out of trouble and thinks rules are for slower folk.",
+    "weight": 1,
+    "alignment_weights": {
+      "lawful": 0.6,
+      "chaotic": 1.6,
+      "good": 0.85,
+      "evil": 1.15
+    }
+  },
+  {
+    "name": "The Reveller",
+    "slug": "esfp",
+    "source": "HOUSE",
+    "code": "ESFP",
+    "description": "Lively, generous and spontaneous. The life of every feast, quick to laugh and to help, and quick to spend whatever is in their purse.",
+    "weight": 1,
+    "alignment_weights": {
+      "lawful": 0.6,
+      "chaotic": 1.6,
+      "good": 1.3,
+      "evil": 0.7
+    }
+  },
+  {
+    "name": "The Firebrand",
+    "slug": "enfp",
+    "source": "HOUSE",
+    "code": "ENFP",
+    "description": "Enthusiastic, imaginative and warm. Full of schemes and friendships, inspires others easily and finishes far fewer things than they start.",
+    "weight": 1,
+    "alignment_weights": {
+      "lawful": 0.6,
+      "chaotic": 1.6,
+      "good": 1.3,
+      "evil": 0.7
+    }
+  },
+  {
+    "name": "The Gadfly",
+    "slug": "entp",
+    "source": "HOUSE",
+    "code": "ENTP",
+    "description": "Quick-witted, inventive and contrary. Loves a debate for its own sake, pokes holes in every certainty and grows bored of routine.",
+    "weight": 1,
+    "alignment_weights": {
+      "lawful": 0.6,
+      "chaotic": 1.6,
+      "good": 0.85,
+      "evil": 1.15
+    }
+  }
+]

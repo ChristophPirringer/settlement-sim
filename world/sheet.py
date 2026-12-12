@@ -94,8 +94,10 @@ def prepare(person):
     """Ready a person for their sheet: details made if they were stored
     without (world/details.py), and the rules-derived parts worked out."""
     from .details import ensure_details
+    from .relationships import ensure_relationships
 
     ensure_details(person)
+    ensure_relationships(person)
     recompute(person)
 
 
@@ -241,6 +243,50 @@ def sheet_warnings(person):
         if magic.get("list") in casting:
             warnings += _spell_warnings(person, magic, *casting[magic["list"]], scores)
     warnings += equipment_warnings(person)
+    warnings += personality_warnings(person)
+    return warnings
+
+
+def personality_warnings(person):
+    """On sheets edited by hand: a personality much rarer for the alignment,
+    and relationships that break the rules of engine/relationships.py.
+    Generated sheets keep those rules (an unusual type there is chance)."""
+    from engine.personality import unusual
+    from engine.relationships import CAPS, EXTRA, FEWEST
+
+    from .models import Relationship
+    from .relationships import society
+
+    warnings = []
+    if not person.edited:
+        return warnings
+    personality = person.personality
+    if personality and person.alignment and unusual(personality.alignment_weights, person.alignment):
+        warnings.append(_("%(type)s (%(name)s) is an unusual personality for someone %(alignment)s.") % {
+            "type": personality.code, "name": personality.name, "alignment": person.get_alignment_display()})
+    rows = list(person.relationships.select_related("other"))
+    if not rows:
+        return warnings
+    if len(rows) > FEWEST + EXTRA:
+        warnings.append(_("%(count)s relationships: at most %(most)s.") % {"count": len(rows),
+                                                                             "most": FEWEST + EXTRA})
+    found = society(person.settlement)
+    immediate, _extended = found.family_circles(person.index)
+    counts = {}
+    for row in rows:
+        other = row.other
+        if other.index in immediate:
+            warnings.append(_("%(name)s is immediate family, not a relationship.") % {"name": other.full_name})
+        elif not found.people.get(other.index, {}).get("adult"):
+            warnings.append(_("%(name)s is not a living adult inhabitant.") % {"name": other.full_name})
+        key = (row.source, row.category)
+        counts[key] = counts.get(key, 0) + 1
+    labels, sources = dict(Relationship.Category.choices), dict(Relationship.Source.choices)
+    for (source, category), count in sorted(counts.items()):
+        if count > CAPS[category]:
+            warnings.append(_("%(count)s %(category)s relationships through %(source)s: at most %(most)s.") % {
+                "count": count, "category": str(labels[category]).lower(),
+                "source": str(sources[source]).lower(), "most": CAPS[category]})
     return warnings
 
 

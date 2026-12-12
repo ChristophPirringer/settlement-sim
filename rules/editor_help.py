@@ -232,11 +232,14 @@ HELP = {
                            "{\"boost_tag\": \"forest\", \"strength\": 2}, {\"requires_tag\": \"coastal\"}. "
                            "They change how likely an optional role is and how many seats it has."), []),
     ("businesses", "stock"): (_("What a business of this kind may sell. A list of fixed entries {\"name\", "
-                                "\"description\", \"tier\": poor/average/rich, \"kind\": goods/menu/magic/service, "
-                                "\"price_cp\", \"unit\", \"skill\", \"dc\"} and draws from the SRD items: "
+                                "\"description\", \"tier\": poor/average/rich, \"kind\": goods/menu/magic/service/fee, "
+                                "\"price_cp\", \"unit\", \"skill\", \"dc\", \"from\": optional smallest "
+                                "community size, e.g. \"Large town\"} and draws from the SRD items: "
                                 "{\"items\": [slugs] or \"pool\": {\"category\", \"group\"}, \"count\": [fewest, most], "
                                 "\"masterwork\": chance, \"kind\": optional}. Each business carries its own "
-                                "selection and prices; goods above the DMG gp limit of the community size are left out."),
+                                "selection and prices; goods above the DMG gp limit of the community size are left out. "
+                                "Fees (official charges: tolls, taxes, court fees) are always listed, at the same "
+                                "price at every office of the kind, following only the settlement's wealth."),
                               []),
     ("businesses", "guards"): (_("Guards on top of the staff, for businesses that deal in valuables: "
                                  "{\"count\": [fewest, most], \"profession\": \"guard\"}; empty {} for none. The "

@@ -280,6 +280,22 @@ def test_leading_figures_are_shown_on_the_settlement_page(owner_client, towns):
     assert (mayor.holder.full_name if mayor.holder else "Vacant") in html
 
 
+def test_the_leading_figures_box_links_where_they_sit(owner_client, towns):
+    town = towns["town"]
+    html = owner_client.get(reverse("world:settlement_detail", args=[town.pk])).content.decode()
+    box = html[html.index("Leading figures"):html.index("All roles of the settlement")]
+    leaders = town.offices.filter(role__importance=1).select_related("role")
+    # Holy sites have their own box.
+    present = set(town.businesses.filter(deity=None).values_list("business_type__slug", flat=True))
+    seated = {slug for office in leaders for slug in office.role.businesses if slug in present}
+    assert seated, "a town's leading figures work somewhere"
+    assert "Where they sit" in box
+    for slug in seated:
+        assert f"?type={slug}" in box
+    # Every row has the same shape: the role, then two lines for the holder.
+    assert box.count('<td><span class="line">') == leaders.count()
+
+
 def test_the_person_page_lists_their_roles(owner_client, towns):
     office = towns["village"].offices.exclude(holder=None).select_related("role", "holder").first()
     html = owner_client.get(reverse("world:person_detail", args=[towns["village"].pk, office.holder.number])

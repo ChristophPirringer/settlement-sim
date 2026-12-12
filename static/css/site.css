@@ -679,6 +679,14 @@ table.compact th, table.compact td { padding: 0.2rem 0.5rem; }
   align-items: start;
 }
 .table-columns table { width: 100%; margin: 0.25rem 0; }
+/* Leading figures: every row the same height. Fixed columns, and each cell
+   holds whole lines cut to fit (the full text shows on hover): the role;
+   the holder's name, then class and profession (or the vacancy). */
+table.leaders { table-layout: fixed; }
+table.leaders col.leader-role { width: 42%; }
+table.leaders td { vertical-align: top; }
+table.leaders .line { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+table.leaders .line.muted { font-size: 0.9em; }
 
 /* Settlement form: the tag groups side by side, their checkboxes in columns. */
 .tag-groups { display: grid; grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr)); gap: 0 1.5rem; }

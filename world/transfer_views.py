@@ -10,6 +10,7 @@ from django.views.decorators.http import require_POST
 from . import transfer
 from .forms import ImportForm
 from .details import ensure_details
+from .relationships import ensure_relationships
 from .models import Person, Settlement
 from .views import filter_people, people_filters
 
@@ -29,6 +30,7 @@ def person_export(request, pk, number):
     settlement = get_object_or_404(Settlement, pk=pk, owner=request.user)
     person = get_object_or_404(Person.records, settlement=settlement, index=number - 1)
     ensure_details(person)
+    ensure_relationships(person)
     data = transfer.people_csv(Person.records.filter(pk=person.pk))
     return _download(data, f"{_name(person.full_name, 'person')}.csv", "text/csv; charset=utf-8")
 

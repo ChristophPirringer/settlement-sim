@@ -20435,164 +20435,86 @@
     ],
     "stock": [
       {
-        "name": "Copy of a public form",
-        "description": "A clerk copies a simple petition, notice or application onto ordinary paper.",
+        "name": "Landing fee",
+        "description": "Fee for each passenger landed at the quay.",
         "tier": "poor",
-        "kind": "service",
-        "unit": "document",
-        "price_cp": 2,
-        "skill": "Profession (harbourmaster)",
-        "dc": null
-      },
-      {
-        "name": "Witnessed simple statement",
-        "description": "A clerk records a short statement and notes the names of the witnesses.",
-        "tier": "poor",
-        "kind": "service",
-        "unit": "statement",
-        "price_cp": 5,
-        "skill": "Profession (harbourmaster)",
-        "dc": null
-      },
-      {
-        "name": "Routine record filing",
-        "description": "A small bundle of records is filed and retrieved through the office's ordinary process.",
-        "tier": "poor",
-        "kind": "service",
-        "unit": "request",
+        "kind": "fee",
+        "unit": "passenger",
         "price_cp": 1,
         "skill": null,
         "dc": null
       },
       {
-        "name": "Certified copy of a deed",
-        "description": "The office produces a certified copy of an existing deed or contract from its register.",
-        "tier": "average",
-        "kind": "service",
-        "unit": "copy",
-        "price_cp": 20,
-        "skill": "Profession (harbourmaster)",
-        "dc": null
-      },
-      {
-        "name": "Standard notarial instrument",
-        "description": "A notary drafts and witnesses an ordinary contract or declaration using agreed terms.",
-        "tier": "average",
-        "kind": "service",
-        "unit": "document",
-        "price_cp": 50,
-        "skill": "Profession (harbourmaster)",
-        "dc": null
-      },
-      {
-        "name": "Guild registration",
-        "description": "A tradesperson or merchant is entered into the appropriate guild register after presenting credentials.",
-        "tier": "average",
-        "kind": "service",
-        "unit": "registration",
-        "price_cp": 25,
-        "skill": "Diplomacy",
-        "dc": null
-      },
-      {
-        "name": "Customs declaration",
-        "description": "An officer inspects a routine cargo declaration and records the appropriate duty.",
-        "tier": "average",
-        "kind": "service",
-        "unit": "declaration",
-        "price_cp": 10,
-        "skill": "Appraise",
-        "dc": null
-      },
-      {
-        "name": "Formal charter engrossment",
-        "description": "A chancery prepares a formal charter on durable parchment with careful calligraphy, seals and an archive copy.",
-        "tier": "rich",
-        "kind": "service",
-        "unit": "document",
-        "price_cp": 500,
+        "name": "Boat mooring",
+        "description": "Mooring for a rowing boat or small fishing boat.",
+        "tier": "poor",
+        "kind": "fee",
+        "unit": "day",
+        "price_cp": 1,
         "skill": null,
         "dc": null
       },
       {
-        "name": "Complex legal proceeding",
-        "description": "The court or advocate handles a complex dispute involving several parties, records and witnesses.",
-        "tier": "rich",
-        "kind": "service",
-        "unit": "case",
-        "price_cp": 1000,
-        "skill": "Profession (harbourmaster)",
-        "dc": null
-      },
-      {
-        "name": "Comprehensive estate registration",
-        "description": "Officials record property boundaries, title history, taxes and obligations in official rolls.",
-        "tier": "rich",
-        "kind": "service",
-        "unit": "estate",
-        "price_cp": 2500,
-        "skill": "Profession (harbourmaster)",
-        "dc": null
-      },
-      {
-        "name": "Diplomatic audience arrangements",
-        "description": "The chancery arranges an audience, escorts, records and correspondence for a visiting dignitary.",
-        "tier": "rich",
-        "kind": "service",
-        "unit": "audience",
-        "price_cp": 1500,
-        "skill": "Diplomacy",
-        "dc": null
-      },
-      {
-        "name": "Privileged archive search",
-        "description": "A senior clerk conducts a restricted search through older registers and sealed records under authorisation.",
-        "tier": "rich",
-        "kind": "service",
-        "unit": "search",
-        "price_cp": 800,
-        "skill": "Diplomacy",
-        "dc": null
-      },
-      {
         "name": "Mooring fee",
-        "description": "A boat is moored at the quay.",
+        "description": "Mooring for a ship at a public berth.",
         "tier": "poor",
-        "kind": "service",
+        "kind": "fee",
         "unit": "day",
         "price_cp": 5,
-        "skill": "Profession (harbourmaster)",
+        "skill": null,
+        "dc": null
+      },
+      {
+        "name": "Cargo declaration",
+        "description": "An officer records a ship's cargo for the harbour books.",
+        "tier": "average",
+        "kind": "fee",
+        "unit": "ship",
+        "price_cp": 10,
+        "skill": null,
         "dc": null
       },
       {
         "name": "Harbour dues",
-        "description": "A ship's dues are paid on arrival.",
+        "description": "Dues for each ship entering the harbour.",
         "tier": "average",
-        "kind": "service",
+        "kind": "fee",
         "unit": "ship",
         "price_cp": 100,
-        "skill": "Profession (harbourmaster)",
+        "skill": null,
         "dc": null
       },
       {
         "name": "Pilotage",
-        "description": "A pilot brings a ship through the channel.",
+        "description": "A pilot brings the ship in or out past the shoals.",
         "tier": "average",
-        "kind": "service",
+        "kind": "fee",
         "unit": "ship",
         "price_cp": 200,
-        "skill": "Profession (harbourmaster)",
+        "skill": null,
         "dc": null
       },
       {
+        "name": "Ship registration",
+        "description": "A ship is entered in the harbour's register under the settlement's flag.",
+        "tier": "average",
+        "kind": "fee",
+        "unit": "ship",
+        "price_cp": 500,
+        "skill": null,
+        "dc": null,
+        "from": "Small town"
+      },
+      {
         "name": "Berth lease",
-        "description": "A merchant house leases its own berth.",
+        "description": "A private berth on the quay, leased for a year.",
         "tier": "rich",
-        "kind": "service",
+        "kind": "fee",
         "unit": "year",
         "price_cp": 10000,
-        "skill": "Profession (harbourmaster)",
-        "dc": null
+        "skill": null,
+        "dc": null,
+        "from": "Large town"
       }
     ],
     "naming": {},
@@ -20785,173 +20707,53 @@
     ],
     "stock": [
       {
-        "name": "Copy of a public form",
-        "description": "A clerk copies a simple petition, notice or application onto ordinary paper.",
-        "tier": "poor",
-        "kind": "service",
-        "unit": "document",
-        "price_cp": 2,
-        "skill": "Profession (toll keeper)",
-        "dc": null
-      },
-      {
-        "name": "Witnessed simple statement",
-        "description": "A clerk records a short statement and notes the names of the witnesses.",
-        "tier": "poor",
-        "kind": "service",
-        "unit": "statement",
-        "price_cp": 5,
-        "skill": "Profession (toll keeper)",
-        "dc": null
-      },
-      {
-        "name": "Routine record filing",
-        "description": "A small bundle of records is filed and retrieved through the office's ordinary process.",
-        "tier": "poor",
-        "kind": "service",
-        "unit": "request",
-        "price_cp": 1,
-        "skill": null,
-        "dc": null
-      },
-      {
-        "name": "Certified copy of a deed",
-        "description": "The office produces a certified copy of an existing deed or contract from its register.",
-        "tier": "average",
-        "kind": "service",
-        "unit": "copy",
-        "price_cp": 20,
-        "skill": "Profession (toll keeper)",
-        "dc": null
-      },
-      {
-        "name": "Standard notarial instrument",
-        "description": "A notary drafts and witnesses an ordinary contract or declaration using agreed terms.",
-        "tier": "average",
-        "kind": "service",
-        "unit": "document",
-        "price_cp": 50,
-        "skill": "Profession (toll keeper)",
-        "dc": null
-      },
-      {
-        "name": "Guild registration",
-        "description": "A tradesperson or merchant is entered into the appropriate guild register after presenting credentials.",
-        "tier": "average",
-        "kind": "service",
-        "unit": "registration",
-        "price_cp": 25,
-        "skill": "Appraise",
-        "dc": null
-      },
-      {
-        "name": "Customs declaration",
-        "description": "An officer inspects a routine cargo declaration and records the appropriate duty.",
-        "tier": "average",
-        "kind": "service",
-        "unit": "declaration",
-        "price_cp": 10,
-        "skill": "Appraise",
-        "dc": null
-      },
-      {
-        "name": "Formal charter engrossment",
-        "description": "A chancery prepares a formal charter on durable parchment with careful calligraphy, seals and an archive copy.",
-        "tier": "rich",
-        "kind": "service",
-        "unit": "document",
-        "price_cp": 500,
-        "skill": null,
-        "dc": null
-      },
-      {
-        "name": "Complex legal proceeding",
-        "description": "The court or advocate handles a complex dispute involving several parties, records and witnesses.",
-        "tier": "rich",
-        "kind": "service",
-        "unit": "case",
-        "price_cp": 1000,
-        "skill": "Profession (toll keeper)",
-        "dc": null
-      },
-      {
-        "name": "Comprehensive estate registration",
-        "description": "Officials record property boundaries, title history, taxes and obligations in official rolls.",
-        "tier": "rich",
-        "kind": "service",
-        "unit": "estate",
-        "price_cp": 2500,
-        "skill": "Profession (toll keeper)",
-        "dc": null
-      },
-      {
-        "name": "Diplomatic audience arrangements",
-        "description": "The chancery arranges an audience, escorts, records and correspondence for a visiting dignitary.",
-        "tier": "rich",
-        "kind": "service",
-        "unit": "audience",
-        "price_cp": 1500,
-        "skill": "Appraise",
-        "dc": null
-      },
-      {
-        "name": "Privileged archive search",
-        "description": "A senior clerk conducts a restricted search through older registers and sealed records under authorisation.",
-        "tier": "rich",
-        "kind": "service",
-        "unit": "search",
-        "price_cp": 800,
-        "skill": "Appraise",
-        "dc": null
-      },
-      {
         "name": "Road or gate toll",
-        "description": "A toll to pass (SRD).",
+        "description": "Toll for a traveller on foot.",
         "tier": "poor",
-        "kind": "service",
+        "kind": "fee",
         "unit": "passage",
         "price_cp": 1,
-        "skill": "Profession (toll keeper)",
-        "dc": null
-      },
-      {
-        "name": "Bridge toll for a horse",
-        "description": "A rider and horse cross the bridge.",
-        "tier": "poor",
-        "kind": "service",
-        "unit": "horse",
-        "price_cp": 2,
-        "skill": "Profession (toll keeper)",
-        "dc": null
-      },
-      {
-        "name": "Cart toll",
-        "description": "A cart of goods passes.",
-        "tier": "average",
-        "kind": "service",
-        "unit": "cart",
-        "price_cp": 10,
-        "skill": "Profession (toll keeper)",
+        "skill": null,
         "dc": null
       },
       {
         "name": "Herd toll",
-        "description": "Each animal of a herd driven through.",
-        "tier": "average",
-        "kind": "service",
+        "description": "Toll for each head of cattle, sheep or swine driven across.",
+        "tier": "poor",
+        "kind": "fee",
         "unit": "animal",
         "price_cp": 1,
-        "skill": "Profession (toll keeper)",
+        "skill": null,
+        "dc": null
+      },
+      {
+        "name": "Toll for a rider",
+        "description": "Toll for a rider and horse, or a pack animal.",
+        "tier": "poor",
+        "kind": "fee",
+        "unit": "horse",
+        "price_cp": 3,
+        "skill": null,
+        "dc": null
+      },
+      {
+        "name": "Cart toll",
+        "description": "Toll for a cart or wagon and its team.",
+        "tier": "average",
+        "kind": "fee",
+        "unit": "cart",
+        "price_cp": 10,
+        "skill": null,
         "dc": null
       },
       {
         "name": "Yearly toll pass",
-        "description": "A merchant buys passage for the year.",
+        "description": "A token letting its holder and one cart pass toll-free for a year.",
         "tier": "rich",
-        "kind": "service",
+        "kind": "fee",
         "unit": "year",
         "price_cp": 500,
-        "skill": "Profession (toll keeper)",
+        "skill": null,
         "dc": null
       }
     ],
@@ -28854,164 +28656,117 @@
     ],
     "stock": [
       {
-        "name": "Copy of a public form",
-        "description": "A clerk copies a simple petition, notice or application onto ordinary paper.",
+        "name": "Copy of a public notice",
+        "description": "A clerk copies a proclamation, bylaw or notice from the town's books.",
         "tier": "poor",
-        "kind": "service",
-        "unit": "document",
+        "kind": "fee",
+        "unit": "copy",
         "price_cp": 2,
-        "skill": "Profession (scribe)",
-        "dc": null
-      },
-      {
-        "name": "Witnessed simple statement",
-        "description": "A clerk records a short statement and notes the names of the witnesses.",
-        "tier": "poor",
-        "kind": "service",
-        "unit": "statement",
-        "price_cp": 5,
-        "skill": "Profession (scribe)",
-        "dc": null
-      },
-      {
-        "name": "Routine record filing",
-        "description": "A small bundle of records is filed and retrieved through the office's ordinary process.",
-        "tier": "poor",
-        "kind": "service",
-        "unit": "request",
-        "price_cp": 1,
         "skill": null,
         "dc": null
       },
       {
-        "name": "Certified copy of a deed",
-        "description": "The office produces a certified copy of an existing deed or contract from its register.",
-        "tier": "average",
-        "kind": "service",
-        "unit": "copy",
-        "price_cp": 20,
-        "skill": "Profession (scribe)",
-        "dc": null
-      },
-      {
-        "name": "Standard notarial instrument",
-        "description": "A notary drafts and witnesses an ordinary contract or declaration using agreed terms.",
-        "tier": "average",
-        "kind": "service",
-        "unit": "document",
-        "price_cp": 50,
-        "skill": "Profession (scribe)",
-        "dc": null
-      },
-      {
-        "name": "Guild registration",
-        "description": "A tradesperson or merchant is entered into the appropriate guild register after presenting credentials.",
-        "tier": "average",
-        "kind": "service",
-        "unit": "registration",
-        "price_cp": 25,
-        "skill": "Gather Information",
-        "dc": null
-      },
-      {
-        "name": "Customs declaration",
-        "description": "An officer inspects a routine cargo declaration and records the appropriate duty.",
-        "tier": "average",
-        "kind": "service",
-        "unit": "declaration",
-        "price_cp": 10,
-        "skill": "Appraise",
-        "dc": null
-      },
-      {
-        "name": "Formal charter engrossment",
-        "description": "A chancery prepares a formal charter on durable parchment with careful calligraphy, seals and an archive copy.",
-        "tier": "rich",
-        "kind": "service",
-        "unit": "document",
-        "price_cp": 500,
-        "skill": "Craft (calligraphy)",
-        "dc": null
-      },
-      {
-        "name": "Complex legal proceeding",
-        "description": "The court or advocate handles a complex dispute involving several parties, records and witnesses.",
-        "tier": "rich",
-        "kind": "service",
-        "unit": "case",
-        "price_cp": 1000,
-        "skill": "Profession (scribe)",
-        "dc": null
-      },
-      {
-        "name": "Comprehensive estate registration",
-        "description": "Officials record property boundaries, title history, taxes and obligations in official rolls.",
-        "tier": "rich",
-        "kind": "service",
-        "unit": "estate",
-        "price_cp": 2500,
-        "skill": "Profession (scribe)",
-        "dc": null
-      },
-      {
-        "name": "Diplomatic audience arrangements",
-        "description": "The chancery arranges an audience, escorts, records and correspondence for a visiting dignitary.",
-        "tier": "rich",
-        "kind": "service",
-        "unit": "audience",
-        "price_cp": 1500,
-        "skill": "Gather Information",
-        "dc": null
-      },
-      {
-        "name": "Privileged archive search",
-        "description": "A senior clerk conducts a restricted search through older registers and sealed records under authorisation.",
-        "tier": "rich",
-        "kind": "service",
-        "unit": "search",
-        "price_cp": 800,
-        "skill": "Decipher Script",
-        "dc": null
-      },
-      {
-        "name": "Citizenship registration",
-        "description": "A newcomer is entered on the roll of citizens.",
+        "name": "Petition to the council",
+        "description": "A written petition is received, entered and laid before the council.",
         "tier": "poor",
-        "kind": "service",
-        "unit": "person",
-        "price_cp": 50,
-        "skill": "Profession (scribe)",
+        "kind": "fee",
+        "unit": "petition",
+        "price_cp": 5,
+        "skill": null,
+        "dc": null
+      },
+      {
+        "name": "Entry in the town register",
+        "description": "A birth, marriage or death is entered in the town's register.",
+        "tier": "poor",
+        "kind": "fee",
+        "unit": "entry",
+        "price_cp": 5,
+        "skill": null,
+        "dc": null
+      },
+      {
+        "name": "Burial permit",
+        "description": "Leave to bury a body in the town's ground.",
+        "tier": "poor",
+        "kind": "fee",
+        "unit": "burial",
+        "price_cp": 10,
+        "skill": null,
         "dc": null
       },
       {
         "name": "Market stall licence",
-        "description": "A trader is licensed to keep a market stall.",
+        "description": "Leave to keep a stall on market days for one season.",
         "tier": "poor",
-        "kind": "service",
+        "kind": "fee",
         "unit": "season",
+        "price_cp": 50,
+        "skill": null,
+        "dc": null
+      },
+      {
+        "name": "Certified copy of a record",
+        "description": "A sealed copy of an entry in the town's books, good before a court.",
+        "tier": "average",
+        "kind": "fee",
+        "unit": "copy",
         "price_cp": 20,
-        "skill": "Profession (scribe)",
+        "skill": null,
+        "dc": null
+      },
+      {
+        "name": "Registration of a deed",
+        "description": "A sale of land or a house is entered in the town's books and sealed.",
+        "tier": "average",
+        "kind": "fee",
+        "unit": "deed",
+        "price_cp": 50,
+        "skill": null,
         "dc": null
       },
       {
         "name": "Building permit",
-        "description": "A permit to build or alter a house.",
+        "description": "Leave to build, raise or extend a house within the bounds.",
         "tier": "average",
-        "kind": "service",
+        "kind": "fee",
         "unit": "building",
         "price_cp": 100,
-        "skill": "Profession (scribe)",
+        "skill": null,
         "dc": null
       },
       {
-        "name": "Charter of privileges",
-        "description": "A guild or town is granted privileges under seal.",
+        "name": "Freedom of the town",
+        "description": "Citizenship: the right to trade, own a house and vote in the town.",
+        "tier": "average",
+        "kind": "fee",
+        "unit": "person",
+        "price_cp": 200,
+        "skill": null,
+        "dc": null,
+        "from": "Small town"
+      },
+      {
+        "name": "Audience before the council",
+        "description": "A private hearing of a matter before the assembled council.",
         "tier": "rich",
-        "kind": "service",
+        "kind": "fee",
+        "unit": "audience",
+        "price_cp": 1000,
+        "skill": null,
+        "dc": null,
+        "from": "Small town"
+      },
+      {
+        "name": "Charter of privileges",
+        "description": "A charter granting a body or a family rights in the town, written out fair and sealed.",
+        "tier": "rich",
+        "kind": "fee",
         "unit": "charter",
         "price_cp": 10000,
-        "skill": "Profession (scribe)",
-        "dc": null
+        "skill": null,
+        "dc": null,
+        "from": "Large town"
       }
     ],
     "naming": {},
@@ -29056,164 +28811,105 @@
     ],
     "stock": [
       {
-        "name": "Copy of a public form",
-        "description": "A clerk copies a simple petition, notice or application onto ordinary paper.",
+        "name": "Oath before the court",
+        "description": "A sworn statement taken down by the court's clerk.",
         "tier": "poor",
-        "kind": "service",
-        "unit": "document",
-        "price_cp": 2,
-        "skill": "Profession (scribe)",
-        "dc": null
-      },
-      {
-        "name": "Witnessed simple statement",
-        "description": "A clerk records a short statement and notes the names of the witnesses.",
-        "tier": "poor",
-        "kind": "service",
-        "unit": "statement",
+        "kind": "fee",
+        "unit": "oath",
         "price_cp": 5,
-        "skill": "Profession (scribe)",
-        "dc": null
-      },
-      {
-        "name": "Routine record filing",
-        "description": "A small bundle of records is filed and retrieved through the office's ordinary process.",
-        "tier": "poor",
-        "kind": "service",
-        "unit": "request",
-        "price_cp": 1,
         "skill": null,
         "dc": null
       },
       {
-        "name": "Certified copy of a deed",
-        "description": "The office produces a certified copy of an existing deed or contract from its register.",
-        "tier": "average",
-        "kind": "service",
-        "unit": "copy",
-        "price_cp": 20,
-        "skill": "Profession (scribe)",
-        "dc": null
-      },
-      {
-        "name": "Standard notarial instrument",
-        "description": "A notary drafts and witnesses an ordinary contract or declaration using agreed terms.",
-        "tier": "average",
-        "kind": "service",
-        "unit": "document",
-        "price_cp": 50,
-        "skill": "Profession (scribe)",
-        "dc": null
-      },
-      {
-        "name": "Guild registration",
-        "description": "A tradesperson or merchant is entered into the appropriate guild register after presenting credentials.",
-        "tier": "average",
-        "kind": "service",
-        "unit": "registration",
-        "price_cp": 25,
-        "skill": "Diplomacy",
-        "dc": null
-      },
-      {
-        "name": "Customs declaration",
-        "description": "An officer inspects a routine cargo declaration and records the appropriate duty.",
-        "tier": "average",
-        "kind": "service",
-        "unit": "declaration",
-        "price_cp": 10,
-        "skill": "Sense Motive",
-        "dc": null
-      },
-      {
-        "name": "Formal charter engrossment",
-        "description": "A chancery prepares a formal charter on durable parchment with careful calligraphy, seals and an archive copy.",
-        "tier": "rich",
-        "kind": "service",
-        "unit": "document",
-        "price_cp": 500,
-        "skill": "Craft (calligraphy)",
-        "dc": null
-      },
-      {
-        "name": "Complex legal proceeding",
-        "description": "The court or advocate handles a complex dispute involving several parties, records and witnesses.",
-        "tier": "rich",
-        "kind": "service",
-        "unit": "case",
-        "price_cp": 1000,
-        "skill": "Profession (magistrate)",
-        "dc": null
-      },
-      {
-        "name": "Comprehensive estate registration",
-        "description": "Officials record property boundaries, title history, taxes and obligations in official rolls.",
-        "tier": "rich",
-        "kind": "service",
-        "unit": "estate",
-        "price_cp": 2500,
-        "skill": "Profession (scribe)",
-        "dc": null
-      },
-      {
-        "name": "Diplomatic audience arrangements",
-        "description": "The chancery arranges an audience, escorts, records and correspondence for a visiting dignitary.",
-        "tier": "rich",
-        "kind": "service",
-        "unit": "audience",
-        "price_cp": 1500,
-        "skill": "Diplomacy",
-        "dc": null
-      },
-      {
-        "name": "Privileged archive search",
-        "description": "A senior clerk conducts a restricted search through older registers and sealed records under authorisation.",
-        "tier": "rich",
-        "kind": "service",
-        "unit": "search",
-        "price_cp": 800,
-        "skill": "Decipher Script",
-        "dc": null
-      },
-      {
         "name": "Filing a suit",
-        "description": "A suit is entered before the court.",
+        "description": "A complaint is entered on the court's roll to be heard.",
         "tier": "poor",
-        "kind": "service",
+        "kind": "fee",
         "unit": "suit",
         "price_cp": 10,
-        "skill": "Profession (scribe)",
+        "skill": null,
+        "dc": null
+      },
+      {
+        "name": "Copy of a judgement",
+        "description": "A sealed copy of the court's judgement.",
+        "tier": "poor",
+        "kind": "fee",
+        "unit": "copy",
+        "price_cp": 20,
+        "skill": null,
         "dc": null
       },
       {
         "name": "Witness summons",
-        "description": "A witness is summoned to appear.",
+        "description": "A bailiff summons a witness to appear.",
         "tier": "average",
-        "kind": "service",
+        "kind": "fee",
         "unit": "witness",
         "price_cp": 20,
-        "skill": "Profession (scribe)",
+        "skill": null,
+        "dc": null
+      },
+      {
+        "name": "Fine: brawling",
+        "description": "The usual fine for a fight that drew no blood worth a surgeon.",
+        "tier": "average",
+        "kind": "fee",
+        "unit": "offence",
+        "price_cp": 200,
+        "skill": null,
         "dc": null
       },
       {
         "name": "Trial fee",
-        "description": "The fee for a case to be heard.",
+        "description": "The court's fee for hearing a case to judgement, paid by the losing side.",
         "tier": "average",
-        "kind": "service",
+        "kind": "fee",
         "unit": "trial",
         "price_cp": 100,
-        "skill": "Profession (scribe)",
+        "skill": null,
+        "dc": null
+      },
+      {
+        "name": "Proving a will",
+        "description": "The court hears the witnesses to a will and confirms it.",
+        "tier": "average",
+        "kind": "fee",
+        "unit": "will",
+        "price_cp": 200,
+        "skill": null,
+        "dc": null
+      },
+      {
+        "name": "Fine: theft",
+        "description": "The usual fine for a small theft, on top of returning what was taken.",
+        "tier": "average",
+        "kind": "fee",
+        "unit": "offence",
+        "price_cp": 500,
+        "skill": null,
+        "dc": null
+      },
+      {
+        "name": "Bail",
+        "description": "A sum held by the court so that the accused may go home until the trial.",
+        "tier": "rich",
+        "kind": "fee",
+        "unit": "person",
+        "price_cp": 5000,
+        "skill": null,
         "dc": null
       },
       {
         "name": "Appeal to a higher court",
-        "description": "A case is sent to the lord's court.",
+        "description": "The case is sent up to be heard again by a higher judge.",
         "tier": "rich",
-        "kind": "service",
+        "kind": "fee",
         "unit": "appeal",
         "price_cp": 1000,
-        "skill": "Profession (scribe)",
-        "dc": null
+        "skill": null,
+        "dc": null,
+        "from": "Large town"
       }
     ],
     "naming": {},
@@ -29261,164 +28957,76 @@
     ],
     "stock": [
       {
-        "name": "Copy of a public form",
-        "description": "A clerk copies a simple petition, notice or application onto ordinary paper.",
-        "tier": "poor",
-        "kind": "service",
-        "unit": "document",
-        "price_cp": 2,
-        "skill": "Profession (tax collector)",
-        "dc": null
-      },
-      {
-        "name": "Witnessed simple statement",
-        "description": "A clerk records a short statement and notes the names of the witnesses.",
-        "tier": "poor",
-        "kind": "service",
-        "unit": "statement",
-        "price_cp": 5,
-        "skill": "Profession (tax collector)",
-        "dc": null
-      },
-      {
-        "name": "Routine record filing",
-        "description": "A small bundle of records is filed and retrieved through the office's ordinary process.",
-        "tier": "poor",
-        "kind": "service",
-        "unit": "request",
-        "price_cp": 1,
-        "skill": null,
-        "dc": null
-      },
-      {
-        "name": "Certified copy of a deed",
-        "description": "The office produces a certified copy of an existing deed or contract from its register.",
-        "tier": "average",
-        "kind": "service",
-        "unit": "copy",
-        "price_cp": 20,
-        "skill": "Profession (tax collector)",
-        "dc": null
-      },
-      {
-        "name": "Standard notarial instrument",
-        "description": "A notary drafts and witnesses an ordinary contract or declaration using agreed terms.",
-        "tier": "average",
-        "kind": "service",
-        "unit": "document",
-        "price_cp": 50,
-        "skill": "Profession (tax collector)",
-        "dc": null
-      },
-      {
-        "name": "Guild registration",
-        "description": "A tradesperson or merchant is entered into the appropriate guild register after presenting credentials.",
-        "tier": "average",
-        "kind": "service",
-        "unit": "registration",
-        "price_cp": 25,
-        "skill": "Appraise",
-        "dc": null
-      },
-      {
-        "name": "Customs declaration",
-        "description": "An officer inspects a routine cargo declaration and records the appropriate duty.",
-        "tier": "average",
-        "kind": "service",
-        "unit": "declaration",
-        "price_cp": 10,
-        "skill": "Appraise",
-        "dc": null
-      },
-      {
-        "name": "Formal charter engrossment",
-        "description": "A chancery prepares a formal charter on durable parchment with careful calligraphy, seals and an archive copy.",
-        "tier": "rich",
-        "kind": "service",
-        "unit": "document",
-        "price_cp": 500,
-        "skill": null,
-        "dc": null
-      },
-      {
-        "name": "Complex legal proceeding",
-        "description": "The court or advocate handles a complex dispute involving several parties, records and witnesses.",
-        "tier": "rich",
-        "kind": "service",
-        "unit": "case",
-        "price_cp": 1000,
-        "skill": "Profession (tax collector)",
-        "dc": null
-      },
-      {
-        "name": "Comprehensive estate registration",
-        "description": "Officials record property boundaries, title history, taxes and obligations in official rolls.",
-        "tier": "rich",
-        "kind": "service",
-        "unit": "estate",
-        "price_cp": 2500,
-        "skill": "Profession (tax collector)",
-        "dc": null
-      },
-      {
-        "name": "Diplomatic audience arrangements",
-        "description": "The chancery arranges an audience, escorts, records and correspondence for a visiting dignitary.",
-        "tier": "rich",
-        "kind": "service",
-        "unit": "audience",
-        "price_cp": 1500,
-        "skill": "Appraise",
-        "dc": null
-      },
-      {
-        "name": "Privileged archive search",
-        "description": "A senior clerk conducts a restricted search through older registers and sealed records under authorisation.",
-        "tier": "rich",
-        "kind": "service",
-        "unit": "search",
-        "price_cp": 800,
-        "skill": "Appraise",
-        "dc": null
-      },
-      {
         "name": "Hearth tax",
-        "description": "The yearly tax on each hearth.",
+        "description": "The yearly tax on each household's hearth.",
         "tier": "poor",
-        "kind": "service",
+        "kind": "fee",
         "unit": "year",
         "price_cp": 10,
-        "skill": "Profession (tax collector)",
+        "skill": null,
+        "dc": null
+      },
+      {
+        "name": "Gate duty on goods",
+        "description": "Duty on a load of goods carried in through the gate to market.",
+        "tier": "poor",
+        "kind": "fee",
+        "unit": "load",
+        "price_cp": 2,
+        "skill": null,
+        "dc": null
+      },
+      {
+        "name": "Excise on wine or ale",
+        "description": "Duty on a cask of wine, ale or spirits brought in for sale.",
+        "tier": "average",
+        "kind": "fee",
+        "unit": "cask",
+        "price_cp": 50,
+        "skill": null,
         "dc": null
       },
       {
         "name": "Import duty",
-        "description": "A duty of a twentieth part of the goods' value is paid.",
+        "description": "Duty on a wagonload of foreign goods, after the cargo is declared and inspected.",
         "tier": "average",
-        "kind": "service",
-        "unit": "cargo",
-        "price_cp": 0,
-        "skill": "Profession (tax collector)",
+        "kind": "fee",
+        "unit": "wagonload",
+        "price_cp": 100,
+        "skill": null,
         "dc": null
       },
       {
         "name": "Licence to trade",
-        "description": "A foreign merchant is licensed to trade in town.",
+        "description": "Leave for a foreign merchant to trade in the settlement for a year.",
         "tier": "average",
-        "kind": "service",
+        "kind": "fee",
         "unit": "year",
         "price_cp": 200,
-        "skill": "Profession (tax collector)",
+        "skill": null,
         "dc": null
       },
       {
-        "name": "Tax farm",
-        "description": "The right to collect a tax is sold to the highest bidder.",
+        "name": "Customs seal",
+        "description": "A ship's or caravan's whole cargo is inspected, the duty assessed and the bales sealed.",
         "tier": "rich",
-        "kind": "service",
+        "kind": "fee",
+        "unit": "cargo",
+        "price_cp": 2000,
+        "skill": null,
+        "dc": null,
+        "from": "Large town"
+      },
+      {
+        "name": "Tax farm",
+        "description": "The right to collect a tax for a year, bid for by wealthy merchants.",
+        "tier": "rich",
+        "kind": "fee",
         "unit": "year",
         "price_cp": 50000,
-        "skill": "Profession (tax collector)",
-        "dc": null
+        "skill": null,
+        "dc": null,
+        "from": "Small city"
       }
     ],
     "naming": {},
@@ -29466,146 +29074,6 @@
     ],
     "stock": [
       {
-        "name": "Copy of a public form",
-        "description": "A clerk copies a simple petition, notice or application onto ordinary paper.",
-        "tier": "poor",
-        "kind": "service",
-        "unit": "document",
-        "price_cp": 2,
-        "skill": "Profession (scribe)",
-        "dc": null
-      },
-      {
-        "name": "Witnessed simple statement",
-        "description": "A clerk records a short statement and notes the names of the witnesses.",
-        "tier": "poor",
-        "kind": "service",
-        "unit": "statement",
-        "price_cp": 5,
-        "skill": "Profession (scribe)",
-        "dc": null
-      },
-      {
-        "name": "Routine record filing",
-        "description": "A small bundle of records is filed and retrieved through the office's ordinary process.",
-        "tier": "poor",
-        "kind": "service",
-        "unit": "request",
-        "price_cp": 1,
-        "skill": null,
-        "dc": null
-      },
-      {
-        "name": "Certified copy of a deed",
-        "description": "The office produces a certified copy of an existing deed or contract from its register.",
-        "tier": "average",
-        "kind": "service",
-        "unit": "copy",
-        "price_cp": 20,
-        "skill": "Profession (scribe)",
-        "dc": null
-      },
-      {
-        "name": "Standard notarial instrument",
-        "description": "A notary drafts and witnesses an ordinary contract or declaration using agreed terms.",
-        "tier": "average",
-        "kind": "service",
-        "unit": "document",
-        "price_cp": 50,
-        "skill": "Profession (scribe)",
-        "dc": null
-      },
-      {
-        "name": "Guild registration",
-        "description": "A tradesperson or merchant is entered into the appropriate guild register after presenting credentials.",
-        "tier": "average",
-        "kind": "service",
-        "unit": "registration",
-        "price_cp": 25,
-        "skill": "Diplomacy",
-        "dc": null
-      },
-      {
-        "name": "Customs declaration",
-        "description": "An officer inspects a routine cargo declaration and records the appropriate duty.",
-        "tier": "average",
-        "kind": "service",
-        "unit": "declaration",
-        "price_cp": 10,
-        "skill": "Appraise",
-        "dc": null
-      },
-      {
-        "name": "Formal charter engrossment",
-        "description": "A chancery prepares a formal charter on durable parchment with careful calligraphy, seals and an archive copy.",
-        "tier": "rich",
-        "kind": "service",
-        "unit": "document",
-        "price_cp": 500,
-        "skill": null,
-        "dc": null
-      },
-      {
-        "name": "Complex legal proceeding",
-        "description": "The court or advocate handles a complex dispute involving several parties, records and witnesses.",
-        "tier": "rich",
-        "kind": "service",
-        "unit": "case",
-        "price_cp": 1000,
-        "skill": "Profession (scribe)",
-        "dc": null
-      },
-      {
-        "name": "Comprehensive estate registration",
-        "description": "Officials record property boundaries, title history, taxes and obligations in official rolls.",
-        "tier": "rich",
-        "kind": "service",
-        "unit": "estate",
-        "price_cp": 2500,
-        "skill": "Profession (scribe)",
-        "dc": null
-      },
-      {
-        "name": "Diplomatic audience arrangements",
-        "description": "The chancery arranges an audience, escorts, records and correspondence for a visiting dignitary.",
-        "tier": "rich",
-        "kind": "service",
-        "unit": "audience",
-        "price_cp": 1500,
-        "skill": "Diplomacy",
-        "dc": null
-      },
-      {
-        "name": "Privileged archive search",
-        "description": "A senior clerk conducts a restricted search through older registers and sealed records under authorisation.",
-        "tier": "rich",
-        "kind": "service",
-        "unit": "search",
-        "price_cp": 800,
-        "skill": "Decipher Script",
-        "dc": null
-      },
-      {
-        "name": "Apprentice registration",
-        "description": "An apprentice is enrolled with the guild.",
-        "tier": "poor",
-        "kind": "service",
-        "unit": "apprentice",
-        "price_cp": 50,
-        "skill": "Profession (scribe)",
-        "dc": null
-      },
-      {
-        "name": "Journeyman's papers",
-        "description": "A journeyman's papers are issued after the trial piece.",
-        "tier": "average",
-        "kind": "service",
-        "unit": "papers",
-        "price_cp": 200,
-        "skill": "Profession (scribe)",
-        "dc": null
-      },
-      {
         "name": "Guild hall hire",
         "description": "The hall is hired for a feast or meeting.",
         "tier": "average",
@@ -29616,13 +29084,63 @@
         "dc": null
       },
       {
+        "name": "Guild dues",
+        "description": "Each member's yearly dues to the guild.",
+        "tier": "poor",
+        "kind": "fee",
+        "unit": "year",
+        "price_cp": 50,
+        "skill": null,
+        "dc": null
+      },
+      {
+        "name": "Apprentice registration",
+        "description": "An apprentice's indenture is entered in the guild's book.",
+        "tier": "poor",
+        "kind": "fee",
+        "unit": "apprentice",
+        "price_cp": 50,
+        "skill": null,
+        "dc": null
+      },
+      {
+        "name": "Journeyman's papers",
+        "description": "Papers confirming that an apprentice has served out the term.",
+        "tier": "average",
+        "kind": "fee",
+        "unit": "papers",
+        "price_cp": 200,
+        "skill": null,
+        "dc": null
+      },
+      {
+        "name": "Fine for poor work",
+        "description": "The guild's fine for goods found short, false or badly made.",
+        "tier": "average",
+        "kind": "fee",
+        "unit": "offence",
+        "price_cp": 100,
+        "skill": null,
+        "dc": null
+      },
+      {
+        "name": "Leave for an outsider to trade",
+        "description": "Leave for a craftsman of no guild here to work for a season.",
+        "tier": "average",
+        "kind": "fee",
+        "unit": "season",
+        "price_cp": 500,
+        "skill": null,
+        "dc": null
+      },
+      {
         "name": "Mastership fee",
-        "description": "A journeyman is admitted as a master of the guild.",
+        "description": "Admission as a master, after the masterpiece is accepted.",
         "tier": "rich",
-        "kind": "service",
+        "kind": "fee",
         "unit": "master",
         "price_cp": 5000,
-        "skill": "Profession (scribe)",
+        "skill": null,
         "dc": null
       }
     ],
@@ -29661,52 +29179,12 @@
     ],
     "stock": [
       {
-        "name": "Visiting a prisoner",
-        "description": "A visitor is let in to see a prisoner.",
-        "tier": "poor",
-        "kind": "service",
-        "unit": "visit",
-        "price_cp": 1,
-        "skill": "Profession (jailer)",
-        "dc": null
-      },
-      {
-        "name": "Food for a prisoner",
-        "description": "Bread and broth for a prisoner whose family pays.",
-        "tier": "poor",
-        "kind": "service",
-        "unit": "day",
-        "price_cp": 3,
-        "skill": "Profession (jailer)",
-        "dc": null
-      },
-      {
-        "name": "Better cell",
-        "description": "A prisoner is moved to a dry cell with a bed.",
-        "tier": "average",
-        "kind": "service",
-        "unit": "week",
-        "price_cp": 50,
-        "skill": "Profession (jailer)",
-        "dc": null
-      },
-      {
         "name": "Letter passed to a prisoner",
         "description": "A jailer passes a letter in.",
         "tier": "average",
         "kind": "service",
         "unit": "letter",
         "price_cp": 10,
-        "skill": "Profession (jailer)",
-        "dc": null
-      },
-      {
-        "name": "Debtor's release",
-        "description": "A debtor is released when the debt is paid.",
-        "tier": "rich",
-        "kind": "service",
-        "unit": "debt",
-        "price_cp": 0,
         "skill": "Profession (jailer)",
         "dc": null
       },
@@ -29718,6 +29196,46 @@
         "unit": "favour",
         "price_cp": 500,
         "skill": "Profession (jailer)",
+        "dc": null
+      },
+      {
+        "name": "Visiting a prisoner",
+        "description": "The gaoler's fee for letting a visitor in.",
+        "tier": "poor",
+        "kind": "fee",
+        "unit": "visit",
+        "price_cp": 1,
+        "skill": null,
+        "dc": null
+      },
+      {
+        "name": "Food for a prisoner",
+        "description": "The prison charges for each day's food.",
+        "tier": "poor",
+        "kind": "fee",
+        "unit": "day",
+        "price_cp": 3,
+        "skill": null,
+        "dc": null
+      },
+      {
+        "name": "Release fee",
+        "description": "The gaoler's fee owed by every prisoner on release.",
+        "tier": "poor",
+        "kind": "fee",
+        "unit": "prisoner",
+        "price_cp": 10,
+        "skill": null,
+        "dc": null
+      },
+      {
+        "name": "Better cell",
+        "description": "A dry cell with a bed, paid by the week.",
+        "tier": "average",
+        "kind": "fee",
+        "unit": "week",
+        "price_cp": 50,
+        "skill": null,
         "dc": null
       }
     ],
@@ -29760,26 +29278,6 @@
         "dc": null
       },
       {
-        "name": "Reporting a crime",
-        "description": "A complaint is written into the watch book.",
-        "tier": "poor",
-        "kind": "service",
-        "unit": "report",
-        "price_cp": 0,
-        "skill": "Profession (watchman)",
-        "dc": null
-      },
-      {
-        "name": "Bail for a drunk",
-        "description": "A drunk is released from the lock-up.",
-        "tier": "poor",
-        "kind": "service",
-        "unit": "night",
-        "price_cp": 10,
-        "skill": "Profession (watchman)",
-        "dc": null
-      },
-      {
         "name": "Extra patrols for a street",
         "description": "The watch walks a street more often.",
         "tier": "average",
@@ -29808,6 +29306,27 @@
         "price_cp": 50,
         "skill": "Profession (watchman)",
         "dc": null
+      },
+      {
+        "name": "Bail for a drunk",
+        "description": "A night's drunk is let out to whoever pays.",
+        "tier": "poor",
+        "kind": "fee",
+        "unit": "night",
+        "price_cp": 10,
+        "skill": null,
+        "dc": null
+      },
+      {
+        "name": "Curfew pass",
+        "description": "Leave to walk the streets after curfew for one night.",
+        "tier": "poor",
+        "kind": "fee",
+        "unit": "night",
+        "price_cp": 2,
+        "skill": null,
+        "dc": null,
+        "from": "Small town"
       }
     ],
     "naming": {},
@@ -30085,16 +29604,6 @@
         "dc": null
       },
       {
-        "name": "Militia muster fee",
-        "description": "The yearly fee to be enrolled in the militia.",
-        "tier": "poor",
-        "kind": "service",
-        "unit": "year",
-        "price_cp": 1,
-        "skill": "Profession (soldier)",
-        "dc": null
-      },
-      {
         "name": "Weapon practice at the butts",
         "description": "A citizen practises at the archery butts.",
         "tier": "poor",
@@ -30122,6 +29631,26 @@
         "unit": "night",
         "price_cp": 10,
         "skill": "Profession (soldier)",
+        "dc": null
+      },
+      {
+        "name": "Fine for missing the muster",
+        "description": "The fine for a militiaman who fails to turn out for the muster.",
+        "tier": "poor",
+        "kind": "fee",
+        "unit": "muster",
+        "price_cp": 10,
+        "skill": null,
+        "dc": null
+      },
+      {
+        "name": "Exemption from service",
+        "description": "Paid instead of serving in the militia for a year.",
+        "tier": "average",
+        "kind": "fee",
+        "unit": "year",
+        "price_cp": 500,
+        "skill": null,
         "dc": null
       }
     ],
@@ -30168,36 +29697,6 @@
     ],
     "stock": [
       {
-        "name": "Road or gate toll",
-        "description": "A toll to pass the gate (SRD).",
-        "tier": "poor",
-        "kind": "service",
-        "unit": "passage",
-        "price_cp": 1,
-        "skill": "Profession (gate keeper)",
-        "dc": null
-      },
-      {
-        "name": "Opening the gate after dark",
-        "description": "The gate is opened for a late traveller.",
-        "tier": "poor",
-        "kind": "service",
-        "unit": "opening",
-        "price_cp": 10,
-        "skill": "Profession (gate keeper)",
-        "dc": null
-      },
-      {
-        "name": "Cart toll",
-        "description": "A cart of goods passes the gate.",
-        "tier": "average",
-        "kind": "service",
-        "unit": "cart",
-        "price_cp": 10,
-        "skill": "Profession (gate keeper)",
-        "dc": null
-      },
-      {
         "name": "Watch for a caravan",
         "description": "The tower watches the road and signals when a caravan is in sight.",
         "tier": "average",
@@ -30215,6 +29714,36 @@
         "unit": "message",
         "price_cp": 500,
         "skill": "Profession (gate keeper)",
+        "dc": null
+      },
+      {
+        "name": "Road or gate toll",
+        "description": "Toll for a traveller on foot.",
+        "tier": "poor",
+        "kind": "fee",
+        "unit": "passage",
+        "price_cp": 1,
+        "skill": null,
+        "dc": null
+      },
+      {
+        "name": "Opening the gate after dark",
+        "description": "The gate is opened for a late traveller.",
+        "tier": "poor",
+        "kind": "fee",
+        "unit": "opening",
+        "price_cp": 10,
+        "skill": null,
+        "dc": null
+      },
+      {
+        "name": "Cart toll",
+        "description": "Toll for a cart or wagon and its team.",
+        "tier": "average",
+        "kind": "fee",
+        "unit": "cart",
+        "price_cp": 10,
+        "skill": null,
         "dc": null
       }
     ],

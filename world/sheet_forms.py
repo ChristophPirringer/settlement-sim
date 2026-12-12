@@ -3,10 +3,11 @@ from django import forms
 from django.utils.translation import gettext_lazy as _
 
 from rules.models import (
-    CharacterClass, ClassType, Deity, Domain, Feat, Item, ItemCategory, PersonalItem, Profession, Race, Spell,
+    CharacterClass, ClassType, Deity, Domain, Feat, Item, ItemCategory, PersonalItem, PersonalityType, Profession,
+    Race, Spell,
 )
 
-from .models import Business, Office, Person, Vacancy
+from .models import Business, Office, Person, Relationship, Vacancy
 
 # How a feat was gained; "manual" for feats added on the sheet.
 FEAT_SOURCE_CHOICES = [
@@ -22,7 +23,7 @@ class PersonForm(forms.ModelForm):
         model = Person
         fields = [
             "given_name", "family_name", "sex", "age", "race", "character_class", "level",
-            "alignment", "deity", "profession", "workplace", "marital_status", "hit_points",
+            "alignment", "personality", "deity", "profession", "workplace", "marital_status", "hit_points",
             "wealth_gp",
             "str_score", "dex_score", "con_score", "int_score", "wis_score", "cha_score",
         ]
@@ -40,7 +41,7 @@ class PersonForm(forms.ModelForm):
         person = self.instance
         # Active rules entries, plus the one the person has now (even if inactive).
         for name, model in (("race", Race), ("character_class", CharacterClass),
-                            ("deity", Deity), ("profession", Profession)):
+                            ("deity", Deity), ("profession", Profession), ("personality", PersonalityType)):
             current = getattr(person, f"{name}_id", None)
             self.fields[name].queryset = model.objects.filter(
                 is_active=True) | model.objects.filter(pk=current)
@@ -151,10 +152,17 @@ class PersonalRow(forms.Form):
             PersonalItem.objects.filter(is_active=True).values_list("slug", "name"))
 
 
+class RelationshipRow(forms.Form):
+    number = forms.IntegerField(label=_("Person number"), min_value=1,
+                                help_text=_("The number of the other inhabitant (#12)."))
+    category = forms.ChoiceField(label=_("Sees them as"), choices=Relationship.Category.choices)
+
+
 SkillFormSet = forms.formset_factory(SkillRow, extra=3, can_delete=True)
 FeatFormSet = forms.formset_factory(FeatRow, extra=2, can_delete=True)
 EquipmentFormSet = forms.formset_factory(EquipmentRow, extra=3, can_delete=True)
 PersonalFormSet = forms.formset_factory(PersonalRow, extra=1, can_delete=True)
+RelationshipFormSet = forms.formset_factory(RelationshipRow, extra=2, can_delete=True)
 
 
 class MagicForm(forms.Form):

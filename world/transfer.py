@@ -2,10 +2,11 @@
 
 Files
 - people.csv: one row per person. Rules entries (race, class, deity,
-  profession) by slug; the sheet's lists (skills, feats, spells, equipment,
+  profession, personality) by slug; the sheet's lists (skills, feats, spells, equipment,
   ...) as JSON in their cell. "key" is the person's number in the settlement
   they come from; partner, mother and father refer to other rows by that key,
-  workplace to a business by "<business type>#<number>".
+  workplace to a business by "<business type>#<number>". "relationships"
+  (optional) is JSON: [[key, category, source]], how the person sees others.
 - businesses.csv: one row per business: key, type, number, deity, owner,
   fortune and name (optional: older files have none).
 - stock.csv (business and settlement ZIPs, optional): one row per thing a
@@ -39,10 +40,13 @@ from django.db import transaction
 from django.db.models import Max
 from django.utils.translation import gettext as _
 
-from rules.models import BusinessType, CharacterClass, Deity, Guild, Item, Profession, Race, Resource, Role
+from rules.models import (
+    BusinessType, CharacterClass, Deity, Guild, Item, PersonalityType, Profession, Race, Resource, Role,
+)
 
 from .models import (
-    AgeGroup, Business, MaritalStatus, Office, Person, Presence, Settlement, Sex, StockEntry, Vacancy,
+    AgeGroup, Business, MaritalStatus, Office, Person, Presence, Relationship, Settlement, Sex, StockEntry,
+    Vacancy,
 )
 
 PEOPLE_COLUMNS = [
@@ -60,7 +64,7 @@ JSON_COLUMNS = {"skills": dict, "feats": list, "class_features": list, "spellcas
 # importing settlement makes them when the sheet is first opened.
 # "class_levels": the class path as JSON ([{"class", "levels"}]); files
 # without it use "class" and "level".
-PEOPLE_OPTIONAL = ["familiar", "detailed", "class_levels"]
+PEOPLE_OPTIONAL = ["familiar", "detailed", "class_levels", "personality", "relationships"]
 BUSINESS_COLUMNS = ["key", "business_type", "number", "deity", "owner"]
 # Read when present, not required: files from before they existed import too.
 BUSINESS_OPTIONAL = ["fortune", "name"]
@@ -127,13 +131,16 @@ def person_row(person, numbers):
         "familiar": person.familiar,
         "detailed": int(person.detailed),
         "class_levels": json.dumps(person.class_path, ensure_ascii=False),
+        "personality": person.personality.slug if person.personality else "",
+        "relationships": json.dumps([[numbers[r.other_id], r.category, r.source]
+                                     for r in person.relationships.all() if r.other_id in numbers]),
     }
 
 
 def _people(queryset):
     return list(queryset.select_related(
-        "race", "character_class", "deity", "profession", "workplace__business_type")
-        .order_by("index"))
+        "race", "character_class", "deity", "profession", "personality", "workplace__business_type")
+        .prefetch_related("relationships").order_by("index"))
 
 
 def people_csv(queryset):
@@ -264,6 +271,7 @@ class _Lookup:
         self.deities = {d.slug: d for d in Deity.objects.all()}
         self.professions = {p.slug: p for p in Profession.objects.all()}
         self.business_types = {b.slug: b for b in BusinessType.objects.all()}
+        self.personalities = {p.slug: p for p in PersonalityType.objects.all()}
 
 
 def _int(value, default=0, low=0, high=10**9):
@@ -395,6 +403,9 @@ def import_into(settlement, content, lookup=None):
             **{column: _json(row[column], kind) for column, kind in JSON_COLUMNS.items()},
             familiar=(row.get("familiar") or "")[:100],
             detailed=row.get("detailed") != "0",
+            personality=lookup.personalities.get(row.get("personality") or ""),
+            # Files with relationships bring them; otherwise they are made here.
+            related=bool(row.get("relationships")) and row.get("relationships") != "[]",
         )
         path = _class_path(row.get("class_levels"), lookup.classes)
         if path:
@@ -426,6 +437,21 @@ def import_into(settlement, content, lookup=None):
             changed = True
         if changed:
             person.save(update_fields=["mother", "father", "partner"])
+    # Relationships inside the file.
+    categories, sources = set(Relationship.Category.values), set(Relationship.Source.values)
+    relationships = []
+    for person, row in links:
+        seen = set()
+        for entry in _json(row.get("relationships"), list):
+            if not (isinstance(entry, list) and len(entry) == 3):
+                continue
+            other = created.get(str(entry[0]))
+            if other is None or other.pk == person.pk or other.pk in seen or entry[1] not in categories:
+                continue
+            seen.add(other.pk)
+            relationships.append(Relationship(person=person, other=other, category=entry[1],
+                                              source=_choice(entry[2], sources, Relationship.Source.CITIZEN)))
+    Relationship.objects.bulk_create(relationships, batch_size=2000)
     for business, owner_key in businesses.values():
         owner = created.get(owner_key) if owner_key else None
         if owner:

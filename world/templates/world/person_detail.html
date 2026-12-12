@@ -24,6 +24,7 @@
         <dt>{% trans "Class" %}</dt><dd>{% if person.character_class %}{% for cls, levels in person.class_steps %}<a href="{% url 'rules:class_detail' cls.slug %}">{{ cls.name }}</a> {{ levels }}{% if not forloop.last %} / {% endif %}{% endfor %}{% if person.is_multiclass %} <span class="muted">({% blocktrans with level=person.level %}character level {{ level }}{% endblocktrans %})</span>{% endif %}{% else %}—{% endif %}</dd>
         {% if person.is_multiclass %}<dt>{% trans "Class path" %}</dt><dd>{% for name, levels in person.class_path_named %}{{ name }} {{ levels }}{% if not forloop.last %} → {% endif %}{% endfor %}</dd>{% endif %}
         <dt>{% trans "Alignment" %}</dt><dd>{{ person.get_alignment_display|default:"—" }}</dd>
+        <dt>{% trans "Personality" %}</dt><dd>{% if person.personality %}<a href="{% url 'rules:personality_list' %}#{{ person.personality.slug }}" title="{{ person.personality.description }}">{{ person.personality.code }} {{ person.personality.name }}</a> <span class="muted">{{ person.personality.description }}</span>{% else %}—{% endif %}</dd>
         <dt>{% trans "Deity" %}</dt><dd>{% if person.deity %}<a href="{% url 'rules:deity_detail' person.deity.slug %}">{{ person.deity.name }}</a>{% else %}{% trans "none" %}{% endif %}</dd>
         <dt>{% trans "Size" %}</dt><dd>{{ person.race.get_size_display }}</dd>
         <dt>{% trans "Marital status" %}</dt><dd>{{ person.get_marital_status_display }}</dd>
@@ -305,6 +306,31 @@
     </table>
   {% else %}
     <p class="muted">{% trans "No known family." %}</p>
+  {% endif %}
+
+  {% if person.is_resident and person.age_group != "child" %}
+    <h2>{% trans "Relationships" %}</h2>
+    {% if relationships %}
+      <p class="muted">{% trans "How this person sees others, and how those see them in turn: the two views can differ by one step." %}</p>
+      <table>
+        <thead><tr><th>{% trans "Sees them as" %}</th><th>{% trans "Name" %}</th><th>{% trans "Known through" %}</th><th>{% trans "Who they are" %}</th><th>{% trans "Sees this person as" %}</th></tr></thead>
+        <tbody>
+          {% for relation in relationships %}
+            <tr class="relation-{{ relation.category }}">
+              <td>{{ relation.get_category_display }}</td>
+              <td><a href="{% url 'world:person_detail' settlement.pk relation.other.number %}">#{{ relation.other.number }} {{ relation.other.full_name }}</a></td>
+              <td>{{ relation.get_source_display }}</td>
+              <td class="muted">{% if relation.other.character_class %}{{ relation.other.class_label }}{% endif %}{% if relation.other.profession %}, {{ relation.other.profession.name }}{% endif %}{% if relation.other.personality %}, {{ relation.other.personality.code }}{% endif %}</td>
+              <td>{% if relation.their_view %}{{ relation.their_view }}{% else %}<span class="muted">{% trans "no strong feelings" %}</span>{% endif %}</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    {% elif person.detailed %}
+      <p class="muted">{% trans "No relationships." %}</p>
+    {% else %}
+      <p class="muted">{% trans "Made with the character sheet's details." %}</p>
+    {% endif %}
   {% endif %}
   <script src="{% versioned_static 'js/dice.js' %}" defer></script>
 {% endblock %}

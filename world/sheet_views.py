@@ -12,10 +12,12 @@ from django.db.models import Max
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils.translation import gettext as _
 
-from .models import Business, Person, Settlement
+from .models import Business, Person, Relationship, Settlement
+from .relationships import society
 from .sheet import prepare, recompute, sheet_warnings
 from .sheet_forms import (
-    BusinessForm, EquipmentFormSet, FeatFormSet, MagicForm, PersonalFormSet, PersonForm, SkillFormSet,
+    BusinessForm, EquipmentFormSet, FeatFormSet, MagicForm, PersonalFormSet, PersonForm, RelationshipFormSet,
+    SkillFormSet,
 )
 
 
@@ -44,7 +46,12 @@ def person_edit(request, pk, number):
         spells = MagicForm(request.POST, magic=magic, domain_count=domain_count, prefix="magic")
         equipment = EquipmentFormSet(request.POST, prefix="equipment")
         personal = PersonalFormSet(request.POST, prefix="personal")
-        if all(part.is_valid() for part in (form, skills, feats, spells, equipment, personal)):
+        # A form sent without the relationship rows keeps the relationships.
+        relationships = (RelationshipFormSet(request.POST, prefix="relationships")
+                         if "relationships-TOTAL_FORMS" in request.POST else None)
+        others = _relationship_others(settlement, person, relationships) if relationships else None
+        parts = (form, skills, feats, spells, equipment, personal) + ((relationships,) if relationships else ())
+        if all(part.is_valid() for part in parts):
             person = form.save(commit=False)
             person.skills = {
                 row["name"].strip(): _ranks(row["ranks"])
@@ -77,7 +84,12 @@ def person_edit(request, pk, number):
             ]
             recompute(person)  # class features, spells per day, caster level
             person.edited = True
-            person.save()
+            with transaction.atomic():
+                if others is not None:
+                    person.related = True
+                person.save()
+                if others is not None:
+                    _save_relationships(person, others)
             messages.success(request, _("Character sheet saved."))
             return redirect("world:person_detail", pk=settlement.pk, number=number)
     else:
@@ -96,12 +108,51 @@ def person_edit(request, pk, number):
             for e in person.equipment or ()])
         personal = PersonalFormSet(prefix="personal", initial=[
             {"item": e["slug"], "detail": e.get("detail", "")} for e in person.personal_items or ()])
+        relationships = RelationshipFormSet(prefix="relationships", initial=[
+            {"number": r.other.number, "category": r.category, "name": r.other.full_name}
+            for r in person.relationships.select_related("other").order_by("category", "other__index")])
     return render(request, "world/person_edit.html", {
         "settlement": settlement, "person": person, "form": form,
         "skills": skills, "feats": feats, "spells": spells,
         "equipment": equipment, "personal": personal,
+        "relationships": relationships or RelationshipFormSet(prefix="relationships"),
         "warnings": sheet_warnings(person),
     })
+
+
+def _relationship_others(settlement, person, formset):
+    """{number: (other person, category)} from the relationship rows. A number
+    that is nobody here, or the person themself, is an error on its row."""
+    others = {}
+    if not formset.is_valid():
+        return others
+    numbers = {row["number"] for row in formset.cleaned_data if row and not row.get("DELETE")}
+    people = {p.index + 1: p for p in Person.records.filter(settlement=settlement, index__in=[n - 1 for n in numbers])}
+    for row_form in formset.forms:
+        row = row_form.cleaned_data
+        if not row or row.get("DELETE"):
+            continue
+        other = people.get(row["number"])
+        if other is None:
+            row_form.add_error("number", _("Nobody in this settlement has number %(number)s.") % row)
+        elif other.pk == person.pk:
+            row_form.add_error("number", _("A person cannot be in their own relationships."))
+        else:
+            others[row["number"]] = (other, row["category"])
+    return others
+
+
+def _save_relationships(person, others):
+    """Replace the person's relationships with the edited ones. The source is
+    worked out (engine/relationships.py); outside every source, e.g. immediate
+    family, it counts as a fellow inhabitant and the sheet warns."""
+    found = society(person.settlement) if others else None
+    Relationship.objects.filter(person=person).delete()
+    Relationship.objects.bulk_create([
+        Relationship(person=person, other=other, category=category,
+                     source=found.source_of(person.index, other.index) or Relationship.Source.CITIZEN)
+        for other, category in others.values()
+    ])
 
 
 @login_required

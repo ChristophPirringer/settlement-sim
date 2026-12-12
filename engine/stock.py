@@ -4,8 +4,9 @@ Pure maths with a seeded random generator (the caller passes one made with
 make_rng); no Django.
 
 A business type's stock (rules.BusinessType.stock) lists fixed entries
-("name", "tier" poor/average/rich, "kind" goods/menu/service/magic,
-"price_cp", "unit", ...) and draws from the SRD items ("items": a list of
+("name", "tier" poor/average/rich, "kind" goods/menu/service/magic/fee,
+"price_cp", "unit", optionally "from": the smallest community size it
+appears in, ...) and draws from the SRD items ("items": a list of
 slugs, or "pool": a category and group, with "count": [fewest, most]).
 Each business of the type carries its own selection:
 
@@ -34,6 +35,10 @@ Each business of the type carries its own selection:
    made from a local resource are cheaper and carried a little more often;
    those made from a resource the settlement must import are dearer and
    carried a little less often. Each row notes its "origin".
+8. Fees (kind "fee"): the official charges of town halls, courts, tax
+   offices, tolls and the like. They are the settlement's tariff, not a
+   shop's prices: always listed (from their size on), priced at the base x
+   the settlement's price level only, the same at every office of the kind.
 """
 from engine.resources import AVAILABILITY_SHIFT, price_effect
 
@@ -45,7 +50,7 @@ SIZE_GP_LIMIT = {             # DMG Table 5-2, gp
 SIZE_ORDER = list(SIZE_GP_LIMIT)
 
 TIERS = ("poor", "average", "rich")
-KINDS = ("goods", "menu", "magic", "service")
+KINDS = ("goods", "menu", "magic", "service", "fee")
 FORTUNES = {-2: "failing", -1: "struggling", 0: "getting by", 1: "doing well", 2: "thriving"}
 
 MARKUP = {-2: 0.85, -1: 0.93, 0: 1.0, 1: 1.07, 2: 1.15}
@@ -100,7 +105,7 @@ def _tier_of(cp):
 
 
 def _quantity(rng, tier, kind, fortune):
-    if kind in ("service", "menu"):
+    if kind in ("service", "menu", "fee"):
         return None
     if kind == "magic":
         count = rng.randint(1, 2)
@@ -133,10 +138,20 @@ def stock_for(rng, entries, catalog, size, wealth, magic, fortune, prices=()):
         rows.append({"tier": tier, "kind": kind, "price_cp": price,
                      "quantity": _quantity(rng, tier, kind, fortune), "origin": origin, **fields})
 
+    rank = SIZE_ORDER.index(size)
     for entry in entries:
         if "name" in entry:
             kind = entry["kind"]
-            if kind != "service" and entry["price_cp"] > limit:
+            if entry.get("from") and SIZE_ORDER.index(entry["from"]) > rank:
+                continue
+            if kind == "fee":
+                rows.append({"tier": entry["tier"], "kind": kind, "quantity": None, "origin": "",
+                             "price_cp": round_price(entry["price_cp"] * level), "name": entry["name"],
+                             "description": entry.get("description", ""), "unit": entry.get("unit", ""),
+                             "skill": entry.get("skill") or "", "dc": entry.get("dc"), "item": None,
+                             "masterwork": False})
+                continue
+            if kind not in ("service", "fee") and entry["price_cp"] > limit:
                 continue
             chance = chances[entry["tier"]] + (0.1 if kind == "service" else 0)
             origin = price_effect(prices, entry["name"], kind)[1]
@@ -203,6 +218,8 @@ def validate_stock(stock):
                 raise ValueError(f"{where}: price_cp must be a whole number of copper, 0 or more")
             if entry.get("dc") is not None and not isinstance(entry["dc"], int):
                 raise ValueError(f"{where}: dc must be a number or null")
+            if entry.get("from") is not None and entry["from"] not in SIZE_ORDER:
+                raise ValueError(f"{where}: from must be one of {', '.join(SIZE_ORDER)}")
             continue
         if "items" in entry:
             if not isinstance(entry["items"], list) or not entry["items"]:

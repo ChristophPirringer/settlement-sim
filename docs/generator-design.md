@@ -1048,7 +1048,13 @@ class or a profession, but a position an adult inhabitant holds
   linked if someone of 30 or more died within two years, a quarter "left",
   a quarter "contested"); a seat nobody fits stays empty half the time
   ("no suitable candidate"), else the best misfit takes it.
-- Pages: the settlement page (a "Leading figures" box at the top),
+- Pages: the settlement page (a "Leading figures" box at the top: every
+  row the same height, the role and two lines for the holder, name, then
+  class and profession or the vacancy, cut to fit with the full text on
+  hover; below it "Where they sit", like the holy sites: one line per
+  business type that the leading figures work at and the settlement has,
+  with its number linked to those businesses and the roles seated there;
+  holy sites keep their own box),
   `/settlements/<id>/roles/` (by category, holder or vacancy, edit link), the person page (roles held, former roles of the dead), the
   catalogue `/rules/roles/` (seats per size, carried-over ones marked *) and one page per role.
   Hand edits change the holder or the vacancy.
@@ -1155,8 +1161,25 @@ What each business has for sale (`engine/stock.py`; `rules.BusinessType.stock`,
 - Quantities: goods and magic only: plain 6-30, good 2-10, fine 1-3, magic
   1-2, x(1 + fortune/4); a struggling or failing shop has run out of some
   items (12 % / 25 % chance each).
+- Official fees (decided with the user, 2026-12-12; the offices are the
+  settlement's official buildings, no separate table): stock kind "fee",
+  "Fees and dues". Town halls, courts, tax and customs offices, toll
+  houses, harbour offices, guild halls, prisons, watch houses, gatehouses
+  and militia halls have their own fee lists, written by hand (a project
+  decision, the user's data gave all offices one notarial profile, so toll
+  houses offered "Complex legal proceeding"; notaries and advocates keep
+  it). The offices keep their own services (guild hall hire, a watch guard
+  for a house, a bribe at the prison). Only the road or gate toll (1 cp)
+  is an SRD price; the rest are project decisions. Fees are the
+  settlement's tariff, not a shop's price: always listed, priced at the
+  base x the price level only (no fortune markup, no variation, no gp
+  limit), so every office of a kind charges the same. An entry's optional
+  `"from"` (a community size) keeps big-place charges out of small ones:
+  freedom of the town and audiences from a small town, appeals, charters,
+  customs seals and berth leases from a large town, the tax farm from a
+  small city. Garrisons have no fees.
 - Pages: the business page lists the stock by kind (goods, food and drink,
-  magic, services) with quality, price, unit, how many and the skill; the
+  magic, services, fees and dues) with quality, price, unit, how many and the skill; the
   business list shows the fortune; the rules page of a business type shows
   its catalogue stock and draws. The fortune can be edited by hand.
 
@@ -1352,6 +1375,80 @@ person's choices (spells known, spellbook, domains). `Person.save` drops
 them; `world/sheet.py` `recompute` (via `prepare`) works them out before a
 sheet is shown, exported or edited. Migration world 0025 dropped them from
 people already stored.
+
+## Personality and relationships
+Decided with the user (2026-12-12).
+
+Personality (`engine/personality.py`; `rules.PersonalityType`,
+`rules/data/srd/personalities.json`, house data, editable, part of the SRD
+reset; `/rules/personalities/`):
+- Sixteen types, one letter of each of Jung's pairs: I/E, S/N, T/F, J/P.
+  The names and descriptions are the project's own ("The Steward", "The
+  Gadfly", ...): the commercial type names and the Myers-Briggs trademarks
+  are not used.
+- Every inhabitant gets one when the settlement is generated (step 9c,
+  `make_rng(seed, "personality", index)`), drawn by the type's weight x its
+  alignment weights: J lawful x1.6 / chaotic x0.6, P the other way round, F
+  good x1.3 / evil x0.7, T good x0.85 / evil x1.15, neutral x1; I/E and S/N
+  do not touch alignment (a project decision). In a town of 2,500: 71 % of
+  lawful people are J, 76 % of chaotic people P.
+- Hand edits: the sheet editor sets it; the sheet warns when both of the
+  alignment's axes go against the type (fit under 0.55, e.g. a lawful good
+  ESTP).
+
+Relationships (`engine/relationships.py`, `world/relationships.py`,
+`world.Relationship`): how one inhabitant sees another, as a close
+friend, amicable, adverse or hostile.
+- One-sided views over a shared affinity. Each pair has one affinity, the
+  same from both sides: chance (a standard normal from a hash of seed and
+  pair), personality compatibility (shared S/N +0.3, J/P +0.15, T/F +0.1,
+  I/E +0.05, opposite in all -0.4; centred by -0.25) and alignment (good
+  against evil -0.7, both good +0.3, law against chaos -0.3, the same side
+  of law or chaos +0.15). Each person adds their own bias (up to ±0.3,
+  more trusting or more suspicious). Bands: 2 and above close friend, 1
+  amicable, -1 and below adverse, -2 hostile. So two people's views differ
+  by at most one step and never run from friendly to hostile; in a town of
+  2,500 four in five pairs agree exactly.
+- Who: living adult inhabitants only, on both sides. Never immediate
+  family: partner, all ancestors and descendants (up to four generations),
+  siblings, aunts and uncles, nieces and nephews.
+- Sources, in this order (someone in several counts for the first): work
+  (the same workplace, its owner, the staff of a business one owns);
+  extended family (descendants of one's ancestors up to the
+  great-grandparents, so cousins, their children, great-aunts; in-laws:
+  the partner's blood family, and the partners of one's own and the
+  partner's family); the same class (any class on the path, at most one
+  level apart in that class); every other inhabitant. Large pools are
+  sampled (40 per source).
+- How many: 4 + Binomial(8, 0.4), so 4 to 12, 7 on average; fewer only
+  where too few candidates fall in a band (small places). Per source at
+  most one close friend and one hostile, at most two amicable and two
+  adverse. Each pick takes a category by weight (close 1, amicable 3,
+  adverse 3, hostile 1: the extremes rarer, about one in five), among those
+  with a candidate left, then a source (work 2, family 2, class 1.5, everyone
+  else 1), then a candidate of that band at random
+  (`make_rng(seed, "relationships", index)`).
+- When: made once per person (`Person.related`): for the notable people
+  when the settlement is generated, for everyone else the first time their
+  page, sheet or export is opened (`ensure_relationships`, from
+  `world/sheet.prepare`). Kept apart from the details, because the tests
+  make everyone's details at once and everyone's relationships would cost
+  them over a minute. They follow only from stored facts, so they are the
+  same whenever they are made (`tests/test_relationships.py`).
+- Pages: the person page shows the personality and a "Relationships" table
+  (how they see each one, through which source, who the other is, and how
+  the other sees them in turn, worked out from the same affinity).
+- Hand edits: the sheet editor lists the relationships by the other
+  person's number and category; the source is worked out on saving. The
+  sheet warns (on edited sheets) about immediate family, someone who is not
+  a living adult inhabitant, more than 12, and more than the limits per
+  source.
+- Export and import: people.csv gains "personality" (slug) and
+  "relationships" (JSON [[key, category, source]]), kept when both people
+  are in the file; people imported without them get theirs when opened.
+- Later: other people's views of someone are only known once those people
+  have been opened (the person page shows how each of *their* relationships
+  sees them back, which is always known).
 
 ## Progress view
 `static/js/generate_progress.js`. The generate buttons send their form in

@@ -25,6 +25,7 @@ from .models import (
     Item,
     Familiar,
     Guild,
+    PersonalityType,
     PersonalItem,
     Resource,
     Profession,
@@ -54,6 +55,7 @@ FILES = [
     (Resource, "resources.json"),
     (Guild, "guilds.json"),
     (Familiar, "familiars.json"),
+    (PersonalityType, "personalities.json"),
 ]
 
 

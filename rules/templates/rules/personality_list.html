@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% load i18n rules_editor %}
+
+{% block title %}{% trans "Personality types" %} | Settlement Simulator{% endblock %}
+
+{% block content %}
+  <h1>{% trans "Personality types" %}</h1>
+  <p class="muted">{% trans "Every inhabitant has one of sixteen personality types: one letter of each pair, I/E (introversion or extraversion), S/N (sensing or intuition), T/F (thinking or feeling) and J/P (judging: settled and planned, or perceiving: open and spontaneous). The type is drawn by its weight and how well it fits the person's alignment: judging types lean lawful and perceiving types chaotic, feeling types a little to good and thinking types a little to evil. The numbers below say how much likelier (above 1) or rarer (below 1) a type is for each alignment than for a true neutral. Personalities make friendships and enmities likelier or rarer." %}</p>
+  {% rules_add "personalities" %}
+  <div class="table-scroll">
+    <table>
+      <thead>
+        <tr><th>{% trans "Type" %}</th>{% for alignment in alignments %}<th class="number">{{ alignment }}</th>{% endfor %}<th>{% trans "Source" %}</th></tr>
+      </thead>
+      <tbody>
+        {% for entry in types %}
+          <tr id="{{ entry.slug }}">
+            <td><strong>{{ entry.code }}</strong> {{ entry.name }}<br><span class="muted">{{ entry.description }}</span></td>
+            {% for fit in entry.fits %}<td class="number">{{ fit }}</td>{% endfor %}
+            <td class="source-cell">{{ entry.source }} {% rules_actions entry "personalities" %}</td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+{% endblock %}

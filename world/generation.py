@@ -37,6 +37,7 @@ from engine.families import age_group, inherit_family_names, plan_families
 from engine.marriage import assign_marriages, life_position, mixed_marriage_weight
 from engine.names import person_name
 from engine.people import age_group_counts, age_group_order, person_traits, race_order
+from engine.personality import choose_personality
 from engine.rng import make_rng
 from engine.wealth import roll_wealth
 from engine.guilds import active_guilds, choose_masters, guild_of_types
@@ -44,13 +45,15 @@ from engine.resources import needs_and_surplus, price_rules
 from engine.stock import business_fortune, stock_for
 from engine.business_names import business_name
 from rules.models import (
-    BusinessType, CharacterClass, Deity, Guild, Item, Profession, Race, Role, RoleCategory, RulesSettings,
+    BusinessType, CharacterClass, Deity, Guild, Item, PersonalityType, Profession, Race, Role, RoleCategory,
+    RulesSettings,
 )
 from engine.demographics import COMMUNITY_SIZES, community_size, size_minimum
 from engine.roles import SIZES as ROLE_SIZES, assign_holders, effective_seats, seat_counts, successor_stops
 
 from .class_planning import Planner, blended_priority, meet_ability_needs
 from .details import DETAIL_FIELDS, DetailContext, person_details
+from .relationships import make_relationships, society
 from .models import (
     Business, MaritalStatus, Office, Person, Presence, Settlement, StockEntry, Vacancy, stored_spellcasting,
 )
@@ -69,7 +72,7 @@ GENERATION_LIMIT = 10_000
 # Raise this number whenever a change to the engine makes the people of
 # existing settlements different. Their stored fingerprints then no longer
 # match, and the page marks them as outdated.
-GENERATION_VERSION = 28
+GENERATION_VERSION = 30
 
 
 class GenerationError(Exception):
@@ -361,6 +364,13 @@ def generate_people(settlement, progress=None):
         )
         for index in range(len(traits))
     }
+    # Step 9c: personality (engine/personality.py), drawn from the alignment.
+    personality_entries = {t.code: t for t in PersonalityType.objects.filter(is_active=True).order_by("code")}
+    personality_types = [(t.code, t.weight, t.alignment_weights) for t in personality_entries.values()]
+    personality_of = {
+        index: choose_personality(make_rng(seed, "personality", index), personality_types, alignment_of[index])
+        for index in range(len(traits))
+    }
 
     report(0.5, _("Jobs and businesses"))
     # Step 10: jobs (engine/employment.py). The settlement's businesses and
@@ -435,6 +445,9 @@ def generate_people(settlement, progress=None):
         top = sorted({level_of[index] for index in members}, reverse=True)[:2]
         notable.update(index for index in members if level_of[index] in top)
 
+    # Their relationships are made now too (engine/relationships.py), also
+    # in the tests, which make everyone's details at once.
+    related = set(notable)
     if getattr(django_settings, "GENERATE_ALL_DETAILS", False):
         notable = set(range(len(traits)))  # tests: everyone in full at once
 
@@ -488,6 +501,7 @@ def generate_people(settlement, progress=None):
             wealth_gp=wealth_of[index],
             marital_status=marital[index][0],
             deity=deities.get(deity_of[index]), alignment=alignment_of[index],
+            personality=personality_entries.get(personality_of[index]),
             detailed=index in details,
             # Class features, spells per day and caster level follow from
             # class, level and scores: not stored (world/sheet.py recompute).
@@ -588,6 +602,10 @@ def generate_people(settlement, progress=None):
             for seat, (slug, master) in enumerate(guild_masters.items(), 1)
             if GUILDMASTER in role_entries
         ], batch_size=1000)
+
+        # Relationships of the people with details (engine/relationships.py);
+        # everyone else's come with their details.
+        make_relationships([saved[index] for index in sorted(related)], society(settlement))
 
         # update() instead of save(), so "last changed" does not move.
         Settlement.objects.filter(pk=settlement.pk).update(people_fingerprint=fingerprint)

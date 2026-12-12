@@ -54,6 +54,7 @@ def test_shared_profiles_were_made_specific():
     [{"items": ["dagger"], "count": [3, 1]}],
     [{"pool": {"category": "magic"}, "count": [1, 2]}],
     [{"count": [1, 2]}],
+    [{"name": "Toll", "tier": "poor", "kind": "fee", "price_cp": 1, "from": "Big town"}],
 ])
 def test_broken_stock_is_refused(stock_list):
     with pytest.raises(ValueError):
@@ -125,6 +126,47 @@ def test_a_failing_shop_still_has_something():
     assert sold_out
 
 
+# Official fees --------------------------------------------------------------------
+
+OFFICES = ["town-halls-and-chanceries", "courts-of-law", "tax-and-customs-offices", "toll-houses",
+           "harbour-offices", "guild-halls", "prisons", "watch-houses", "gatehouses-and-watchtowers",
+           "militia-halls"]
+
+
+def test_offices_have_their_own_fees():
+    for slug in OFFICES:
+        names = {e["name"] for e in BUSINESSES[slug]["stock"] if e.get("kind") == "fee"}
+        assert len(names) >= 2, slug
+    # The shared notarial profile is gone from the offices (notaries keep it).
+    assert not any(e.get("name") == "Complex legal proceeding" for e in BUSINESSES["toll-houses"]["stock"])
+    assert any(e.get("name") == "Complex legal proceeding" for e in BUSINESSES["notaries"]["stock"])
+    toll = {e["name"]: e for e in BUSINESSES["toll-houses"]["stock"]}
+    assert toll["Road or gate toll"]["price_cp"] == 1  # SRD
+
+
+def test_fees_are_a_tariff_not_a_shop_price():
+    def fees(**kwargs):
+        return {r["name"]: r["price_cp"] for r in stock("courts-of-law", size="Large town", **kwargs)
+                if r["kind"] == "fee"}
+    usual = fees()
+    catalogue = {e["name"] for e in BUSINESSES["courts-of-law"]["stock"] if e.get("kind") == "fee"}
+    assert set(usual) == catalogue  # always listed
+    # The same at every court, however it does; dearer in a wealthier place.
+    for seed in range(5):
+        for fortune in (-2, 0, 2):
+            assert fees(seed=seed, fortune=fortune) == usual
+    assert all(fees(wealth=100)[name] >= price for name, price in usual.items())
+    assert fees(wealth=100)["Trial fee"] > usual["Trial fee"]
+    assert all(r["quantity"] is None for r in stock("courts-of-law", size="Large town") if r["kind"] == "fee")
+
+
+def test_some_fees_need_a_larger_settlement():
+    village = {r["name"] for r in stock("courts-of-law", size="Village")}
+    city = {r["name"] for r in stock("courts-of-law", size="Small city")}
+    assert "Appeal to a higher court" not in village and "Appeal to a higher court" in city
+    assert "Filing a suit" in village
+
+
 # Generated stock ------------------------------------------------------------------
 
 @pytest.fixture(scope="module")
@@ -142,7 +184,7 @@ def test_every_business_has_stock_and_a_fortune(town):
     assert len(with_stock) >= 0.95 * len(businesses)
     assert len(Counter(b.fortune for b in businesses)) >= 3
     limit = SIZE_GP_LIMIT[town.size_class] * 100
-    for entry in StockEntry.objects.filter(business__settlement=town).exclude(kind="service"):
+    for entry in StockEntry.objects.filter(business__settlement=town).exclude(kind__in=["service", "fee"]):
         assert entry.price_cp <= limit * 1.7
 
 
@@ -175,6 +217,19 @@ def test_the_business_page_shows_the_stock(owner_client, town):
     html = owner_client.get(reverse("world:business_detail", args=[town.pk, business.pk])).content.decode()
     assert "For sale" in html and business.get_fortune_display() in html
     assert business.stock.first().name in html
+
+
+def test_fees_are_the_same_at_every_office_of_a_kind(owner_client, town):
+    fees = StockEntry.objects.filter(business__settlement=town, kind="fee").select_related(
+        "business__business_type")
+    assert fees
+    tariff = {}
+    for entry in fees:
+        key = (entry.business.business_type.slug, entry.name)
+        assert tariff.setdefault(key, entry.price_cp) == entry.price_cp
+    business = fees[0].business
+    html = owner_client.get(reverse("world:business_detail", args=[town.pk, business.pk])).content.decode()
+    assert "Fees and dues" in html and fees[0].name in html
 
 
 def test_the_rules_page_shows_the_catalogue_stock(owner_client, srd_loaded):

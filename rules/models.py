@@ -1146,3 +1146,32 @@ class Familiar(RulesEntity):
             })
         except ValueError as error:
             raise ValidationError(str(error))
+
+
+class PersonalityType(RulesEntity):
+    """One of sixteen personality types (engine/personality.py): a letter of
+    each pair I/E, S/N, T/F, J/P. Every inhabitant has one, drawn by its
+    weight and how well it fits their alignment."""
+
+    code = models.CharField(
+        max_length=4, unique=True,
+        help_text=_("Four letters, one of each pair: I/E, S/N, T/F, J/P (e.g. ISTJ)."))
+    weight = models.FloatField(
+        default=1, validators=[MinValueValidator(0)],
+        help_text=_("How common the type is, against the others."))
+    alignment_weights = models.JSONField(
+        default=dict, blank=True,
+        help_text=_('How much likelier the type is per alignment axis: {"lawful": 1.6, "chaotic": 0.6, '
+                    '"good": 1.3, "evil": 0.7}; neutral counts 1.'))
+
+    class Meta(RulesEntity.Meta):
+        ordering = ["code"]
+
+    def clean(self):
+        from engine.personality import validate_personality
+
+        super().clean()
+        try:
+            validate_personality(self.code, self.alignment_weights)
+        except ValueError as error:
+            raise ValidationError(str(error))
