@@ -13,7 +13,7 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.utils.translation import gettext as _
 
 from .models import Business, Person, Settlement
-from .sheet import recompute, sheet_warnings
+from .sheet import prepare, recompute, sheet_warnings
 from .sheet_forms import (
     BusinessForm, EquipmentFormSet, FeatFormSet, MagicForm, PersonalFormSet, PersonForm, SkillFormSet,
 )
@@ -33,6 +33,7 @@ def person_edit(request, pk, number):
             "character_class", "race", "deity", "settlement"),
         index=number - 1,
     )
+    prepare(person)
     magic = person.spellcasting or {}
     domain_count = ((person.character_class.spellcasting or {}).get("domains", 0)
                     if person.character_class else 0)

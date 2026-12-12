@@ -1320,6 +1320,57 @@ per person (`make_rng(seed, "familiar", index)`). Stored as a slug in
   buttons. It travels with exports (`people.csv`, optional column
   `familiar`); the PDF sheet does not show it.
 - `GENERATION_VERSION` 27.
+- A person who could call a familiar but has none says so on their page
+  ("none: could call a familiar, but has not").
+
+## Notable people in full, everyone else on demand
+`world/details.py`. Generating a settlement runs every step that needs the
+whole population (races, ages, names, classes, levels, ability scores, hit
+points, couples, families, faith, alignment, jobs, guilds, wealth, roles,
+stock) for everyone, but the per-person details (skills, feats, spells,
+familiar, equipment, personal items, languages: steps 11 to 14) only for
+the notable people:
+- business owners and office holders (guildmasters included);
+- everyone at the two highest levels present in each class.
+
+Everyone else is stored without them (`Person.detailed` False) and gets them
+the first time their character sheet is opened (`ensure_details`, also for
+the PDF, the sheet editor and a one-person export), which then stores them.
+Each detail step has its own random stream per person, and its inputs are
+all stored (race, sex, age group, class, level, scores, profession, guild,
+deity, alignment, wealth, business ownership, partner), so details made
+later are exactly those that would have been made at once
+(`tests/test_lazy_details.py` checks this). Roles now come before the
+details: they never needed them. A settlement export marks people without
+details (`detailed` 0); the importing settlement makes theirs with its own
+seed. The setting `GENERATE_ALL_DETAILS` makes everyone's at once (the
+tests use it).
+
+Not stored, because they follow from class, level and scores: class
+features, and of spellcasting everything but the spell list and the
+person's choices (spells known, spellbook, domains). `Person.save` drops
+them; `world/sheet.py` `recompute` (via `prepare`) works them out before a
+sheet is shown, exported or edited. Migration world 0025 dropped them from
+people already stored.
+
+## Progress view
+`static/js/generate_progress.js`. The generate buttons send their form in
+the background; a dialog shows a progress bar, the current step and a
+turning d20. `generate_people(progress=...)` reports the share done and the
+step; the view keeps it in Django's cache (the default local-memory cache,
+shared by the requests of one server process), and
+`people/generate/progress/` returns it as JSON twice a second. The
+background request is answered with JSON (where to go, or that hand edits
+need confirming, which then goes the plain way). Without JavaScript the
+forms work as before.
+
+## Landing page die and favicon
+`static/js/big_d20.js` builds a real icosahedron from its twelve corners:
+twenty triangular faces placed with `matrix3d`, numbered so opposite faces
+add up to 21, shaded from the accent colour. It turns slowly; a click
+rolls it (crypto random) and it tumbles to land with that face to the
+viewer. Reduced motion: no turning, the result shows at once. The favicon
+(`static/img/favicon.svg`) is a d20 in the accent colour.
 
 ## Planned
 - Race affinity rules (a deity or class depends on the settlement's races).

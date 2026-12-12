@@ -8,8 +8,8 @@ from engine.equipment import (
     can_use_weapon, can_wear, choose_personal_items, job_tools, meets, weapon_slug,
 )
 from rules.models import Item, PersonalItem
-from world.generation import item_catalog, personal_item_catalog
-from world.sheet import equipment_summary, sheet_warnings
+from world.details import item_catalog, personal_item_catalog
+from world.sheet import equipment_summary, recompute, sheet_warnings
 
 pytestmark = pytest.mark.django_db
 
@@ -209,6 +209,7 @@ def test_scrolls_and_wands_belong_to_spellcasters(people):
         spell_items = [e for e in person.equipment if items[e["slug"]].category == "magic"
                        and items[e["slug"]].group in ("scroll", "wand")]
         if spell_items:
+            recompute(person)  # spells per day are worked out, not stored
             assert person.spellcasting, (person, spell_items)
 
 

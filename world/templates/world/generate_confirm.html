@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% load i18n %}
+{% load i18n versioned %}
 
 {% block title %}{% trans "Generate again?" %} | {{ settlement.name }} | Settlement Simulator{% endblock %}
 
@@ -12,7 +12,10 @@
     {% if edited_offices %}{% blocktrans count counter=edited_offices %}{{ counter }} role was edited by hand.{% plural %}{{ counter }} roles were edited by hand.{% endblocktrans %}{% endif %}
   </p>
   <p><strong>{% trans "Generating again replaces all people, businesses and roles of this settlement: every hand edit is lost." %}</strong></p>
-  <form method="post" action="{% url 'world:people_generate' settlement.pk %}">
+  <form method="post" action="{% url 'world:people_generate' settlement.pk %}" class="generate-form"
+        data-progress-url="{% url 'world:people_generate_progress' settlement.pk %}"
+        data-title="{% trans 'Generating the people' %}" data-start="{% trans 'Starting' %}"
+        data-failed="{% trans 'Generating failed. Reload the page and try again.' %}">
     {% csrf_token %}
     <input type="hidden" name="confirm" value="yes">
     <p class="actions">
@@ -20,4 +23,5 @@
       <a href="{% url 'world:settlement_detail' settlement.pk %}">{% trans "Cancel" %}</a>
     </p>
   </form>
+  <script src="{% versioned_static 'js/generate_progress.js' %}" defer></script>
 {% endblock %}

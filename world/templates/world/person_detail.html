@@ -29,6 +29,11 @@
         <dt>{% trans "Profession" %}</dt><dd>{{ person.profession.name|default:"—" }}</dd>
         {% if offices or former_offices %}<dt>{% trans "Roles" %}</dt><dd>{% for office in offices %}<a href="{% url 'world:role_list' settlement.pk %}" title="{{ office.role.description }}">{{ office.title }}</a>{% if not forloop.last %}, {% endif %}{% endfor %}{% for office in former_offices %}{% if forloop.first and offices %}; {% endif %}{% blocktrans with role=office.title %}formerly {{ role }} (the seat is vacant){% endblocktrans %}{% if not forloop.last %}, {% endif %}{% endfor %}</dd>{% endif %}
         <dt>{% trans "Workplace" %}</dt><dd>{% if person.workplace %}<a href="{% url 'world:business_detail' settlement.pk person.workplace.pk %}">{{ person.workplace }}</a>{% else %}—{% endif %}</dd>
+        {% if sheet.familiar %}
+          <dt>{% trans "Familiar" %}</dt><dd><a href="#familiar">{{ sheet.familiar.name }}</a></dd>
+        {% elif could_have_familiar %}
+          <dt>{% trans "Familiar" %}</dt><dd class="muted">{% trans "none: could call a familiar, but has not" %}</dd>
+        {% endif %}
         <dt>{% trans "Wealth" %}</dt><dd>{{ person.wealth_gp|floatformat:"0g" }} gp <span class="muted">({% trans "gear, goods and savings" %})</span></dd>
         <dt>{% trans "Height, weight, eyes, hair, skin" %}</dt><dd class="muted">{% trans "not described yet" %}</dd>
       {% endif %}

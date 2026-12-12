@@ -2,7 +2,9 @@ from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.paginator import Paginator
 from django.db.models import Count, F, Q
-from django.http import Http404, HttpResponse
+from django.core.cache import cache
+from django.http import Http404, HttpResponse, JsonResponse
+from django.urls import reverse
 from django.utils.http import urlencode
 from django.utils.text import slugify
 from django.shortcuts import get_object_or_404, redirect, render
@@ -11,6 +13,7 @@ from django.utils.translation import gettext_lazy
 from django.views.decorators.http import require_POST
 
 from engine.character_sheet import sheet_skill_rows
+from engine.familiars import can_have_familiar
 from engine.parameters import PARAMETERS, TAG_GROUPS
 from rules.models import BusinessType, CharacterClass, Deity, Domain, Feat, Race, Spell
 
@@ -19,7 +22,7 @@ from .generation import GENERATION_LIMIT, GenerationError, generate_people, peop
 from .models import AgeGroup, Business, MaritalStatus, Person, Presence, Settlement, Sex, StockEntry
 from engine.demographics import community_size
 from engine.stock import SIZE_GP_LIMIT
-from .sheet import character_sheet, equipment_summary, sheet_warnings
+from .sheet import character_sheet, equipment_summary, prepare, sheet_warnings
 from .sheet_pdf import SheetMissing, render_sheet
 from .couples import couple_stats
 from .previews import (
@@ -386,6 +389,8 @@ def person_detail(request, pk, number):
             "workplace__business_type", "workplace__deity"),
         index=number - 1,
     )
+    person.settlement = settlement
+    prepare(person)
 
     family = []
     parents = [parent for parent in (person.mother, person.father) if parent]
@@ -421,6 +426,8 @@ def person_detail(request, pk, number):
     return render(request, "world/person_detail.html", {
         "settlement": settlement, "person": person, "family": family,
         "sheet": sheet, "status": life_status(person),
+        "could_have_familiar": bool(person.is_resident and person.character_class
+                                    and can_have_familiar(person.character_class.slug, person.level)),
         "offices": person.offices.select_related("role", "guild").order_by("role__name", "seat"),
         "former_offices": person.former_offices.select_related("role", "guild").order_by("role__name"),
         "feats": feat_rows(person.feats or []),
@@ -437,6 +444,8 @@ def person_sheet_pdf(request, pk, number):
     person = get_object_or_404(
         Person.objects.select_related("race", "character_class", "deity"),
         settlement=settlement, index=number - 1)
+    person.settlement = settlement
+    prepare(person)
     sheet = character_sheet(person)
     if sheet is None:
         raise Http404("This person has no character sheet.")
@@ -582,19 +591,50 @@ def people_generate(request, pk):
     edited_people = Person.records.filter(settlement=settlement, edited=True).count()
     edited_businesses = settlement.businesses.filter(edited=True).count()
     edited_offices = settlement.offices.filter(edited=True).count()
+    background = request.headers.get("X-Generate-Progress") == "1"  # the progress view
     if (edited_people or edited_businesses or edited_offices) and request.POST.get("confirm") != "yes":
+        if background:
+            return JsonResponse({"confirm": True})
         return render(request, "world/generate_confirm.html", {
             "settlement": settlement, "edited_people": edited_people,
             "edited_businesses": edited_businesses, "edited_offices": edited_offices,
         })
-    try:
-        count = generate_people(settlement)
-    except GenerationError as error:
-        messages.error(request, str(error))
-        return redirect("world:settlement_detail", pk=settlement.pk)
+    key = _progress_key(settlement)
 
-    messages.success(request, _("%(count)s people generated.") % {"count": count})
-    return redirect("world:person_list", pk=settlement.pk)
+    def progress(share, text):
+        cache.set(key, {"share": share, "text": text}, PROGRESS_SECONDS)
+
+    try:
+        count = generate_people(settlement, progress=progress)
+    except GenerationError as error:
+        cache.delete(key)
+        messages.error(request, str(error))
+        target = reverse("world:settlement_detail", args=[settlement.pk])
+    else:
+        messages.success(request, _("%(count)s people generated.") % {"count": count})
+        target = reverse("world:person_list", args=[settlement.pk])
+    if background:
+        return JsonResponse({"redirect": target})
+    return redirect(target)
+
+
+# How long a progress report is kept (seconds): a little longer than the
+# largest settlement takes.
+PROGRESS_SECONDS = 600
+
+
+def _progress_key(settlement):
+    return f"generation-progress-{settlement.pk}"
+
+
+@login_required
+def people_generate_progress(request, pk):
+    """How far generating the people has come, for the progress view
+    (static/js/generate_progress.js): {"share": 0..1, "text": "..."}.
+    Kept in Django's cache, which the requests share within one server
+    process (the default local-memory cache)."""
+    settlement = get_object_or_404(Settlement, pk=pk, owner=request.user)
+    return JsonResponse(cache.get(_progress_key(settlement)) or {"share": 0, "text": ""})
 
 
 @login_required

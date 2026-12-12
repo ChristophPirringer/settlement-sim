@@ -1,9 +1,17 @@
 {% extends "base.html" %}
-{% load i18n %}
+{% load i18n versioned %}
 
 {% block title %}{% trans "Home" %} | Settlement Simulator{% endblock %}
 
 {% block content %}
   <h1>{% trans "Settlement Simulator" %}</h1>
   <p>{% trans "Generate living settlements for Dungeons and Dragons 3.5: people, families, businesses, temples and more." %}</p>
+  <div class="big-d20-stage">
+    <button type="button" class="big-d20" aria-label="{% trans 'Roll the d20' %}" title="{% trans 'Roll the d20' %}">
+      <span class="d20-body"></span>
+    </button>
+    {% trans "You rolled __N__." as rolled %}
+    <output class="big-d20-result" aria-live="polite" data-template="{{ rolled }}">{% trans "Click the die to roll it." %}</output>
+  </div>
+  <script src="{% versioned_static 'js/big_d20.js' %}" defer></script>
 {% endblock %}

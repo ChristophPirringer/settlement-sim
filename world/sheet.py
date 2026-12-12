@@ -57,6 +57,15 @@ def recompute(person):
     person.spellcasting = magic
 
 
+def prepare(person):
+    """Ready a person for their sheet: details made if they were stored
+    without (world/details.py), and the rules-derived parts worked out."""
+    from .details import ensure_details
+
+    ensure_details(person)
+    recompute(person)
+
+
 def _expected_feats(person, race_effects):
     """How many feats the rules give at this level: general feats, the human
     extra feat and the class's bonus and granted feats."""
@@ -100,6 +109,8 @@ def skill_budget(person, race_effects=None):
 def sheet_warnings(person):
     """Rules problems on a sheet, as readable sentences (empty: all fine)."""
     cls = person.character_class
+    if cls is not None and "per_day" not in (person.spellcasting or {}):
+        recompute(person)  # spells per day are worked out, not stored
     if cls is None or not person.is_resident:
         return []
     warnings = []

@@ -26,11 +26,16 @@
     <section class="overview-card">
       <h2>{% trans "Needs" %}</h2>
       {% if resources.needs %}
-        <ol class="count-list">
-          {% for resource in resources.needs %}
-            <li><a href="{% url 'rules:resource_detail' resource.slug %}">{{ resource.name }}</a>{% if resource.goods %} <span class="muted">({{ resource.goods|slice:":3"|join:", " }})</span>{% endif %}</li>
-          {% endfor %}
-        </ol>
+        <table class="compact">
+          <tbody>
+            {% for resource in resources.needs %}
+              <tr>
+                <td><a href="{% url 'rules:resource_detail' resource.slug %}">{{ resource.name }}</a>{% if resource.rarity != "common" %} <span class="muted">({{ resource.get_rarity_display|lower }})</span>{% endif %}</td>
+                <td class="muted">{{ resource.goods|slice:":3"|join:", " }}</td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
       {% else %}
         <p class="muted">{% trans "None." %}</p>
       {% endif %}

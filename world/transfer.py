@@ -56,7 +56,9 @@ PEOPLE_COLUMNS = [
 JSON_COLUMNS = {"skills": dict, "feats": list, "class_features": list, "spellcasting": dict,
                 "equipment": list, "personal_items": list, "languages": list}
 # Read when present (files from before familiars existed import too).
-PEOPLE_OPTIONAL = ["familiar"]
+# "detailed": 0 for a person exported before their details were made; the
+# importing settlement makes them when the sheet is first opened.
+PEOPLE_OPTIONAL = ["familiar", "detailed"]
 BUSINESS_COLUMNS = ["key", "business_type", "number", "deity", "owner"]
 # Read when present, not required: files from before they existed import too.
 BUSINESS_OPTIONAL = ["fortune", "name"]
@@ -95,8 +97,12 @@ def _csv(columns, rows):
 
 def person_row(person, numbers):
     """One person as a CSV row. numbers: {pk: number} of everyone exported."""
+    from .sheet import recompute
+
     def ref(pk):
         return numbers.get(pk, "") if pk else ""
+
+    recompute(person)  # class features and spells per day, for the file
 
     return {
         "key": person.number, "given_name": person.given_name, "family_name": person.family_name,
@@ -117,6 +123,7 @@ def person_row(person, numbers):
         **{column: json.dumps(getattr(person, column) or kind(), ensure_ascii=False)
            for column, kind in JSON_COLUMNS.items()},
         "familiar": person.familiar,
+        "detailed": int(person.detailed),
     }
 
 
@@ -365,6 +372,7 @@ def import_into(settlement, content, lookup=None):
             **{f"{a}_score": _int(row[a], 10, 1, 99) for a in ("str", "dex", "con", "int", "wis", "cha")},
             **{column: _json(row[column], kind) for column, kind in JSON_COLUMNS.items()},
             familiar=(row.get("familiar") or "")[:100],
+            detailed=row.get("detailed") != "0",
         )
         workplace = businesses.get(row["workplace"], (None, None))[0] if row["workplace"] else None
         person.workplace = workplace

@@ -3,6 +3,7 @@ import hashlib
 import json
 from collections import Counter
 
+from django.conf import settings as django_settings
 from django.db import connections, router, transaction
 from django.utils.translation import gettext as _
 
@@ -29,7 +30,6 @@ from engine.employment import (
     staff_businesses,
     staff_size,
 )
-from engine.effects import total_bonus
 from engine.alignment import DEITY_BOUND_CLASSES, choose_alignment, compatible_deity
 from engine.faiths import assign_faiths
 from engine.families import age_group, inherit_family_names, plan_families
@@ -37,26 +37,21 @@ from engine.marriage import assign_marriages, life_position, mixed_marriage_weig
 from engine.names import person_name
 from engine.people import age_group_counts, age_group_order, person_traits, race_order
 from engine.rng import make_rng
-from engine.equipment import (
-    RACE_WEAPON_TRAITS, choose_equipment, choose_personal_items, weapon_slug,
-)
-from engine.languages import choose_languages
 from engine.wealth import roll_wealth
-from engine.skills import allocate_skills, skill_points_by_level
-from engine.familiars import choose_familiar
-from engine.guilds import active_guilds, choose_masters, guild_of_types, with_guild_skill
+from engine.guilds import active_guilds, choose_masters, guild_of_types
 from engine.resources import needs_and_surplus, price_rules
 from engine.stock import business_fortune, stock_for
 from engine.business_names import business_name
 from rules.models import (
-    BusinessType, CharacterClass, Deity, Familiar, Guild, Item, PersonalItem, Profession, Race, Role, RoleCategory, RulesSettings,
-    Spell,
+    BusinessType, CharacterClass, Deity, Guild, Item, Profession, Race, Role, RoleCategory, RulesSettings,
 )
 from engine.demographics import COMMUNITY_SIZES, community_size, size_minimum
 from engine.roles import SIZES as ROLE_SIZES, assign_holders, effective_seats, seat_counts, successor_stops
 
-from .character_build import Builder
-from .models import Business, MaritalStatus, Office, Person, Presence, Settlement, StockEntry, Vacancy
+from .details import DETAIL_FIELDS, DetailContext, person_details
+from .models import (
+    Business, MaritalStatus, Office, Person, Presence, Settlement, StockEntry, Vacancy, stored_spellcasting,
+)
 from .previews import (
     business_rows, class_counts, faith_counts, highest_levels, holy_site_rows, race_counts, resource_catalog,
     settlement_resources,
@@ -127,12 +122,17 @@ def _set_links(model, field_name, pairs):
         cursor.executemany(sql, [(target.pk, row.pk) for row, target in pairs])
 
 
-def generate_people(settlement):
+def generate_people(settlement, progress=None):
     """Create the settlement's people, replacing any it already has.
 
     Returns the number of people created. Raises GenerationError if the
-    settlement cannot be generated.
+    settlement cannot be generated. progress: called as progress(share
+    done 0..1, what is being done) along the way (the progress view).
     """
+    def report(share, text):
+        if progress:
+            progress(round(share, 3), str(text))
+
     if settlement.population > GENERATION_LIMIT:
         raise GenerationError(
             _("Settlements above %(limit)s inhabitants cannot be generated yet.")
@@ -165,6 +165,7 @@ def generate_people(settlement):
     profiles = {race.slug: race.naming for race in Race.objects.all() if race.naming}
     classes = {c.slug: c for c in CharacterClass.objects.filter(is_active=True)}
 
+    report(0.02, _("Names, ages and races"))
     # Step 1: one race and one age group per person. Both lists have exactly
     # the right numbers, shuffled independently of each other.
     race_slots = race_order(seed, counts)
@@ -184,6 +185,7 @@ def generate_people(settlement):
             )
         traits.append((slug, sex, group, age, given, family))
 
+    report(0.12, _("Classes and levels"))
     # Step 3: classes. Every class gets exactly its quota.
     class_of = assign_classes(
         seed, [(index, t[0]) for index, t in enumerate(traits)], quotas, affinities
@@ -210,6 +212,7 @@ def generate_people(settlement):
             scores[index] = career_score(seed, index, relative_age(age, adulthood, venerable))
         level_of.update(match_levels(scores, counts_by_level))
 
+    report(0.2, _("Ability scores and hit points"))
     # Step 5: ability scores, from the method the owner chose on the settings
     # page, the class, race, age and level.
     method = ability_method_for(settlement.owner)
@@ -230,6 +233,7 @@ def generate_people(settlement):
         for index in range(len(traits))
     }
 
+    report(0.27, _("Couples and families"))
     # Step 7: marital status and couples, married or courting, of mixed or the
     # same sex (engine/marriage.py). Ages are compared in human-equivalent
     # years, so an elf and a human of about the same stage of life can marry.
@@ -284,6 +288,7 @@ def generate_people(settlement):
          for index in race_of},
     )
 
+    report(0.42, _("Faith and alignment"))
     # Step 9: faith (engine/faiths.py). The settlement's followers per deity
     # (as on the settlement page) are spread over the inhabitants; adepts,
     # clerics and paladins always follow one; family and race pull together.
@@ -319,6 +324,7 @@ def generate_people(settlement):
         for index in range(len(traits))
     }
 
+    report(0.5, _("Jobs and businesses"))
     # Step 10: jobs (engine/employment.py). The settlement's businesses and
     # holy sites (the same counts as on the settlement page) are staffed with
     # people of a fitting class, owners first; holy sites only with followers
@@ -331,6 +337,7 @@ def generate_people(settlement):
         p.slug: p for p in Profession.objects.filter(slug__in=set(profession_of.values()))
     }
 
+    report(0.58, _("Guilds, wealth and roles"))
     # Step 10b: guilds (engine/guilds.py). A trade with enough businesses
     # has a guild; its master is one of their owners and holds the guild's
     # skill as a second profession skill.
@@ -338,68 +345,10 @@ def generate_people(settlement):
     guild_skill = {index: guild_entries[slug].skill for slug, index in guild_masters.items()
                    if index is not None}
 
-    # Step 11: skills (engine/skills.py). Class skill points plus Intelligence
-    # (and the human bonus), spent mostly on the profession's skills, then on
-    # the person's own interests, with personal noise.
-    race_skill_bonus = {
-        slug: sum(total_bonus(trait.effects, "skill_points") for trait in race.traits.all())
-        for slug, race in races.items()
-    }
-    skills_of = {}
-    for index, (slug, sex, group, age, given, family) in enumerate(traits):
-        character_class = classes[class_of[index]]
-        modifiers = {ability: modifier(ability_scores[index][ability]) for ability in ABILITIES}
-        profession = professions.get(profession_of.get(index))
-        skills_of[index] = allocate_skills(
-            make_rng(seed, "skills", index),
-            skill_points_by_level(
-                character_class.skill_points_per_level, modifiers["int"], level_of[index],
-                race_skill_bonus[slug],
-            ),
-            character_class.class_skills,
-            with_guild_skill(profession.skills if profession else (), guild_skill[index])
-            if index in guild_skill else (profession.skills if profession else ()),
-            modifiers,
-            character_class.free_class_skills,
-            guild_skill.get(index),
-        )
-
-    # Step 12: class features, feats and spells (world/character_build.py):
-    # the class table's features up to the level; a feat at 1st level and
-    # every third level plus class bonus feats, chosen by class, profession
-    # and noise where the prerequisites are met; spells per day, spells known
-    # (bard, sorcerer), a spellbook (wizard) and domains (cleric).
-    builder = Builder(classes, races)
-    built = {}
-    for index, (slug, sex, group, age, given, family) in enumerate(traits):
-        built[index] = builder.build(
-            seed, index, class_of[index], level_of[index], ability_scores[index],
-            skills_of[index], slug, professions.get(profession_of.get(index)), deity_of[index],
-            alignment_of[index],
-        )
-
-    # Step 12b: familiars (engine/familiars.py): most wizards, sorcerers and
-    # adepts (from 2nd level) have one; with the Improved Familiar feat an
-    # improved familiar that fits their level and alignment. Its own random
-    # stream per person.
-    familiar_data = {
-        familiar.slug: {"improved": familiar.improved, "arcane_level": familiar.arcane_level,
-                        "alignment": familiar.alignment, "weight": familiar.weight,
-                        "boost_tags": familiar.boost_tags}
-        for familiar in Familiar.objects.filter(is_active=True)
-    }
-    settlement_tags = settlement.tag_set
-    familiar_of = {}
-    for index in range(len(traits)):
-        slug = choose_familiar(
-            make_rng(seed, "familiar", index), class_of[index], level_of[index], alignment_of[index],
-            {feat["slug"] for feat in built[index][1]}, settlement_tags, familiar_data)
-        if slug:
-            familiar_of[index] = slug
-
     # Step 13: wealth (engine/wealth.py): the DMG NPC gear value of the
     # level, times the class's share, more for business owners, with
-    # personal variation. Its own random stream per person.
+    # personal variation. Its own random stream per person. Stored for
+    # everyone: roles use it.
     owner_indexes = set(owners.values())
     wealth_of = {
         index: roll_wealth(make_rng(seed, "wealth", index), level_of[index],
@@ -409,91 +358,6 @@ def generate_people(settlement):
 
     deities = {deity.slug: deity for deity in Deity.objects.filter(
         slug__in={d for d in deity_of.values() if d} | {deity for _t, deity in businesses.values() if deity})}
-
-    # Step 14: equipment and personal items (engine/equipment.py): clothes,
-    # the class kit and the job's tools, weapons and armor the class can use,
-    # and more as money allows; then one to three personal items without a
-    # price. Own random streams per person.
-    catalog = item_catalog()
-    personal_catalog = personal_item_catalog()
-    race_weapons = {
-        slug: [weapon for trait in race.traits.all() for weapon in RACE_WEAPON_TRAITS.get(trait.slug, ())]
-        for slug, race in races.items()
-    }
-
-    spell_levels = dict(Spell.objects.values_list("slug", "class_levels"))
-
-    def castable(magic):
-        """The spells a caster can cast now: known or in the spellbook, else
-        (prepared casters) the class list up to the highest level with slots."""
-        if not magic:
-            return []
-        chosen = [s for key in ("known", "spellbook") for spells in (magic.get(key) or {}).values()
-                  for s in spells]
-        if chosen:
-            return chosen
-        highest = max((row["level"] for row in magic.get("per_day", ()) if row.get("count")), default=-1)
-        return [slug for slug, levels in spell_levels.items()
-                if (levels or {}).get(magic["list"], 99) <= highest]
-
-    def given_name(index):
-        if index is None:
-            return None
-        return traits[index][4] if index < len(traits) else record_names[index][0]
-
-    equipment_of, personal_of, languages_of = {}, {}, {}
-    # Languages: those of the prominent races (dominant, or at least 10% of
-    # the inhabitants) and of a spouse of another race are likelier picks.
-    total = sum(counts.values())
-    prominent_languages = {
-        language for slug, count in counts.items()
-        if slug in dominant_slugs or count >= 0.1 * total
-        for language in races[slug].languages or () if language != "Common"}
-    spouse_race = {index: traits[other][0] for index in range(len(traits))
-                   for other in [marital[index][1]] if other is not None}
-    record_race = {record[0]: record[2] for record in families.records}
-    for index, late in families.late_spouse.items():
-        if index < len(traits) and late in record_race:
-            spouse_race.setdefault(index, record_race[late])
-    for index, (slug, sex, group, age, given, family) in enumerate(traits):
-        character_class = classes[class_of[index]]
-        profession = professions.get(profession_of.get(index))
-        deity = deities.get(deity_of[index])
-        profile = {
-            "class": class_of[index], "level": level_of[index], "alignment": alignment_of[index],
-            "wealth_gp": wealth_of[index], "owner": index in owner_indexes,
-            "size": races[slug].size, "race": slug, "sex": sex, "age_group": group,
-            "str_mod": modifier(ability_scores[index]["str"]),
-            "str_score": ability_scores[index]["str"],
-            "dex_mod": modifier(ability_scores[index]["dex"]),
-            "category": profession.category if profession else "",
-            "profession": profession.slug if profession else "",
-            "profession_name": profession.name.lower() if profession else "",
-            "skills": profession.skills if profession else [],
-            "tools": profession.tools if profession else [],
-            "deity": deity.name if deity else "",
-            "deity_weapon": weapon_slug(deity.favored_weapon, catalog) if deity else None,
-            "focus_weapons": [weapon_slug(f.get("choice"), catalog) for f in built[index][1]
-                              if f["slug"] == "weapon-focus"],
-            "race_weapons": race_weapons[slug],
-            "married": marital[index][0] == MaritalStatus.MARRIED,
-            "widowed": marital[index][0] == MaritalStatus.WIDOWED,
-            "partner": given_name(marital[index][1]),
-            "spellcaster": bool(built[index][2]),
-            "magic": {"kind": (built[index][2] or {}).get("kind"),
-                      "castable": castable(built[index][2])},
-            "key_ability": (character_class.ability_priority or [None])[0],
-        }
-        equipment_of[index] = choose_equipment(
-            make_rng(seed, "equipment", index), profile, character_class.equipment or {}, catalog)
-        personal_of[index] = choose_personal_items(
-            make_rng(seed, "personal items", index), profile, personal_catalog)
-        languages_of[index] = choose_languages(
-            make_rng(seed, "languages", index), races[slug].languages or ["Common"],
-            races[slug].bonus_languages or [], modifier(ability_scores[index]["int"]), class_of[index],
-            spouse=[language for language in all_races[spouse_race[index]].languages or ()
-                    if spouse_race.get(index, slug) != slug] if index in spouse_race else (),
-            prominent=prominent_languages)
 
     # Step 15: settlement roles (engine/roles.py): the offices of the
     # settlement's size, and who holds them.
@@ -518,6 +382,48 @@ def generate_people(settlement):
     office_seats, role_entries = plan_roles(
         settlement, parameters, businesses, candidates, recent_deaths, guild_masters)
 
+
+    # Notable people: business owners, office holders (guildmasters too) and
+    # everyone at the two highest levels of their class. Only they get their
+    # details now (steps 11 to 14, world/details.py: skills, feats, spells,
+    # familiar, equipment, personal items, languages); everyone else gets
+    # them the first time their character sheet is opened.
+    notable = set(owner_indexes)
+    notable.update(holder for _slug, _seat, holder, _vacancy, _pred in office_seats
+                   if holder is not None and holder < len(traits))
+    notable.update(master for master in guild_masters.values() if master is not None)
+    for members in members_of.values():
+        top = sorted({level_of[index] for index in members}, reverse=True)[:2]
+        notable.update(index for index in members if level_of[index] in top)
+
+    if getattr(django_settings, "GENERATE_ALL_DETAILS", False):
+        notable = set(range(len(traits)))  # tests: everyone in full at once
+
+    detail_context = DetailContext(settlement, counts, dominant_slugs, classes)
+    record_race = {record[0]: record[2] for record in families.records}
+    details = {}
+    report(0.65, _("Character sheets of the notable people"))
+    for done, index in enumerate(sorted(notable)):
+        if done % 100 == 0:
+            report(0.65 + 0.2 * done / max(1, len(notable)),
+                   _("Character sheets of the notable people (%(done)s of %(total)s)")
+                   % {"done": done, "total": len(notable)})
+        status, spouse = marital[index]
+        late = families.late_spouse.get(index)
+        details[index] = person_details(detail_context, {
+            "index": index, "race": traits[index][0], "sex": traits[index][1],
+            "age_group": traits[index][2], "class": class_of[index], "level": level_of[index],
+            "scores": ability_scores[index], "profession": profession_of.get(index),
+            "guild_skill": guild_skill.get(index), "deity": deity_of[index],
+            "alignment": alignment_of[index], "wealth": wealth_of[index],
+            "owner": index in owner_indexes, "marital": status,
+            "partner_name": traits[spouse][4] if spouse is not None and status in (
+                MaritalStatus.MARRIED, MaritalStatus.COURTING) else None,
+            "spouse_race": traits[spouse][0] if spouse is not None
+            else record_race.get(late) if late is not None else None,
+        })
+    catalog = detail_context.catalog
+
     # The records to store: inhabitants first, then the light records.
     fields = {}
     for index, (slug, sex, group, age, given, family) in enumerate(traits):
@@ -528,15 +434,17 @@ def generate_people(settlement):
             given_name=given, family_name=family_names[index],
             birth_family_name=birth_names[index],
             character_class=classes[class_of[index]], level=level_of[index],
-            hit_points=hit_points[index] + built[index][3],
+            hit_points=hit_points[index] + (details[index]["extra_hp"] if index in details else 0),
             wealth_gp=wealth_of[index],
-            equipment=equipment_of[index], personal_items=personal_of[index],
-            languages=languages_of[index],
             marital_status=marital[index][0],
             deity=deities.get(deity_of[index]), alignment=alignment_of[index],
-            skills=skills_of[index],
-            class_features=built[index][0], feats=built[index][1], spellcasting=built[index][2],
-            familiar=familiar_of.get(index, ""),
+            detailed=index in details,
+            # Class features, spells per day and caster level follow from
+            # class, level and scores: not stored (world/sheet.py recompute).
+            class_features=[],
+            **({field: details[index][field] for field in DETAIL_FIELDS
+                if field != "spellcasting"} if index in details else {}),
+            spellcasting=stored_spellcasting(details[index]["spellcasting"]) if index in details else {},
             **{f"{ability}_score": ability_scores[index][ability] for ability in ABILITIES},
         )
     married = {index for couple in families.couples for index in couple}
@@ -560,6 +468,7 @@ def generate_people(settlement):
     for index, level in depth.items():
         generations.setdefault(level, []).append(index)
 
+    report(0.87, _("Saving"))
     fingerprint = settlement_fingerprint(settlement)
     # atomic: if anything fails halfway, the old people are still there.
     with transaction.atomic():
@@ -633,6 +542,7 @@ def generate_people(settlement):
         # update() instead of save(), so "last changed" does not move.
         Settlement.objects.filter(pk=settlement.pk).update(people_fingerprint=fingerprint)
     settlement.people_fingerprint = fingerprint
+    report(1, _("Done"))
     return len(traits)
 
 
@@ -857,22 +767,3 @@ def plan_jobs(settlement, class_of, level_of, deity_of=None, followers=None):
             if index not in jobs and class_slug in MILITARY_CLASSES:
                 profession_of[index] = military_work(seed, index, militarization)
     return businesses, jobs, owners, profession_of, fortunes
-
-
-def item_catalog():
-    """The active SRD items for engine/equipment.py: {slug: {"name", "category",
-    "cost_cp", "stats"}}."""
-    return {
-        item.slug: {"name": item.name, "category": item.category, "group": item.group,
-                    "cost_cp": item.cost_cp, "weight_lb": item.weight_lb, "stats": item.stats or {}}
-        for item in Item.objects.filter(is_active=True)
-    }
-
-
-def personal_item_catalog():
-    """The active personal items: {slug: {"name", "base_weight", "conditions", "details"}}."""
-    return {
-        item.slug: {"name": item.name, "base_weight": item.base_weight,
-                    "conditions": item.conditions or {}, "details": item.details or []}
-        for item in PersonalItem.objects.filter(is_active=True)
-    }

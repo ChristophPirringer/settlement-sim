@@ -1,0 +1,295 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Setup guide | Settlement Simulator</title>
+  <link rel="icon" href="../static/img/favicon.svg" type="image/svg+xml">
+  <style>
+    /* The site's colours and type (static/css/site.css), light and dark. */
+    :root { --bg: #fbf8f1; --text: #2b2118; --accent: #7a3b1d; --muted: #6b5d4f; --danger: #b3261e;
+            --panel: #f3ecdf; --code: #efe6d6; }
+    @media (prefers-color-scheme: dark) {
+      :root { --bg: #1c1814; --text: #efe6d8; --accent: #d99a6c; --muted: #a89a8a; --danger: #f2877f;
+              --panel: #26201a; --code: #2e2720; }
+    }
+    body { margin: 0; background: var(--bg); color: var(--text);
+           font-family: Georgia, "Times New Roman", serif; line-height: 1.6; }
+    a { color: var(--accent); }
+    header { display: flex; align-items: center; gap: 1rem; padding: 1rem 2rem;
+             border-bottom: 2px solid var(--accent); }
+    header .brand { font-weight: bold; font-size: 1.2rem; color: var(--accent); text-decoration: none; }
+    header img { width: 36px; height: 36px; }
+    main { max-width: 52rem; margin: 2rem auto 4rem; padding: 0 1rem; }
+    h1, h2, h3 { color: var(--accent); line-height: 1.25; }
+    h2 { border-bottom: 1px solid var(--muted); padding-bottom: 0.2rem; margin-top: 2.5rem; }
+    .muted { color: var(--muted); }
+    code, pre { font-family: Consolas, "Cascadia Mono", Menlo, monospace; font-size: 0.92em; }
+    code { background: var(--code); padding: 0.05em 0.3em; border-radius: 3px; }
+    pre { background: var(--code); padding: 0.8rem 1rem; border-left: 3px solid var(--accent);
+          border-radius: 4px; overflow-x: auto; line-height: 1.45; }
+    pre code { background: none; padding: 0; }
+    .note { background: var(--panel); border-left: 4px solid var(--accent); padding: 0.6rem 1rem;
+            border-radius: 4px; margin: 1rem 0; }
+    .warning { border-left-color: var(--danger); }
+    ol.steps { counter-reset: step; list-style: none; padding-left: 0; }
+    ol.steps > li { counter-increment: step; position: relative; padding-left: 2.6rem; margin: 1.6rem 0; }
+    ol.steps > li::before {
+      content: counter(step); position: absolute; left: 0; top: 0.05rem; width: 1.9rem; height: 1.9rem;
+      display: flex; align-items: center; justify-content: center; font-weight: bold; color: var(--bg);
+      background: var(--accent); clip-path: polygon(50% 0, 96% 25%, 96% 75%, 50% 100%, 4% 75%, 4% 25%);
+    }
+    ol.steps > li > strong:first-child { display: block; font-size: 1.1rem; }
+
+    /* Operating system tabs: radio buttons, no script. */
+    .tabs { margin: 1.5rem 0; }
+    .tabs > input { position: absolute; opacity: 0; }
+    .tabs > label { display: inline-block; padding: 0.4rem 1.1rem; margin-right: 0.3rem; cursor: pointer;
+                    border: 1px solid var(--muted); border-bottom: 0; border-radius: 6px 6px 0 0;
+                    color: var(--muted); }
+    .tabs > input:checked + label { background: var(--accent); border-color: var(--accent); color: var(--bg);
+                                    font-weight: bold; }
+    .tabs > input:focus-visible + label { outline: 2px solid var(--accent); outline-offset: 2px; }
+    .tab { display: none; border-top: 2px solid var(--accent); padding-top: 0.5rem; }
+    #os-windows:checked ~ .tab-windows, #os-mac:checked ~ .tab-mac, #os-linux:checked ~ .tab-linux { display: block; }
+    table { border-collapse: collapse; margin: 1rem 0; }
+    th, td { padding: 0.4rem 0.9rem; border-bottom: 1px solid var(--muted); text-align: left; vertical-align: top; }
+    th { color: var(--accent); }
+    footer { max-width: 52rem; margin: 0 auto 2rem; padding: 0 1rem; font-size: 0.9rem; }
+  </style>
+</head>
+<body>
+  <header>
+    <img src="../static/img/favicon.svg" alt="">
+    <span class="brand">Settlement Simulator</span>
+    <span class="muted">Setup guide</span>
+  </header>
+  <main>
+    <h1>Installing the Settlement Simulator</h1>
+    <p>This guide sets the Settlement Simulator up on your own computer, to try it out or work on it.
+      It takes about fifteen minutes. You need an internet connection and permission to install
+      programs. Choose your operating system below; the steps are the same, only the commands differ.</p>
+
+    <div class="tabs">
+      <input type="radio" name="os" id="os-windows" checked><label for="os-windows">Windows</label>
+      <input type="radio" name="os" id="os-mac"><label for="os-mac">macOS</label>
+      <input type="radio" name="os" id="os-linux"><label for="os-linux">Linux</label>
+
+      <!-- ================================================================ Windows -->
+      <section class="tab tab-windows">
+        <ol class="steps">
+          <li><strong>Install Python 3.13 and Git</strong>
+            Open <em>PowerShell</em> (Start menu, type “PowerShell”) and run:
+            <pre><code>winget install Python.Python.3.13
+winget install Git.Git</code></pre>
+            Or download the installers from <a href="https://www.python.org/downloads/">python.org</a> and
+            <a href="https://git-scm.com/download/win">git-scm.com</a>; in the Python installer tick
+            <em>Add python.exe to PATH</em>. Close and reopen PowerShell afterwards, then check:
+            <pre><code>py -3.13 --version
+git --version</code></pre>
+          </li>
+          <li><strong>Get the code</strong>
+            <pre><code>cd $HOME\Documents
+git clone https://github.com/ChristophPirringer/settlement-sim.git
+cd settlement-sim</code></pre>
+          </li>
+          <li><strong>Create a virtual environment</strong>
+            It keeps the project's Python packages apart from everything else.
+            <pre><code>py -3.13 -m venv .venv
+.venv\Scripts\Activate.ps1</code></pre>
+            Your prompt now starts with <code>(.venv)</code>. If PowerShell refuses to run the script, allow
+            scripts for your user once, then activate again:
+            <pre><code>Set-ExecutionPolicy -Scope CurrentUser RemoteSigned</code></pre>
+          </li>
+          <li><strong>Install the packages</strong>
+            <pre><code>python -m pip install --upgrade pip
+pip install -r requirements.txt</code></pre>
+          </li>
+          <li><strong>Create the local configuration</strong>
+            Copy the example and give it a secret key of its own:
+            <pre><code>Copy-Item .env.example .env
+python -c "from django.core.management.utils import get_random_secret_key; print(get_random_secret_key())"</code></pre>
+            Open <code>.env</code> in a text editor (<code>notepad .env</code>) and replace the value after
+            <code>SECRET_KEY=</code> with the key just printed.
+          </li>
+          <li><strong>Set up the database and the rules</strong>
+            <pre><code>python manage.py migrate
+python manage.py load_srd</code></pre>
+          </li>
+          <li><strong>Create your administrator account</strong>
+            <pre><code>python manage.py createsuperuser</code></pre>
+          </li>
+          <li><strong>Start the server</strong>
+            <pre><code>python manage.py runserver</code></pre>
+            Open <a href="http://127.0.0.1:8000">http://127.0.0.1:8000</a> in your browser. Stop the server with
+            <kbd>Ctrl</kbd>+<kbd>C</kbd>. Next time, only open PowerShell in the project folder, activate
+            (<code>.venv\Scripts\Activate.ps1</code>) and start the server.
+          </li>
+        </ol>
+      </section>
+
+      <!-- ================================================================ macOS -->
+      <section class="tab tab-mac">
+        <ol class="steps">
+          <li><strong>Install Python 3.13 and Git</strong>
+            Open <em>Terminal</em> (Applications › Utilities). With <a href="https://brew.sh">Homebrew</a>:
+            <pre><code>brew install python@3.13 git</code></pre>
+            Without Homebrew: install Python from <a href="https://www.python.org/downloads/macos/">python.org</a>,
+            and run <code>xcode-select --install</code> for Git. Then check:
+            <pre><code>python3.13 --version
+git --version</code></pre>
+          </li>
+          <li><strong>Get the code</strong>
+            <pre><code>cd ~/Documents
+git clone https://github.com/ChristophPirringer/settlement-sim.git
+cd settlement-sim</code></pre>
+          </li>
+          <li><strong>Create a virtual environment</strong>
+            It keeps the project's Python packages apart from everything else.
+            <pre><code>python3.13 -m venv .venv
+source .venv/bin/activate</code></pre>
+            Your prompt now starts with <code>(.venv)</code>.
+          </li>
+          <li><strong>Install the packages</strong>
+            <pre><code>python -m pip install --upgrade pip
+pip install -r requirements.txt</code></pre>
+          </li>
+          <li><strong>Create the local configuration</strong>
+            Copy the example and give it a secret key of its own:
+            <pre><code>cp .env.example .env
+python -c "from django.core.management.utils import get_random_secret_key; print(get_random_secret_key())"</code></pre>
+            Open <code>.env</code> (<code>open -e .env</code>) and replace the value after
+            <code>SECRET_KEY=</code> with the key just printed.
+          </li>
+          <li><strong>Set up the database and the rules</strong>
+            <pre><code>python manage.py migrate
+python manage.py load_srd</code></pre>
+          </li>
+          <li><strong>Create your administrator account</strong>
+            <pre><code>python manage.py createsuperuser</code></pre>
+          </li>
+          <li><strong>Start the server</strong>
+            <pre><code>python manage.py runserver</code></pre>
+            Open <a href="http://127.0.0.1:8000">http://127.0.0.1:8000</a> in your browser. Stop the server with
+            <kbd>Control</kbd>+<kbd>C</kbd>. Next time: <code>cd</code> into the project folder,
+            <code>source .venv/bin/activate</code>, and start the server.
+          </li>
+        </ol>
+      </section>
+
+      <!-- ================================================================ Linux -->
+      <section class="tab tab-linux">
+        <ol class="steps">
+          <li><strong>Install Python 3.13 and Git</strong>
+            Debian and Ubuntu:
+            <pre><code>sudo apt update
+sudo apt install python3.13 python3.13-venv git</code></pre>
+            Fedora:
+            <pre><code>sudo dnf install python3.13 git</code></pre>
+            Arch: <code>sudo pacman -S python git</code>. If your distribution has no Python 3.13 package yet,
+            use <a href="https://github.com/pyenv/pyenv">pyenv</a> (or, on Ubuntu, the “deadsnakes” archive).
+            Then check:
+            <pre><code>python3.13 --version
+git --version</code></pre>
+          </li>
+          <li><strong>Get the code</strong>
+            <pre><code>cd ~
+git clone https://github.com/ChristophPirringer/settlement-sim.git
+cd settlement-sim</code></pre>
+          </li>
+          <li><strong>Create a virtual environment</strong>
+            It keeps the project's Python packages apart from the system's.
+            <pre><code>python3.13 -m venv .venv
+source .venv/bin/activate</code></pre>
+            Your prompt now starts with <code>(.venv)</code>.
+          </li>
+          <li><strong>Install the packages</strong>
+            <pre><code>python -m pip install --upgrade pip
+pip install -r requirements.txt</code></pre>
+          </li>
+          <li><strong>Create the local configuration</strong>
+            Copy the example and give it a secret key of its own:
+            <pre><code>cp .env.example .env
+python -c "from django.core.management.utils import get_random_secret_key; print(get_random_secret_key())"</code></pre>
+            Open <code>.env</code> in a text editor (<code>nano .env</code>) and replace the value after
+            <code>SECRET_KEY=</code> with the key just printed.
+          </li>
+          <li><strong>Set up the database and the rules</strong>
+            <pre><code>python manage.py migrate
+python manage.py load_srd</code></pre>
+          </li>
+          <li><strong>Create your administrator account</strong>
+            <pre><code>python manage.py createsuperuser</code></pre>
+          </li>
+          <li><strong>Start the server</strong>
+            <pre><code>python manage.py runserver</code></pre>
+            Open <a href="http://127.0.0.1:8000">http://127.0.0.1:8000</a> in your browser. Stop the server with
+            <kbd>Ctrl</kbd>+<kbd>C</kbd>. Next time: <code>cd</code> into the project folder,
+            <code>source .venv/bin/activate</code>, and start the server.
+          </li>
+        </ol>
+      </section>
+    </div>
+
+    <h2>First steps in the app</h2>
+    <ul>
+      <li><strong>Log in</strong> with the administrator account you created. It is the superadmin: only it can
+        change the shared rules data (Rules editor) and reset it to the standard data.</li>
+      <li><strong>Other accounts</strong> sign up on the site. They must confirm their e-mail address; on your
+        own computer no mail is sent: the confirmation link is printed in the window where the server runs.
+        Copy it into the browser.</li>
+      <li><strong>Create a settlement</strong>, choose a dominant race, and press <em>Generate people</em>.
+        Settlements of up to 10,000 inhabitants can be generated; a progress view shows how far it has come.</li>
+    </ul>
+
+    <h2>Optional: the character sheet PDF</h2>
+    <p>The <em>Character sheet (PDF)</em> button fills in the official D&amp;D 3.5 character record sheet. That
+      sheet is not part of the project. Save your copy of the blank two-page sheet as
+      <code>private/dnd35-character-sheet.pdf</code> in the project folder, or point to it in <code>.env</code>:</p>
+    <pre><code>CHARACTER_SHEET_PDF=C:\path\to\sheet.pdf</code></pre>
+    <p class="muted">Everything else works without it.</p>
+
+    <h2>Running the tests</h2>
+    <pre><code>python -m pytest -q -p no:cacheprovider</code></pre>
+    <p>With the virtual environment active. The full run takes about four minutes.</p>
+
+    <h2>Updating</h2>
+    <p>When there is a new version, in the project folder with the virtual environment active:</p>
+    <pre><code>git pull
+pip install -r requirements.txt
+python manage.py migrate
+python manage.py load_srd</code></pre>
+    <p>Settlements whose people would now come out differently are marked <em>outdated</em>; generate their
+      people again when you like.</p>
+
+    <h2>When something goes wrong</h2>
+    <table>
+      <thead><tr><th>You see</th><th>What to do</th></tr></thead>
+      <tbody>
+        <tr><td><code>ImproperlyConfigured: Set the SECRET_KEY environment variable</code></td>
+          <td>The <code>.env</code> file is missing or has no <code>SECRET_KEY</code>: do step 5 again.</td></tr>
+        <tr><td><code>No module named django</code></td>
+          <td>The virtual environment is not active: activate it (step 3) and try again.</td></tr>
+        <tr><td><code>py</code> or <code>python3.13</code> is not found</td>
+          <td>Python is not installed or not on the PATH. Reinstall it (step 1) and open a new window.</td></tr>
+        <tr><td><code>That port is already in use</code></td>
+          <td>Another server runs on port 8000. Stop it, or start this one on another port:
+            <code>python manage.py runserver 8001</code>.</td></tr>
+        <tr><td>Rules pages are empty</td>
+          <td>The rules data is not loaded: <code>python manage.py load_srd</code>.</td></tr>
+        <tr><td><code>DisallowedHost</code> when opening the site by another name</td>
+          <td>Add that name to <code>ALLOWED_HOSTS</code> in <code>.env</code>, separated by commas.</td></tr>
+      </tbody>
+    </table>
+
+    <div class="note warning">
+      <strong>Only for your own computer.</strong> This setup (<code>runserver</code>, <code>DEBUG=True</code>,
+      SQLite, e-mail printed to the console) is for trying the app out and working on it. Do not put it on the
+      internet like this; see <code>docs/security-checklist.md</code> first.
+    </div>
+  </main>
+  <footer class="muted">
+    Settlement Simulator. Rules data from the System Reference Document 3.5 under the Open Game License.
+  </footer>
+</body>
+</html>

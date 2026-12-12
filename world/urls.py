@@ -17,6 +17,8 @@ urlpatterns = [
     path("<int:pk>/people/export/", transfer_views.people_export, name="people_export"),
     path("<int:pk>/people/", views.person_list, name="person_list"),
     path("<int:pk>/people/generate/", views.people_generate, name="people_generate"),
+    path("<int:pk>/people/generate/progress/", views.people_generate_progress,
+         name="people_generate_progress"),
     # One person by their number (index + 1), light records included.
     path("<int:pk>/people/<int:number>/", views.person_detail, name="person_detail"),
     path("<int:pk>/people/<int:number>/edit/", sheet_views.person_edit, name="person_edit"),

@@ -174,3 +174,8 @@ ACCOUNT_SIGNUP_FORM_CLASS = "accounts.forms.InviteSignupForm"
 # fills in. Wizards of the Coast allows photocopying it for personal use
 # only, so it is not part of the repository: put your copy here.
 CHARACTER_SHEET_PDF = env.path("CHARACTER_SHEET_PDF", default=BASE_DIR / "private" / "dnd35-character-sheet.pdf")
+
+# Generating people stores the details (skills, feats, spells, equipment...)
+# of notable people only; the others get theirs when their character sheet is
+# first opened (world/details.py). True makes everyone's at once (the tests).
+GENERATE_ALL_DETAILS = False

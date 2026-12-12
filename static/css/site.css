@@ -720,3 +720,55 @@ table.compact th, table.compact td { padding: 0.2rem 0.5rem; }
 .familiar { margin-top: 2rem; padding-top: 0.5rem; border-top: 2px solid var(--accent); }
 .familiar-abilities dt { font-weight: bold; margin-top: 0.6rem; }
 .familiar-abilities dd { margin-left: 1.2rem; }
+
+/* Local resources and needs side by side: the same table, full card width. */
+.resources-panel .overview-card table.compact { width: 100%; margin-top: 0.5rem; }
+
+/* The big d20 on the landing page (static/js/big_d20.js): twenty faces in
+   3D, shaded from the accent colour. */
+.big-d20-stage { display: flex; flex-direction: column; align-items: center; gap: 1rem; margin: 2rem 0 3rem; }
+.big-d20 {
+  position: relative; width: 280px; height: 280px; perspective: 1000px; cursor: pointer;
+  border: 0; background: none; padding: 0; border-radius: 50%;
+}
+.big-d20:focus-visible { outline: 3px solid var(--accent); outline-offset: 6px; }
+.d20-body { position: absolute; inset: 0; transform-style: preserve-3d; }
+.d20-body.idle { animation: d20-idle 24s linear infinite; }
+.d20-face {
+  position: absolute; left: 50%; top: 50%; transform-origin: 0 0;
+  clip-path: polygon(50% 0, 100% 100%, 0 100%);
+  background: var(--accent);
+  background: color-mix(in srgb, var(--accent) var(--shade, 80%), #000);
+  backface-visibility: hidden;
+}
+.d20-face span {
+  position: absolute; left: 50%; top: 66.7%; transform: translate(-50%, -50%);
+  color: var(--bg); font: bold 34px/1 Georgia, "Times New Roman", serif;
+}
+.d20-face span.underlined { text-decoration: underline; }
+.big-d20.natural-20 .d20-body { filter: drop-shadow(0 0 18px #2d7a3a); }
+.big-d20.natural-1 .d20-body { filter: drop-shadow(0 0 18px #a33a2c); }
+.big-d20-result { min-height: 1.6em; font-size: 1.3rem; font-weight: bold; color: var(--accent); }
+@keyframes d20-idle {
+  from { transform: rotateX(-20deg) rotateY(0deg) rotateZ(10deg); }
+  to { transform: rotateX(-20deg) rotateY(360deg) rotateZ(10deg); }
+}
+@media (prefers-reduced-motion: reduce) { .d20-body.idle { animation: none; } }
+
+/* The progress view while people are generated (static/js/generate_progress.js). */
+.generate-progress {
+  width: min(28rem, 90vw); padding: 1.5rem 2rem; text-align: center;
+  border: 2px solid var(--accent); border-radius: 8px; background: var(--bg); color: var(--text);
+}
+.generate-progress::backdrop { background: rgb(0 0 0 / 0.45); }
+.generate-progress h2 { margin: 0.5rem 0 1rem; color: var(--accent); }
+.generate-progress progress { width: 100%; height: 0.9rem; accent-color: var(--accent); }
+.generate-progress-text { min-height: 1.4em; color: var(--muted); }
+.generate-progress-die { color: var(--accent); animation: progress-die 1.6s ease-in-out infinite; }
+.generate-progress.failed .generate-progress-die { animation: none; color: var(--danger); }
+@keyframes progress-die {
+  0% { transform: rotate(0deg) scale(1); }
+  50% { transform: rotate(180deg) scale(1.12); }
+  100% { transform: rotate(360deg) scale(1); }
+}
+@media (prefers-reduced-motion: reduce) { .generate-progress-die { animation: none; } }

@@ -1,4 +1,4 @@
-{% load i18n %}
+{% load i18n versioned %}
 <h2>{% trans "People" %}</h2>
 {% if people_count %}
   <p>
@@ -16,12 +16,16 @@
 
 {% if can_generate %}
   {# A form with a POST button: generating changes data, so it is never a plain link. #}
-  <form method="post" action="{% url 'world:people_generate' settlement.pk %}">
+  <form method="post" action="{% url 'world:people_generate' settlement.pk %}" class="generate-form"
+        data-progress-url="{% url 'world:people_generate_progress' settlement.pk %}"
+        data-title="{% trans 'Generating the people' %}" data-start="{% trans 'Starting' %}"
+        data-failed="{% trans 'Generating failed. Reload the page and try again.' %}">
     {% csrf_token %}
     <button type="submit">
       {% if people_count %}{% trans "Generate again" %}{% else %}{% trans "Generate people" %}{% endif %}
     </button>
   </form>
+  <script src="{% versioned_static 'js/generate_progress.js' %}" defer></script>
   {% if people_count %}
     <p class="muted">{% trans "Generating again replaces all people." %}</p>
   {% endif %}

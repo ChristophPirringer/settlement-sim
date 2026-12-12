@@ -161,6 +161,19 @@ class ResidentManager(models.Manager):
         return super().get_queryset().filter(presence=Presence.RESIDENT)
 
 
+# The parts of Person.spellcasting that are stored: the spell list and the
+# person's own choices. The rest (per day, caster level...) is worked out.
+STORED_SPELLCASTING = ("list", "known", "spellbook", "domains")
+
+
+def stored_spellcasting(magic):
+    """Person.spellcasting as stored: only the list and the choices."""
+    magic = magic or {}
+    if not any(magic.get(key) for key in ("known", "spellbook", "domains")):
+        return {}
+    return {key: magic[key] for key in STORED_SPELLCASTING if magic.get(key)}
+
+
 class Person(models.Model):
     """One person of a settlement's families.
 
@@ -280,6 +293,10 @@ class Person(models.Model):
     # or empty. A slug, not a link: deleting a familiar from the rules leaves
     # the person without its stat block rather than failing.
     familiar = models.CharField(max_length=100, blank=True, default="")
+    # False for an inhabitant stored without details (skills, feats, spells,
+    # familiar, equipment, personal items, languages): they are made the
+    # first time the character sheet is opened (world/details.py).
+    detailed = models.BooleanField(default=True)
 
     # Job (engine/employment.py): a profession, and for business staff the
     # business they work at. Commoners without a business job farm or labour;
@@ -294,6 +311,19 @@ class Person(models.Model):
     # Changed by hand on the character sheet (world/sheet.py). Generating the
     # settlement's people again asks first, because it replaces them.
     edited = models.BooleanField(default=False)
+
+    def save(self, *args, **kwargs):
+        # What follows from class, level and scores is not stored: class
+        # features, and of spellcasting all but the spell list and the
+        # person's choices (world/sheet.py recompute works them out). The
+        # object keeps them in memory.
+        derived = (self.class_features, self.spellcasting)
+        self.class_features = []
+        self.spellcasting = stored_spellcasting(self.spellcasting)
+        try:
+            super().save(*args, **kwargs)
+        finally:
+            self.class_features, self.spellcasting = derived
 
     class Meta:
         ordering = ["index"]

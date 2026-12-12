@@ -19,7 +19,10 @@ def _fast_passwords():
     """Real password hashing is slow on purpose; tests only need it to work."""
     from django.test.utils import override_settings
 
-    with override_settings(PASSWORD_HASHERS=["django.contrib.auth.hashers.MD5PasswordHasher"]):
+    # Generated towns get everyone's details at once, so tests can look at
+    # anyone; tests/test_lazy_details.py checks the lazy way.
+    with override_settings(PASSWORD_HASHERS=["django.contrib.auth.hashers.MD5PasswordHasher"],
+                           GENERATE_ALL_DETAILS=True):
         yield
 
 

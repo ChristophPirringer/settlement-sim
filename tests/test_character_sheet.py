@@ -5,7 +5,7 @@ from django.urls import reverse
 from rules.models import CharacterClass, Race
 from world.generation import generate_people
 from world.models import Business, Person, Settlement
-from world.sheet import sheet_warnings
+from world.sheet import recompute, sheet_warnings
 
 pytestmark = pytest.mark.django_db
 
@@ -115,6 +115,7 @@ def test_class_features_follow_the_new_level(owner_client, town):
     url = reverse("world:person_edit", args=[town.pk, person.number])
     owner_client.post(url, sheet_data(person, character_class=barbarian.pk, level=5, alignment="CN"))
     person.refresh_from_db()
+    recompute(person)  # class features are worked out, not stored
     names = [feature["name"] for feature in person.class_features]
     assert "Rage 2/day" in names and "Uncanny dodge" in names
 
