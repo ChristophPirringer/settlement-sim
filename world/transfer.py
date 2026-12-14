@@ -68,6 +68,9 @@ PEOPLE_OPTIONAL = ["familiar", "detailed", "class_levels", "personality", "relat
 BUSINESS_COLUMNS = ["key", "business_type", "number", "deity", "owner"]
 # Read when present, not required: files from before they existed import too.
 BUSINESS_OPTIONAL = ["fortune", "name"]
+# Written for reading only, ignored on import: where it was (district
+# number and name, street). An imported business has no district.
+BUSINESS_PLACE = ["district", "street"]
 ROLE_COLUMNS = ["role", "seat", "holder", "vacancy", "predecessor"]
 ROLE_OPTIONAL = ["guild"]
 STOCK_COLUMNS = ["business", "name", "description", "tier", "kind", "unit", "price_cp", "quantity",
@@ -150,10 +153,12 @@ def people_csv(queryset):
 
 
 def businesses_csv(businesses):
-    return _csv(BUSINESS_COLUMNS + BUSINESS_OPTIONAL, [{
+    return _csv(BUSINESS_COLUMNS + BUSINESS_OPTIONAL + BUSINESS_PLACE, [{
         "key": business_key(b), "business_type": b.business_type.slug, "number": b.number,
         "deity": b.deity.slug if b.deity else "", "owner": b.owner.number if b.owner else "",
         "fortune": b.fortune, "name": b.name,
+        "district": f"{b.district.number} {b.district.name}" if b.district else "",
+        "street": b.street.name if b.street else "",
     } for b in businesses])
 
 

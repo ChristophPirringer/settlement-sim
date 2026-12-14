@@ -1,24 +1,28 @@
 """The districts of a settlement: planned from its inputs and figures
-(engine/districts.py) and stored as District rows.
+(engine/districts.py) and stored as District rows, with their business
+counts and their streets.
 
 They never need the people, so every settlement from small town up has them,
-up to 2,000,000. Without people they are remade whenever the inputs or the
-district rules change (ensure_districts, from the settlement pages); with
-people they are made together with them (world/generation.py), so the
-people's districts stay valid until the next generation.
+up to 2,000,000. Without people they are remade whenever the inputs, the
+business counts or the district rules change (ensure_districts, from the
+settlement pages); with people they are made together with them
+(world/generation.py), so the people's and businesses' districts stay valid
+until the next generation.
 """
 import hashlib
 import json
+from collections import Counter
 
 from django.db import transaction
 from django.db.models import Count, Max
 
-from engine.districts import plan_districts
-from rules.models import DistrictType, DistrictTypeWeightRule, Race, RulesSettings
+from engine.districts import place_businesses, plan_districts, street_names
+from engine.rng import make_rng
+from rules.models import BusinessType, DistrictType, DistrictTypeWeightRule, Guild, Race, RulesSettings
 from rules.weighting import district_type_weights
 
-from .models import District, Settlement
-from .previews import race_counts
+from .models import District, Settlement, Street
+from .previews import business_rows, holy_site_rows, race_counts
 
 
 def district_catalog(parameters, tags):
@@ -30,57 +34,128 @@ def district_catalog(parameters, tags):
         t.slug: {"name": t.name, "weight": weights[t.slug], "rings": t.rings, "wealth": t.wealth,
                  "wealth_spread": t.wealth_spread, "min_size": t.min_size, "minimum": t.minimum,
                  "max_count": t.max_count, "max_share": t.max_share, "racial": t.racial,
-                 "waterfront": t.waterfront, "names": t.names}
+                 "waterfront": t.waterfront, "names": t.names, "trades": t.trades or {}}
         for t in types
     }
 
 
-def plan(settlement):
-    """(layout, [district dicts]) for the settlement as it is now."""
+def business_type_counts(settlement):
+    """{type slug: count} of the settlement's businesses and holy sites, the
+    same numbers as the settlement page and the generator."""
+    counts = Counter()
+    rows, _ruled_out = business_rows(settlement)
+    for row in rows + holy_site_rows(settlement):
+        counts[row["slug"]] += row["count"]
+    return dict(counts)
+
+
+def plan(settlement, type_counts=None):
+    """(layout, [district dicts], {(district number, type slug): (street
+    name, businesses on it)}) for the settlement as it is now. Each district carries
+    "businesses": {type slug: count}. type_counts: the businesses to place
+    (default: business_type_counts)."""
     parameters = settlement.effective_parameters
     tags = settlement.tag_set
     counts, _dominant = race_counts(settlement)
     race_names = dict(Race.objects.values_list("slug", "name"))
-    return plan_districts(
-        settlement.seed, settlement.population, district_catalog(parameters, tags), tags, parameters,
-        counts, race_names, RulesSettings.current().inhabitants_per_district)
+    settings = RulesSettings.current()
+    catalog = district_catalog(parameters, tags)
+    layout, districts = plan_districts(
+        settlement.seed, settlement.population, catalog, tags, parameters, counts, race_names,
+        settings.inhabitants_per_district)
+    if not districts:
+        return layout, districts, {}
+    if type_counts is None:
+        type_counts = business_type_counts(settlement)
+    trades = {slug: {"group": group, "nuisance": nuisance, "street": street}
+              for slug, group, nuisance, street in BusinessType.objects.values_list(
+                  "slug", "trade_group", "nuisance", "street")}
+    guild_types = {slug for guild in Guild.objects.filter(is_active=True) for slug in guild.businesses or ()}
+    placed = place_businesses(settlement.seed, districts, type_counts, trades, catalog, layout,
+                              parameters.get("development", 50), guild_types)
+    for district, businesses in zip(districts, placed):
+        district["businesses"] = businesses
+    names = street_names(settlement.seed, districts, placed, trades, settings.street_minimum)
+    streets = {(districts[i]["number"], slug): street for (i, slug), street in names.items()}
+    return layout, districts, streets
 
 
-def districts_fingerprint(settlement):
+def districts_fingerprint(settlement, type_counts):
     """A hash of everything the districts follow from: the settlement's
-    inputs (as for its people) and the district rules data."""
+    inputs (as for its people), its business counts, and the district,
+    trade and guild rules data."""
     from .generation import settlement_fingerprint
 
-    types = DistrictType.objects.aggregate(count=Count("pk"), changed=Max("updated_at"))
+    def changed(model):
+        data = model.objects.aggregate(count=Count("pk"), changed=Max("updated_at"))
+        return [data["count"], str(data["changed"])]
+
+    settings = RulesSettings.current()
     data = {
         "settlement": settlement_fingerprint(settlement),
-        "per_district": RulesSettings.current().inhabitants_per_district,
-        "types": [types["count"], str(types["changed"])],
+        "businesses": sorted(type_counts.items()),
+        "settings": [settings.inhabitants_per_district, settings.street_minimum],
+        "types": changed(DistrictType), "trades": changed(BusinessType), "guilds": changed(Guild),
         "rules": list(DistrictTypeWeightRule.objects.order_by("pk").values_list(
             "district_type_id", "requires_tag", "forbids_tag", "boost_tag", "parameter", "strength")),
     }
     return hashlib.sha256(json.dumps(data, sort_keys=True, default=str).encode("utf-8")).hexdigest()
 
 
-def store_districts(settlement):
-    """Replace the settlement's districts with freshly planned ones.
-    Returns {number: District}."""
-    layout, planned = plan(settlement)
+def store_districts(settlement, type_counts=None):
+    """Replace the settlement's districts and streets with freshly planned
+    ones. type_counts: the businesses to place (default: the settlement's
+    figures; the generator passes its own, which are the same).
+    Returns ({number: District}, {(number, type slug): Street})."""
+    if type_counts is None:
+        type_counts = business_type_counts(settlement)
+    layout, planned, street_plan = plan(settlement, type_counts)
     types = {t.slug: t for t in DistrictType.objects.filter(slug__in={d["type"] for d in planned})}
     races = {r.slug: r for r in Race.objects.filter(slug__in={d["race"] for d in planned if d["race"]})}
-    fingerprint = districts_fingerprint(settlement)
+    trades = {t.slug: t for t in BusinessType.objects.filter(slug__in={slug for _n, slug in street_plan})}
+    fingerprint = districts_fingerprint(settlement, type_counts)
     with transaction.atomic():
         settlement.districts.all().delete()
         rows = District.objects.bulk_create([
             District(settlement=settlement, number=d["number"], district_type=types[d["type"]],
                      race=races.get(d["race"]), name=d["name"], ring=d["ring"], angle=d["angle"],
-                     wealth=d["wealth"], adults=d["adults"], neighbours=d["neighbours"])
+                     wealth=d["wealth"], adults=d["adults"], neighbours=d["neighbours"],
+                     businesses=d.get("businesses", {}))
             for d in planned
+        ], batch_size=1000)
+        by_number = {row.number: row for row in rows}
+        streets = Street.objects.bulk_create([
+            Street(district=by_number[number], business_type=trades[slug], name=name, count=on)
+            for (number, slug), (name, on) in sorted(street_plan.items())
         ], batch_size=1000)
         # update() instead of save(), so "last changed" does not move.
         Settlement.objects.filter(pk=settlement.pk).update(districts_fingerprint=fingerprint, layout=layout)
     settlement.districts_fingerprint, settlement.layout = fingerprint, layout
-    return {row.number: row for row in rows}
+    return by_number, {(street.district.number, street.business_type.slug): street for street in streets}
+
+
+def place_rows(seed, keys, districts, streets):
+    """The district and street of each generated business: {(type slug,
+    number): (District, Street or None)}. Each type's businesses are dealt
+    to its districts by their counts, the numbers shuffled first, so
+    "Bakers #1" is not always in the centre; in a district with a street of
+    the trade, the first Street.count of them lie on it, the rest elsewhere
+    in the district."""
+    by_type = {}
+    for slug, number in keys:
+        by_type.setdefault(slug, []).append(number)
+    places = {}
+    for slug, numbers in sorted(by_type.items()):
+        numbers = sorted(numbers)
+        make_rng(seed, "business places", slug).shuffle(numbers)
+        slots = []
+        for _n, district in sorted(districts.items()):
+            street = streets.get((district.number, slug))
+            on = street.count if street else 0
+            slots += [(district, street if i < on else None) for i in range(district.businesses.get(slug, 0))]
+        for number, slot in zip(numbers, slots):
+            places[(slug, number)] = slot
+    return places
 
 
 def ensure_districts(settlement):
@@ -90,5 +165,6 @@ def ensure_districts(settlement):
     instead), unless there are none at all yet."""
     if settlement.people.exists() and settlement.districts.exists():
         return
-    if settlement.districts_fingerprint != districts_fingerprint(settlement):
-        store_districts(settlement)
+    type_counts = business_type_counts(settlement)
+    if settlement.districts_fingerprint != districts_fingerprint(settlement, type_counts):
+        store_districts(settlement, type_counts)

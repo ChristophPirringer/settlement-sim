@@ -589,13 +589,18 @@ def business_list(request, pk):
     ?type=<business type> and ?deity=<deity> show only those."""
     settlement = get_object_or_404(Settlement, pk=pk, owner=request.user)
     businesses = (
-        settlement.businesses.select_related("business_type", "deity", "owner__profession")
+        settlement.businesses.select_related("business_type", "deity", "owner__profession", "district", "street")
         .annotate(staff_count=Count("staff"))
         # An aggregate drops the model's default ordering; pagination needs one.
         .order_by("business_type__name", "number")
     )
-    filters = {key: request.GET[key] for key in ("type", "deity") if request.GET.get(key)}
+    filters = {key: request.GET[key] for key in ("type", "deity", "district") if request.GET.get(key)}
     labels = []
+    if "district" in filters:
+        district = (settlement.districts.filter(number=filters["district"]).first()
+                    if filters["district"].isdigit() else None)
+        businesses = businesses.filter(district=district) if district else businesses.none()
+        labels.append((_("District"), district.name if district else filters["district"]))
     if "type" in filters:
         businesses = businesses.filter(business_type__slug=filters["type"])
         business_type = BusinessType.objects.filter(slug=filters["type"]).first()
@@ -622,7 +627,8 @@ def business_detail(request, pk, business_id):
     """One business: its kind, owner, staff and deity."""
     settlement = get_object_or_404(Settlement, pk=pk, owner=request.user)
     business = get_object_or_404(
-        Business.objects.select_related("business_type", "deity", "owner__profession"),
+        Business.objects.select_related("business_type", "deity", "owner__profession", "district__district_type",
+                                        "street"),
         pk=business_id, settlement=settlement)
     staff = (Person.objects.filter(workplace=business)
              .select_related("profession", "character_class", "race").order_by("index"))

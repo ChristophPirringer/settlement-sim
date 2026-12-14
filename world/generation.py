@@ -53,7 +53,7 @@ from engine.roles import SIZES as ROLE_SIZES, assign_holders, effective_seats, s
 
 from .class_planning import Planner, blended_priority, meet_ability_needs
 from .details import DETAIL_FIELDS, DetailContext, person_details
-from .districts import store_districts
+from .districts import place_rows, store_districts
 from .relationships import make_relationships, society
 from .models import (
     Business, MaritalStatus, Office, Person, Presence, Settlement, StockEntry, Vacancy, stored_spellcasting,
@@ -73,7 +73,7 @@ GENERATION_LIMIT = 10_000
 # Raise this number whenever a change to the engine makes the people of
 # existing settlements different. Their stored fingerprints then no longer
 # match, and the page marks them as outdated.
-GENERATION_VERSION = 30
+GENERATION_VERSION = 31
 
 
 class GenerationError(Exception):
@@ -540,13 +540,18 @@ def generate_people(settlement, progress=None):
         settlement.offices.all().delete()
         settlement.businesses.all().delete()
         Person.records.filter(settlement=settlement).delete()
+        # The districts and their streets first (world/districts.py), so each
+        # business can be placed in one; made again with every generation.
+        district_rows, street_rows = store_districts(settlement, Counter(slug for slug, _n in businesses))
+        places = place_rows(seed, businesses, district_rows, street_rows)
         stored = {}
         new_businesses = []
         names = plan_business_names(settlement, businesses, owners, fields, families)
         for key, (business_type, deity) in businesses.items():
+            district, street = places.get(key, (None, None))
             business = Business(settlement=settlement, business_type=business_type,
                                 number=key[1], deity=deities.get(deity), name=names.get(key, ""),
-                                fortune=fortunes.get(key, 0))
+                                fortune=fortunes.get(key, 0), district=district, street=street)
             stored[key] = business
             new_businesses.append(business)
         Business.objects.bulk_create(new_businesses, batch_size=1000)
@@ -607,10 +612,6 @@ def generate_people(settlement, progress=None):
         # Relationships of the people with details (engine/relationships.py);
         # everyone else's come with their details.
         make_relationships([saved[index] for index in sorted(related)], society(settlement))
-
-        # The districts are made again with the people (world/districts.py),
-        # so the people's districts and the districts always belong together.
-        store_districts(settlement)
 
         # update() instead of save(), so "last changed" does not move.
         Settlement.objects.filter(pk=settlement.pk).update(people_fingerprint=fingerprint)

@@ -19,7 +19,7 @@
       <thead>
         <tr>
           <th class="number">#</th><th>{% trans "District" %}</th><th>{% trans "Type" %}</th><th>{% trans "Where" %}</th>
-          <th>{% trans "Wealth" %}</th><th class="number">{% trans "Adults" %}</th><th>{% trans "Borders" %}</th>
+          <th>{% trans "Wealth" %}</th><th class="number">{% trans "Adults" %}</th><th class="number">{% trans "Businesses" %}</th><th>{% trans "Borders" %}</th>
         </tr>
       </thead>
       <tbody>
@@ -31,6 +31,7 @@
             <td>{{ district.ring_name }}{% if district.direction %}, {{ district.direction }}{% endif %}</td>
             <td>{{ district.wealth_label }} <span class="muted">({{ district.wealth }})</span></td>
             <td class="number">{{ district.adults }}</td>
+            <td class="number">{{ district.business_total }}</td>
             <td>{{ district.neighbours|length }}</td>
           </tr>
         {% endfor %}

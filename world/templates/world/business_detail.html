@@ -19,6 +19,11 @@
       <dt>{% trans "Deity" %}</dt>
       <dd><a href="{% url 'rules:deity_detail' business.deity.slug %}">{{ business.deity.name }}</a></dd>
     {% endif %}
+    {% if business.district %}
+      <dt>{% trans "Where" %}</dt>
+      <dd>{% if business.street %}{{ business.street.name }}, {% endif %}<a href="{% url 'world:district_detail' settlement.pk business.district.number %}">{{ business.district.name }}</a>
+        <span class="muted">({{ business.district.district_type.name }})</span></dd>
+    {% endif %}
     <dt>{% trans "Fortune" %}</dt>
     <dd>{{ business.get_fortune_display }}</dd>
     <dt>{% trans "Guild" %}</dt>

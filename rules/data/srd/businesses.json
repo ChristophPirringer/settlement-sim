@@ -9,6 +9,7 @@
       3
     ],
     "trade_group": "cloth",
+    "street": "Cordwainer",
     "basic_from": "Village",
     "source": "MDME",
     "professions": [
@@ -253,6 +254,7 @@
       3
     ],
     "trade_group": "cloth",
+    "street": "Skinner",
     "source": "MDME",
     "rules": [
       {
@@ -660,6 +662,7 @@
       3
     ],
     "trade_group": "cloth",
+    "street": "Tailor",
     "basic_from": "Small town",
     "source": "MDME",
     "professions": [
@@ -903,6 +906,7 @@
       2
     ],
     "trade_group": "service",
+    "street": "Barber",
     "source": "MDME",
     "professions": [
       "barber",
@@ -1114,6 +1118,7 @@
       3
     ],
     "trade_group": "luxury",
+    "street": "Jeweller",
     "source": "MDME",
     "rules": [
       {
@@ -1383,6 +1388,7 @@
       5
     ],
     "trade_group": "lodging",
+    "street": "Tavern",
     "basic_from": "Hamlet",
     "source": "MDME",
     "professions": [
@@ -1725,6 +1731,7 @@
       2
     ],
     "trade_group": "cloth",
+    "street": "Rag",
     "source": "MDME",
     "professions": [
       "old-clothes-dealer"
@@ -1907,6 +1914,7 @@
       3
     ],
     "trade_group": "food",
+    "street": "Pie",
     "source": "MDME",
     "professions": [
       "pastrycook",
@@ -2127,6 +2135,7 @@
       6
     ],
     "trade_group": "building",
+    "street": "Mason",
     "basic_from": "Small town",
     "source": "MDME",
     "professions": [
@@ -2343,6 +2352,7 @@
       5
     ],
     "trade_group": "building",
+    "street": "Carpenter",
     "basic_from": "Village",
     "source": "MDME",
     "professions": [
@@ -2577,6 +2587,7 @@
       5
     ],
     "trade_group": "cloth",
+    "street": "Weaver",
     "basic_from": "Small town",
     "source": "MDME",
     "professions": [
@@ -2810,6 +2821,7 @@
       3
     ],
     "trade_group": "trade",
+    "street": "Candle",
     "source": "MDME",
     "professions": [
       "chandler",
@@ -3050,6 +3062,7 @@
       3
     ],
     "trade_group": "cloth",
+    "street": "Mercer",
     "source": "MDME",
     "rules": [
       {
@@ -3242,6 +3255,7 @@
       3
     ],
     "trade_group": "building",
+    "street": "Cooper",
     "source": "MDME",
     "professions": [
       "cooper",
@@ -3381,6 +3395,7 @@
       4
     ],
     "trade_group": "food",
+    "street": "Bread",
     "basic_from": "Village",
     "source": "MDME",
     "professions": [
@@ -3780,6 +3795,7 @@
       3
     ],
     "trade_group": "cloth",
+    "street": "Sheath",
     "source": "MDME",
     "rules": [
       {
@@ -3910,6 +3926,7 @@
       3
     ],
     "trade_group": "lodging",
+    "street": "Vintner",
     "source": "MDME",
     "rules": [
       {
@@ -4099,6 +4116,7 @@
       3
     ],
     "trade_group": "cloth",
+    "street": "Hatter",
     "source": "MDME",
     "professions": [
       "hatter",
@@ -4248,6 +4266,7 @@
       3
     ],
     "trade_group": "cloth",
+    "street": "Saddler",
     "source": "MDME",
     "rules": [
       {
@@ -4334,6 +4353,7 @@
     ],
     "trade_group": "food",
     "nuisance": true,
+    "street": "Poultry",
     "source": "MDME",
     "professions": [
       "poulterer"
@@ -4531,6 +4551,7 @@
       3
     ],
     "trade_group": "cloth",
+    "street": "Purse",
     "source": "MDME",
     "professions": [
       "pursemaker"
@@ -4646,6 +4667,7 @@
       3
     ],
     "trade_group": "building",
+    "street": "Wood",
     "source": "MDME",
     "professions": [
       "woodseller",
@@ -4780,6 +4802,7 @@
       3
     ],
     "trade_group": "magic",
+    "street": "Wand",
     "source": "MDME",
     "rules": [
       {
@@ -4954,6 +4977,7 @@
       3
     ],
     "trade_group": "learned",
+    "street": "Binder",
     "source": "MDME",
     "rules": [
       {
@@ -5170,6 +5194,7 @@
     ],
     "trade_group": "food",
     "nuisance": true,
+    "street": "Shambles",
     "basic_from": "Village",
     "source": "MDME",
     "professions": [
@@ -5404,6 +5429,7 @@
       3
     ],
     "trade_group": "food",
+    "street": "Fish",
     "source": "MDME",
     "rules": [
       {
@@ -5638,6 +5664,7 @@
       3
     ],
     "trade_group": "lodging",
+    "street": "Ale",
     "source": "MDME",
     "professions": [
       "alewife",
@@ -5785,6 +5812,7 @@
       3
     ],
     "trade_group": "cloth",
+    "street": "Buckle",
     "source": "MDME",
     "professions": [
       "buckle-maker"
@@ -5910,6 +5938,7 @@
       4
     ],
     "trade_group": "building",
+    "street": "Plaster",
     "source": "MDME",
     "professions": [
       "plasterer",
@@ -6045,6 +6074,7 @@
       3
     ],
     "trade_group": "food",
+    "street": "Pepper",
     "source": "MDME",
     "rules": [
       {
@@ -6284,6 +6314,7 @@
       4
     ],
     "trade_group": "metal",
+    "street": "Smith",
     "basic_from": "Hamlet",
     "source": "MDME",
     "rules": [
@@ -6532,6 +6563,7 @@
       3
     ],
     "trade_group": "luxury",
+    "street": "Painter",
     "source": "MDME",
     "rules": [
       {
@@ -6690,6 +6722,7 @@
       3
     ],
     "trade_group": "learned",
+    "street": "Physic",
     "basic_from": "Small town",
     "source": "MDME",
     "professions": [
@@ -6924,6 +6957,7 @@
       4
     ],
     "trade_group": "building",
+    "street": "Slater",
     "source": "MDME",
     "professions": [
       "roofer",
@@ -7044,6 +7078,7 @@
       3
     ],
     "trade_group": "metal",
+    "street": "Lock",
     "source": "MDME",
     "professions": [
       "locksmith",
@@ -7241,6 +7276,7 @@
       5
     ],
     "trade_group": "service",
+    "street": "Bath",
     "source": "MDME",
     "rules": [
       {
@@ -7472,6 +7508,7 @@
       3
     ],
     "trade_group": "cloth",
+    "street": "Rope",
     "source": "MDME",
     "rules": [
       {
@@ -7619,6 +7656,7 @@
       8
     ],
     "trade_group": "lodging",
+    "street": "Inn",
     "basic_from": "Village",
     "source": "MDME",
     "professions": [
@@ -7879,6 +7917,7 @@
     ],
     "trade_group": "cloth",
     "nuisance": true,
+    "street": "Tanner",
     "source": "MDME",
     "professions": [
       "tanner",
@@ -7995,6 +8034,7 @@
       4
     ],
     "trade_group": "learned",
+    "street": "Scrivener",
     "source": "MDME",
     "rules": [
       {
@@ -8213,6 +8253,7 @@
       3
     ],
     "trade_group": "luxury",
+    "street": "Carver",
     "source": "MDME",
     "rules": [
       {
@@ -8355,6 +8396,7 @@
       3
     ],
     "trade_group": "cloth",
+    "street": "Carpet",
     "source": "MDME",
     "professions": [
       "rugmaker"
@@ -8479,6 +8521,7 @@
       3
     ],
     "trade_group": "cloth",
+    "street": "Harness",
     "source": "MDME",
     "professions": [
       "harness-maker"
@@ -8594,6 +8637,7 @@
     ],
     "trade_group": "cloth",
     "nuisance": true,
+    "street": "Bleacher",
     "source": "MDME",
     "professions": [
       "bleacher",
@@ -8719,6 +8763,7 @@
       3
     ],
     "trade_group": "trade",
+    "street": "Hay",
     "source": "MDME",
     "professions": [
       "hay-merchant"
@@ -8829,6 +8874,7 @@
       3
     ],
     "trade_group": "metal",
+    "street": "Cutler",
     "source": "MDME",
     "rules": [
       {
@@ -8964,6 +9010,7 @@
       3
     ],
     "trade_group": "cloth",
+    "street": "Glover",
     "source": "MDME",
     "professions": [
       "glovemaker",
@@ -9078,6 +9125,7 @@
       3
     ],
     "trade_group": "building",
+    "street": "Turner",
     "source": "MDME",
     "professions": [
       "woodcarver"
@@ -9212,6 +9260,7 @@
       3
     ],
     "trade_group": "learned",
+    "street": "Book",
     "source": "MDME",
     "rules": [
       {
@@ -9469,6 +9518,7 @@
       3
     ],
     "trade_group": "learned",
+    "street": "Limner",
     "source": "MDME",
     "rules": [
       {
@@ -9669,6 +9719,7 @@
       4
     ],
     "trade_group": "food",
+    "street": "Mill",
     "basic_from": "Hamlet",
     "source": "HOUSE",
     "rules": [
@@ -9884,6 +9935,7 @@
       4
     ],
     "trade_group": "trade",
+    "street": "Granary",
     "source": "HOUSE",
     "rules": [
       {
@@ -10101,6 +10153,7 @@
       5
     ],
     "trade_group": "food",
+    "street": "Milk",
     "source": "HOUSE",
     "professions": [
       "cheesemaker",
@@ -10271,6 +10324,7 @@
       6
     ],
     "trade_group": "lodging",
+    "street": "Brewer",
     "source": "HOUSE",
     "professions": [
       "brewer",
@@ -10414,6 +10468,7 @@
       3
     ],
     "trade_group": "lodging",
+    "street": "Still",
     "source": "HOUSE",
     "rules": [
       {
@@ -10557,6 +10612,7 @@
       8
     ],
     "trade_group": "farming",
+    "street": "Vine",
     "source": "HOUSE",
     "rules": [
       {
@@ -10741,6 +10797,7 @@
       4
     ],
     "trade_group": "farming",
+    "street": "Garden",
     "source": "HOUSE",
     "rules": [
       {
@@ -10930,6 +10987,7 @@
       2
     ],
     "trade_group": "farming",
+    "street": "Bee",
     "source": "HOUSE",
     "rules": [
       {
@@ -11072,6 +11130,7 @@
       3
     ],
     "trade_group": "food",
+    "street": "Salter",
     "source": "HOUSE",
     "professions": [
       "food-preserver",
@@ -11239,6 +11298,7 @@
     ],
     "trade_group": "food",
     "nuisance": true,
+    "street": "Smokehouse",
     "source": "HOUSE",
     "rules": [
       {
@@ -11400,6 +11460,7 @@
       3
     ],
     "trade_group": "food",
+    "street": "Oil",
     "source": "HOUSE",
     "professions": [
       "oil-presser"
@@ -11518,6 +11579,7 @@
       6
     ],
     "trade_group": "farming",
+    "street": "Cattle",
     "source": "HOUSE",
     "rules": [
       {
@@ -11666,6 +11728,7 @@
       2
     ],
     "trade_group": "farming",
+    "street": "Dove",
     "source": "HOUSE",
     "professions": [
       "pigeon-keeper"
@@ -11768,6 +11831,7 @@
       8
     ],
     "trade_group": "building",
+    "street": "Timber",
     "source": "HOUSE",
     "rules": [
       {
@@ -11941,6 +12005,7 @@
     ],
     "trade_group": "building",
     "nuisance": true,
+    "street": "Collier",
     "source": "HOUSE",
     "rules": [
       {
@@ -12383,6 +12448,7 @@
     ],
     "trade_group": "metal",
     "nuisance": true,
+    "street": "Furnace",
     "source": "HOUSE",
     "rules": [
       {
@@ -12532,6 +12598,7 @@
       5
     ],
     "trade_group": "maritime",
+    "street": "Fisher",
     "basic_from": "Hamlet",
     "source": "HOUSE",
     "rules": [
@@ -12870,6 +12937,7 @@
       12
     ],
     "trade_group": "farming",
+    "street": "Salt",
     "source": "HOUSE",
     "rules": [
       {
@@ -12979,6 +13047,7 @@
       3
     ],
     "trade_group": "farming",
+    "street": "Trapper",
     "source": "HOUSE",
     "rules": [
       {
@@ -13205,6 +13274,7 @@
     ],
     "trade_group": "building",
     "nuisance": true,
+    "street": "Lime",
     "source": "HOUSE",
     "professions": [
       "lime-burner"
@@ -13327,6 +13397,7 @@
     ],
     "trade_group": "building",
     "nuisance": true,
+    "street": "Brick",
     "source": "HOUSE",
     "professions": [
       "brickmaker",
@@ -13430,6 +13501,7 @@
       3
     ],
     "trade_group": "metal",
+    "street": "Bowyer",
     "source": "HOUSE",
     "rules": [
       {
@@ -13579,6 +13651,7 @@
       4
     ],
     "trade_group": "metal",
+    "street": "Armourer",
     "source": "HOUSE",
     "rules": [
       {
@@ -13710,6 +13783,7 @@
       4
     ],
     "trade_group": "metal",
+    "street": "Sword",
     "source": "HOUSE",
     "rules": [
       {
@@ -13974,6 +14048,7 @@
       4
     ],
     "trade_group": "building",
+    "street": "Wheeler",
     "source": "HOUSE",
     "rules": [
       {
@@ -14116,6 +14191,7 @@
       20
     ],
     "trade_group": "maritime",
+    "street": "Ship",
     "source": "HOUSE",
     "rules": [
       {
@@ -14336,6 +14412,7 @@
       5
     ],
     "trade_group": "cloth",
+    "street": "Sail",
     "source": "HOUSE",
     "rules": [
       {
@@ -14462,6 +14539,7 @@
       3
     ],
     "trade_group": "cloth",
+    "street": "Net",
     "source": "HOUSE",
     "rules": [
       {
@@ -14580,6 +14658,7 @@
     ],
     "trade_group": "cloth",
     "nuisance": true,
+    "street": "Dyer",
     "source": "HOUSE",
     "rules": [
       {
@@ -14755,6 +14834,7 @@
       3
     ],
     "trade_group": "cloth",
+    "street": "Leather",
     "source": "HOUSE",
     "professions": [
       "leatherworker",
@@ -14910,6 +14990,7 @@
       3
     ],
     "trade_group": "cloth",
+    "street": "Lace",
     "source": "HOUSE",
     "rules": [
       {
@@ -15036,6 +15117,7 @@
       3
     ],
     "trade_group": "cloth",
+    "street": "Basket",
     "source": "HOUSE",
     "professions": [
       "basketmaker",
@@ -15148,6 +15230,7 @@
     ],
     "trade_group": "building",
     "nuisance": true,
+    "street": "Potter",
     "source": "HOUSE",
     "professions": [
       "potter",
@@ -15278,6 +15361,7 @@
     ],
     "trade_group": "building",
     "nuisance": true,
+    "street": "Glass",
     "source": "HOUSE",
     "rules": [
       {
@@ -15462,6 +15546,7 @@
       3
     ],
     "trade_group": "building",
+    "street": "Glazier",
     "source": "HOUSE",
     "rules": [
       {
@@ -15576,6 +15661,7 @@
       8
     ],
     "trade_group": "learned",
+    "street": "Paper",
     "source": "HOUSE",
     "rules": [
       {
@@ -15789,6 +15875,7 @@
       3
     ],
     "trade_group": "learned",
+    "street": "Parchment",
     "source": "HOUSE",
     "rules": [
       {
@@ -15993,6 +16080,7 @@
       8
     ],
     "trade_group": "learned",
+    "street": "Printer",
     "source": "HOUSE",
     "rules": [
       {
@@ -16217,6 +16305,7 @@
       3
     ],
     "trade_group": "luxury",
+    "street": "Graver",
     "source": "HOUSE",
     "rules": [
       {
@@ -16393,6 +16482,7 @@
       3
     ],
     "trade_group": "luxury",
+    "street": "Lute",
     "source": "HOUSE",
     "rules": [
       {
@@ -16560,6 +16650,7 @@
       2
     ],
     "trade_group": "luxury",
+    "street": "Needle",
     "source": "HOUSE",
     "professions": [
       "tattooist"
@@ -16664,6 +16755,7 @@
       3
     ],
     "trade_group": "metal",
+    "street": "Clock",
     "source": "HOUSE",
     "rules": [
       {
@@ -16801,6 +16893,7 @@
       3
     ],
     "trade_group": "luxury",
+    "street": "Lens",
     "source": "HOUSE",
     "rules": [
       {
@@ -16915,6 +17008,7 @@
       3
     ],
     "trade_group": "luxury",
+    "street": "Toy",
     "source": "HOUSE",
     "rules": [
       {
@@ -17059,6 +17153,7 @@
     ],
     "trade_group": "farming",
     "nuisance": true,
+    "street": "Soap",
     "source": "HOUSE",
     "professions": [
       "soapmaker",
@@ -17184,6 +17279,7 @@
       3
     ],
     "trade_group": "metal",
+    "street": "Copper",
     "source": "HOUSE",
     "professions": [
       "coppersmith",
@@ -17342,6 +17438,7 @@
     ],
     "trade_group": "metal",
     "nuisance": true,
+    "street": "Foundry",
     "source": "HOUSE",
     "rules": [
       {
@@ -17527,6 +17624,7 @@
       3
     ],
     "trade_group": "building",
+    "street": "Joiner",
     "source": "HOUSE",
     "rules": [
       {
@@ -17700,6 +17798,7 @@
       3
     ],
     "trade_group": "building",
+    "street": "Thatch",
     "source": "HOUSE",
     "rules": [
       {
@@ -17801,6 +17900,7 @@
       3
     ],
     "trade_group": "luxury",
+    "street": "Perfume",
     "source": "HOUSE",
     "rules": [
       {
@@ -17973,6 +18073,7 @@
       3
     ],
     "trade_group": "cloth",
+    "street": "Wig",
     "source": "HOUSE",
     "rules": [
       {
@@ -18577,6 +18678,7 @@
       3
     ],
     "trade_group": "food",
+    "street": "Salt",
     "source": "HOUSE",
     "rules": [
       {
@@ -18710,6 +18812,7 @@
       3
     ],
     "trade_group": "trade",
+    "street": "Change",
     "source": "HOUSE",
     "rules": [
       {
@@ -18887,6 +18990,7 @@
       3
     ],
     "trade_group": "trade",
+    "street": "Lombard",
     "source": "HOUSE",
     "rules": [
       {
@@ -19040,6 +19144,7 @@
       10
     ],
     "trade_group": "trade",
+    "street": "Bank",
     "basic_from": "Large city",
     "source": "HOUSE",
     "rules": [
@@ -19272,6 +19377,7 @@
       8
     ],
     "trade_group": "trade",
+    "street": "Merchant",
     "source": "HOUSE",
     "rules": [
       {
@@ -19706,6 +19812,7 @@
       3
     ],
     "trade_group": "luxury",
+    "street": "Curio",
     "source": "HOUSE",
     "rules": [
       {
@@ -19930,6 +20037,7 @@
       8
     ],
     "trade_group": "trade",
+    "street": "Warehouse",
     "source": "HOUSE",
     "rules": [
       {
@@ -20090,6 +20198,7 @@
       8
     ],
     "trade_group": "lodging",
+    "street": "Caravan",
     "source": "HOUSE",
     "rules": [
       {
@@ -20671,6 +20780,7 @@
       4
     ],
     "trade_group": "maritime",
+    "street": "Chandler",
     "source": "HOUSE",
     "rules": [
       {
@@ -20907,6 +21017,7 @@
       3
     ],
     "trade_group": "military",
+    "street": "Outfitter",
     "source": "HOUSE",
     "professions": [
       "outfitter"
@@ -21154,6 +21265,7 @@
       6
     ],
     "trade_group": "service",
+    "street": "Stable",
     "source": "HOUSE",
     "rules": [
       {
@@ -21510,6 +21622,7 @@
       4
     ],
     "trade_group": "farming",
+    "street": "Kennel",
     "source": "HOUSE",
     "rules": [
       {
@@ -21693,6 +21806,7 @@
       3
     ],
     "trade_group": "service",
+    "street": "Farrier",
     "source": "HOUSE",
     "professions": [
       "animal-healer",
@@ -21846,6 +21960,7 @@
       6
     ],
     "trade_group": "service",
+    "street": "Coach",
     "source": "HOUSE",
     "rules": [
       {
@@ -21961,6 +22076,7 @@
       5
     ],
     "trade_group": "maritime",
+    "street": "Ferry",
     "source": "HOUSE",
     "rules": [
       {
@@ -22393,6 +22509,7 @@
       6
     ],
     "trade_group": "service",
+    "street": "Laundress",
     "source": "HOUSE",
     "rules": [
       {
@@ -22823,6 +22940,7 @@
       4
     ],
     "trade_group": "religious",
+    "street": "Coffin",
     "basic_from": "Small town",
     "source": "HOUSE",
     "professions": [
@@ -23047,6 +23165,7 @@
       4
     ],
     "trade_group": "building",
+    "street": "Well",
     "source": "HOUSE",
     "rules": [
       {
@@ -23805,6 +23924,7 @@
       3
     ],
     "trade_group": "service",
+    "street": "Apothecary",
     "basic_from": "Large town",
     "source": "HOUSE",
     "rules": [
@@ -24051,6 +24171,7 @@
       2
     ],
     "trade_group": "service",
+    "street": "Herb",
     "basic_from": "Village",
     "source": "HOUSE",
     "rules": [
@@ -24528,6 +24649,7 @@
       6
     ],
     "trade_group": "religious",
+    "street": "Alms",
     "source": "HOUSE",
     "rules": [
       {
@@ -24757,6 +24879,7 @@
       8
     ],
     "trade_group": "lodging",
+    "street": "Pilgrim",
     "source": "HOUSE",
     "rules": [
       {
@@ -24959,6 +25082,7 @@
       5
     ],
     "trade_group": "learned",
+    "street": "School",
     "basic_from": "Large town",
     "source": "HOUSE",
     "rules": [
@@ -25363,6 +25487,7 @@
       2
     ],
     "trade_group": "learned",
+    "street": "Sage",
     "source": "HOUSE",
     "rules": [
       {
@@ -25581,6 +25706,7 @@
       1
     ],
     "trade_group": "learned",
+    "street": "Star",
     "source": "HOUSE",
     "rules": [
       {
@@ -25695,6 +25821,7 @@
       3
     ],
     "trade_group": "learned",
+    "street": "Map",
     "source": "HOUSE",
     "rules": [
       {
@@ -26094,6 +26221,7 @@
       3
     ],
     "trade_group": "learned",
+    "street": "Lawyer",
     "source": "HOUSE",
     "rules": [
       {
@@ -26296,6 +26424,7 @@
       2
     ],
     "trade_group": "learned",
+    "street": "Notary",
     "source": "HOUSE",
     "rules": [
       {
@@ -26489,6 +26618,7 @@
       3
     ],
     "trade_group": "magic",
+    "street": "Alchemist",
     "source": "HOUSE",
     "rules": [
       {
@@ -26736,6 +26866,7 @@
       2
     ],
     "trade_group": "magic",
+    "street": "Wizard",
     "source": "HOUSE",
     "rules": [
       {
@@ -26910,6 +27041,7 @@
       5
     ],
     "trade_group": "magic",
+    "street": "Rune",
     "source": "HOUSE",
     "rules": [
       {
@@ -27548,6 +27680,7 @@
       15
     ],
     "trade_group": "entertainment",
+    "street": "Theatre",
     "source": "HOUSE",
     "rules": [
       {
@@ -27783,6 +27916,7 @@
       10
     ],
     "trade_group": "entertainment",
+    "street": "Fiddler",
     "source": "HOUSE",
     "rules": [
       {
@@ -28382,6 +28516,7 @@
       8
     ],
     "trade_group": "entertainment",
+    "street": "Dice",
     "source": "HOUSE",
     "rules": [
       {
@@ -29232,6 +29367,7 @@
       6
     ],
     "trade_group": "civic",
+    "street": "Guild",
     "basic_from": "Large town",
     "source": "HOUSE",
     "rules": [
@@ -31744,6 +31880,7 @@
       2
     ],
     "trade_group": "religious",
+    "street": "Shrine",
     "basic_from": "Thorp",
     "holy_site": true,
     "source": "HOUSE",
@@ -31945,6 +32082,7 @@
       4
     ],
     "trade_group": "religious",
+    "street": "Chapel",
     "holy_site": true,
     "source": "HOUSE",
     "rules": [
@@ -32157,6 +32295,7 @@
       10
     ],
     "trade_group": "religious",
+    "street": "Temple",
     "holy_site": true,
     "source": "HOUSE",
     "rules": [

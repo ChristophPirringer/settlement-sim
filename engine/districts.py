@@ -19,6 +19,9 @@ size up to 2,000,000 (docs/generator-design.md, "Districts"):
    outer, outside the walls) and a direction from the centre; neighbours
    follow from rings and directions. This is what the town map lays out.
 4. Wealth, size (adults) and a name for each district.
+5. Businesses (place_businesses, step 2): each trade's businesses split
+   over the districts, clumping with noise; streets (street_names) where a
+   district has a few of one trade.
 """
 import math
 
@@ -363,6 +366,197 @@ def plan_districts(seed, population, catalog, tags, parameters, race_counts=None
         for i in range(n)
     ]
     return layout, districts
+
+
+# --- Businesses in districts (step 2) ---------------------------------------------
+
+BASE_PULL = 0.15                  # every district draws every trade a little
+NUISANCE_RING = {CENTRE: 0.05, INNER: 0.3, OUTER: 1.0, OUTSIDE: 2.0}
+DOWNSTREAM = 0.5                  # nuisance trades: up to x1.5 downstream, x0.5 upstream
+RICH_GROUPS = ("luxury", "magic", "learned")   # drawn to wealthy districts
+POOR_GROUPS = ("crime",)                        # drawn to poor ones
+WEALTH_PULL = 1.5                 # (wealth / 50) ** this
+CLUSTERING = 1.0                  # Dirichlet concentration per district
+GUILD_CLUSTERING = 0.5            # x this for trades with a guild: they keep together
+STREET_SHARE = (0.45, 0.85)       # the chance of each business to lie on its trade's street
+# Street names (street_candidates): suffixes, endings and words a little
+# like real medieval ones; themes by trade group, so a street of tailors may
+# be Needle Lane or Thimble Row.
+STREET_SUFFIXES = ("Street", "Lane", "Row", "Alley", "Way", "Yard", "Gate", "Close", "Court", "Walk",
+                   "Passage", "Wynd", "Steps", "Hill")
+STREET_PREFIXES = ("Upper", "Lower", "Little", "Great", "Old", "New", "Back", "Long", "High")
+STREET_ADJECTIVES = ("Crooked", "Narrow", "Broad", "Steep", "Dark", "Muddy", "Shady", "Winding", "Cobbled",
+                     "Twisting", "Low", "Bent", "Hidden", "Quiet", "Busy", "Gilded", "Sooty")
+STREET_SIGNS = ("Swan", "Bell", "Cock", "Rose", "Lamb", "Dragon", "Unicorn", "Hart", "Griffin", "Mitre", "Key",
+                "Star", "Moon", "Crown", "Boar", "Falcon", "Raven", "Lion", "Mermaid", "Three Crowns")
+COMPOUND_ENDINGS = ("gate", "wick", "hythe", "side", "ward", "row", "garth")
+PLACE_ENDINGS = ("Hill", "End", "Green", "Cross", "Corner", "Steps", "Market", "Field")
+AGENT_ENDINGS = ("er", "or", "ar", "ist", "smith", "wright", "ess", "ain", "ier", "man")
+STREET_THEMES = {
+    "food": ("Pudding", "Honey", "Bread", "Oven", "Cheese", "Pie", "Pepper", "Mustard", "Salt", "Flour"),
+    "lodging": ("Tankard", "Barrel", "Flagon", "Hop", "Malt", "Cask", "Bottle", "Cup"),
+    "cloth": ("Needle", "Thimble", "Spindle", "Shuttle", "Loom", "Bobbin", "Fleece", "Wool", "Thread", "Silk"),
+    "metal": ("Hammer", "Anvil", "Forge", "Iron", "Bellows", "Cinder", "Spark", "Tongs", "Nail", "Ember"),
+    "building": ("Plumb", "Mortar", "Adze", "Chisel", "Timber", "Beam", "Lath", "Stone", "Brick", "Saw"),
+    "luxury": ("Gold", "Silver", "Pearl", "Velvet", "Amber", "Ivory", "Garnet", "Jewel"),
+    "learned": ("Quill", "Ink", "Scroll", "Lantern", "Paternoster", "Vellum", "Book", "Owl"),
+    "magic": ("Wand", "Star", "Moon", "Crystal", "Rune", "Comet", "Phial", "Sigil"),
+    "trade": ("Coin", "Scale", "Ledger", "Penny", "Ducat", "Bale", "Wharf", "Weigh"),
+    "religious": ("Bell", "Candle", "Saints", "Pilgrim", "Abbey", "Censer", "Chantry", "Prior"),
+    "civic": ("Crown", "Seal", "Charter", "Court", "Mace", "Sheriff"),
+    "military": ("Spear", "Shield", "Drum", "Banner", "Pike", "Helm"),
+    "maritime": ("Anchor", "Rope", "Tide", "Gull", "Keel", "Oar", "Pier", "Herring"),
+    "farming": ("Barley", "Plough", "Sheaf", "Furrow", "Hay", "Haystack", "Orchard", "Ox"),
+    "service": ("Basin", "Kettle", "Lamp", "Bucket", "Broom", "Soap"),
+    "entertainment": ("Fiddle", "Mask", "Dice", "Juggler", "Lute", "Jester"),
+}
+
+
+def business_pull(district, t, info, layout):
+    """How strongly one district draws one trade: its type's weight for the
+    trade group (plus a little for every district) x its size x where it
+    lies (nuisance trades: outward and downstream) x its wealth (luxury
+    trades: rich districts; crime: poor ones)."""
+    pull = (t.get("trades", {}).get(info["group"], 0) + BASE_PULL) * district["adults"]
+    if info.get("nuisance"):
+        pull *= NUISANCE_RING[district["ring"]]
+        if layout.get("river") is not None and district["ring"] != CENTRE:
+            pull *= 1 + DOWNSTREAM * math.cos(math.radians(district["angle"] - layout["river"]))
+    wealth = max(district["wealth"], 1)
+    if info["group"] in RICH_GROUPS:
+        pull *= (wealth / 50) ** WEALTH_PULL
+    elif info["group"] in POOR_GROUPS:
+        pull *= (max(100 - wealth, 1) / 50) ** WEALTH_PULL
+    return pull
+
+
+def _split(total, shares):
+    """total whole units by shares (largest remainder; ties to the first)."""
+    whole = sum(shares)
+    if total == 0 or whole <= 0:
+        return [0] * len(shares)
+    exact = [total * s / whole for s in shares]
+    counts = [int(x) for x in exact]
+    left = total - sum(counts)
+    for i in sorted(range(len(shares)), key=lambda i: (-(exact[i] - counts[i]), i))[:left]:
+        counts[i] += 1
+    return counts
+
+
+def place_businesses(seed, districts, type_counts, info, catalog, layout, development=50, guild_types=()):
+    """How many businesses of each type each district has: a list (in the
+    order of `districts`) of {type slug: count}.
+
+    Type by type, the count is split over the districts by a Dirichlet-
+    multinomial draw (a Pólya urn): shares from Dirichlet(concentration x
+    pull), then the businesses by those shares. A low concentration makes
+    a trade clump into a few districts, a high one spreads it by pull alone;
+    the concentration rises with development and is lower for guild trades.
+
+    info: {type slug: {"group", "nuisance"}}; catalog: the district types."""
+    result = [{} for _ in districts]
+    if not districts:
+        return result
+    spread = CLUSTERING * len(districts) * 2 ** ((development - 50) / 50)
+    for slug in sorted(type_counts):
+        count = type_counts[slug]
+        if count <= 0:
+            continue
+        rng = make_rng(seed, "district businesses", slug)
+        pulls = [business_pull(d, catalog[d["type"]], info.get(slug, {"group": ""}), layout) for d in districts]
+        whole = sum(pulls)
+        concentration = spread * (GUILD_CLUSTERING if slug in guild_types else 1)
+        shares = [rng.gammavariate(concentration * p / whole, 1) if p > 0 else 0.0 for p in pulls]
+        if sum(shares) <= 0:  # every draw underflowed: the strongest pull takes them
+            shares = [1.0 if p == max(pulls) else 0.0 for p in pulls]
+        for i, n in enumerate(_split(count, shares)):
+            if n:
+                result[i][slug] = n
+    return result
+
+
+def street_members(rng, count):
+    """How many of a district's `count` businesses of a trade lie on its
+    street: each with a chance drawn between STREET_SHARE, at least 2. The
+    others are spread through the district."""
+    share = rng.uniform(*STREET_SHARE)
+    on = sum(1 for _ in range(count) if rng.random() < share)
+    return max(min(2, count), min(count, on))
+
+
+def _plural(word):
+    return word + ("es" if word.endswith(("s", "sh", "ch", "x")) else "s")
+
+
+def is_agent(word):
+    """Whether a street word names the people of a trade (Tailor, Cordwainer,
+    Smith), so "Tailors' Row" and "Street of the Tailors" read well; goods
+    (Bread, Fish, Salt) do not."""
+    return word.lower().endswith(AGENT_ENDINGS)
+
+
+def street_candidates(rng, word, group):
+    """Possible names for a street of one trade, best first: a mini-generator
+    of weighted patterns. Some come from the trade's word ("Cooper Lane",
+    "Coopers' Row", "Coopergate"), some from its trade group's themes
+    ("Needle Lane", "Thimble Row"), some are what streets are called anyway
+    ("Crooked Lane", "Swan Alley", "Old Cooper Row")."""
+    themes = STREET_THEMES.get(group, ())
+    patterns = [("word", 3), ("theme", 3 if themes else 0), ("agent", 3 if is_agent(word) else 0),
+                ("of the", 1 if is_agent(word) else 0), ("compound", 1), ("place", 1), ("adjective", 1),
+                ("old word", 1), ("sign", 1)]
+    names = []
+    for _round in range(40):
+        kind = weighted_choice(rng, dict(patterns))
+        suffix = rng.choice(STREET_SUFFIXES)
+        if kind == "word":
+            names.append(f"{word} {suffix}")
+        elif kind == "theme":
+            names.append(f"{rng.choice(themes)} {suffix}")
+        elif kind == "agent":
+            names.append(f"{_plural(word)}' {suffix}")
+        elif kind == "of the":
+            names.append(f"{rng.choice(('Street', 'Row', 'Lane', 'Yard'))} of the {_plural(word)}")
+        elif kind == "compound":
+            base = rng.choice(themes) if themes and rng.random() < 0.5 else word
+            names.append(f"{base}{rng.choice(COMPOUND_ENDINGS)}")
+        elif kind == "place":
+            base = rng.choice(themes) if themes and rng.random() < 0.5 else word
+            names.append(f"{base} {rng.choice(PLACE_ENDINGS)}")
+        elif kind == "adjective":
+            names.append(f"{rng.choice(STREET_ADJECTIVES)} {suffix}")
+        elif kind == "old word":
+            names.append(f"{rng.choice(STREET_PREFIXES)} {word} {suffix}")
+        else:
+            names.append(f"{rng.choice(STREET_SIGNS)} {suffix}")
+    return list(dict.fromkeys(names))
+
+
+def street_names(seed, districts, placed, trades, minimum):
+    """The streets: {(district index, type slug): (name, businesses on it)}
+    wherever a district has at least `minimum` businesses of a trade with a
+    street word. Not all of them lie on it (street_members). Names come from
+    street_candidates and are unique in the settlement.
+
+    trades: {type slug: {"street": word, "group": trade group}}."""
+    rng = make_rng(seed, "streets")
+    used = set()
+    streets = {}
+    for i in range(len(districts)):
+        for slug in sorted(placed[i]):
+            info = trades.get(slug) or {}
+            word = info.get("street")
+            if not word or placed[i][slug] < minimum:
+                continue
+            on = street_members(rng, placed[i][slug])
+            candidates = street_candidates(rng, word, info.get("group", ""))
+            name = next((c for c in candidates if c not in used), None)
+            if name is None:
+                fallback = [f"{p} {word} {x}" for p in STREET_PREFIXES for x in STREET_SUFFIXES]
+                name = next((c for c in fallback if c not in used), f"{word} {STREET_SUFFIXES[0]} {len(used)}")
+            used.add(name)
+            streets[(i, slug)] = (name, on)
+    return streets
 
 
 def validate_district_type(data):

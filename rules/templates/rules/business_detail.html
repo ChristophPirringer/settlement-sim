@@ -36,6 +36,8 @@
     <dt>{% trans "Trade group" %}</dt>
     <dd>{{ business_type.get_trade_group_display }}{% if business_type.nuisance %} <span class="muted">({% trans "a nuisance trade: kept to the outer districts and downstream" %})</span>{% endif %}
       &middot; <a href="{% url 'rules:district_type_list' %}">{% trans "District types" %}</a></dd>
+    <dt>{% trans "Streets" %}</dt>
+    <dd>{% if business_type.street %}{% blocktrans with word=business_type.street %}Where a few of them cluster in a district they line a street of their own: {{ word }} Street, {{ word }} Lane ...{% endblocktrans %}{% else %}<span class="muted">{% trans "never a street of their own" %}</span>{% endif %}</dd>
   </dl>
 
   <h2>{% trans "Stock" %}</h2>

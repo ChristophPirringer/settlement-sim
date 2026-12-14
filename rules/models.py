@@ -769,6 +769,12 @@ class BusinessType(RulesEntity):
         default=False,
         help_text=_("Smelly, smoky or dangerous (tanners, dyers, smelters): kept to the outer districts "
                     "and downstream."))
+    # Streets where its businesses cluster are named after it ("Cooper":
+    # Cooper Street, Cooper Lane).
+    street = models.CharField(
+        max_length=40, blank=True,
+        help_text=_('The word streets of this trade are named after: "Cooper" gives Cooper Street, Cooper '
+                    'Lane. Empty: its businesses never make a street of their own.'))
 
     class Meta:
         ordering = ["name"]
@@ -1154,6 +1160,11 @@ class RulesSettings(models.Model):
         default=3_000, validators=[MinValueValidator(200), MaxValueValidator(100_000)],
         help_text=_("Adult inhabitants per district: a settlement from small town up has its population "
                     "divided by this many districts (at least 2)."))
+    # Businesses of one type in one district form a street from this many.
+    street_minimum = models.PositiveSmallIntegerField(
+        default=3, validators=[MinValueValidator(2), MaxValueValidator(50)],
+        help_text=_("How many businesses of one trade a district needs for them to form a street of "
+                    "their own (Cooper Street)."))
 
     class Meta:
         verbose_name = "rules settings"

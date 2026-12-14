@@ -17,7 +17,7 @@ from rules.management.commands.load_srd import DATA_DIR
 from rules.models import BusinessType, DistrictType, Race, RulesSettings, TradeGroup
 from rules.usage import settlements_using
 from world.districts import district_catalog, ensure_districts, plan
-from world.models import District, Settlement
+from world.models import District, Settlement, Street
 
 # --- the engine, with a small made-up catalogue ------------------------------------
 
@@ -255,3 +255,142 @@ def test_generating_people_makes_the_districts_again(town):
     District.objects.filter(settlement=town).update(name="Renamed")
     ensure_districts(town)  # with people: kept as generated
     assert set(town.districts.values_list("name", flat=True)) == {"Renamed"}
+
+
+# --- step 2: businesses in districts and streets -------------------------------------
+
+from engine.districts import business_pull, place_businesses, street_names  # noqa: E402
+
+TRADES = {"tanners": {"group": "cloth", "nuisance": True}, "jewelers": {"group": "luxury", "nuisance": False},
+          "bakers": {"group": "food", "nuisance": False}, "fences": {"group": "crime", "nuisance": False}}
+PLACE_CATALOG = {slug: dict(t, trades={"cloth": 3, "food": 1}) for slug, t in CATALOG.items()}
+
+
+def _districts(rings, wealth=50):
+    return [{"number": i + 1, "type": "craft", "ring": r, "angle": 90.0 * i, "wealth": wealth, "adults": 1_000}
+            for i, r in enumerate(rings)]
+
+
+def test_every_business_is_placed_reproducibly():
+    districts = _districts([0, 1, 2, 2, 3])
+    counts = {"tanners": 7, "jewelers": 4, "bakers": 30, "fences": 1}
+    placed = place_businesses(3, districts, counts, TRADES, PLACE_CATALOG, {})
+    assert placed == place_businesses(3, districts, counts, TRADES, PLACE_CATALOG, {})
+    for slug, count in counts.items():
+        assert sum(d.get(slug, 0) for d in placed) == count
+    assert place_businesses(3, [], counts, TRADES, PLACE_CATALOG, {}) == []
+
+
+def test_pulls_follow_rings_river_and_wealth():
+    craft = PLACE_CATALOG["craft"]
+    centre, outside = _districts([0, 3])
+    assert business_pull(outside, craft, TRADES["tanners"], {}) > 30 * business_pull(centre, craft, TRADES["tanners"], {})
+    down = dict(outside, angle=0.0)
+    up = dict(outside, angle=180.0)
+    river = {"river": 0.0}
+    assert business_pull(down, craft, TRADES["tanners"], river) == 3 * business_pull(up, craft, TRADES["tanners"], river)
+    rich, poor = dict(centre, wealth=90), dict(centre, wealth=10)
+    assert business_pull(rich, craft, TRADES["jewelers"], {}) > business_pull(poor, craft, TRADES["jewelers"], {})
+    assert business_pull(poor, craft, TRADES["fences"], {}) > business_pull(rich, craft, TRADES["fences"], {})
+    # The type's weight for the trade group counts, and every district draws a little.
+    assert business_pull(centre, craft, TRADES["bakers"], {}) < business_pull(centre, craft, TRADES["tanners"] | {"nuisance": False}, {})
+    assert business_pull(centre, craft, {"group": "magic"}, {}) > 0
+
+
+def test_trades_clump_more_with_low_development_and_guilds():
+    districts = _districts([1] * 5 + [2] * 15)
+
+    def top_share(development, guilds=()):
+        shares = []
+        for seed in range(30):
+            placed = place_businesses(seed, districts, {"bakers": 60}, TRADES, PLACE_CATALOG, {}, development, guilds)
+            shares.append(max(d.get("bakers", 0) for d in placed) / 60)
+        return sum(shares) / len(shares)
+
+    assert top_share(0) > top_share(100)
+    assert top_share(50, {"bakers"}) > top_share(50)
+
+
+def test_streets_need_a_few_businesses_and_have_unique_names():
+    districts = _districts([1, 2, 2])
+    placed = [{"bakers": 5, "tanners": 2}, {"bakers": 3}, {"bakers": 18, "fences": 4}]
+    trades = {"bakers": {"street": "Bread", "group": "food"}, "tanners": {"street": "Tanner", "group": "cloth"},
+              "fences": {"street": "", "group": "crime"}}
+    streets = street_names(1, districts, placed, trades, 3)
+    assert set(streets) == {(0, "bakers"), (1, "bakers"), (2, "bakers")}  # tanners too few, fences no word
+    assert len({name for name, _on in streets.values()}) == 3
+    # Not every baker lies on the street, but at least two do.
+    assert all(2 <= on <= placed[i]["bakers"] for (i, _slug), (_name, on) in streets.items())
+    many = street_names(1, _districts([2] * 200), [{"bakers": 3}] * 200, trades, 3)
+    assert len({name for name, _on in many.values()}) == 200
+
+
+def test_street_names_vary():
+    from engine.districts import is_agent, street_candidates, street_members
+
+    rng = random.Random(1)
+    names = street_candidates(rng, "Tailor", "cloth")
+    assert len(names) >= 12
+    assert any("Tailors'" in name for name in names)  # Tailors' Row
+    assert any("Tailor" not in name for name in names)  # Needle Lane, Crooked Lane, Swan Alley
+    assert is_agent("Cordwainer") and is_agent("Smith") and not is_agent("Bread")
+    assert not any("Breads" in name for name in street_candidates(rng, "Bread", "food"))
+    members = [street_members(random.Random(seed), 18) for seed in range(50)]
+    assert min(members) >= 2 and max(members) < 18 and 8 < sum(members) / 50 < 15
+
+
+def test_stored_districts_hold_the_settlements_businesses_and_streets(town):
+    from world.districts import business_type_counts
+
+    ensure_districts(town)
+    counts = business_type_counts(town)
+    stored = {}
+    for business in town.districts.values_list("businesses", flat=True):
+        for slug, n in business.items():
+            stored[slug] = stored.get(slug, 0) + n
+    assert stored == counts
+    street = Street.objects.filter(district__settlement=town).select_related("district", "business_type").first()
+    assert street is not None
+    assert 2 <= street.count <= street.district.businesses[street.business_type.slug]
+    assert street.district.businesses[street.business_type.slug] >= 3
+
+
+def test_generated_businesses_lie_in_their_districts(town):
+    from world.generation import generate_people
+
+    town.population = 2_500
+    town.save()
+    generate_people(town)
+    businesses = list(town.businesses.select_related("district", "street", "business_type"))
+    assert businesses and all(b.district is not None for b in businesses)
+    per_district, on_street = {}, {}
+    for business in businesses:
+        key = (business.district.number, business.business_type.slug)
+        per_district[key] = per_district.get(key, 0) + 1
+        if business.street:
+            assert business.street.district_id == business.district_id
+            assert business.street.business_type_id == business.business_type_id
+            on_street[business.street_id] = on_street.get(business.street_id, 0) + 1
+    for street in Street.objects.filter(district__settlement=town):
+        assert on_street.get(street.pk, 0) == street.count
+    for district in town.districts.all():
+        for slug, count in district.businesses.items():
+            assert per_district.get((district.number, slug), 0) == count
+
+
+def test_the_pages_show_businesses_and_streets(town, client):
+    from world.generation import generate_people
+
+    town.population = 2_500
+    town.save()
+    generate_people(town)
+    client.force_login(town.owner)
+    business = town.businesses.exclude(street=None).select_related("district", "street").first()
+    page = client.get(reverse("world:district_detail", args=[town.pk, business.district.number])).content.decode()
+    assert business.street.name in page and "?district=" in page
+    listing = client.get(reverse("world:business_list", args=[town.pk])
+                         + f"?district={business.district.number}").content.decode()
+    assert "Showing" in listing and business.district.name in listing
+    detail = client.get(reverse("world:business_detail", args=[town.pk, business.pk])).content.decode()
+    assert business.street.name in detail
+    assert client.get(reverse("world:business_list", args=[town.pk]) + "?district=x").status_code == 200

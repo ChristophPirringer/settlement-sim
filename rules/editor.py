@@ -219,8 +219,9 @@ class SettingsForm(forms.ModelForm):
         from .models import RulesSettings
 
         model = RulesSettings
-        fields = ["resource_price_strength", "inhabitants_per_district"]
+        fields = ["resource_price_strength", "inhabitants_per_district", "street_minimum"]
         labels = {"resource_price_strength": _("Resource price strength (%)"),
-                  "inhabitants_per_district": _("Inhabitants per district")}
+                  "inhabitants_per_district": _("Inhabitants per district"),
+                  "street_minimum": _("Businesses for a street")}
         widgets = {"resource_price_strength": forms.NumberInput(
             attrs={"type": "range", "min": 0, "max": 200, "step": 5})}

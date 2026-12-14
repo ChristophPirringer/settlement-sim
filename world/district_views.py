@@ -9,7 +9,7 @@ from django.http import Http404
 from django.shortcuts import get_object_or_404, render
 from django.utils.translation import gettext as _
 
-from rules.models import DistrictType
+from rules.models import BusinessType, DistrictType
 
 from .districts import ensure_districts
 from .models import District, Settlement
@@ -75,7 +75,19 @@ def district_detail(request, pk, number):
     if district is None:
         raise Http404("No such district.")
     neighbours = list(settlement.districts.filter(number__in=district.neighbours).select_related("district_type"))
+    # Its businesses by trade, most first; with people they link to the
+    # businesses themselves.
+    counts = district.businesses or {}
+    types = {t.slug: t for t in BusinessType.objects.filter(slug__in=counts)}
+    groups = {}
+    for slug, count in counts.items():
+        if slug in types:
+            groups.setdefault(types[slug].get_trade_group_display(), []).append((types[slug], count))
+    trades = sorted(((label, sorted(rows, key=lambda row: (-row[1], row[0].name)), sum(n for _t, n in rows))
+                     for label, rows in groups.items()), key=lambda group: (-group[2], group[0]))
     return render(request, "world/district_detail.html", {
         "settlement": settlement, "district": district, "neighbours": neighbours,
         "share": round(100 * district.adults / settlement.population, 1),
+        "trades": trades, "streets": district.streets.select_related("business_type").order_by("-count", "name"),
+        "has_people": settlement.people.exists(),
     })

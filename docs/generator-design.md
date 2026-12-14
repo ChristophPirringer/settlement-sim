@@ -1786,27 +1786,66 @@ Each district gets abstract coordinates, which the map turns into geometry:
   size), and which rings are inside.
 
 ### Businesses in districts: clustering with noise
-Placed type by type, so it stays fast at 2,000,000 (about 240,000 businesses,
-190 types, 700 districts). For each business type:
-- Each district's pull = its type's weight for the trade group x its room
-  (its share of the population) x the ring fit (nuisance trades: outer and
-  outside) x the wealth fit (luxury trades: rich districts; old clothes:
-  poor ones).
+`engine/districts.py` (`place_businesses`, `street_names`),
+`world/districts.py`. Placed type by type, so it stays fast at 2,000,000
+(about 230,000 businesses, 190 types, 730 districts: 0.6 s). The counts are
+the settlement page's (businesses and holy sites), the same the generator
+makes. For each business type:
+- Each district's pull = (its type's weight for the trade group + 0.15,
+  so every district draws every trade a little) x its adults x where it
+  lies x its wealth:
+  - nuisance trades (`BusinessType.nuisance`): x0.05 in the centre, x0.3
+    inner, x1 outer, x2 outside the walls; with a river, up to x1.5
+    downstream and x0.5 upstream (1 + 0.5 cos of the angle to the flow);
+  - luxury, magic and learned trades: x(wealth / 50)^1.5; crime: x((100 -
+    wealth) / 50)^1.5.
+  Holy sites, town halls, courts and garrisons follow from the trade
+  weights of the district types (temple quarter: religious x5; castle:
+  government x4, market x2; garrison: military x5).
 - The count is split over the districts by a Dirichlet-multinomial draw
-  (a Pólya urn): shares from Dirichlet(concentration x pull), then the
-  businesses by those shares. A low concentration makes businesses of a
-  kind clump into a few districts, a high one spreads them by pull alone.
-  The concentration falls with the development slider and is lower for
-  trades with a guild (guilds kept their members together). That is where
-  "streets of the coopers" come from, with noise.
-- Holy sites, town halls, courts and the like go to the district whose type
-  asks for them (temple quarter, castle, market) first.
+  (a Pólya urn, `make_rng(seed, "district businesses", type)`): shares
+  from Dirichlet(concentration x pull / total pull), then the businesses by
+  those shares (largest remainder). The concentration is 1 per district
+  (`CLUSTERING`) x 2^((development - 50) / 50), x0.5 for a trade some
+  guild lists (guilds kept their members together): a less developed town
+  and a guild trade clump more. In a town of 30,000 (11 districts) half of
+  a trade lies in one district on average, about 15% in districts whose
+  type does not draw it (tried against 0.5 and 2 per district: 0.57/0.17
+  and 0.45/0.12).
+- Stored as `District.businesses` ({type: count}). When the people are
+  generated, each business row gets its district and street
+  (`Business.district`, `Business.street`, `place_rows`): a type's
+  businesses are dealt to its districts by their counts, the numbers
+  shuffled first.
 
-Streets: where a district has at least 3 businesses of one type (a rules
-setting), they form a street named after the trade ("Coopers' Row",
-"Tanners' Lane", "Goldsmiths' Street": a name list per trade group in the
-data). Stored as `Street` rows (district, business type, name). Each street
-is an anchor for the map: a road through the district, its businesses along it.
+Streets: where a district has at least `RulesSettings.street_minimum` (3)
+businesses of one trade that has a street word (`BusinessType.street`:
+"Cooper", "Bread", "Cordwainer"; empty for trades that never make one:
+crime, offices, garrisons, mines ...), they form a street. Stored as
+`Street` rows (district, business type, name, count). Each street is an
+anchor for the map: a road through the district, its businesses along it.
+A town of 30,000 has about 250, a city of 2,000,000 about 15,000.
+- Not all of them lie on it (`street_members`, asked for by the user): each
+  has a chance drawn between 45% and 85% for the street, at least 2 do;
+  the others are elsewhere in the district (`Street.count` is the number on
+  it). Of 18 tailors, 8 to 17 line Tailors' Row, 12 on average.
+- Names (`street_candidates`, a small generator, asked for by the user):
+  weighted patterns, so a street of tailors may be Tailor Lane (the word),
+  Tailors' Row or Street of the Tailors (only for words naming people:
+  Tailor, Smith, Cordwainer, not Bread or Fish), Needle Lane or Thimble Row
+  (themes of its trade group, `STREET_THEMES`), Tailorgate or Needlewick
+  (compounds), Tailor Hill or Needle Cross (place endings), Old Tailor Row,
+  Crooked Lane (adjectives) or Swan Alley (inn signs); 14 suffixes (Street,
+  Lane, Row, Alley, Way, Yard, Gate, Close, Court, Walk, Passage, Wynd,
+  Steps, Hill). The first name not yet taken in the settlement wins; when
+  all are taken, a prefix (Upper, Lower, Little ...) is added.
+
+Pages: the district page lists its streets and its businesses by trade
+group (with people, linked to the business list, which filters by
+`?district=<number>`); the business list and page show the street and
+district; the district list counts the businesses. businesses.csv gains
+"district" and "street" (for reading; ignored on import, an imported
+business has no district).
 
 ### Inhabitants: households, wealth and race
 Only when the people are generated (step 10c, after jobs and wealth).
@@ -1860,8 +1899,9 @@ Only when the people are generated (step 10c, after jobs and wealth).
      wealth, adults, the districts it borders).
    - A district type or race used by stored districts cannot be deleted
      (`rules/usage.py`).
-   - No change to the people: `GENERATION_VERSION` stays 30 until step 2.
-2. Businesses in districts: clustering, streets.
+   - No change to the people: `GENERATION_VERSION` stayed 30.
+2. Businesses in districts: clustering, streets. Status: done;
+   `GENERATION_VERSION` 31, migrations rules 0037, world 0030.
 3. Households and inhabitants: wealth, race, segregation, racial quarters.
 4. Hand edits.
 

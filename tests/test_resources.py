@@ -236,9 +236,9 @@ def test_the_price_strength_is_a_superadmin_setting_and_reset_restores_it(admin_
     member.force_login(django_user_model.objects.create_user(username="m", password="a-long-test-password-1"))
     url = reverse("rules:settings_edit")
     assert member.get(url).status_code == 403
-    assert admin_client.post(url, {"resource_price_strength": 150, "inhabitants_per_district": 3000}).status_code == 302
+    assert admin_client.post(url, {"resource_price_strength": 150, "inhabitants_per_district": 3000, "street_minimum": 3}).status_code == 302
     assert RulesSettings.current().resource_price_strength == 150
-    assert admin_client.post(url, {"resource_price_strength": 300, "inhabitants_per_district": 3000}).status_code == 200  # over 200%
+    assert admin_client.post(url, {"resource_price_strength": 300, "inhabitants_per_district": 3000, "street_minimum": 3}).status_code == 200  # over 200%
     from rules.reset import reset_to_standard
     reset_to_standard()
     assert RulesSettings.current().resource_price_strength == 100

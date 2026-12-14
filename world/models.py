@@ -457,6 +457,8 @@ class District(models.Model):
     adults = models.PositiveIntegerField()
     # The numbers of the districts it borders.
     neighbours = models.JSONField(default=list, blank=True)
+    # How many businesses of each type it has: {type slug: count}.
+    businesses = models.JSONField(default=dict, blank=True)
     # Changed by hand (see Person.edited).
     edited = models.BooleanField(default=False)
 
@@ -480,6 +482,10 @@ class District(models.Model):
         return "" if self.ring == 0 else _(direction(self.angle))
 
     @property
+    def business_total(self):
+        return sum((self.businesses or {}).values())
+
+    @property
     def wealth_label(self):
         """How the wealth reads: "Destitute" to "Opulent"."""
         for limit, label in ((15, _("Destitute")), (35, _("Poor")), (55, _("Modest")), (75, _("Prosperous")),
@@ -487,6 +493,27 @@ class District(models.Model):
             if self.wealth < limit:
                 return label
         return _("Opulent")
+
+
+class Street(models.Model):
+    """A street of one trade in a district: where at least a few of its
+    businesses cluster ("Cooper Street"). Its businesses lie along it; the
+    town map draws it as a road through the district."""
+
+    district = models.ForeignKey(District, on_delete=models.CASCADE, related_name="streets")
+    business_type = models.ForeignKey("rules.BusinessType", on_delete=models.PROTECT, related_name="+")
+    name = models.CharField(max_length=120)
+    # How many businesses of the trade lie along it.
+    count = models.PositiveIntegerField(default=0)
+
+    class Meta:
+        ordering = ["name"]
+        constraints = [
+            models.UniqueConstraint(fields=["district", "business_type"], name="unique_street_trade"),
+        ]
+
+    def __str__(self):
+        return self.name
 
 
 class Business(models.Model):
@@ -516,6 +543,12 @@ class Business(models.Model):
         (-2, _("Failing")), (-1, _("Struggling")), (0, _("Getting by")), (1, _("Doing well")), (2, _("Thriving"))])
     # Changed by hand (see Person.edited).
     edited = models.BooleanField(default=False)
+    # Where it is (world/districts.py): its district and, where its trade
+    # clusters there, its street.
+    district = models.ForeignKey(District, null=True, blank=True, on_delete=models.SET_NULL,
+                                 related_name="business_rows")
+    street = models.ForeignKey(Street, null=True, blank=True, on_delete=models.SET_NULL,
+                               related_name="business_rows")
 
     class Meta:
         ordering = ["business_type__name", "number"]

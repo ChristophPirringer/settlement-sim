@@ -24,6 +24,7 @@
         <thead>
           <tr>
             <th>{% trans "Business" %}</th>
+            <th>{% trans "Where" %}</th>
             <th>{% trans "Owner" %}</th>
             <th>{% trans "Fortune" %}</th>
             <th class="number">{% trans "Staff" %}</th>
@@ -35,6 +36,7 @@
             <tr>
               <td><a href="{% url 'world:business_detail' settlement.pk business.pk %}">{{ business }}</a>{% if business.edited %} <span class="muted">({% trans "edited" %})</span>{% endif %}
                 <br><a href="{% url 'world:business_edit' settlement.pk business.pk %}">{% trans "Edit" %}</a></td>
+              <td>{% if business.district %}{% if business.street %}{{ business.street.name }}<br>{% endif %}<a href="{% url 'world:district_detail' settlement.pk business.district.number %}" class="muted">{{ business.district.name }}</a>{% else %}—{% endif %}</td>
               <td>{% if business.owner %}<a href="{% url 'world:person_detail' settlement.pk business.owner.number %}">#{{ business.owner.number }} {{ business.owner.full_name }}</a> <span class="muted">({{ business.owner.profession.name }})</span>{% else %}—{% endif %}</td>
               <td>{{ business.get_fortune_display }}</td>
               <td class="number">{{ business.staff_count }}</td>

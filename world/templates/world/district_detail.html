@@ -16,5 +16,35 @@
     <dt>{% trans "Borders" %}</dt>
     <dd>{% for other in neighbours %}<a href="{% url 'world:district_detail' settlement.pk other.number %}">{{ other.name }}</a> <span class="muted">({{ other.district_type.name }})</span>{% if not forloop.last %}, {% endif %}{% empty %}—{% endfor %}</dd>
   </dl>
-  <p class="muted">{% trans "Its businesses and residents follow in the next steps." %}</p>
+
+  {% if streets %}
+    <h2>{% trans "Streets" %}</h2>
+    <p class="muted">{% trans "Where a trade clusters, its businesses line a street of their own." %}</p>
+    <ul class="deity-sites">
+      {% for street in streets %}
+        <li><span class="site">{{ street.name }}</span>: <span class="muted">{% if has_people %}<a href="{% url 'world:business_list' settlement.pk %}?district={{ district.number }}&amp;type={{ street.business_type.slug }}">{{ street.count }}</a>{% else %}{{ street.count }}{% endif %} {{ street.business_type.name }}</span></li>
+      {% endfor %}
+    </ul>
+  {% endif %}
+
+  <h2>{% trans "Businesses" %} <span class="muted">({{ district.business_total }})</span></h2>
+  {% if trades %}
+    {% if has_people %}<p><a href="{% url 'world:business_list' settlement.pk %}?district={{ district.number }}">{% trans "All businesses of the district" %}</a></p>{% endif %}
+    <div class="summary-grid">
+      {% for label, rows, total in trades %}
+        <table class="compact">
+          <thead><tr><th>{{ label }}</th><th class="number">{{ total }}</th></tr></thead>
+          <tbody>
+            {% for type, count in rows %}
+              <tr><td><a href="{% url 'rules:business_detail' type.slug %}">{{ type.name }}</a></td>
+                <td class="number">{% if has_people %}<a href="{% url 'world:business_list' settlement.pk %}?district={{ district.number }}&amp;type={{ type.slug }}">{{ count }}</a>{% else %}{{ count }}{% endif %}</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      {% endfor %}
+    </div>
+  {% else %}
+    <p class="muted">{% trans "None." %}</p>
+  {% endif %}
+  <p class="muted">{% trans "Its residents follow in the next step." %}</p>
 {% endblock %}
