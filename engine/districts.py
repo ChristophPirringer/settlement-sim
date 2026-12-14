@@ -103,6 +103,12 @@ def racial_type(catalog, size):
     return None
 
 
+def quarter_share(segregation):
+    """The share of a race with a quarter that lives in it: half at the
+    threshold, all at 100."""
+    return 0.5 + 0.5 * max(0, segregation - QUARTER_SEGREGATION) / (100 - QUARTER_SEGREGATION)
+
+
 def quarter_counts(race_counts, segregation, average_size, room):
     """{race: number of racial quarters}: races other than the largest with
     at least QUARTER_MIN_SHARE, once segregation is above
@@ -112,12 +118,14 @@ def quarter_counts(race_counts, segregation, average_size, room):
         return {}
     total = sum(race_counts.values())
     largest = max(race_counts, key=lambda slug: (race_counts[slug], slug))
-    living_in = 0.5 + 0.5 * (segregation - QUARTER_SEGREGATION) / (100 - QUARTER_SEGREGATION)
+    living_in = quarter_share(segregation)
     result = {}
     for slug in sorted(race_counts, key=lambda s: (-race_counts[s], s)):
         if slug == largest or race_counts[slug] < QUARTER_MIN_SHARE * total:
             continue
-        count = min(room, max(1, round(race_counts[slug] * living_in / average_size)))
+        # A quarter needs at least half a district's worth of residents.
+        residents = race_counts[slug] * living_in
+        count = min(room, max(1, round(residents / average_size))) if residents >= average_size / 2 else 0
         if count:
             result[slug] = count
             room -= count
@@ -137,22 +145,25 @@ def _cap(t, n):
 def draw_types(rng, n, catalog, size, race_counts=None, segregation=50):
     """The type of each district: [(type slug, race slug or None)], n long.
 
-    1. The types with a minimum, inner rings first (market, then craft
-       quarter, docks ...), as many as fit.
-    2. Racial quarters (quarter_counts).
-    3. The rest by weight, each type within its cap (max_count, max_share);
+    1. The types with a minimum in the centre (the market).
+    2. Racial quarters (quarter_counts), so a segregated small town has one.
+    3. The other types with a minimum, inner rings first (craft quarter,
+       docks ...), as many as fit.
+    4. The rest by weight, each type within its cap (max_count, max_share);
        when every type is full, by weight alone."""
     allowed = allowed_types(catalog, size)
-    result = []
+    required = []
     for slug in sorted(allowed, key=lambda s: (allowed[s]["rings"][0], -allowed[s]["weight"], s)):
-        result.extend([(slug, None)] * (allowed[slug].get("minimum") or 0))
-    result = result[:n]
+        required.extend([(slug, None)] * (allowed[slug].get("minimum") or 0))
+    centre = [entry for entry in required if allowed[entry[0]]["rings"][0] == CENTRE]
+    result = centre[:n]
 
     quarter = racial_type(catalog, size)
     if quarter and race_counts:
         average = sum(race_counts.values()) / n
         for race, count in quarter_counts(race_counts, segregation, average, n - len(result)).items():
             result.extend([(quarter, race)] * count)
+    result += [entry for entry in required if entry not in centre][:n - len(result)]
 
     used = {}
     for slug, _race in result:
@@ -353,7 +364,19 @@ def plan_districts(seed, population, catalog, tags, parameters, race_counts=None
     angles = [angles[i] for i in order]
 
     size_rng = make_rng(seed, "districts", "sizes")
-    adults = apportion(population, {i: size_rng.uniform(*SIZE_SPREAD) for i in range(n)})
+    shares = {i: size_rng.uniform(*SIZE_SPREAD) for i in range(n)}
+    # A racial quarter is as large as the share of its race that lives there.
+    quarters = {}
+    for slug, race in types:
+        if race:
+            quarters[race] = quarters.get(race, 0) + 1
+    if quarters and race_counts:
+        living_in = quarter_share(parameters.get("segregation", 50))
+        average = population / n
+        for i, (_slug, race) in enumerate(types):
+            if race:
+                shares[i] = max(0.2, race_counts.get(race, 0) * living_in / quarters[race] / average)
+    adults = apportion(population, shares)
     wealth_rng = make_rng(seed, "districts", "wealth")
     wealth = [district_wealth(wealth_rng, catalog[slug], parameters.get("wealth", 50)) for slug, _r in types]
     names = district_names(make_rng(seed, "districts", "names"), types, rings, angles, catalog,

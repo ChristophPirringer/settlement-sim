@@ -71,6 +71,8 @@ BUSINESS_OPTIONAL = ["fortune", "name"]
 # Written for reading only, ignored on import: where it was (district
 # number and name, street). An imported business has no district.
 BUSINESS_PLACE = ["district", "street"]
+# The same for people: their district and household number.
+PEOPLE_PLACE = ["district", "household"]
 ROLE_COLUMNS = ["role", "seat", "holder", "vacancy", "predecessor"]
 ROLE_OPTIONAL = ["guild"]
 STOCK_COLUMNS = ["business", "name", "description", "tier", "kind", "unit", "price_cp", "quantity",
@@ -137,19 +139,23 @@ def person_row(person, numbers):
         "personality": person.personality.slug if person.personality else "",
         "relationships": json.dumps([[numbers[r.other_id], r.category, r.source]
                                      for r in person.relationships.all() if r.other_id in numbers]),
+        "district": f"{person.district.number} {person.district.name}" if person.district else "",
+        "household": person.household or "",
     }
 
 
 def _people(queryset):
     return list(queryset.select_related(
-        "race", "character_class", "deity", "profession", "personality", "workplace__business_type")
+        "race", "character_class", "deity", "profession", "personality", "workplace__business_type",
+        "district")
         .prefetch_related("relationships").order_by("index"))
 
 
 def people_csv(queryset):
     people = _people(queryset)
     numbers = {person.pk: person.number for person in people}
-    return _csv(PEOPLE_COLUMNS + PEOPLE_OPTIONAL, [person_row(person, numbers) for person in people])
+    return _csv(PEOPLE_COLUMNS + PEOPLE_OPTIONAL + PEOPLE_PLACE,
+                [person_row(person, numbers) for person in people])
 
 
 def businesses_csv(businesses):

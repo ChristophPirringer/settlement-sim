@@ -46,5 +46,21 @@
   {% else %}
     <p class="muted">{% trans "None." %}</p>
   {% endif %}
-  <p class="muted">{% trans "Its residents follow in the next step." %}</p>
+  <h2>{% trans "Residents" %}</h2>
+  {% if residents %}
+    <p>{% blocktrans with adults=residents.adults households=residents.households children=residents.children %}{{ adults }} inhabitants in {{ households }} households, with {{ children }} children.{% endblocktrans %}
+      <a href="{% url 'world:person_list' settlement.pk %}?district={{ district.number }}#inhabitants">{% trans "List them" %}</a></p>
+    <table class="compact">
+      <thead><tr><th>{% trans "Race" %}</th><th class="number">{% trans "People" %}</th><th class="number">%</th></tr></thead>
+      <tbody>
+        {% for slug, name, count, percent in residents.races %}
+          <tr><td>{{ name }}</td><td class="number"><a href="{% url 'world:person_list' settlement.pk %}?district={{ district.number }}&amp;race={{ slug }}#inhabitants">{{ count }}</a></td><td class="number">{{ percent }}</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  {% elif has_people %}
+    <p class="muted">{% trans "Nobody here: the people were generated before districts had residents. Generate them again to settle them." %}</p>
+  {% else %}
+    <p class="muted">{% trans "Residents settle here when the people are generated: by wealth, with some noise, near their work, and by race as the segregation slider says." %}</p>
+  {% endif %}
 {% endblock %}

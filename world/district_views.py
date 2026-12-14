@@ -5,6 +5,7 @@ from urllib.parse import urlencode
 
 from django.contrib.auth.decorators import login_required
 from django.core.paginator import Paginator
+from django.db.models import Count
 from django.http import Http404
 from django.shortcuts import get_object_or_404, render
 from django.utils.translation import gettext as _
@@ -12,7 +13,7 @@ from django.utils.translation import gettext as _
 from rules.models import BusinessType, DistrictType
 
 from .districts import ensure_districts
-from .models import District, Settlement
+from .models import District, Person, Presence, Settlement
 
 DISTRICTS_PER_PAGE = 100
 
@@ -85,7 +86,18 @@ def district_detail(request, pk, number):
             groups.setdefault(types[slug].get_trade_group_display(), []).append((types[slug], count))
     trades = sorted(((label, sorted(rows, key=lambda row: (-row[1], row[0].name)), sum(n for _t, n in rows))
                      for label, rows in groups.items()), key=lambda group: (-group[2], group[0]))
+    # Who lives there (step 3): inhabitants by race, households, children.
+    residents = Person.records.filter(district=district, presence=Presence.RESIDENT)
+    children = Person.records.filter(district=district, presence=Presence.CHILD).count()
+    race_mix = list(residents.order_by().values_list("race__slug", "race__name").annotate(n=Count("id"))
+                    .order_by("-n", "race__name"))
+    total = sum(n for _s, _name, n in race_mix)
     return render(request, "world/district_detail.html", {
+        "residents": {
+            "adults": total, "children": children,
+            "households": residents.order_by().values("household").distinct().count(),
+            "races": [(slug, name, n, round(100 * n / total)) for slug, name, n in race_mix],
+        } if total else None,
         "settlement": settlement, "district": district, "neighbours": neighbours,
         "share": round(100 * district.adults / settlement.population, 1),
         "trades": trades, "streets": district.streets.select_related("business_type").order_by("-count", "name"),

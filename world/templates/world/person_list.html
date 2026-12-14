@@ -163,9 +163,10 @@
             <td class="number">{% if person.character_class %}{{ person.level }}{% else %}—{% endif %}</td>
             <td class="number">{{ person.age }}</td>
             <td>{{ person.profession.name|default:"—" }}</td>
+            {% if has_districts %}<td>{% if person.district %}<a href="?district={{ person.district.number }}#inhabitants">{{ person.district.name }}</a>{% else %}—{% endif %}</td>{% endif %}
           </tr>
         {% empty %}
-          <tr><td colspan="6" class="muted">{% trans "Nobody here fits." %}</td></tr>
+          <tr><td colspan="{{ columns|length }}" class="muted">{% trans "Nobody here fits." %}</td></tr>
         {% endfor %}
       </tbody>
     </table>

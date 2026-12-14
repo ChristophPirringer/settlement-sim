@@ -1680,7 +1680,7 @@ Steps:
    - Rules editor: `requirements` and `next_classes` are editable on every
      class, with help texts.
 
-## Districts (decided with the user 2026-12-14; step 1 built)
+## Districts (decided with the user 2026-12-14; steps 1-3 built)
 A settlement from small town up (901 adults and more) is divided into
 districts of varying types and wealth. Its businesses and inhabitants each
 belong to one. The districts are also what the town map (next section) lays
@@ -1759,15 +1759,21 @@ dyers, butchers, smelters, lime kilns, soapmakers, charcoal burners).
 
 ### Drawing the districts
 `engine/districts.py`, pure Python, `make_rng(seed, "districts")`.
-1. Required first: a market (the centre); a castle where the tags or sliders
-   ask for one; docks where there is water; at least one craft quarter.
-2. Racial quarters: a race (not the largest) whose share is at least 5% gets
-   its own quarter when the segregation slider is above 60. The higher the
-   slider, the larger the share of that race that lives there (see
-   "Inhabitants"). A quarter is about the size of that share; a large
-   minority in a large city gets several.
-3. The rest by weight (`share` x rule weights), within `max_count`.
-4. Wealth: the type's typical wealth, shifted by the settlement's wealth
+1. Required first: the market (the centre).
+2. Racial quarters, right after the market, so that a small town of two or
+   three districts still has room for one: a race (not the largest) whose
+   share is at least 5% gets its own quarter when the segregation slider is
+   above 60 and it has at least half an average district of adults. The
+   share of the race that lives in its quarters is
+   `quarter_share(s) = 0.5 + 0.5 x (s - 60) / 40` (s = segregation, 0-100;
+   0.5 at 60, 1 at 100). Quarters: round(adults of the race / average
+   district), at least one; each is sized to hold its part of that share
+   (race adults x quarter_share / quarters, at least 0.2 of an average
+   district).
+3. The other required types: a castle where the tags or sliders ask for one;
+   docks where there is water; at least one craft quarter.
+4. The rest by weight (`share` x rule weights), within `max_count`.
+5. Wealth: the type's typical wealth, shifted by the settlement's wealth
    slider ((slider - 50) / 2), plus gauss noise with the type's spread;
    0-100.
 
@@ -1848,28 +1854,51 @@ district; the district list counts the businesses. businesses.csv gains
 business has no district).
 
 ### Inhabitants: households, wealth and race
-Only when the people are generated (step 10c, after jobs and wealth).
-- Households: a couple and their children living here, otherwise one person
-  alone, plus a widowed parent living with a grown child (60%). They are
-  placed together. `Person.household` (a number per settlement).
-- Owners live at their business (medieval shop-houses), so their household
-  is in the business's district. Staff live in the same district (60%) or
-  a neighbouring one (30%), unless their own household is already placed.
-- Everyone else, household by household, in seeded order:
-  score = wealth fit x race fit x room left.
+Only when the people are generated, after jobs, wealth and the businesses'
+districts (`plan_homes` in `world/generation.py`, `engine/households.py`).
+- Households (`form_households`): a married couple and their children living
+  here; everyone else alone. A widowed inhabitant moves in with a married
+  grown child here (60%, `WIDOW_JOINS`). Courting couples keep two
+  households. `Person.household` is a number per settlement, for children
+  too; relatives elsewhere and the dead have none.
+- A household's race is that of the adult with the highest Charisma (a mixed
+  couple goes with the spouse with more say); its wealth is the sum of its
+  adults' wealth.
+- Order (`place_households`, `make_rng(seed, "households")`): a seeded
+  shuffle, then households of a race with a quarter first (so the quarter is
+  theirs before others fill it), then owners, then staff, then the rest.
+- Racial quarter: a household of a race with a quarter lives in one of them
+  with the chance `quarter_share(s)` (the share the quarters were sized
+  for), chosen by room left. A first version only pulled them there by
+  weight; wealth fit outweighed the pull, and a halfling quarter at
+  segregation 95 was 42% halfling. Now it is about 77% (the rest: owners
+  whose shop lies there, staff and mixed households).
+- Owners live at their business (medieval shop-houses): the household lives
+  in the district of a business one of its adults owns. Staff live in their
+  workplace's district (60%) or a neighbouring one (30%); segregation
+  loosens this: x(1 - 0.6 x s/100).
+- Everyone else: score = (wealth fit + 0.02) x race fit x quarter x room.
   - Wealth fit: the household's wealth rank in the settlement (0-1, plus
-    gauss noise 0.15) against the district's wealth rank: exp(-(gap / 0.2)^2).
-    District wealth only sorts people. It never changes anyone's wealth
-    (decided with the user).
-  - Race fit: from the segregation slider s (0-100): 1 + 3 x s/100 x the
-    share of the household's race already placed there, and for its own
-    racial quarter x(1 + 4 x s/100). At 0 race plays no part. At 100 most
-    minorities live in their quarter. Placement one by one makes enclaves on
-    its own. A mixed couple goes with the spouse with the higher Charisma.
-  - Room left: a district stops taking people when it is full (its adult
-    count).
+    gauss noise 0.15) against the district's wealth rank:
+    exp(-(gap / 0.2)^2). District wealth only sorts people. It never changes
+    anyone's wealth (decided with the user).
+  - Race fit (like draws like): (local share of the race / its share in
+    town) ^ (2 x s/100). The local share counts 100 adults of the town's mix
+    as already there (`ENCLAVE_PRIOR`), so one early household does not make
+    an enclave. At s = 0 race plays no part.
+  - Quarter: x(1 + 4 x s/100) for its own race's quarter, x max(0.02,
+    1 - 0.9 x s/100) for another race's.
+  - Room: room left / the district's planned adults; full districts take
+    nobody. If all are full, the one with the most room left.
+- After placement, `District.adults` is set to the residents actually
+  there (planned sizes are targets: owners and staff may overfill one).
 - Homogeneity still decides the overall race mix. Segregation only decides
   how it is spread.
+- Example (9,000 adults, river, homogeneity 40): at segregation 20 every
+  district is about 16-20% halfling; at 95 Halfling Row is 77% halfling and
+  the others under 5%. Median wealth by district follows district wealth
+  (110-120 gp in the market, 85-100 gp in the poorer quarters).
+- Numbers are provisional (mine).
 
 ### Storing and pages
 - `world.District`: settlement, number, type, name, ring, angle, wealth,
@@ -1878,9 +1907,14 @@ Only when the people are generated (step 10c, after jobs and wealth).
 - `Business.district`, `Business.street`; `Person.district`,
   `Person.household`.
 - Pages: a districts list on the settlement page; a district page (type,
-  wealth, ring, neighbours, race mix, streets, businesses, residents). The
-  people and business lists gain a district column and filter.
-- Export: people.csv and businesses.csv gain "district".
+  wealth, ring, neighbours, streets, businesses by trade group, residents:
+  inhabitants, households, children, race mix with links). The people list
+  has a sortable district column and `?district=`; the business list a
+  "Where" column and `?district=`. A person page shows "Lives in" and the
+  household's other members.
+- Export: people.csv gains "district" (number and name) and "household";
+  businesses.csv "district" and "street". For reading only; ignored on
+  import (an imported settlement has no districts for its people).
 - Hand edits (later step): rename a district or street; move a business or
   a household to another district.
 - `GENERATION_VERSION` rises. The district plan is part of the fingerprint
@@ -1903,6 +1937,7 @@ Only when the people are generated (step 10c, after jobs and wealth).
 2. Businesses in districts: clustering, streets. Status: done;
    `GENERATION_VERSION` 31, migrations rules 0037, world 0030.
 3. Households and inhabitants: wealth, race, segregation, racial quarters.
+   Status: done; `GENERATION_VERSION` 32, migration world 0031.
 4. Hand edits.
 
 ## Town map (plan)

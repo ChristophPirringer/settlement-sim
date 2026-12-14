@@ -20,6 +20,8 @@
       <dt>{% trans "Race" %}</dt><dd>{{ person.race.name }}</dd>
       <dt>{% trans "Sex" %}</dt><dd>{{ person.get_sex_display }}</dd>
       <dt>{% trans "Status" %}</dt><dd>{{ status }} <span class="muted">({{ person.get_age_group_display }})</span></dd>
+      {% if person.district %}<dt>{% trans "Lives in" %}</dt><dd><a href="{% url 'world:district_detail' settlement.pk person.district.number %}">{{ person.district.name }}</a> <span class="muted">({{ person.district.district_type.name }})</span></dd>{% endif %}
+      {% if person.household %}<dt>{% trans "Household" %}</dt><dd>{% for other in household %}<a href="{% url 'world:person_detail' settlement.pk other.number %}">{{ other.full_name }}</a>{% if not forloop.last %}, {% endif %}{% empty %}<span class="muted">{% trans "lives alone" %}</span>{% endfor %}</dd>{% endif %}
       {% if person.is_resident %}
         <dt>{% trans "Class" %}</dt><dd>{% if person.character_class %}{% for cls, levels in person.class_steps %}<a href="{% url 'rules:class_detail' cls.slug %}">{{ cls.name }}</a> {{ levels }}{% if not forloop.last %} / {% endif %}{% endfor %}{% if person.is_multiclass %} <span class="muted">({% blocktrans with level=person.level %}character level {{ level }}{% endblocktrans %})</span>{% endif %}{% else %}—{% endif %}</dd>
         {% if person.is_multiclass %}<dt>{% trans "Class path" %}</dt><dd>{% for name, levels in person.class_path_named %}{{ name }} {{ levels }}{% if not forloop.last %} → {% endif %}{% endfor %}</dd>{% endif %}

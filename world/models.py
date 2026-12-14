@@ -330,6 +330,13 @@ class Person(models.Model):
     workplace = models.ForeignKey(
         "Business", null=True, blank=True, on_delete=models.SET_NULL, related_name="staff")
 
+    # Where they live (engine/households.py): their household (a number per
+    # settlement; children living here share their parents') and its
+    # district. Empty below small town, for relatives elsewhere and the dead.
+    household = models.PositiveIntegerField(null=True, blank=True)
+    district = models.ForeignKey(
+        "District", null=True, blank=True, on_delete=models.SET_NULL, related_name="residents")
+
     # Changed by hand on the character sheet (world/sheet.py). Generating the
     # settlement's people again asks first, because it replaces them.
     edited = models.BooleanField(default=False)

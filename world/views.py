@@ -225,6 +225,7 @@ PEOPLE_SORTS = {
     "level": ("level", "character_class__name"),
     "age": ("age",),
     "profession": ("profession__name",),
+    "district": ("district__number",),
 }
 
 
@@ -246,6 +247,7 @@ PEOPLE_FILTERS = {
     "marital": ("marital_status", gettext_lazy("Marital status")),
     "deity": ("deity__slug", gettext_lazy("Deity")),
     "profession": ("profession__slug", gettext_lazy("Profession")),
+    "district": ("district__number", gettext_lazy("District")),
 }
 
 
@@ -280,8 +282,8 @@ def filter_people(people, filters):
         field = PEOPLE_FILTERS[key][0]
         if value == "none":
             people = people.filter(**{field.split("__")[0] + "__isnull": True})
-        elif key == "level":
-            people = people.filter(level=int(value)) if value.isdigit() else people.none()
+        elif key in ("level", "district"):
+            people = people.filter(**{field: int(value)}) if value.isdigit() else people.none()
         elif key == "class" and value in prestige_slugs():
             # A prestige class is never the starting class: look in the paths.
             people = people.filter(class_levels__icontains=f'"class": "{value}"')
@@ -300,6 +302,7 @@ def filter_labels(settlement, filters):
             "profession__slug", "profession__name")),
         "age": dict(AgeGroup.choices), "sex": dict(Sex.choices),
         "marital": dict(MaritalStatus.choices),
+        "district": {str(n): name for n, name in settlement.districts.values_list("number", "name")},
     }
     labels = []
     for key, value in filters.items():
@@ -323,7 +326,7 @@ def person_list(request, pk):
         sort = ""
     filters = people_filters(request)
     people = filter_people(
-        settlement.people.select_related("race", "character_class", "profession"), filters)
+        settlement.people.select_related("race", "character_class", "profession", "district"), filters)
     if sort:
         descending = sort.startswith("-")
         order = [F(field).desc(nulls_last=True) if descending else F(field).asc(nulls_last=True)
@@ -354,9 +357,11 @@ def person_list(request, pk):
         "sort": sort,
         "filter_query": filter_query,
         "filter_labels": filter_labels(settlement, filters),
+        "has_districts": settlement.districts.exists(),
         "columns": [(key, label, sort_link(key, sort)) for key, label in (
             ("name", _("Name")), ("race", _("Race")), ("class", _("Class")),
-            ("level", _("Level")), ("age", _("Age")), ("profession", _("Profession")))],
+            ("level", _("Level")), ("age", _("Age")), ("profession", _("Profession")))]
+            + ([("district", _("District"), sort_link("district", sort))] if settlement.districts.exists() else []),
         "race_summary": by_name(counted("race__slug", "race__name")),
         # People generated before classes existed have no class: shown as a dash.
         "class_summary": by_name(counted("character_class__slug", "character_class__name")),
@@ -434,7 +439,7 @@ def person_detail(request, pk, number):
     person = get_object_or_404(
         records.select_related(
             "character_class", "profession", "deity", "partner", "mother", "father",
-            "workplace__business_type", "workplace__deity"),
+            "workplace__business_type", "workplace__deity", "district__district_type"),
         index=number - 1,
     )
     person.settlement = settlement
@@ -467,6 +472,10 @@ def person_detail(request, pk, number):
     family += [_relative("grandchild", grandchild) for grandchild in records.filter(
         Q(mother__in=children) | Q(father__in=children)).order_by("index")]
 
+    # The others under the same roof: children and inhabitants alike.
+    household = list(records.filter(household=person.household).exclude(pk=person.pk).order_by("index")
+                     ) if person.household else []
+
     sheet = character_sheet(person)
     castings = []
     if sheet:
@@ -479,7 +488,7 @@ def person_detail(request, pk, number):
                     for entry, table in zip(casting_entries(person.spellcasting), tables)]
 
     return render(request, "world/person_detail.html", {
-        "settlement": settlement, "person": person, "family": family,
+        "settlement": settlement, "person": person, "family": family, "household": household,
         "sheet": sheet, "status": life_status(person),
         "could_have_familiar": bool(person.is_resident and person.character_class
                                     and familiar_master(class_totals(person.class_path))),

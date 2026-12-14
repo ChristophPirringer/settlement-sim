@@ -40,6 +40,7 @@ from engine.people import age_group_counts, age_group_order, person_traits, race
 from engine.personality import choose_personality
 from engine.rng import make_rng
 from engine.wealth import roll_wealth
+from engine.households import form_households, place_households
 from engine.guilds import active_guilds, choose_masters, guild_of_types
 from engine.resources import needs_and_surplus, price_rules
 from engine.stock import business_fortune, stock_for
@@ -56,7 +57,7 @@ from .details import DETAIL_FIELDS, DetailContext, person_details
 from .districts import place_rows, store_districts
 from .relationships import make_relationships, society
 from .models import (
-    Business, MaritalStatus, Office, Person, Presence, Settlement, StockEntry, Vacancy, stored_spellcasting,
+    Business, District, MaritalStatus, Office, Person, Presence, Settlement, StockEntry, Vacancy, stored_spellcasting,
 )
 from .previews import (
     business_rows, class_counts, faith_counts, highest_levels, holy_site_rows, race_counts, resource_catalog,
@@ -73,7 +74,7 @@ GENERATION_LIMIT = 10_000
 # Raise this number whenever a change to the engine makes the people of
 # existing settlements different. Their stored fingerprints then no longer
 # match, and the page marks them as outdated.
-GENERATION_VERSION = 31
+GENERATION_VERSION = 32
 
 
 class GenerationError(Exception):
@@ -544,6 +545,11 @@ def generate_people(settlement, progress=None):
         # business can be placed in one; made again with every generation.
         district_rows, street_rows = store_districts(settlement, Counter(slug for slug, _n in businesses))
         places = place_rows(seed, businesses, district_rows, street_rows)
+        # Step 17: households and where they live (engine/households.py).
+        homes = plan_homes(settlement, traits, marital, families, ability_scores, wealth_of, owners, jobs,
+                           places, district_rows)
+        for index, (household, district) in homes.items():
+            fields[index].update(household=household, district=district)
         stored = {}
         new_businesses = []
         names = plan_business_names(settlement, businesses, owners, fields, families)
@@ -564,6 +570,13 @@ def generate_people(settlement, progress=None):
                        **{field: row[field] for field in STOCK_FIELDS})
             for key, rows in stock.items() for position, row in enumerate(rows)
         ], batch_size=2000)
+
+        # With people, a district's adults are those who live there.
+        lived = Counter(district.number for index, (_h, district) in homes.items()
+                        if district is not None and index < len(traits))
+        for number, district in district_rows.items():
+            district.adults = lived.get(number, 0)
+        District.objects.bulk_update(district_rows.values(), ["adults"], batch_size=1000)
 
         saved = {}
         for level in sorted(generations):
@@ -618,6 +631,53 @@ def generate_people(settlement, progress=None):
     settlement.people_fingerprint = fingerprint
     report(1, _("Done"))
     return len(traits)
+
+
+def plan_homes(settlement, traits, marital, families, ability_scores, wealth_of, owners, jobs, places,
+               district_rows):
+    """Households and their districts (engine/households.py): {person index:
+    (household number, District or None)} for every inhabitant and every
+    child living here. Married couples share a household with their
+    children; a widowed parent may live with a married child. Below small
+    town (no districts) everyone still has a household."""
+    seed = settlement.seed
+    residents = range(len(traits))
+    spouse = {index: marital[index][1] for index in residents
+              if marital[index][0] == MaritalStatus.MARRIED and marital[index][1] is not None
+              and marital[index][1] < len(traits)}
+    parents = {index: [p for p in (families.mother.get(index), families.father.get(index))
+                       if p is not None and p < len(traits)] for index in residents}
+    children_here = {}
+    for index, presence, *_rest in families.records:
+        if presence == Presence.CHILD:
+            for parent in (families.mother.get(index), families.father.get(index)):
+                if parent is not None and parent < len(traits):
+                    children_here.setdefault(parent, []).append(index)
+    widowed = [index for index in residents if marital[index][0] == MaritalStatus.WIDOWED]
+    households = form_households(residents, spouse, parents, children_here, widowed,
+                                 make_rng(seed, "households", "widows"))
+
+    owned = {}
+    for key, index in owners.items():
+        if key in places:
+            owned.setdefault(index, places[key][0].number)
+    info = []
+    for members in households:
+        adults = [m for m in members if m < len(traits)]
+        # A mixed couple counts as the race of the spouse with more say.
+        head = max(adults, key=lambda m: (ability_scores[m]["cha"], -m))
+        work = next((places[jobs[m][0]][0].number for m in adults if m in jobs and jobs[m][0] in places), None)
+        info.append({"wealth": sum(wealth_of[m] for m in adults), "race": traits[head][0], "adults": len(adults),
+                     "owner_of": next((owned[m] for m in adults if m in owned), None), "works_in": work})
+    districts = [{"number": d.number, "wealth": d.wealth, "adults": d.adults, "neighbours": d.neighbours,
+                  "race": d.race.slug if d.race_id else None} for d in district_rows.values()]
+    numbers = place_households(seed, households, districts, info,
+                               settlement.effective_parameters["segregation"])
+    homes = {}
+    for number, (members, district) in enumerate(zip(households, numbers), 1):
+        for member in members:
+            homes[member] = (number, district_rows.get(district) if district is not None else None)
+    return homes
 
 
 def plan_business_names(settlement, businesses, owners, fields, families):
