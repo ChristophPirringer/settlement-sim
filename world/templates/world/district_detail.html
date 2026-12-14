@@ -7,6 +7,7 @@
   <p><a href="{% url 'world:district_list' settlement.pk %}">&larr; {% trans "Districts of" %} {{ settlement.name }}</a></p>
   <h1>{{ district.name }}</h1>
   <p class="muted">{{ district.district_type.name }}{% if district.race %} ({{ district.race.name }}){% endif %} &middot; {% trans "district" %} {{ district.number }} {% trans "of" %} {{ settlement.name }}</p>
+  <p><a href="{% url 'world:district_edit' settlement.pk district.number %}">{% trans "Rename the district or its streets" %}</a>{% if district.edited %} <span class="muted">({% trans "renamed by hand" %})</span>{% endif %}</p>
   <p>{{ district.district_type.description }}</p>
   <dl class="facts">
     <dt>{% trans "Type" %}</dt><dd><a href="{% url 'rules:district_type_detail' district.district_type.slug %}">{{ district.district_type.name }}</a>{% if district.race %}: <a href="{% url 'rules:race_detail' district.race.slug %}">{{ district.race.name }}</a>{% endif %}</dd>

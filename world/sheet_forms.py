@@ -7,7 +7,7 @@ from rules.models import (
     Race, Spell,
 )
 
-from .models import Business, Office, Person, Relationship, Vacancy
+from .models import Business, District, Office, Person, Relationship, Street, Vacancy
 
 # How a feat was gained; "manual" for feats added on the sheet.
 FEAT_SOURCE_CHOICES = [
@@ -231,7 +231,9 @@ class BusinessForm(forms.ModelForm):
 
     class Meta:
         model = Business
-        fields = ["name", "business_type", "owner", "deity", "fortune"]
+        fields = ["name", "business_type", "owner", "deity", "fortune", "district", "street"]
+        labels = {"district": _("District"), "street": _("Street")}
+        help_texts = {"street": _("A street of its trade in that district, or none: elsewhere in the district.")}
 
     def clean_fortune(self):
         value = self.cleaned_data.get("fortune")
@@ -248,6 +250,27 @@ class BusinessForm(forms.ModelForm):
         self.fields["staff"].initial = list(self.instance.staff.values_list("pk", flat=True))
         self.fields["deity"].queryset = Deity.objects.filter(is_active=True) | Deity.objects.filter(
             pk=self.instance.deity_id)
+        districts = self.instance.settlement.districts.select_related("district_type")
+        # Left out of a form: the place stays as it is.
+        if districts.exists() and not (self.is_bound and "district" not in self.data):
+            self.fields["district"].queryset = districts
+            self.fields["district"].label_from_instance = lambda d: f"{d.name} ({d.district_type.name})"
+            self.fields["street"].queryset = Street.objects.filter(
+                district__settlement=self.instance.settlement).select_related("district", "business_type")
+            self.fields["street"].label_from_instance = (
+                lambda s: f"{s.name} ({s.business_type.name}, {s.district.name})")
+        else:
+            del self.fields["district"], self.fields["street"]
+
+    def clean(self):
+        cleaned = super().clean()
+        street = cleaned.get("street")
+        if street:
+            if street.district_id != getattr(cleaned.get("district"), "pk", None):
+                self.add_error("street", _("This street lies in another district."))
+            elif street.business_type_id != getattr(cleaned.get("business_type"), "pk", None):
+                self.add_error("street", _("This street is for another trade."))
+        return cleaned
 
 
 class OfficeForm(forms.ModelForm):
@@ -274,3 +297,51 @@ class OfficeForm(forms.ModelForm):
         if data.get("vacancy") != Vacancy.DIED:
             self.instance.predecessor = None
         return data
+
+
+class DistrictForm(forms.Form):
+    """A district's name and the names of its streets (one field each,
+    "street-<pk>"). Names stay unique within the settlement."""
+    name = forms.CharField(label=_("Name"), max_length=120)
+
+    def __init__(self, *args, district, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.district = district
+        self.fields["name"].initial = district.name
+        self.streets = list(district.streets.select_related("business_type").order_by("-count", "name"))
+        for street in self.streets:
+            self.fields[f"street-{street.pk}"] = forms.CharField(
+                label=street.business_type.name, max_length=120, initial=street.name, required=False)
+
+    def street_fields(self):
+        return [(street, self[f"street-{street.pk}"]) for street in self.streets]
+
+    def clean_name(self):
+        name = self.cleaned_data["name"].strip()
+        if self.district.settlement.districts.exclude(pk=self.district.pk).filter(name=name).exists():
+            raise forms.ValidationError(_("Another district already has this name."))
+        return name
+
+    def clean(self):
+        cleaned = super().clean()
+        mine = {street.pk for street in self.streets}
+        taken = set(Street.objects.filter(district__settlement=self.district.settlement)
+                    .exclude(pk__in=mine).values_list("name", flat=True))
+        seen = set()
+        for street in self.streets:
+            key = f"street-{street.pk}"
+            name = (cleaned.get(key) or "").strip() or street.name  # empty: as it was
+            if name in taken or name in seen:
+                self.add_error(key, _("Another street already has this name."))
+            seen.add(name)
+            cleaned[key] = name
+        return cleaned
+
+
+class MoveHouseholdForm(forms.Form):
+    district = forms.ModelChoiceField(label=_("Move the household to"), queryset=District.objects.none())
+
+    def __init__(self, *args, settlement, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["district"].queryset = settlement.districts.select_related("district_type")
+        self.fields["district"].label_from_instance = lambda d: f"{d.name} ({d.district_type.name})"

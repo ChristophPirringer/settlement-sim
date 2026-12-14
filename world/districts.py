@@ -115,18 +115,36 @@ def store_districts(settlement, type_counts=None):
     trades = {t.slug: t for t in BusinessType.objects.filter(slug__in={slug for _n, slug in street_plan})}
     fingerprint = districts_fingerprint(settlement, type_counts)
     with transaction.atomic():
+        # Names given by hand stay where the district is still the same: the
+        # same number, type and race (a street: the same trade there too).
+        renamed = {(number, type_id, race_id): name for number, type_id, race_id, name in
+                   settlement.districts.filter(edited=True).values_list(
+                       "number", "district_type_id", "race_id", "name")}
+        renamed_streets = {(number, type_id, race_id, trade): name
+                           for number, type_id, race_id, trade, name in Street.objects.filter(
+                               district__settlement=settlement, edited=True).values_list(
+                               "district__number", "district__district_type_id", "district__race_id",
+                               "business_type__slug", "name")}
         settlement.districts.all().delete()
-        rows = District.objects.bulk_create([
-            District(settlement=settlement, number=d["number"], district_type=types[d["type"]],
-                     race=races.get(d["race"]), name=d["name"], ring=d["ring"], angle=d["angle"],
-                     wealth=d["wealth"], adults=d["adults"], neighbours=d["neighbours"],
-                     businesses=d.get("businesses", {}))
-            for d in planned
-        ], batch_size=1000)
+        rows = []
+        for d in planned:
+            key = (d["number"], types[d["type"]].pk, races[d["race"]].pk if d["race"] else None)
+            rows.append(District(
+                settlement=settlement, number=d["number"], district_type=types[d["type"]],
+                race=races.get(d["race"]), name=renamed.get(key, d["name"]), edited=key in renamed,
+                ring=d["ring"], angle=d["angle"], wealth=d["wealth"], adults=d["adults"],
+                neighbours=d["neighbours"], businesses=d.get("businesses", {})))
+        rows = District.objects.bulk_create(rows, batch_size=1000)
         by_number = {row.number: row for row in rows}
+
+        def street(number, slug, name, on):
+            district = by_number[number]
+            kept = renamed_streets.get((number, district.district_type_id, district.race_id, slug))
+            return Street(district=district, business_type=trades[slug], name=kept or name, count=on,
+                          edited=kept is not None)
+
         streets = Street.objects.bulk_create([
-            Street(district=by_number[number], business_type=trades[slug], name=name, count=on)
-            for (number, slug), (name, on) in sorted(street_plan.items())
+            street(number, slug, name, on) for (number, slug), (name, on) in sorted(street_plan.items())
         ], batch_size=1000)
         # update() instead of save(), so "last changed" does not move.
         Settlement.objects.filter(pk=settlement.pk).update(districts_fingerprint=fingerprint, layout=layout)
@@ -168,3 +186,33 @@ def ensure_districts(settlement):
     type_counts = business_type_counts(settlement)
     if settlement.districts_fingerprint != districts_fingerprint(settlement, type_counts):
         store_districts(settlement, type_counts)
+
+
+def recount(settlement, numbers=None):
+    """After a hand edit: set the adults, business counts and street counts
+    of the given districts (default: all) from who and what is actually
+    there. Only for settlements with people; without them the counts are the
+    plan."""
+    from .models import Business, Person, Presence
+
+    districts = settlement.districts.all()
+    if numbers is not None:
+        districts = districts.filter(number__in=numbers)
+    districts = list(districts)
+    ids = [d.pk for d in districts]
+    adults = dict(Person.records.filter(district_id__in=ids, presence=Presence.RESIDENT).order_by()
+                  .values_list("district_id").annotate(n=Count("id")))
+    counts = {}
+    for district_id, slug, n in (Business.objects.filter(district_id__in=ids).order_by()
+                                 .values_list("district_id", "business_type__slug").annotate(n=Count("id"))):
+        counts.setdefault(district_id, {})[slug] = n
+    for district in districts:
+        district.adults = adults.get(district.pk, 0)
+        district.businesses = dict(sorted(counts.get(district.pk, {}).items()))
+    District.objects.bulk_update(districts, ["adults", "businesses"])
+    on = dict(Business.objects.filter(street__district_id__in=ids).order_by()
+              .values_list("street_id").annotate(n=Count("id")))
+    streets = list(Street.objects.filter(district_id__in=ids))
+    for row in streets:
+        row.count = on.get(row.pk, 0)
+    Street.objects.bulk_update(streets, ["count"])

@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% load i18n %}
+
+{% block title %}{% trans "Edit" %} {{ district.name }} | {{ settlement.name }} | Settlement Simulator{% endblock %}
+
+{% block content %}
+  <p><a href="{% url 'world:district_detail' settlement.pk district.number %}">&larr; {{ district.name }}</a></p>
+  <h1>{% trans "Edit" %} {{ district.name }}</h1>
+  <p class="muted">{{ district.district_type.name }} &middot; {% trans "district" %} {{ district.number }} {% trans "of" %} {{ settlement.name }}</p>
+  <form method="post">
+    {% csrf_token %}
+    {{ form.non_field_errors }}
+    <div class="field">{{ form.name.as_field_group }}</div>
+    {% with streets=form.street_fields %}
+      {% if streets %}
+        <h2>{% trans "Streets" %}</h2>
+        {% for street, field in streets %}
+          <div class="field">{{ field.as_field_group }}</div>
+        {% endfor %}
+      {% endif %}
+    {% endwith %}
+    <p class="muted">{% trans "Names given here are kept when the districts are made again (after the settlement changes, or when the people are generated again), as long as the district keeps its number and type. To move a business, edit the business; to move a household, use the person's page." %}</p>
+    <p class="actions">
+      <button type="submit">{% trans "Save" %}</button>
+      <a href="{% url 'world:district_detail' settlement.pk district.number %}">{% trans "Cancel" %}</a>
+    </p>
+  </form>
+{% endblock %}

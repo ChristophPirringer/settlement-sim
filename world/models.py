@@ -512,6 +512,8 @@ class Street(models.Model):
     name = models.CharField(max_length=120)
     # How many businesses of the trade lie along it.
     count = models.PositiveIntegerField(default=0)
+    # Renamed by hand: the name is kept when the districts are made again.
+    edited = models.BooleanField(default=False)
 
     class Meta:
         ordering = ["name"]

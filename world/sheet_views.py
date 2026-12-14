@@ -12,6 +12,7 @@ from django.db.models import Max
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils.translation import gettext as _
 
+from .districts import recount
 from .models import Business, Person, Relationship, Settlement
 from .relationships import society
 from .sheet import prepare, recompute, sheet_warnings
@@ -161,6 +162,7 @@ def business_edit(request, pk, business_id):
     business = get_object_or_404(Business, pk=business_id, settlement=settlement)
     if request.method == "POST":
         old_type = business.business_type_id
+        old_district = business.district.number if business.district else None
         form = BusinessForm(request.POST, instance=business)
         if form.is_valid():
             with transaction.atomic():
@@ -180,6 +182,11 @@ def business_edit(request, pk, business_id):
                     person.workplace = None
                     person.save(update_fields=["workplace"])
                 Person.objects.filter(pk__in=[p.pk for p in staff]).update(workplace=business)
+                # The district counts follow (a move, or a new type).
+                numbers = {n for n in (old_district, business.district.number if business.district else None)
+                           if n is not None}
+                if numbers:
+                    recount(settlement, numbers)
             messages.success(request, _("%(business)s saved.") % {"business": business})
             return redirect("world:business_list", pk=settlement.pk)
     else:

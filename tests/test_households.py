@@ -154,3 +154,96 @@ def test_the_export_says_where_people_live(town, client):
     data = client.get(reverse("world:people_export", args=[town.pk])).content.decode("utf-8-sig")
     rows = list(csv.DictReader(io.StringIO(data)))
     assert rows[0]["district"] and rows[0]["household"]
+
+
+# --- step 4: hand edits -----------------------------------------------------------------
+
+def test_renaming_a_district_and_its_streets(town, client):
+    from world.districts import store_districts
+
+    client.force_login(town.owner)
+    district = town.districts.filter(streets__isnull=False).distinct().first() or town.districts.first()
+    url = reverse("world:district_edit", args=[town.pk, district.number])
+    assert client.get(url).status_code == 200
+    streets = list(district.streets.all())
+    data = {"name": "Old Town", **{f"street-{s.pk}": f"Renamed Lane {i}" for i, s in enumerate(streets)}}
+    response = client.post(url, data)
+    assert response.status_code == 302
+    district.refresh_from_db()
+    assert district.name == "Old Town" and district.edited
+    assert all(s.edited for s in district.streets.all()) and len(streets) == district.streets.count()
+    # Taken names are refused.
+    other = town.districts.exclude(pk=district.pk).first()
+    refused = client.post(reverse("world:district_edit", args=[town.pk, other.number]), {"name": "Old Town"})
+    assert refused.status_code == 200 and "already has this name" in refused.content.decode()
+    # Made again (the same plan): the names stay.
+    rows, street_rows = store_districts(town)
+    assert rows[district.number].name == "Old Town" and rows[district.number].edited
+    kept = {s.name for (number, _slug), s in street_rows.items() if number == district.number}
+    assert kept == {f"Renamed Lane {i}" for i in range(len(streets))}
+
+
+def test_moving_a_business(town, client):
+    client.force_login(town.owner)
+    business = town.businesses.select_related("district").first()
+    old = business.district
+    target = town.districts.exclude(pk=old.pk).first()
+    url = reverse("world:business_edit", args=[town.pk, business.pk])
+    page = client.get(url).content.decode()
+    assert 'name="district"' in page and 'name="street"' in page
+    data = {"business_type": business.business_type_id, "owner": business.owner_id or "",
+            "deity": business.deity_id or "", "staff": list(business.staff.values_list("pk", flat=True)),
+            "district": target.pk, "street": ""}
+    wrong = town.districts.get(pk=old.pk).streets.first()
+    if wrong:
+        bad = client.post(url, {**data, "street": wrong.pk})
+        assert bad.status_code == 200 and bad.context["form"].errors["street"]
+    response = client.post(url, data)
+    assert response.status_code == 302, response.context and response.context["form"].errors
+    business.refresh_from_db()
+    assert business.district == target and business.street is None and business.edited
+    slug = business.business_type.slug
+    for district in (old, target):
+        district.refresh_from_db()
+        assert district.businesses.get(slug, 0) == town.businesses.filter(
+            district=district, business_type__slug=slug).count()
+    # A form without the place leaves it as it is.
+    client.post(url, {key: value for key, value in data.items() if key not in ("district", "street")})
+    business.refresh_from_db()
+    assert business.district == target
+
+
+def test_moving_a_household(town, client):
+    client.force_login(town.owner)
+    person = town.people.filter(marital_status="married").exclude(district=None).first()
+    members = list(Person.records.filter(settlement=town, household=person.household))
+    target = town.districts.exclude(pk=person.district_id).first()
+    old = person.district
+    page = client.get(reverse("world:person_detail", args=[town.pk, person.number])).content.decode()
+    assert "Move the household" in page
+    response = client.post(reverse("world:household_move", args=[town.pk, person.number]),
+                           {"district": target.pk})
+    assert response.status_code == 302
+    moved = Person.records.filter(pk__in=[m.pk for m in members])
+    assert set(moved.values_list("district", flat=True)) == {target.pk}
+    assert all(moved.values_list("edited", flat=True))
+    for district in (old, target):
+        district.refresh_from_db()
+        assert district.adults == town.people.filter(district=district).count()
+    assert client.get(reverse("world:household_move", args=[town.pk, person.number])).status_code == 405
+
+
+def test_names_survive_a_new_plan_without_people(srd_loaded, django_user_model, client):
+    from world.districts import ensure_districts
+    from world.models import Settlement
+
+    owner = django_user_model.objects.create_user(username="namer", password="a-long-test-password-1")
+    town = Settlement.objects.create(owner=owner, name="Planned", population=9000, seed=3)
+    ensure_districts(town)
+    client.force_login(owner)
+    client.post(reverse("world:district_edit", args=[town.pk, 1]), {"name": "Moot Hill"})
+    town.population = 20_000
+    town.save()
+    ensure_districts(town)
+    first = town.districts.get(number=1)
+    assert first.name == "Moot Hill"  # still the market, number 1

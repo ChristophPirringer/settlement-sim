@@ -27,6 +27,7 @@ from engine.demographics import community_size
 from engine.stock import SIZE_GP_LIMIT
 from .relationships import relationship_rows
 from .sheet import casting_entries, character_sheet, equipment_summary, prepare, sheet_warnings
+from .sheet_forms import MoveHouseholdForm
 from .sheet_pdf import SheetMissing, render_sheet
 from .couples import couple_stats
 from .previews import (
@@ -489,6 +490,8 @@ def person_detail(request, pk, number):
 
     return render(request, "world/person_detail.html", {
         "settlement": settlement, "person": person, "family": family, "household": household,
+        "move_form": MoveHouseholdForm(settlement=settlement, initial={"district": person.district_id})
+        if person.household and person.district_id else None,
         "sheet": sheet, "status": life_status(person),
         "could_have_familiar": bool(person.is_resident and person.character_class
                                     and familiar_master(class_totals(person.class_path))),

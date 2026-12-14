@@ -3,17 +3,21 @@
 from collections import Counter
 from urllib.parse import urlencode
 
+from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.paginator import Paginator
 from django.db.models import Count
 from django.http import Http404
-from django.shortcuts import get_object_or_404, render
+from django.db import transaction
+from django.shortcuts import get_object_or_404, redirect, render
+from django.views.decorators.http import require_POST
 from django.utils.translation import gettext as _
 
 from rules.models import BusinessType, DistrictType
 
-from .districts import ensure_districts
+from .districts import ensure_districts, recount
 from .models import District, Person, Presence, Settlement
+from .sheet_forms import DistrictForm, MoveHouseholdForm
 
 DISTRICTS_PER_PAGE = 100
 
@@ -103,3 +107,52 @@ def district_detail(request, pk, number):
         "trades": trades, "streets": district.streets.select_related("business_type").order_by("-count", "name"),
         "has_people": settlement.people.exists(),
     })
+
+
+@login_required
+def district_edit(request, pk, number):
+    """Rename a district and its streets. The names are kept when the
+    districts are made again, as long as the district stays the same (number,
+    type, race)."""
+    settlement = get_object_or_404(Settlement, pk=pk, owner=request.user)
+    ensure_districts(settlement)
+    district = get_object_or_404(settlement.districts.select_related("district_type"), number=number)
+    form = DistrictForm(request.POST or None, district=district)
+    if request.method == "POST" and form.is_valid():
+        with transaction.atomic():
+            if form.cleaned_data["name"] != district.name:
+                district.name = form.cleaned_data["name"]
+                district.edited = True
+                district.save(update_fields=["name", "edited"])
+            for street in form.streets:
+                name = form.cleaned_data[f"street-{street.pk}"]
+                if name != street.name:
+                    street.name, street.edited = name, True
+                    street.save(update_fields=["name", "edited"])
+        messages.success(request, _("%(district)s saved.") % {"district": district.name})
+        return redirect("world:district_detail", pk=settlement.pk, number=district.number)
+    return render(request, "world/district_edit.html", {
+        "settlement": settlement, "district": district, "form": form})
+
+
+@login_required
+@require_POST
+def household_move(request, pk, number):
+    """Move a person's whole household (children too) to another district.
+    Its people count as edited by hand: generating again asks first."""
+    settlement = get_object_or_404(Settlement, pk=pk, owner=request.user)
+    person = get_object_or_404(Person.records.filter(settlement=settlement), index=number - 1)
+    if not person.household:
+        raise Http404("This person has no household.")
+    form = MoveHouseholdForm(request.POST, settlement=settlement)
+    if form.is_valid():
+        target = form.cleaned_data["district"]
+        members = Person.records.filter(settlement=settlement, household=person.household)
+        before = set(members.exclude(district=None).values_list("district__number", flat=True))
+        with transaction.atomic():
+            members.update(district=target, edited=True)
+            recount(settlement, before | {target.number})
+        messages.success(request, _("The household now lives in %(district)s.") % {"district": target.name})
+    else:
+        messages.error(request, _("Choose a district."))
+    return redirect("world:person_detail", pk=settlement.pk, number=number)

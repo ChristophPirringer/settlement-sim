@@ -1680,7 +1680,7 @@ Steps:
    - Rules editor: `requirements` and `next_classes` are editable on every
      class, with help texts.
 
-## Districts (decided with the user 2026-12-14; steps 1-3 built)
+## Districts (decided with the user 2026-12-14; steps 1-4 built)
 A settlement from small town up (901 adults and more) is divided into
 districts of varying types and wealth. Its businesses and inhabitants each
 belong to one. The districts are also what the town map (next section) lays
@@ -1915,8 +1915,23 @@ districts (`plan_homes` in `world/generation.py`, `engine/households.py`).
 - Export: people.csv gains "district" (number and name) and "household";
   businesses.csv "district" and "street". For reading only; ignored on
   import (an imported settlement has no districts for its people).
-- Hand edits (later step): rename a district or street; move a business or
-  a household to another district.
+- Hand edits (step 4):
+  - Rename a district and its streets (`/settlements/<id>/districts/<n>/edit/`).
+    Names stay unique in the settlement; an empty street field keeps the
+    name. `District.edited` / `Street.edited` mark them. When the districts
+    are made again (the settlement changed, or the people are generated
+    again), a renamed district keeps its name if the new plan has a district
+    with the same number, type and race; a renamed street if that district
+    has a street of the same trade. So the market (always number 1) keeps
+    its name through any change.
+  - Move a business: the business editor has District and Street (a street
+    of its trade in that district, or none). A form without these fields
+    leaves the place as it is. The business counts as edited.
+  - Move a household: on a person's page, "Move the household" moves all
+    its members (children too). They count as edited by hand, so generating
+    again asks first.
+  - After a move, `recount` (`world/districts.py`) sets the districts'
+    adults, business counts and street counts from what is actually there.
 - `GENERATION_VERSION` rises. The district plan is part of the fingerprint
   through the existing inputs.
 
@@ -1938,7 +1953,9 @@ districts (`plan_homes` in `world/generation.py`, `engine/households.py`).
    `GENERATION_VERSION` 31, migrations rules 0037, world 0030.
 3. Households and inhabitants: wealth, race, segregation, racial quarters.
    Status: done; `GENERATION_VERSION` 32, migration world 0031.
-4. Hand edits.
+4. Hand edits: rename districts and streets, move businesses and
+   households. Status: done; migration world 0032 (`Street.edited`); the
+   generated output does not change.
 
 ## Town map (plan)
 The next step after districts: a map of the settlement with a legend and

@@ -14,6 +14,10 @@
     <div class="field">{{ form.owner.as_field_group }}</div>
     <div class="field">{{ form.deity.as_field_group }}</div>
     <div class="field">{{ form.fortune.as_field_group }}</div>
+    {% if form.district %}
+      <div class="field">{{ form.district.as_field_group }}</div>
+      <div class="field">{{ form.street.as_field_group }}</div>
+    {% endif %}
 
     <h2>{% trans "Staff" %}</h2>
     {{ form.staff.errors }}
