@@ -1671,6 +1671,19 @@
         "price_cp": 800,
         "skill": "Profession (cook)",
         "dc": null
+      },
+      {
+        "name": "Cup of coffee or chocolate",
+        "description": "A small cup of strong coffee or hot spiced chocolate.",
+        "tier": "average",
+        "kind": "menu",
+        "unit": "cup",
+        "price_cp": 10,
+        "skill": "Profession (cook)",
+        "dc": null,
+        "local": [
+          "coffee-and-cocoa"
+        ]
       }
     ],
     "naming": {
@@ -2781,6 +2794,19 @@
         "price_cp": 20000,
         "skill": "Craft (weaving)",
         "dc": 20
+      },
+      {
+        "name": "Moonsilk bolt",
+        "description": "A bolt of elven moonsilk that shimmers silver in the dark.",
+        "tier": "rich",
+        "kind": "goods",
+        "unit": "yard",
+        "price_cp": 20000,
+        "skill": "Craft (weaving)",
+        "dc": 20,
+        "local": [
+          "elven-silk"
+        ]
       }
     ],
     "naming": {
@@ -9904,6 +9930,32 @@
         "price_cp": 300,
         "skill": "Profession (miller)",
         "dc": null
+      },
+      {
+        "name": "Rice sack",
+        "description": "A sack of husked local rice, sold by the miller's measure.",
+        "tier": "poor",
+        "kind": "goods",
+        "unit": "sack",
+        "price_cp": 12,
+        "skill": "Profession (miller)",
+        "dc": null,
+        "local": [
+          "rice"
+        ]
+      },
+      {
+        "name": "Maize meal sack",
+        "description": "A sack of coarse yellow maize meal for porridge and flatbreads.",
+        "tier": "poor",
+        "kind": "goods",
+        "unit": "sack",
+        "price_cp": 8,
+        "skill": "Profession (miller)",
+        "dc": null,
+        "local": [
+          "maize"
+        ]
       }
     ],
     "naming": {
@@ -10956,6 +11008,45 @@
         "price_cp": 1500,
         "skill": "Profession (gardener)",
         "dc": null
+      },
+      {
+        "name": "Basket of dates",
+        "description": "A basket of sticky dates from the local palms.",
+        "tier": "poor",
+        "kind": "goods",
+        "unit": "basket",
+        "price_cp": 15,
+        "skill": "Profession (gardener)",
+        "dc": null,
+        "local": [
+          "dates"
+        ]
+      },
+      {
+        "name": "Lemon and orange net",
+        "description": "A net of fresh lemons and oranges from the groves.",
+        "tier": "average",
+        "kind": "goods",
+        "unit": "net",
+        "price_cp": 20,
+        "skill": "Profession (gardener)",
+        "dc": null,
+        "local": [
+          "citrus"
+        ]
+      },
+      {
+        "name": "Mango and fig basket",
+        "description": "A basket of ripe mangoes, figs and other fruit of the warm lands.",
+        "tier": "poor",
+        "kind": "goods",
+        "unit": "basket",
+        "price_cp": 12,
+        "skill": "Profession (gardener)",
+        "dc": null,
+        "local": [
+          "tropical-fruit"
+        ]
       }
     ],
     "naming": {
@@ -11698,6 +11789,19 @@
         "price_cp": 30,
         "skill": "Handle Animal",
         "dc": null
+      },
+      {
+        "name": "Draught reindeer",
+        "description": "A gelded reindeer broken to pull a sledge.",
+        "tier": "average",
+        "kind": "goods",
+        "unit": "animal",
+        "price_cp": 1500,
+        "skill": "Handle Animal",
+        "dc": null,
+        "local": [
+          "reindeer"
+        ]
       }
     ],
     "naming": {
@@ -11975,6 +12079,32 @@
         "price_cp": 5000,
         "skill": "Profession (sawyer)",
         "dc": null
+      },
+      {
+        "name": "Bamboo poles",
+        "description": "A bundle of straight bamboo poles for scaffolds, fences and baskets.",
+        "tier": "poor",
+        "kind": "goods",
+        "unit": "bundle",
+        "price_cp": 10,
+        "skill": "Profession (woodcutter)",
+        "dc": null,
+        "local": [
+          "bamboo"
+        ]
+      },
+      {
+        "name": "Cork bark and stoppers",
+        "description": "A sack of stripped cork bark and cut stoppers for the vintners.",
+        "tier": "poor",
+        "kind": "goods",
+        "unit": "sack",
+        "price_cp": 15,
+        "skill": "Profession (woodcutter)",
+        "dc": null,
+        "local": [
+          "cork"
+        ]
       }
     ],
     "naming": {
@@ -12263,6 +12393,136 @@
         "price_cp": 10000,
         "skill": "Profession (miner)",
         "dc": null
+      },
+      {
+        "name": "Saltpetre sack",
+        "description": "A sack of crude saltpetre scraped and leached for the alchemists.",
+        "tier": "average",
+        "kind": "goods",
+        "unit": "sack",
+        "price_cp": 200,
+        "skill": "Profession (miner)",
+        "dc": null,
+        "local": [
+          "saltpetre"
+        ]
+      },
+      {
+        "name": "Sulphur lumps",
+        "description": "Yellow lumps of sulphur that stink when warmed.",
+        "tier": "average",
+        "kind": "goods",
+        "unit": "sack",
+        "price_cp": 150,
+        "skill": "Profession (miner)",
+        "dc": null,
+        "local": [
+          "sulphur"
+        ]
+      },
+      {
+        "name": "Alum cakes",
+        "description": "Cakes of alum for the dyers' mordant and the tanners' vats.",
+        "tier": "average",
+        "kind": "goods",
+        "unit": "sack",
+        "price_cp": 120,
+        "skill": "Profession (miner)",
+        "dc": null,
+        "local": [
+          "alum"
+        ]
+      },
+      {
+        "name": "Ochre and pigment earths",
+        "description": "A sack of washed ochre and other coloured earths for painters.",
+        "tier": "average",
+        "kind": "goods",
+        "unit": "sack",
+        "price_cp": 100,
+        "skill": "Profession (miner)",
+        "dc": null,
+        "local": [
+          "mineral-pigments"
+        ]
+      },
+      {
+        "name": "Platinum nuggets",
+        "description": "A small pouch of platinum nuggets, weighed on the assayer's scale.",
+        "tier": "rich",
+        "kind": "goods",
+        "unit": "ounce",
+        "price_cp": 5000,
+        "skill": "Profession (miner)",
+        "dc": null,
+        "local": [
+          "platinum"
+        ]
+      },
+      {
+        "name": "Cinnabar ore",
+        "description": "Red cinnabar ore, roasted for its quicksilver.",
+        "tier": "rich",
+        "kind": "goods",
+        "unit": "sack",
+        "price_cp": 3000,
+        "skill": "Profession (miner)",
+        "dc": null,
+        "local": [
+          "quicksilver"
+        ]
+      },
+      {
+        "name": "Rough jade",
+        "description": "A rough block of green jade for carvers.",
+        "tier": "rich",
+        "kind": "goods",
+        "unit": "block",
+        "price_cp": 4000,
+        "skill": "Profession (miner)",
+        "dc": null,
+        "local": [
+          "jade"
+        ]
+      },
+      {
+        "name": "Rock crystal quartz",
+        "description": "A clear lump of rock crystal for lens-grinders and jewellers.",
+        "tier": "average",
+        "kind": "goods",
+        "unit": "lump",
+        "price_cp": 500,
+        "skill": "Profession (miner)",
+        "dc": null,
+        "local": [
+          "crystal"
+        ]
+      },
+      {
+        "name": "Humming ley crystal",
+        "description": "A crystal from the ley lode that hums faintly in the hand; prized as an arcane focus.",
+        "tier": "rich",
+        "kind": "goods",
+        "unit": "each",
+        "price_cp": 5000,
+        "skill": "Profession (miner)",
+        "dc": null,
+        "local": [
+          "ley-crystals"
+        ]
+      },
+      {
+        "name": "Meteoric star-metal lump",
+        "description": "A pitted lump of metal fallen from the sky, dark and cold.",
+        "tier": "rich",
+        "kind": "goods",
+        "unit": "lump",
+        "price_cp": 100000,
+        "skill": "Profession (miner)",
+        "dc": null,
+        "local": [
+          "star-metal"
+        ]
       }
     ],
     "naming": {
@@ -12419,6 +12679,19 @@
         "price_cp": 8000,
         "skill": "Profession (quarryman)",
         "dc": null
+      },
+      {
+        "name": "Pumice stones",
+        "description": "Light pumice stones for scrubbing skin, floors and parchment.",
+        "tier": "poor",
+        "kind": "goods",
+        "unit": "each",
+        "price_cp": 2,
+        "skill": "Profession (quarryman)",
+        "dc": null,
+        "local": [
+          "pumice-and-obsidian"
+        ]
       }
     ],
     "naming": {
@@ -12563,6 +12836,32 @@
         "price_cp": 1000,
         "skill": "Profession (smelter)",
         "dc": null
+      },
+      {
+        "name": "Cold iron bar",
+        "description": "A bar of iron forged cold from the deep lode, without fire, as the fey fear it.",
+        "tier": "rich",
+        "kind": "goods",
+        "unit": "bar",
+        "price_cp": 1000,
+        "skill": "Craft (blacksmithing)",
+        "dc": 15,
+        "local": [
+          "cold-iron"
+        ]
+      },
+      {
+        "name": "Adamantine ingot",
+        "description": "A small, impossibly heavy ingot of adamantine for the finest smiths.",
+        "tier": "rich",
+        "kind": "goods",
+        "unit": "ingot",
+        "price_cp": 300000,
+        "skill": "Craft (blacksmithing)",
+        "dc": 20,
+        "local": [
+          "adamantine"
+        ]
       }
     ],
     "naming": {
@@ -12788,6 +13087,45 @@
         "price_cp": 500,
         "skill": "Profession (fisherman)",
         "dc": null
+      },
+      {
+        "name": "Red coral branch",
+        "description": "A branch of red coral brought up by divers, for the jewellers.",
+        "tier": "rich",
+        "kind": "goods",
+        "unit": "each",
+        "price_cp": 2500,
+        "skill": "Profession (fisherman)",
+        "dc": null,
+        "local": [
+          "coral"
+        ]
+      },
+      {
+        "name": "Dried kelp bundle",
+        "description": "A bundle of dried kelp for soap-boilers, glassmakers and the cooking pot.",
+        "tier": "poor",
+        "kind": "goods",
+        "unit": "bundle",
+        "price_cp": 3,
+        "skill": "Profession (fisherman)",
+        "dc": null,
+        "local": [
+          "seaweed"
+        ]
+      },
+      {
+        "name": "Bath sponges",
+        "description": "Soft sponges taken by divers and washed in fresh water.",
+        "tier": "poor",
+        "kind": "goods",
+        "unit": "each",
+        "price_cp": 5,
+        "skill": "Profession (fisherman)",
+        "dc": null,
+        "local": [
+          "sponges"
+        ]
       }
     ],
     "naming": {
@@ -13258,6 +13596,71 @@
         "price_cp": 1500,
         "skill": "Survival",
         "dc": null
+      },
+      {
+        "name": "Black truffles",
+        "description": "A few black truffles dug by the hunter's pig, wrapped in damp moss.",
+        "tier": "rich",
+        "kind": "goods",
+        "unit": "ounce",
+        "price_cp": 800,
+        "skill": "Survival",
+        "dc": null,
+        "local": [
+          "truffles"
+        ]
+      },
+      {
+        "name": "Walrus ivory tusk",
+        "description": "A cleaned walrus tusk for carvers and inlayers.",
+        "tier": "rich",
+        "kind": "goods",
+        "unit": "each",
+        "price_cp": 2000,
+        "skill": "Survival",
+        "dc": null,
+        "local": [
+          "ivory"
+        ]
+      },
+      {
+        "name": "Dragon scale",
+        "description": "A single great scale from the old dragon's bones, sold to armourers and enchanters.",
+        "tier": "rich",
+        "kind": "goods",
+        "unit": "each",
+        "price_cp": 10000,
+        "skill": "Survival",
+        "dc": null,
+        "local": [
+          "dragonbone"
+        ]
+      },
+      {
+        "name": "Giant beetle carapace",
+        "description": "A cleaned carapace from a giant beetle, light and hard as boiled leather.",
+        "tier": "average",
+        "kind": "goods",
+        "unit": "each",
+        "price_cp": 600,
+        "skill": "Survival",
+        "dc": null,
+        "local": [
+          "giant-insects"
+        ]
+      },
+      {
+        "name": "Phoenix feather",
+        "description": "A long feather, warm to the touch, gathered from the phoenix's nesting ground.",
+        "tier": "rich",
+        "kind": "goods",
+        "unit": "each",
+        "price_cp": 50000,
+        "skill": "Survival",
+        "dc": null,
+        "local": [
+          "phoenix-feathers"
+        ]
       }
     ],
     "naming": {},
@@ -14804,6 +15207,19 @@
         "price_cp": 3000,
         "skill": "Craft (dyeing)",
         "dc": null
+      },
+      {
+        "name": "Indigo-dyed linen",
+        "description": "Linen dyed deep blue in the local indigo vats.",
+        "tier": "average",
+        "kind": "goods",
+        "unit": "yard",
+        "price_cp": 250,
+        "skill": "Craft (dyeing)",
+        "dc": 15,
+        "local": [
+          "indigo"
+        ]
       }
     ],
     "naming": {
@@ -18430,6 +18846,19 @@
         "price_cp": 50,
         "skill": "Profession (merchant)",
         "dc": null
+      },
+      {
+        "name": "Pipeweed twist",
+        "description": "A twist of cured pipeweed, enough for a week of pipes.",
+        "tier": "poor",
+        "kind": "goods",
+        "unit": "twist",
+        "price_cp": 5,
+        "skill": "Profession (merchant)",
+        "dc": null,
+        "local": [
+          "tobacco"
+        ]
       }
     ],
     "naming": {
@@ -21594,6 +22023,19 @@
         "price_cp": 100000,
         "skill": "Handle Animal",
         "dc": null
+      },
+      {
+        "name": "Trained riding lizard",
+        "description": "A giant riding lizard broken to saddle and bridle.",
+        "tier": "rich",
+        "kind": "goods",
+        "unit": "animal",
+        "price_cp": 30000,
+        "skill": "Handle Animal",
+        "dc": null,
+        "local": [
+          "giant-mounts"
+        ]
       }
     ],
     "naming": {
@@ -26828,6 +27270,32 @@
         "price_cp": 100,
         "skill": "Craft (alchemy)",
         "dc": null
+      },
+      {
+        "name": "Alchemical silver ingot",
+        "description": "A small ingot of alchemical silver, for silvering blades.",
+        "tier": "rich",
+        "kind": "goods",
+        "unit": "ingot",
+        "price_cp": 2000,
+        "skill": "Craft (alchemy)",
+        "dc": 15,
+        "local": [
+          "alchemical-silver"
+        ]
+      },
+      {
+        "name": "Elemental essence vial",
+        "description": "A sealed vial of essence drawn from the rift, used in alchemy and enchanting.",
+        "tier": "rich",
+        "kind": "goods",
+        "unit": "vial",
+        "price_cp": 5000,
+        "skill": "Craft (alchemy)",
+        "dc": 20,
+        "local": [
+          "planar-rift"
+        ]
       }
     ],
     "naming": {

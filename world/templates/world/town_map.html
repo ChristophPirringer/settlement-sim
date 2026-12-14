@@ -7,10 +7,16 @@
 {% block content %}
   <p><a href="{% url 'world:settlement_detail' settlement.pk %}">&larr; {{ settlement.name }}</a></p>
   <h1>{% blocktrans with name=settlement.name %}Map of {{ name }}{% endblocktrans %}</h1>
-  <p class="muted">{% trans "Scroll or use the buttons to zoom, drag to move. Click a district for who lives and works there; hover over a street for its trade." %}</p>
+  <p class="muted map-hint">{% trans "Scroll or use the buttons to zoom, drag to move. Click a district for who lives and works there; hover over a street for its trade." %}</p>
+  <p class="actions map-downloads">
+    <button type="button" class="button" data-download="png" data-name="{{ settlement.name|slugify }}">{% trans "Download PNG" %}</button>
+    <button type="button" class="button" data-download="svg" data-name="{{ settlement.name|slugify }}">{% trans "Download SVG" %}</button>
+    <button type="button" class="button" data-download="pdf" data-name="{{ settlement.name|slugify }}">{% trans "Print or save as PDF" %}</button>
+    <span class="muted">{% trans "Downloads show the map as you see it now: zoom in for detail, or reset for the whole town. PNG and PDF have the legend beside the map; for a PDF choose “Save as PDF” in the print dialog." %}</span>
+  </p>
 
   <div class="map-layout">
-    <div class="map-frame">
+    <div class="map-frame" data-building-url="{{ building_url }}">
       <div class="map-tools">
         <button type="button" data-zoom="in" title="{% trans 'Zoom in' %}">+</button>
         <button type="button" data-zoom="out" title="{% trans 'Zoom out' %}">&minus;</button>
@@ -21,8 +27,21 @@
 
     <aside class="map-side">
       <section class="map-panel" id="map-panel" aria-live="polite">
-        <p class="muted" data-empty>{% trans "Click a district on the map." %}</p>
+        <button type="button" class="map-panel-close" data-close hidden title="{% trans 'Close' %}" aria-label="{% trans 'Close' %}">&times;</button>
+        <div class="map-panel-body"><p class="muted">{% trans "Click a district, building or square on the map." %}</p></div>
       </section>
+
+      {% if seats %}
+        <section class="map-legend map-seats">
+          <h2>{% trans "Seats of power" %}</h2>
+          <p class="muted">{% trans "Where the leading figures sit; the numbers are on the map. Click a number to find it." %}</p>
+          <ul class="map-seat-list">
+            {% for row in seats %}
+              <li><span class="map-seat-numbers">{% for seat in row.seats %}<a href="#" data-seat="{{ seat.i }}" title="{{ seat.name }}">{{ seat.n }}</a>{% if not forloop.last %}, {% endif %}{% endfor %}</span> {{ row.kind }}</li>
+            {% endfor %}
+          </ul>
+        </section>
+      {% endif %}
 
       <section class="map-legend">
         <h2>{% trans "Legend" %}</h2>
@@ -42,13 +61,32 @@
           {% if river %}<li><span class="key key-river"></span>{% trans "River and bridges" %}</li>{% endif %}
           {% if water %}<li><span class="swatch swatch-water"></span>{% trans "Water" %}</li>{% endif %}
           <li><span class="swatch swatch-farm"></span>{% trans "Fields" %}</li>
+          {% if homes %}
+            <li><span class="swatch swatch-home"></span>{% trans "House (click for who lives there)" %}</li>
+            <li><span class="swatch swatch-shop"></span>{% trans "Business, often with the owner's home" %}</li>
+            <li><span class="swatch swatch-empty"></span>{% trans "Empty: barn, stable, store or vacant" %}</li>
+          {% endif %}
+          {% if buildings %}
+            <li><span class="swatch swatch-garden"></span>{% trans "Gardens, orchards, greens and parks" %}</li>
+            <li><span class="swatch swatch-square"></span>{% trans "Square or market, with a public well" %}</li>
+            <li><span class="swatch swatch-stall"></span>{% trans "Market stall" %}</li>
+            {% if seats %}<li><span class="swatch swatch-seat">1</span>{% trans "Seat of power, numbered as in the list" %}</li>{% endif %}
+            <li><span class="swatch swatch-landmark"></span>{% trans "Landmark: click a square, green or park to read about it" %}</li>
+          {% endif %}
         </ul>
-        <p class="muted">{% trans "Blocks of houses are drawn per district; single buildings follow in a later version." %}</p>
+        {% if homes %}
+          <p class="muted">{% trans "Click a building for a description and who lives there. Richer households live in larger buildings; where a district has more households than buildings, the poorest share a tenement." %}</p>
+        {% elif buildings %}
+          <p class="muted">{% trans "Click a building for a description; generate the people to see who lives and works in it." %}</p>
+        {% else %}
+          <p class="muted">{% trans "A city this large is drawn in blocks; single buildings are drawn for settlements whose people can be generated." %}</p>
+        {% endif %}
       </section>
     </aside>
   </div>
 
   {{ info|json_script:"map-info" }}
   {{ texts|json_script:"map-texts" }}
+  {{ places|json_script:"map-places" }}
   <script src="{% static 'js/town_map.js' %}"></script>
 {% endblock %}

@@ -2,7 +2,7 @@
 {# kind: "people", "businesses" or empty (both). #}
 <details class="import-box">
   <summary>{% if kind == "people" %}{% trans "Import people" %}{% elif kind == "businesses" %}{% trans "Import businesses" %}{% else %}{% trans "Import people or businesses" %}{% endif %}</summary>
-  <form method="post" action="{% url 'world:import_into_settlement' settlement.pk %}" enctype="multipart/form-data">
+  <form method="post" action="{% url 'world:import_into_settlement' settlement.pk %}" enctype="multipart/form-data" data-loading="{% trans 'Importing' %}">
     {% csrf_token %}
     <input type="hidden" name="kind" value="{{ kind|default:'' }}">
     <p><input type="file" name="file" accept="{% if kind == 'people' %}.csv{% elif kind == 'businesses' %}.zip{% else %}.csv,.zip{% endif %}" required>

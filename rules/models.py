@@ -798,6 +798,10 @@ class BusinessType(RulesEntity):
                 or not all(isinstance(n, int) and not isinstance(n, bool) for n in staff)
                 or not 1 <= staff[0] <= staff[1]):
             raise ValidationError({"staff": "Staff must be [fewest, most] with 1 <= fewest <= most."})
+        if self.slug:
+            from .checks import check_business_type
+
+            check_business_type(self)
 
 
 class Spell(RulesEntity):
@@ -1070,6 +1074,10 @@ class Resource(RulesEntity):
             }, set(BusinessType.objects.values_list("slug", flat=True)))
         except ValueError as error:
             raise ValidationError(str(error))
+        if self.slug:
+            from .checks import check_resource
+
+            check_resource(self)
 
 
 def default_district_rings():
@@ -1144,6 +1152,15 @@ class DistrictTypeWeightRule(WeightRule):
         ]
 
 
+class AbilityMethod(models.TextChoices):
+    # The stored values must match engine/abilities.py.
+    NPC_ARRAY = "npc_array", _(
+        "Fixed arrays from the DMG (NPC classes 13, 12, 11, 10, 9, 8; PC classes 15, 14, 13, 12, 10, 8)"
+    )
+    ROLL_3D6 = "3d6", _("Roll 3d6 six times (harsh: most people are average)")
+    ROLL_4D6 = "4d6", _("Roll 4d6 six times and drop the lowest die (heroic)")
+
+
 class RulesSettings(models.Model):
     """Rules-wide settings, one row (pk 1). The superadmin edits them in the
     rules editor; the SRD reset puts them back to the defaults."""
@@ -1165,6 +1182,12 @@ class RulesSettings(models.Model):
         default=3, validators=[MinValueValidator(2), MaxValueValidator(50)],
         help_text=_("How many businesses of one trade a district needs for them to form a street of "
                     "their own (Cooper Street)."))
+
+    # How ability scores are generated (engine/abilities.py), for every
+    # settlement; it was a setting of each user before.
+    ability_method = models.CharField(
+        max_length=12, choices=AbilityMethod.choices, default=AbilityMethod.NPC_ARRAY,
+        help_text=_("How the people's ability scores are generated, in every settlement."))
 
     class Meta:
         verbose_name = "rules settings"

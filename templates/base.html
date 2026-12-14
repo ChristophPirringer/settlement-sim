@@ -45,9 +45,9 @@
       {# user is available in every template automatically (a "context processor") #}
       {% if user.is_authenticated %}
         <span class="user-name">{{ user.username }}</span>
-        <a href="{% url 'accounts:settings' %}">{% trans "Settings" %}</a>
         {# Staff (moderators and superadmins) get a shortcut to the admin site. #}
-        {% if user.is_staff %}<a href="{% url 'admin:index' %}" target="_blank" rel="noopener">{% trans "Admin" %}</a>{% endif %}        <a href="{% url 'account_logout' %}">{% trans "Log out" %}</a>
+        {% if user.is_staff %}<a href="{% url 'admin:index' %}" target="_blank" rel="noopener">{% trans "Admin" %}</a>{% endif %}
+        <a href="{% url 'account_logout' %}">{% trans "Log out" %}</a>
       {% else %}
         <a href="{% url 'account_login' %}">{% trans "Log in" %}</a>
         <a href="{% url 'account_signup' %}">{% trans "Sign up" %}</a>
@@ -119,5 +119,7 @@
     &middot; {% trans "Town maps adapted from the Medieval Fantasy City Generator by Oleg Dolya (watabou)," %}
     <a href="https://github.com/watabou/TownGeneratorOS">GPL-3.0</a>
   </footer>
+  <script src="{% versioned_static 'js/d20.js' %}" defer></script>
+  <script src="{% versioned_static 'js/loading.js' %}" defer></script>
 </body>
 </html>

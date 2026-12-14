@@ -1,6 +1,6 @@
 import pytest
 
-from accounts.models import UserSettings
+from rules.models import RulesSettings
 from engine.abilities import ABILITIES
 from rules.models import ClassType
 from world.generation import generate_people, people_status
@@ -38,7 +38,7 @@ def test_the_method_changes_the_scores(small_town):
     town = small_town
     first = [scores(p) for p in town.people.all()]
 
-    UserSettings.objects.update_or_create(user=town.owner, defaults={"ability_method": "3d6"})
+    RulesSettings.objects.update_or_create(pk=1, defaults={"ability_method": "3d6"})
     generate_people(town)
 
     assert [scores(p) for p in town.people.all()] != first
@@ -74,7 +74,7 @@ def test_changing_the_method_makes_people_outdated(small_town):
     town = small_town
     assert people_status(town, town.people.count()) == "current"
 
-    UserSettings.objects.update_or_create(user=town.owner, defaults={"ability_method": "4d6"})
+    RulesSettings.objects.update_or_create(pk=1, defaults={"ability_method": "4d6"})
 
     assert people_status(town, town.people.count()) == "outdated"
 

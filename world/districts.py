@@ -62,7 +62,7 @@ def plan(settlement, type_counts=None):
     catalog = district_catalog(parameters, tags)
     layout, districts = plan_districts(
         settlement.seed, settlement.population, catalog, tags, parameters, counts, race_names,
-        settings.inhabitants_per_district)
+        settings.inhabitants_per_district, settlement.layout_options or {})
     if not districts:
         return layout, districts, {}
     if type_counts is None:

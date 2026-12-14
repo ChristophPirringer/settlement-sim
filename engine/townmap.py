@@ -24,10 +24,12 @@ from scipy.spatial import Voronoi
 
 from engine.rng import make_rng
 
-MAP_VERSION = 1
+MAP_VERSION = 7
 SPACING = 10.0              # map units between neighbouring town cells
 CELL_ADULTS = 300           # adults per town cell ...
+HOUSE_CELL_ADULTS = 180     # ... where houses are drawn (step 6): room for a house per household
 CELLS_PER_DISTRICT = (3, 12)  # ... within these bounds per district
+HOUSE_CELLS_PER_DISTRICT = (3, 24)
 VILLAGE_CELLS = (4, 10)     # a settlement without districts: one area of so many cells
 JITTER = 0.25               # gauss noise on the points, x SPACING
 RELAX = 2                   # Lloyd relaxation passes on the town cells
@@ -44,21 +46,42 @@ GOLDEN = math.pi * (3 - math.sqrt(5))
 # Blocks (his createAlleys): each town cell is cut in two again and again,
 # at its longest side, until the pieces are small enough.
 BLOCK_LIMIT = 1500          # above so many town cells: cells only (his block view of large cities)
-BLOCK_AREA = (6.0, 12.0)    # the smallest block (map units^2), poor to rich districts
+BLOCK_AREA = (3.5, 8.0)     # the smallest block (map units^2), poor to rich districts
+STREET = 0.33               # half the width of the streets between cells (map units, 15 m): 10 m ...
+ALLEY = 0.12                # ... and of the alleys between blocks: 3.5 m
+WEALTH_ROOM = (0.65, 1.5)   # cells per adults x this, poorest to richest district: the rich live roomier
 BLOCK_CHAOS = 0.15          # gauss noise on the cutting angle (radians)
 SIZE_CHAOS = 0.8            # a block stops being cut below BLOCK_AREA x (1 + up to this)
 EMPTY_LOT = 0.04            # a block left empty (a yard, a garden)
-RIVER_BANK = 0.8            # blocks this close to the river (beyond its half width) are left out
+# The market square where houses are drawn: 3 + 5 x sqrt(population / 1000)
+# map units^2 (about 40 m across for a village, 80 m for a city of 30,000),
+# at most half the plaza cell; the rest of the cell is a ring of blocks
+# at least MARKET_RING deep, houses fronting the square.
+MARKET_AREA = (3.0, 5.0)
+MARKET_SHARE = 0.5
+MARKET_RING = 1.3
+RIVER_BANK = 0.8            # blocks this close to the river (beyond its half width) get no houses
+GARDEN_BANK = 0.25          # ... but become gardens when all of them is this far from the water
+# Lots and buildings (map step 6): blocks cut again into lots, one building
+# each, for settlements whose people can be generated.
+LOT_HOUSEHOLD = 1.4         # adults per household (generated towns average 1.4), for the number of lots
+LOT_SHARE = (0.55, 1.0)     # lots per household, poorest to richest district: the poor share
+TENEMENT = 4                # at most so many households in one building
 
 
-def cell_counts(districts, population):
+def cell_counts(districts, population, houses=False):
     """How many town cells each district gets: {number: cells}; without
-    districts {None: cells} for the whole settlement."""
+    districts {None: cells} for the whole settlement. With houses (step 6)
+    the cells hold fewer adults, so every household finds a house."""
+    per_cell = HOUSE_CELL_ADULTS if houses else CELL_ADULTS
     if not districts:
         low, high = VILLAGE_CELLS
-        return {None: max(low, min(high, round(population / CELL_ADULTS)))}
-    low, high = CELLS_PER_DISTRICT
-    return {d["number"]: max(low, min(high, round(d["adults"] / CELL_ADULTS))) for d in districts}
+        return {None: max(low, min(high if not houses else high * 2, round(population / per_cell)))}
+    low, high = HOUSE_CELLS_PER_DISTRICT if houses else CELLS_PER_DISTRICT
+    room = WEALTH_ROOM
+    return {d["number"]: max(low, min(high, round(
+        d["adults"] / per_cell * (room[0] + (room[1] - room[0]) * d.get("wealth", 50) / 100))))
+        for d in districts}
 
 
 def _points(rng, n_town):
@@ -409,16 +432,18 @@ def _halves(poly, px, py, dx, dy):
     return left, right, cut
 
 
-def _blocks(rng, poly, smallest):
-    """The blocks of one cell and its first (main) cut: ([polygons], [(x,
-    y), (x, y)] or None)."""
-    blocks, first = [], []
+def _blocks(rng, poly, smallest, empty=EMPTY_LOT):
+    """The blocks of one cell, its first (main) cut and the blocks left
+    without houses: ([polygons], [(x, y), (x, y)] or None, [polygons])."""
+    blocks, first, spare = [], [], []
 
     def cut(piece, depth):
         area = _area(piece)
         if depth > 10 or area < smallest * (1 + SIZE_CHAOS * rng.random()):
-            if rng.random() >= EMPTY_LOT or depth == 0:
+            if rng.random() >= empty or depth == 0:
                 blocks.append(piece)
+            else:
+                spare.append(piece)
             return
         n = len(piece)
         k = max(range(n), key=lambda i: (math.hypot(piece[(i + 1) % n][0] - piece[i][0],
@@ -440,7 +465,78 @@ def _blocks(rng, poly, smallest):
         cut(right, depth + 1)
 
     cut(poly, 0)
-    return blocks, (first or None)
+    return blocks, (first or None), spare
+
+
+def _shrink(poly, by, keep=True):
+    """A convex polygon moved inwards by `by` (counter-clockwise first);
+    when too small, the polygon itself (keep) or None."""
+    from engine.townplots import _ccw, _inset
+
+    inner = _inset(_ccw(poly), by)
+    return inner if inner else (list(poly) if keep else None)
+
+
+def _market_ring(cell, population):
+    """The plaza cell as a market square ringed by blocks: ([blocks], square
+    polygon), or ([], None) when the cell is too small for a ring. The square
+    is the cell scaled about its middle; each ring block lies between one
+    side of the cell and the same side of the square, so it is convex."""
+    ground = _shrink(cell, STREET - ALLEY, keep=False)
+    if not ground:
+        return [], None
+    area = _area(ground)
+    want = MARKET_AREA[0] + MARKET_AREA[1] * math.sqrt(max(population, 0) / 1000)
+    if want > area * MARKET_SHARE:
+        return [], None
+    cx, cy = _centroid(ground)
+    reach = min(abs((x2 - x1) * (cy - y1) - (y2 - y1) * (cx - x1)) / max(math.hypot(x2 - x1, y2 - y1), 1e-9)
+                for (x1, y1), (x2, y2) in zip(ground, ground[1:] + ground[:1]))
+    scale = math.sqrt(want / area)
+    if (1 - scale) * reach < MARKET_RING:
+        return [], None
+    square = [(cx + (x - cx) * scale, cy + (y - cy) * scale) for x, y in ground]
+    ring = []
+    n = len(ground)
+    for k in range(n):
+        piece = [ground[k], ground[(k + 1) % n], square[(k + 1) % n], square[k]]
+        piece = _shrink(piece, ALLEY, keep=False)
+        if piece and _area(piece) > 0.6:
+            ring.append(piece)
+    return ring, square
+
+
+def _off_water(poly, course, margin):
+    """A convex polygon cut back to `margin` from the river's centre line,
+    or None when too little of it is left."""
+    for _ in range(4):
+        if min(_distance_to_line(x, y, course) for x, y in poly) > margin - 1e-6:
+            return poly
+        cx, cy = _centroid(poly)
+        if _distance_to_line(cx, cy, course) <= margin:
+            return None
+        best = None
+        for (x1, y1), (x2, y2) in zip(course, course[1:]):
+            dx, dy = x2 - x1, y2 - y1
+            length = math.hypot(dx, dy)
+            if not length:
+                continue
+            t = max(0.0, min(1.0, ((cx - x1) * dx + (cy - y1) * dy) / length ** 2))
+            gap = math.hypot(cx - x1 - t * dx, cy - y1 - t * dy)
+            if best is None or gap < best[0]:
+                best = (gap, x1, y1, dx / length, dy / length)
+        _gap, x1, y1, ux, uy = best
+        nx, ny = -uy, ux
+        if (cx - x1) * nx + (cy - y1) * ny < 0:
+            nx, ny = -nx, -ny
+        left, right, points = _halves(poly, x1 + nx * margin, y1 + ny * margin, ux, uy)
+        if len(points) != 2:
+            return None
+        side = (cx - x1 - nx * margin) * uy - (cy - y1 - ny * margin) * ux
+        poly = left if side <= 0 else right
+        if len(poly) < 3 or _area(poly) < 0.3:
+            return None
+    return None
 
 
 def _distance_to_line(x, y, course):
@@ -453,7 +549,33 @@ def _distance_to_line(x, y, course):
     return best
 
 
-def build_map(seed, districts, layout, streets=(), population=0):
+def lot_targets(districts, population, businesses=0):
+    """How many lots (buildings) each district gets: its households, the
+    poorer ones sharing, plus its businesses. {number or None: lots}."""
+    if not districts:
+        return {None: max(1, round(population / LOT_HOUSEHOLD + businesses))}
+    low, high = LOT_SHARE
+    return {d["number"]: max(1, round(d["adults"] / LOT_HOUSEHOLD * (low + (high - low) * d.get("wealth", 50) / 100)
+                                      + d.get("businesses", 0)))
+            for d in districts}
+
+
+def _segment_distances(points, segments):
+    """Distance from each point to the nearest segment (numpy)."""
+    if not segments or not points:
+        return [math.inf] * len(points)
+    p = np.array(points, dtype=float)[:, None, :]
+    s = np.array(segments, dtype=float)
+    a, b = s[None, :, 0, :], s[None, :, 1, :]
+    ab = b - a
+    length = (ab ** 2).sum(-1)
+    length[length == 0] = 1e-12
+    t = np.clip(((p - a) * ab).sum(-1) / length, 0, 1)
+    nearest = a + t[..., None] * ab
+    return np.sqrt(((p - nearest) ** 2).sum(-1)).min(1).tolist()
+
+
+def build_map(seed, districts, layout, streets=(), population=0, lots=False, businesses=0):
     """The geometry of the town map.
 
     districts: [{"number", "ring", "angle", "adults", "wealth"}] (empty for a
@@ -469,7 +591,7 @@ def build_map(seed, districts, layout, streets=(), population=0):
       radius (of the map), town_radius, version.
     """
     rng = make_rng(seed, "town map")
-    counts = cell_counts(districts, population)
+    counts = cell_counts(districts, population, houses=lots)
     n_town = sum(counts.values())
     points, n_land, town_r, edge = _points(rng, n_town)
     vertices, cells = _voronoi(points, n_land, n_town)
@@ -505,6 +627,11 @@ def build_map(seed, districts, layout, streets=(), population=0):
     perimeter = sum(math.hypot(vertices[a][0] - vertices[b][0], vertices[a][1] - vertices[b][1])
                     for a, b in zip(loop, loop[1:] + loop[:1]))
     wanted = max(GATES[0], min(GATES[1], round(perimeter / (GATE_EVERY * SPACING))))
+    # The owner's choice: half or twice the usual number of gates.
+    if layout.get("gates") == "few":
+        wanted = max(GATES[0], wanted // 2)
+    elif layout.get("gates") == "many":
+        wanted = min(GATES[1] * 2, wanted * 2)
     around = _around(cells)
     candidates = [v for v in loop if not any(kinds[c] in ("water", "plaza") for c in around[v])
                   and any(c not in inside for c in around[v])]
@@ -567,20 +694,67 @@ def build_map(seed, districts, layout, streets=(), population=0):
     # by the river. The plaza stays open.
     wealth = {d["number"]: d.get("wealth", 50) for d in districts}
     blocks, main_cuts = {}, {}
+    # Blocks without houses (left empty by the cut, or on the river bank
+    # but clear of the water): gardens and orchards where houses are drawn.
+    spare_blocks = []
     if n_town <= BLOCK_LIMIT:
         for c, cell in enumerate(cells):
             if kinds[c] != "town":
                 continue
             share = wealth.get(owners[c], 50) / 100
             smallest = BLOCK_AREA[0] + (BLOCK_AREA[1] - BLOCK_AREA[0]) * share
-            pieces, main = _blocks(make_rng(seed, "town map", "blocks", c), [tuple(vertices[v]) for v in cell],
-                                   smallest)
+            # Streets round the cell, alleys between its blocks.
+            ground = _shrink([tuple(vertices[v]) for v in cell], STREET - ALLEY)
+            pieces, main, empty = _blocks(make_rng(seed, "town map", "blocks", c), ground, smallest)
+            pieces = [p for p in (_shrink(p, ALLEY, keep=False) for p in pieces) if p]
+            empty = [p for p in (_shrink(p, ALLEY, keep=False) for p in empty) if p]
             if course:
                 bank = RIVER_WIDTH * SPACING / 2 + RIVER_BANK
+                water = RIVER_WIDTH * SPACING / 2 + GARDEN_BANK
+                empty += [p for p in pieces if _distance_to_line(*_centroid(p), course) <= bank]
                 pieces = [p for p in pieces if _distance_to_line(*_centroid(p), course) > bank]
+                empty = [p for p in (_off_water(p, course, water) for p in empty) if p]
+            spare_blocks += [(owners[c], p) for p in empty]
             blocks[c] = pieces
-            if main:
-                main_cuts[c] = main
+            if main and not (course and min(_distance_to_line(x, y, course) for x, y in
+                                            (main[0], main[1], ((main[0][0] + main[1][0]) / 2,
+                                                                (main[0][1] + main[1][1]) / 2)))
+                             <= RIVER_WIDTH * SPACING / 2 + RIVER_BANK):
+                main_cuts[c] = main  # not one across the river
+    # Where houses are drawn the plaza is a market square ringed by blocks.
+    plaza_poly = _shrink([tuple(vertices[v]) for v in cells[plaza]], STREET) or [tuple(vertices[v])
+                                                                                for v in cells[plaza]]
+    if lots and n_town <= BLOCK_LIMIT:
+        ring, square_poly = _market_ring([tuple(vertices[v]) for v in cells[plaza]], population)
+        if course:
+            bank = RIVER_WIDTH * SPACING / 2 + RIVER_BANK
+            ring = [p for p in ring if _distance_to_line(*_centroid(p), course) > bank]
+        if ring:
+            blocks[plaza] = ring
+            plaza_poly = square_poly
+
+    # Plots, open spaces, courts and trees (engine/townplots.py).
+    segments = [(vertices[a], vertices[b]) for path in roads + country_roads for a, b in zip(path, path[1:])]
+    square = cells[plaza]
+    segments += [(vertices[a], vertices[b]) for a, b in zip(square, square[1:] + square[:1])]
+    furnished = {"lots": [], "spaces": [], "courts": [], "trees": []}
+    if lots and blocks:
+        from engine.townplots import furnish
+
+        block_list = [(owners[c], piece) for c in sorted(blocks) for piece in blocks[c]]
+        ring = {k for k, c in enumerate(c for c in sorted(blocks) for _piece in blocks[c]) if c == plaza}
+        block_road = _segment_distances([_centroid(p) for _n, p in block_list], segments)
+        info = {d["number"]: {"type": d.get("type"), "wealth": d.get("wealth", 50)} for d in districts}
+        seats = {d["number"]: d["seats"] for d in districts if d.get("seats")}
+        furnished = furnish(seed, block_list, info, lot_targets(districts, population, businesses), block_road,
+                            fixed=ring, seats=seats, spare=spare_blocks)
+    lot_rows = furnished["lots"]
+    from engine.townplots import _stalls
+
+    px, py = _centroid(plaza_poly)
+    market = {"p": [[round(x, 2), round(y, 2)] for x, y in plaza_poly], "well": [round(px, 2), round(py, 2)],
+              "stalls": [[round(x, 2), round(y, 2), round(a, 1)]
+                         for x, y, a in _stalls(make_rng(seed, "town map", "market"), plaza_poly)]}
 
     # Trade streets: the main cut through a cell of the district; in a
     # large city (no blocks) an edge of the district.
@@ -613,6 +787,14 @@ def build_map(seed, districts, layout, streets=(), population=0):
             points = [vertices[e[0]], vertices[e[1]]]
         street_rows.append({"d": number, "trade": slug,
                             "points": [[round(x, 2), round(y, 2)] for x, y in points]})
+
+    # How far each lot lies from a main road or the market square: shops
+    # like a busy street.
+    if lot_rows:
+        reach = _segment_distances([(sum(row["q"][0::2]) / 4, sum(row["q"][1::2]) / 4) for row in lot_rows],
+                                   segments)
+        for row, r in zip(lot_rows, reach):
+            row["r"] = round(r, 2)
 
     # Labels: on the cell nearest the middle of the district.
     labels = {}
@@ -647,4 +829,110 @@ def build_map(seed, districts, layout, streets=(), population=0):
         "bridges": bridges,
         "streets": street_rows,
         "labels": labels,
+        "lots": lot_rows,
+        "spaces": furnished["spaces"], "courts": furnished["courts"], "trees": furnished["trees"],
+        "market": market,
     }
+
+
+def assign_homes(seed, lots, businesses, households):
+    """Who lives and works in which building (map step 6).
+
+    lots: the map's lots [{"d", "q", "a", "r", "seat"}]; businesses: [{"id",
+    "d", "type", "street": [[x, y], [x, y]] or None}]; households: [{"id", "d",
+    "wealth", "rank" (0-1 in the settlement), "business": id of a business
+    in its district that one of its adults owns, or None}]. Returns {lot
+    index: {"b": business id or None, "h": [household ids], "t": tier}}.
+
+    Per district: the seats' buildings (lots with "seat") go to businesses
+    of their type, and are nobody's home otherwise; businesses on a trade
+    street take the lots nearest that
+    street, the others those nearest a main road or the market; an owner's
+    household lives in the business (the shop-house). The other households
+    take the rest by wealth, the richest the largest lot; when there are
+    more households than lots the poorest share the smallest (two to a
+    building if that is enough, up to TENEMENT). Businesses that find no lot share one."""
+    rng = make_rng(seed, "town map", "homes")
+    by_district = {}
+    for i, lot in enumerate(lots):
+        by_district.setdefault(lot["d"], []).append(i)
+    homes = {}
+
+    def home(i):
+        return homes.setdefault(i, {"b": None, "h": []})
+
+    centres = {i: (sum(lot["q"][0::2]) / 4, sum(lot["q"][1::2]) / 4) for i, lot in enumerate(lots)}
+    business_lot = {}
+    for number in sorted(by_district, key=lambda n: (n is None, n or 0)):
+        free = [i for i in by_district[number] if not lots[i].get("seat")]
+        mine = sorted((b for b in businesses if b["d"] == number), key=lambda b: b["id"])
+        for i in by_district[number]:
+            seat = lots[i].get("seat")
+            match = next((b for b in mine if b.get("type") == seat and b["id"] not in business_lot), None)
+            if seat and match:
+                home(i)["b"] = match["id"]
+                business_lot[match["id"]] = i
+        streets = {}
+        for b in mine:
+            if b.get("street") and b["id"] not in business_lot:
+                streets.setdefault(tuple(map(tuple, b["street"])), []).append(b)
+        for line, members in sorted(streets.items()):
+            near = _segment_distances([centres[i] for i in free], [line])
+            ranked = [i for _d, i in sorted(zip(near, free))]
+            for b, i in zip(members, ranked):
+                home(i)["b"] = b["id"]
+                business_lot[b["id"]] = i
+                free.remove(i)
+        rest = [b for b in mine if b["id"] not in business_lot]
+        rng.shuffle(rest)
+        free.sort(key=lambda i: (lots[i]["r"] if "r" in lots[i] else 0, i))
+        for b in rest:
+            if free:
+                i = free.pop(0)
+            else:
+                i = rng.choice(by_district[number])
+            if homes.get(i, {}).get("b") is None:
+                home(i)["b"] = b["id"]
+            business_lot[b["id"]] = i
+        # Households.
+        living = sorted((h for h in households if h["d"] == number), key=lambda h: (-h["wealth"], h["id"]))
+        others = []
+        for h in living:
+            if h.get("business") in business_lot:
+                home(business_lot[h["business"]])["h"].append(h["id"])
+            else:
+                others.append(h)
+        if not by_district[number]:
+            continue
+        free.sort(key=lambda i: (-lots[i]["a"], i))
+        if not free:
+            free = sorted((i for i in by_district[number] if not lots[i].get("seat")),
+                          key=lambda i: (-lots[i]["a"], i)) or sorted(by_district[number])
+        if len(others) <= len(free):
+            for h, i in zip(others, free):
+                home(i)["h"].append(h["id"])
+            continue
+        # Too few lots: the poorest share the smallest ones, two to a
+        # building if that is enough, otherwise three, up to TENEMENT.
+        extra = len(others) - len(free)
+        for size in range(2, TENEMENT + 1):
+            shared = min(len(free), math.ceil(extra / (size - 1)))
+            if shared < len(free) or size == TENEMENT:
+                break
+        own = len(free) - shared
+        for h, i in zip(others[:own], free[:own]):
+            home(i)["h"].append(h["id"])
+        tenements = free[own:]
+        for k, h in enumerate(others[own:]):
+            home(tenements[k % len(tenements)])["h"].append(h["id"])
+    # Each building's tier (engine/townplots.py), from its richest
+    # household; a shared building is a poor one.
+    from engine.townplots import house_tier
+
+    rank = {h["id"]: h.get("rank", 0.5) for h in households}
+    for home in homes.values():
+        tier = max((house_tier(rank[h]) for h in home["h"] if h in rank), default=2)
+        if len(home["h"]) > 1 and not home["b"]:
+            tier = min(tier, 1)
+        home["t"] = tier
+    return homes

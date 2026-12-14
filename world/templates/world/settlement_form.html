@@ -7,7 +7,7 @@
   <h1>{{ heading }}</h1>
 
   {# method="post": the data travels in the request body, not in the address #}
-  <form method="post">
+  <form method="post" data-loading="{% trans 'Saving the settlement' %}">
     {# Required in every POST form: proves the request came from our own page (CSRF protection). #}
     {% csrf_token %}
     {{ form.non_field_errors }}
@@ -29,6 +29,14 @@
     <p class="muted">{% trans "Conditions also move some sliders when the settlement is generated, for example a fortress town is more militarised." %}</p>
     <div class="tag-groups">
       {% for field in form.tag_fields %}
+        <div class="field">{{ field.as_field_group }}</div>
+      {% endfor %}
+    </div>
+
+    <h2>{% trans "Town layout" %}</h2>
+    <p class="muted">{% trans "How the town map is laid out. Leave a choice on “Decide for me” to let the seed and the settlement's character decide." %}</p>
+    <div class="tag-groups">
+      {% for field in form.layout_fields %}
         <div class="field">{{ field.as_field_group }}</div>
       {% endfor %}
     </div>

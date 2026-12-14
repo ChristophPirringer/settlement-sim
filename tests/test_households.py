@@ -247,3 +247,16 @@ def test_names_survive_a_new_plan_without_people(srd_loaded, django_user_model, 
     ensure_districts(town)
     first = town.districts.get(number=1)
     assert first.name == "Moot Hill"  # still the market, number 1
+
+
+def test_the_summary_shows_shares(town, client):
+    import re
+
+    client.force_login(town.owner)
+    page = client.get(reverse("world:person_list", args=[town.pk])).content.decode()
+    shares = [float(v) for v in re.findall(r'<span class="muted share">\((\d+(?:\.\d)?)%\)</span>', page)]
+    assert shares and all(0 <= v <= 100 for v in shares)
+    # The sexes add up to the whole.
+    sexes = re.search(r"Sex</th>.*?</tbody>", page, re.S).group(0)
+    values = [float(v) for v in re.findall(r"\((\d+(?:\.\d)?)%\)", sexes)]
+    assert abs(sum(values) - 100) < 0.3

@@ -21,7 +21,8 @@ from engine.parameters import PARAMETERS, TAG_GROUPS
 from rules.models import BusinessType, CharacterClass, ClassType, Deity, Domain, Feat, Race, Spell
 
 from .forms import SettlementForm
-from .generation import GENERATION_LIMIT, GenerationError, generate_people, people_status
+from . import jobs
+from .generation import GENERATION_LIMIT, GENERATION_MAX, GenerationError, generate_people, people_status
 from .models import AgeGroup, Business, MaritalStatus, Person, Presence, Settlement, Sex, StockEntry
 from engine.demographics import community_size
 from engine.stock import SIZE_GP_LIMIT
@@ -211,8 +212,10 @@ def settlement_detail(request, pk):
         "deities_without_followers": len(possible) - len(deity_rows),
         "people_count": people_count,
         "people_status": people_status(settlement, people_count),
-        "generation_limit": GENERATION_LIMIT,
-        "can_generate": bool(dominant_slugs) and population <= GENERATION_LIMIT,
+        "generation_limit": GENERATION_MAX,
+        "can_generate": bool(dominant_slugs) and population <= GENERATION_MAX,
+        "in_background": jobs.in_background(settlement),
+        "job": jobs.current_job(settlement) if jobs.in_background(settlement) else None,
     }
     return render(request, "world/settlement_detail.html", context)
 
@@ -356,6 +359,8 @@ def person_list(request, pk):
         "settlement": settlement,
         "page": page,
         "sort": sort,
+        # The adults counted in the summary: the base of its percentages.
+        "people_total": sum(sex_counts.values()),
         "filter_query": filter_query,
         "filter_labels": filter_labels(settlement, filters),
         "has_districts": settlement.districts.exists(),
@@ -497,7 +502,7 @@ def person_detail(request, pk, number):
                                     and familiar_master(class_totals(person.class_path))),
         "offices": person.offices.select_related("role", "guild").order_by("role__name", "seat"),
         "former_offices": person.former_offices.select_related("role", "guild").order_by("role__name"),
-        "feats": feat_rows(person.feats or []),
+        "feats": feat_rows(person.feats or [], person.race),
         "magic": magic_view(person.spellcasting or {}),
         "castings": castings,
         "warnings": sheet_warnings(person),
@@ -519,7 +524,7 @@ def person_sheet_pdf(request, pk, number):
     if sheet is None:
         raise Http404("This person has no character sheet.")
     try:
-        data = render_sheet(person, sheet, feat_rows(person.feats or []),
+        data = render_sheet(person, sheet, feat_rows(person.feats or [], person.race),
                             magic_view(person.spellcasting or {}), equipment_summary(person),
                             settlement.name)
     except SheetMissing as missing:
@@ -545,12 +550,29 @@ FEAT_SOURCES = {
 }
 
 
-def feat_rows(feats):
+# Racial traits that are feats in the SRD (an elf's Martial Weapon
+# Proficiency with four weapons): shown with the feats, never stored with
+# them, so they count toward no feat total and change no warning.
+RACIAL_FEATS = {
+    "elf-weapon-proficiency": ("martial-weapon-proficiency",
+                               ("longsword", "rapier", "longbow (and composite)", "shortbow (and composite)")),
+}
+
+
+def feat_rows(feats, race=None):
     """A person's feats with their rules entry: [{"feat", "slug", "choice",
     "source", "level"}], by the level they were gained at. "choice" is what a
     feat is taken for (Weapon Focus: a weapon; Skill Focus: a skill; Spell
     Focus: a school); most feats have none. People generated before levels
-    were stored have no level."""
+    were stored have no level. race: the person's race, whose bonus feats
+    from its traits (RACIAL_FEATS) come first."""
+    feats = list(feats)
+    if race is not None:
+        taken = {(f["slug"], f.get("choice") or "") for f in feats}
+        for trait in race.traits.all():
+            slug, choices = RACIAL_FEATS.get(trait.slug, (None, ()))
+            feats = [{"slug": slug, "choice": choice, "source": "race", "level": 1}
+                     for choice in choices if (slug, choice) not in taken] + feats
     known = {feat.slug: feat for feat in Feat.objects.filter(slug__in={f["slug"] for f in feats})}
     return [
         {"feat": known.get(f["slug"]), "slug": f["slug"], "choice": f.get("choice") or "",
@@ -674,6 +696,20 @@ def people_generate(request, pk):
             "settlement": settlement, "edited_people": edited_people,
             "edited_businesses": edited_businesses, "edited_offices": edited_offices,
         })
+    if settlement.population > GENERATION_MAX:
+        messages.error(request, _("Settlements above %(limit)s inhabitants cannot be generated yet.")
+                       % {"limit": GENERATION_MAX})
+        target = reverse("world:settlement_detail", args=[settlement.pk])
+        return JsonResponse({"redirect": target}) if background else redirect(target)
+    if jobs.in_background(settlement):
+        # A large city: made in the background (world/jobs.py); this page
+        # and the settlement's page follow its progress.
+        jobs.start(settlement)
+        if background:
+            return JsonResponse({"job": True})
+        messages.info(request, _("The people are being generated in the background. You can close this page "
+                                 "and come back later."))
+        return redirect("world:settlement_detail", pk=settlement.pk)
     key = _progress_key(settlement)
 
     def progress(share, text):
@@ -699,7 +735,7 @@ PROGRESS_SECONDS = 600
 
 
 def _progress_key(settlement):
-    return f"generation-progress-{settlement.pk}"
+    return jobs.progress_key(settlement.pk)
 
 
 @login_required
@@ -709,6 +745,12 @@ def people_generate_progress(request, pk):
     Kept in Django's cache, which the requests share within one server
     process (the default local-memory cache)."""
     settlement = get_object_or_404(Settlement, pk=pk, owner=request.user)
+    if jobs.in_background(settlement):
+        # A background job: its status too, and where to go when it is done.
+        answer = jobs.state(settlement)
+        if answer["status"] == "done":
+            answer["redirect"] = reverse("world:person_list", args=[settlement.pk])
+        return JsonResponse(answer)
     return JsonResponse(cache.get(_progress_key(settlement)) or {"share": 0, "text": ""})
 
 

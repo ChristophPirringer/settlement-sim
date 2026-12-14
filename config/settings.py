@@ -94,6 +94,10 @@ DATABASES = {
     'default': {
         'ENGINE': 'django.db.backends.sqlite3',
         'NAME': BASE_DIR / 'db.sqlite3',
+        # Write-ahead logging: pages can be read while a large city's people
+        # are stored in the background (world/jobs.py); a write waits up
+        # to 20 s for another to finish instead of failing at once.
+        'OPTIONS': {'timeout': 20, 'init_command': 'PRAGMA journal_mode=WAL;'},
     }
 }
 

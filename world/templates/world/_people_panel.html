@@ -14,14 +14,22 @@
   <p class="muted">{% trans "No people have been generated yet." %}</p>
 {% endif %}
 
+{% if job and job.status == "failed" or job and job.status == "interrupted" %}
+  <p class="error">{{ job.error }}</p>
+{% endif %}
 {% if can_generate %}
+  {% if in_background %}
+    <p class="muted">{% trans "A settlement this large is generated in the background, in batches. It takes a few minutes; you can close the page and come back, the progress is shown here." %}</p>
+  {% endif %}
   {# A form with a POST button: generating changes data, so it is never a plain link. #}
   <form method="post" action="{% url 'world:people_generate' settlement.pk %}" class="generate-form"
         data-progress-url="{% url 'world:people_generate_progress' settlement.pk %}"
         data-title="{% trans 'Generating the people' %}" data-start="{% trans 'Starting' %}"
-        data-failed="{% trans 'Generating failed. Reload the page and try again.' %}">
+        data-failed="{% trans 'Generating failed. Reload the page and try again.' %}"
+        {% if in_background %}data-background="{% trans 'Running in the background: you can close this page and come back later.' %}"{% endif %}
+        {% if job and job.status == "running" %}data-running{% endif %}>
     {% csrf_token %}
-    <button type="submit">
+    <button type="submit"{% if job and job.status == "running" %} disabled{% endif %}>
       {% if people_count %}{% trans "Generate again" %}{% else %}{% trans "Generate people" %}{% endif %}
     </button>
   </form>

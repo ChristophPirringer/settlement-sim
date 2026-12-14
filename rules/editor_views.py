@@ -50,8 +50,10 @@ def _kind(key):
 
 @superuser_required
 def editor_index(request):
+    from .checks import rules_audit
+
     kinds = [(kind, kind.model.objects.count()) for kind in KINDS.values()]
-    return render(request, "rules/editor/index.html", {"kinds": kinds})
+    return render(request, "rules/editor/index.html", {"kinds": kinds, "audit": rules_audit()})
 
 
 @superuser_required
@@ -142,7 +144,7 @@ def reset_run(request):
     count = sum(deleted.values())
     messages.success(request, _("All rules data is back to the standard (SRD) data. "
                                 "%(count)s hand-added entries were deleted.") % {"count": count})
-    return redirect("accounts:settings")
+    return redirect("rules:editor_index")
 
 
 KIND_LABELS = {kind.model: kind.label for kind in KINDS.values()}

@@ -6,7 +6,7 @@ make_rng); no Django.
 A business type's stock (rules.BusinessType.stock) lists fixed entries
 ("name", "tier" poor/average/rich, "kind" goods/menu/service/magic/fee,
 "price_cp", "unit", optionally "from": the smallest community size it
-appears in, ...) and draws from the SRD items ("items": a list of
+appears in, "local": resource slugs of which one must be local, ...) and draws from the SRD items ("items": a list of
 slugs, or "pool": a category and group, with "count": [fewest, most]).
 Each business of the type carries its own selection:
 
@@ -117,7 +117,7 @@ def _quantity(rng, tier, kind, fortune):
     return count
 
 
-def stock_for(rng, entries, catalog, size, wealth, magic, fortune, prices=()):
+def stock_for(rng, entries, catalog, size, wealth, magic, fortune, prices=(), local=()):
     """The stock of one business: a list of rows ("name", "description",
     "tier", "kind", "unit", "price_cp", "quantity", "skill", "dc", "item",
     "masterwork"), goods first, then cheapest first within each kind.
@@ -125,7 +125,8 @@ def stock_for(rng, entries, catalog, size, wealth, magic, fortune, prices=()):
     entries: the type's stock list; catalog: {slug: {"name", "description",
     "category", "group", "cost_cp"}} with the SRD items the draws may use;
     size: the community size name; wealth, magic: the sliders (0-100);
-    prices: engine.resources.price_rules for the settlement."""
+    prices: engine.resources.price_rules for the settlement; local: the
+    slugs of its local resources (an entry with "local" needs one of them)."""
     limit = SIZE_GP_LIMIT[size] * 100
     chances = tier_chances(size, wealth, fortune)
     level = 1 + (wealth - 50) / 50 * PRICE_LEVEL_SPAN
@@ -143,6 +144,8 @@ def stock_for(rng, entries, catalog, size, wealth, magic, fortune, prices=()):
         if "name" in entry:
             kind = entry["kind"]
             if entry.get("from") and SIZE_ORDER.index(entry["from"]) > rank:
+                continue
+            if entry.get("local") and not set(entry["local"]) & set(local):
                 continue
             if kind == "fee":
                 rows.append({"tier": entry["tier"], "kind": kind, "quantity": None, "origin": "",
@@ -220,6 +223,9 @@ def validate_stock(stock):
                 raise ValueError(f"{where}: dc must be a number or null")
             if entry.get("from") is not None and entry["from"] not in SIZE_ORDER:
                 raise ValueError(f"{where}: from must be one of {', '.join(SIZE_ORDER)}")
+            local = entry.get("local")
+            if local is not None and not (isinstance(local, list) and all(isinstance(r, str) and r for r in local)):
+                raise ValueError(f"{where}: local must be a list of resource slugs")
             continue
         if "items" in entry:
             if not isinstance(entry["items"], list) or not entry["items"]:

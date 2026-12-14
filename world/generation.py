@@ -7,7 +7,6 @@ from django.conf import settings as django_settings
 from django.db import connections, router, transaction
 from django.utils.translation import gettext as _
 
-from accounts.models import ability_method_for
 from engine.abilities import ABILITIES, modifier, person_abilities
 from engine.classes import (
     assign_classes,
@@ -69,12 +68,14 @@ GUILDMASTER = "guildmaster"
 
 # Settlements with more inhabitants cannot be generated yet. Larger ones need
 # lazy generation, which comes later.
-GENERATION_LIMIT = 10_000
+GENERATION_LIMIT = 10_000       # above it (large cities and up) people are made in the background
+GENERATION_MAX = 120_000        # no settlement larger than this has its people generated
+SAVE_BATCH = 1000               # people stored per batch
 
 # Raise this number whenever a change to the engine makes the people of
 # existing settlements different. Their stored fingerprints then no longer
 # match, and the page marks them as outdated.
-GENERATION_VERSION = 32
+GENERATION_VERSION = 33
 
 
 class GenerationError(Exception):
@@ -97,8 +98,11 @@ def settlement_fingerprint(settlement):
         "dominant": sorted(settlement.dominant_races.values_list("slug", flat=True)),
         "resources": sorted(settlement.chosen_resources.values_list("slug", flat=True)),
         "resources_only": settlement.resources_only,
-        "ability_method": ability_method_for(settlement.owner),
+        "ability_method": RulesSettings.current().ability_method,
     }
+    if settlement.layout_options:
+        # Only when chosen, so settlements without choices keep their prints.
+        data["layout_options"] = settlement.layout_options
     text = json.dumps(data, sort_keys=True)
     return hashlib.sha256(text.encode("utf-8")).hexdigest()
 
@@ -113,7 +117,7 @@ def people_status(settlement, people_count):
 
 
 def _set_links(model, field_name, pairs):
-    """Sets one foreign key on many saved rows: [(row, target), ...].
+    """Sets one foreign key on many saved rows: [(row id, target id), ...].
 
     One plain UPDATE per row, sent together (executemany). Much faster than
     bulk_update, which builds one large CASE WHEN statement per batch. The
@@ -126,7 +130,7 @@ def _set_links(model, field_name, pairs):
     sql = (f"UPDATE {quote(model._meta.db_table)} SET {quote(column)} = %s "
            f"WHERE {quote(model._meta.pk.column)} = %s")
     with connection.cursor() as cursor:
-        cursor.executemany(sql, [(target.pk, row.pk) for row, target in pairs])
+        cursor.executemany(sql, [(target, row) for row, target in pairs])
 
 
 def generate_people(settlement, progress=None):
@@ -140,10 +144,10 @@ def generate_people(settlement, progress=None):
         if progress:
             progress(round(share, 3), str(text))
 
-    if settlement.population > GENERATION_LIMIT:
+    if settlement.population > GENERATION_MAX:
         raise GenerationError(
             _("Settlements above %(limit)s inhabitants cannot be generated yet.")
-            % {"limit": GENERATION_LIMIT}
+            % {"limit": GENERATION_MAX}
         )
 
     counts, dominant_slugs = race_counts(settlement)
@@ -235,9 +239,9 @@ def generate_people(settlement, progress=None):
               for index, path in path_of.items() if len(path) > 1}
 
     report(0.2, _("Ability scores and hit points"))
-    # Step 5: ability scores, from the method the owner chose on the settings
-    # page, the class, race, age and level.
-    method = ability_method_for(settlement.owner)
+    # Step 5: ability scores, from the method of the rules settings, the
+    # class, race, age and level.
+    method = RulesSettings.current().ability_method
     ability_scores = {}
     for index, (slug, sex, group, age, given, family) in enumerate(traits):
         character_class = classes[class_of[index]]
@@ -578,20 +582,29 @@ def generate_people(settlement, progress=None):
             district.adults = lived.get(number, 0)
         District.objects.bulk_update(district_rows.values(), ["adults"], batch_size=1000)
 
-        saved = {}
+        # In batches (SAVE_BATCH people): each batch's objects and fields
+        # are dropped once stored, and only the ids are kept, so a large
+        # city does not hold every person in memory at once.
+        saved = {}                       # index -> id
+        total, done = len(fields), 0
         for level in sorted(generations):
-            batch = []
-            for index in sorted(generations[level]):
-                person = Person(
-                    settlement=settlement,
-                    mother=saved.get(families.mother.get(index)),
-                    father=saved.get(families.father.get(index)),
-                    workplace=stored[jobs[index][0]] if index in jobs else None,
-                    **fields[index],
-                )
-                saved[index] = person
-                batch.append(person)
-            Person.records.bulk_create(batch, batch_size=1000)
+            members = sorted(generations[level])
+            for start in range(0, len(members), SAVE_BATCH):
+                batch = []
+                for index in members[start:start + SAVE_BATCH]:
+                    batch.append(Person(
+                        settlement=settlement,
+                        mother_id=saved.get(families.mother.get(index)),
+                        father_id=saved.get(families.father.get(index)),
+                        workplace=stored[jobs[index][0]] if index in jobs else None,
+                        **fields.pop(index),
+                    ))
+                Person.records.bulk_create(batch)
+                saved.update((person.index, person.pk) for person in batch)
+                done += len(batch)
+                report(0.87 + 0.1 * done / max(1, total),
+                       _("Saving (%(done)s of %(total)s)") % {"done": done, "total": total})
+                del batch
 
         # Partner links go both ways, so they need both ids: a second pass.
         # A widowed person's partner is their late spouse.
@@ -601,22 +614,20 @@ def generate_people(settlement, progress=None):
             partner_of[index], partner_of[spouse] = spouse, index
         for wife, husband in families.couples:
             partner_of[wife], partner_of[husband] = husband, wife
-        for index, other in partner_of.items():
-            saved[index].partner = saved[other]
         _set_links(Person, "partner", [(saved[i], saved[o]) for i, o in partner_of.items()])
 
         for key, owner_index in owners.items():
-            stored[key].owner = saved[owner_index]
-        _set_links(Business, "owner", [(stored[key], saved[o]) for key, o in owners.items()])
+            stored[key].owner_id = saved[owner_index]
+        _set_links(Business, "owner", [(stored[key].pk, saved[o]) for key, o in owners.items()])
 
         Office.objects.bulk_create([
             Office(settlement=settlement, role=role_entries[slug], seat=seat,
-                   holder=saved.get(holder), vacancy=vacancy, predecessor=saved.get(predecessor))
+                   holder_id=saved.get(holder), vacancy=vacancy, predecessor_id=saved.get(predecessor))
             for slug, seat, holder, vacancy, predecessor in office_seats
         ] + [
             # One Guildmaster seat per guild.
             Office(settlement=settlement, role=role_entries[GUILDMASTER], seat=seat,
-                   holder=saved.get(master), guild=guild_entries[slug],
+                   holder_id=saved.get(master), guild=guild_entries[slug],
                    vacancy="" if master is not None else Vacancy.UNFILLED)
             for seat, (slug, master) in enumerate(guild_masters.items(), 1)
             if GUILDMASTER in role_entries
@@ -624,7 +635,8 @@ def generate_people(settlement, progress=None):
 
         # Relationships of the people with details (engine/relationships.py);
         # everyone else's come with their details.
-        make_relationships([saved[index] for index in sorted(related)], society(settlement))
+        make_relationships(list(Person.records.filter(settlement=settlement, index__in=related).order_by("index")),
+                           society(settlement))
 
         # update() instead of save(), so "last changed" does not move.
         Settlement.objects.filter(pk=settlement.pk).update(people_fingerprint=fingerprint)
@@ -723,10 +735,11 @@ def plan_stock(settlement, parameters, businesses, fortunes, catalog):
     move when another changes."""
     size = community_size(settlement.population)
     prices = stock_price_rules(settlement, parameters, businesses)
+    local = set(settlement_resources(settlement, resource_catalog()))
     stock = {}
     for key, (business_type, _deity) in businesses.items():
         stock[key] = stock_for(make_rng(settlement.seed, "stock", *key), business_type.stock or [], catalog, size,
-                               parameters["wealth"], parameters["magic"], fortunes.get(key, 0), prices)
+                               parameters["wealth"], parameters["magic"], fortunes.get(key, 0), prices, local)
     return stock
 
 

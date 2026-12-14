@@ -394,3 +394,43 @@ def test_the_pages_show_businesses_and_streets(town, client):
     detail = client.get(reverse("world:business_detail", args=[town.pk, business.pk])).content.decode()
     assert business.street.name in detail
     assert client.get(reverse("world:business_list", args=[town.pk]) + "?district=x").status_code == 200
+
+
+def test_the_owners_layout_choices():
+    tags = full_tags([])
+    walled = [plan_districts(s, 30_000, CATALOG, tags, PARAMETERS, options={"walls": "walled"})[0]["walled"]
+              for s in range(8)]
+    assert all(walled)
+    assert not any(plan_districts(s, 30_000, CATALOG, tags, PARAMETERS, options={"walls": "open"})[0]["walled"]
+                   for s in range(8))
+    for seed in range(8):
+        _layout, districts = plan_districts(seed, 30_000, CATALOG, tags, PARAMETERS, options={"castle": "yes"})
+        assert sum(d["type"] == "castle" for d in districts) == 1
+        _layout, districts = plan_districts(seed, 30_000, CATALOG, tags, PARAMETERS, options={"castle": "no"})
+        assert not any(d["type"] == "castle" for d in districts)
+        _layout, districts = plan_districts(seed, 30_000, CATALOG, tags, PARAMETERS,
+                                            options={"walls": "walled", "outside": "none"})
+        assert not any(d["ring"] == OUTSIDE for d in districts)
+    layout, many = plan_districts(3, 30_000, CATALOG, tags, PARAMETERS,
+                                  options={"walls": "walled", "outside": "many", "gates": "many"})
+    assert layout["gates"] == "many"
+    _layout, usual = plan_districts(3, 30_000, CATALOG, tags, PARAMETERS, options={"walls": "walled"})
+    assert sum(d["ring"] == OUTSIDE for d in many) > sum(d["ring"] == OUTSIDE for d in usual)
+
+
+@pytest.mark.django_db
+def test_layout_choices_on_the_form_and_the_map(client, django_user_model):
+    from world.townmap import ensure_map
+
+    user = django_user_model.objects.create_user("planner", password="pw-12345678")
+    client.force_login(user)
+    human = Race.objects.get(slug="human")
+    data = {"name": "Gatesby", "population": 12000, "seed": 4, "dominant_races": [human.pk],
+            "tags_climate": "temperate", "layout_walls": "walled", "layout_gates": "few", "layout_castle": ""}
+    data.update({f"param_{name}": 50 for name in PARAMETERS})
+    client.post(reverse("world:settlement_create"), data)
+    town = Settlement.objects.get(owner=user, name="Gatesby")
+    assert town.layout_options == {"walls": "walled", "gates": "few"}
+    assert ensure_map(town)["wall"]
+    page = client.get(reverse("world:settlement_edit", args=[town.pk])).content.decode()
+    assert 'value="walled" selected' in page or 'value="walled" checked' in page

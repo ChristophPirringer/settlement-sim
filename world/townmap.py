@@ -14,12 +14,16 @@ from django.db.models import Count
 from django.urls import reverse
 from django.utils.html import escape
 from django.utils.translation import gettext as _
+from django.utils.translation import gettext_lazy as _lazy
 
-from engine.townmap import MAP_VERSION, SPACING, build_map
+from engine.townmap import MAP_VERSION, SPACING, assign_homes, build_map
+from engine.house_descriptions import describe
+from engine.landmarks import plan_places
+from engine.townplots import METRES, house_shape
 from rules.models import BusinessType
 
 from .districts import ensure_districts
-from .models import Person, Presence, Settlement, Street
+from .models import Business, Person, Presence, Settlement, Street
 
 # Fill colours of the district types; a type added in the rules editor gets
 # one from its slug.
@@ -37,7 +41,11 @@ INK = "#4a3b2c"
 ICONS = {"castle": "castle", "temple": "temple", "garrison": "garrison", "university": "university",
          "docks": "anchor", "market": "market"}
 INSET = 0.07 * SPACING  # half the width of the streets between cells
-ALLEY = 0.03 * SPACING  # half the width of the alleys between blocks
+PAVED = "#e8dec8"
+GROUNDS = {"yard": "#d9c9a3", "kitchen": "#cdd39c", "garden": "#b3cb8a"}
+COURTS = {True: "#bfd297", False: "#ddcfaa"}
+SPACE_FILLS = {"square": PAVED, "market": PAVED, "green": "#c6d89e", "park": "#b4cd8c", "garden": "#bfd39a"}
+STALL_COLOURS = ("#c8553d", "#e0a458", "#5b8e7d", "#8c6a9e", "#d4b483")
 
 
 def type_colour(slug):
@@ -48,7 +56,24 @@ def type_colour(slug):
 
 
 def map_fingerprint(settlement):
-    return hashlib.sha256(json.dumps([settlement.districts_fingerprint, MAP_VERSION]).encode()).hexdigest()
+    return hashlib.sha256(json.dumps([settlement.districts_fingerprint, MAP_VERSION,
+                                      settlement.layout_options or {}], sort_keys=True).encode()).hexdigest()
+
+
+SEAT_MOST = 3  # at most so many seat buildings of one type in a district get a block of their own
+
+
+def seat_business_types():
+    """The business types where leading figures sit (rules.Role.businesses of
+    importance 1, as on the settlement page) that get a large building
+    (engine/townplots.py SEAT_SIZES)."""
+    from engine.townplots import SEAT_SIZES
+    from rules.models import Role
+
+    types = set()
+    for businesses in Role.objects.filter(importance=1).values_list("businesses", flat=True):
+        types.update(businesses or ())
+    return types & set(SEAT_SIZES)
 
 
 def ensure_map(settlement):
@@ -58,15 +83,75 @@ def ensure_map(settlement):
     fingerprint = map_fingerprint(settlement)
     if settlement.map_fingerprint == fingerprint and settlement.map_data:
         return settlement.map_data
-    districts = [{"number": d.number, "ring": d.ring, "angle": d.angle, "adults": d.adults, "wealth": d.wealth}
-                 for d in settlement.districts.all()]
+    from .generation import GENERATION_LIMIT
+
+    seat_types = seat_business_types()
+    districts = [{"number": d.number, "ring": d.ring, "angle": d.angle, "adults": d.adults, "wealth": d.wealth,
+                  "businesses": d.business_total, "type": d.district_type.slug,
+                  "seats": [slug for slug in sorted(seat_types) for _k in range(min(SEAT_MOST,
+                                                                                    (d.businesses or {}).get(slug, 0)))]}
+                 for d in settlement.districts.select_related("district_type")]
     streets = list(Street.objects.filter(district__settlement=settlement)
                    .values_list("district__number", "business_type__slug"))
-    data = build_map(settlement.seed, districts, settlement.layout or {}, streets, settlement.population)
+    # Buildings only where the people can be generated (step 6).
+    layout = dict(settlement.layout or {})
+    if not districts:
+        # A village has no planned layout: only the owner's choices.
+        options = settlement.layout_options or {}
+        layout["walled"] = options.get("walls") == "walled"
+        if options.get("gates"):
+            layout["gates"] = options["gates"]
+    data = build_map(settlement.seed, districts, layout, streets, settlement.population,
+                     lots=settlement.population <= GENERATION_LIMIT,
+                     businesses=settlement.businesses.count() if not districts else 0)
     # update() instead of save(), so "last changed" does not move.
     Settlement.objects.filter(pk=settlement.pk).update(map_data=data, map_fingerprint=fingerprint)
     settlement.map_data, settlement.map_fingerprint = data, fingerprint
     return data
+
+
+def ensure_homes(settlement, data):
+    """Who lives and works in which building: {lot index: {"b", "h"}},
+    remade whenever the people, their households or districts, or the
+    businesses' places have changed. Empty without people or lots."""
+    if not data.get("lots"):
+        return {}
+    people = list(Person.records.filter(settlement=settlement, presence=Presence.RESIDENT)
+                  .exclude(household=None).order_by("index")
+                  .values_list("pk", "household", "district__number", "wealth_gp"))
+    if not people:
+        return {}
+    rows = list(settlement.businesses.order_by("pk").values_list(
+        "pk", "district__number", "street__district__number", "street__business_type__slug", "owner_id",
+        "business_type__slug"))
+    fingerprint = hashlib.sha256(json.dumps([
+        settlement.map_fingerprint, [p[1:3] for p in people], [r[:4] for r in rows], [r[4] for r in rows],
+    ], default=str).encode()).hexdigest()
+    stored = settlement.homes_data or {}
+    if stored.get("fingerprint") == fingerprint:
+        return {int(i): home for i, home in stored["lots"].items()}
+    lines = {(s["d"], s["trade"]): s["points"] for s in data["streets"]}
+    households, owner_of = {}, {}
+    person_household = {pk: (household, district) for pk, household, district, _w in people}
+    for pk, household, district, wealth in people:
+        row = households.setdefault(household, {"id": household, "d": district, "wealth": 0.0, "business": None})
+        row["wealth"] += float(wealth or 0)
+    businesses = []
+    for pk, district, street_district, street_trade, owner, kind in rows:
+        businesses.append({"id": pk, "d": district, "type": kind,
+                           "street": lines.get((street_district, street_trade)) if street_trade else None})
+        if owner in person_household:
+            household, home_district = person_household[owner]
+            if home_district == district and households[household]["business"] is None:
+                households[household]["business"] = pk
+    order = sorted(households.values(), key=lambda h: (h["wealth"], h["id"]))
+    for k, row in enumerate(order):
+        row["rank"] = k / max(1, len(order) - 1)
+    homes = assign_homes(settlement.seed, data["lots"], businesses, list(households.values()))
+    Settlement.objects.filter(pk=settlement.pk).update(homes_data={
+        "fingerprint": fingerprint, "lots": {str(i): home for i, home in homes.items()}})
+    settlement.homes_data = {"fingerprint": fingerprint, "lots": homes}
+    return homes
 
 
 # --- drawing ------------------------------------------------------------------------------
@@ -101,10 +186,18 @@ def _inset(points, by):
     return out
 
 
-def render_svg(data, districts, street_names):
+def render_svg(data, districts, street_names, homes=None, titles=None, seed=0, places=None):
     """The map as an SVG text. districts: {number: District} (with
     district_type); street_names: {(district number, trade slug): (name,
-    trade name, count)}."""
+    trade name, count)}; homes: {lot index: {"b", "h"}} (ensure_homes);
+    titles: {lot index: hover text}; places: the open places' names and
+    landmarks (open_places), in the order of data["spaces"] then the main
+    market."""
+    homes = homes or {}
+    titles = titles or {}
+    lots_of = {}
+    for i, lot in enumerate(data.get("lots") or ()):
+        lots_of.setdefault(lot["d"], []).append(i)
     vertices = data["vertices"]
     radius = data["radius"]
 
@@ -143,21 +236,35 @@ def render_svg(data, districts, street_names):
     for number, cells in sorted(by_district.items(), key=lambda item: (item[0] is None, item[0] or 0)):
         district = districts.get(number)
         colour = type_colour(district.district_type.slug) if district else TYPE_COLOURS["common"]
+        has_lots = bool(lots_of.get(number))
         blocks = "".join(
-            "".join(_poly(_inset(block, ALLEY)) for block in c["b"]) if "b" in c else _poly(_inset(pts(c["v"]), INSET))
-            for c in cells if c["k"] == "town")
-        plaza = "".join(_poly(_inset(pts(c["v"]), INSET)) for c in cells if c["k"] == "plaza")
+            "".join(_poly(block) for block in c["b"]) if "b" in c else _poly(_inset(pts(c["v"]), INSET))
+            for c in cells if c["k"] == "town" or "b" in c)
+        # A plaza with a ring of blocks is the market square inside them.
+        plaza = "".join(_poly(data["market"]["p"]) if "b" in c else _poly(_inset(pts(c["v"]), INSET))
+                        for c in cells if c["k"] == "plaza")
         if district:
             title = f"{district.name} ({district.district_type.name})"
             out.append(f'<g class="map-district" data-d="{number}" tabindex="0"><title>{escape(title)}</title>')
         else:
             out.append('<g class="map-district">')
         if blocks:
-            out.append(f'<path d="{blocks}" fill="{colour}"/>')
+            # With houses the blocks are the ground between them.
+            out.append(f'<path d="{blocks}" fill="{colour}"{' opacity="0.35"' if has_lots else ""}/>')
+        if has_lots:
+            out += _houses(data, number, colour, homes, titles, seed, district.wealth if district else 50)
         if plaza:
-            out.append(f'<path class="map-plaza" d="{plaza}" fill="{STREET}" stroke="{colour}" '
-                       f'stroke-width="0.5"/>')
+            out.append(f'<path class="map-plaza" d="{plaza}" fill="{PAVED}" stroke="{colour}" '
+                       f'stroke-width="0.3"/>')
         out.append("</g>")
+
+    out += _open_spaces(data, places)
+    # The seats' numbers, as in the legend's list.
+    for i, n in seat_numbers(data).items():
+        q = data["lots"][i]["q"]
+        x, y = sum(q[0::2]) / 4, sum(q[1::2]) / 4
+        out.append(f'<text class="map-label map-seat-number" data-i="{i}" x="{_n2(x)}" y="{_n2(-y)}" '
+                   f'font-size="2.2" text-anchor="middle" dominant-baseline="central">{n}</text>')
 
     if data.get("river"):
         out.append(f'<path class="map-river" d="{_line(data["river"]["points"])}" fill="none" stroke="{WATER}" '
@@ -187,7 +294,8 @@ def render_svg(data, districts, street_names):
         out.append('<path class="map-road map-country-road" d="'
                    + "".join(_line(pts(p)) for p in data["country_roads"]) + '"/>')
     if data["roads"]:
-        out.append('<path class="map-road" d="' + "".join(_line(pts(p)) for p in data["roads"]) + '"/>')
+        fine = " is-fine" if data.get("lots") else ""
+        out.append(f'<path class="map-road{fine}" d="' + "".join(_line(pts(p)) for p in data["roads"]) + '"/>')
     for x, y, angle in data["bridges"]:
         width = (data["river"] or {}).get("width", SPACING / 2) * 1.8
         out.append(f'<rect class="map-bridge" x="{_n(-width / 2)}" y="-0.7" width="{_n(width)}" height="1.4" '
@@ -242,6 +350,309 @@ _ICON_DEFS = (
 
 # --- the click information ------------------------------------------------------------------
 
+def default_tier(index, wealth):
+    """A building's tier without people: by its district's wealth, varied."""
+    return max(0, min(4, round(wealth / 25 + ((index * 7919) % 5 - 2) * 0.45)))
+
+
+def lot_kind(home, has_homes):
+    if not has_homes:
+        return "home"
+    if not home or (not home["b"] and not home["h"]):
+        return "empty"
+    if home["b"]:
+        return "shop"
+    return "tenement" if len(home["h"]) > 1 else "home"
+
+
+def _houses(data, number, colour, homes, titles, seed, wealth):
+    """The plots of one district: their grounds (yards, kitchen gardens,
+    gardens), the houses on them and the trees in the gardens; the courts
+    behind the plots."""
+    out = []
+    courts = {True: [], False: []}
+    for court in data.get("courts") or ():
+        if court["d"] == number:
+            courts[court["g"]].append(_poly(court["p"]))
+    for garden, paths in courts.items():
+        if paths:
+            out.append(f'<path d="{"".join(paths)}" fill="{COURTS[garden]}"/>')
+    grounds = {"yard": [], "kitchen": [], "garden": []}
+    houses, trees = [], []
+    has_homes = bool(homes)
+    for i, lot in enumerate(data["lots"]):
+        if lot["d"] != number:
+            continue
+        home = homes.get(i) if has_homes else None
+        q = lot["q"]
+        if lot.get("seat"):
+            # A seat of the leading figures: one large building on its block.
+            title = titles.get(i) or SEAT_NAMES.get(lot["seat"], "")
+            houses.append(f'<path class="map-building is-seat" data-i="{i}" '
+                          f'd="{_poly(list(zip(q[0::2], q[1::2])))}" fill="{_shade(colour, 0.6)}">'
+                          f"<title>{escape(str(title))}</title></path>")
+            continue
+        kind = lot_kind(home, has_homes)
+        tier = home["t"] if home else default_tier(i, wealth)
+        shape = house_shape(lot, tier, kind, i, seed)
+        grounds[shape["ground"]].append(_poly(list(zip(q[0::2], q[1::2]))))
+        title = titles.get(i)
+        css = {"home": "is-home", "tenement": "is-home is-tenement", "shop": "is-shop", "empty": "is-empty"}[kind]
+        houses.append(f'<path class="map-building {css if has_homes else ""}" data-i="{i}" '
+                      f'd="{_poly(shape["outline"])}" fill="{_shade(colour, SHADES[kind])}">'
+                      + (f"<title>{escape(title)}</title>" if title else "") + "</path>")
+        if shape["tree"]:
+            trees.append(shape["tree"])
+    for ground, paths in grounds.items():
+        if paths:
+            out.append(f'<path d="{"".join(paths)}" fill="{GROUNDS[ground]}"/>')
+    out += houses
+    out += [_tree(x, y, r) for x, y, r in trees]
+    return out
+
+
+# Businesses darker, tenements a little darker than the district's colour:
+# as fills, so hovering (which brightens) never hides them.
+SHADES = {"home": 1.0, "tenement": 0.9, "shop": 0.72, "empty": 1.0}
+
+
+def _shade(colour, factor):
+    if factor == 1.0 or not colour.startswith("#") or len(colour) != 7:
+        return colour
+    rgb = [max(0, min(255, round(int(colour[k:k + 2], 16) * factor))) for k in (1, 3, 5)]
+    return "#" + "".join(f"{v:02x}" for v in rgb)
+
+
+def _tree(x, y, r):
+    return f'<circle class="map-tree" cx="{_n2(x)}" cy="{_n2(-y)}" r="{_n2(r)}"/>'
+
+
+def _n2(value):
+    return f"{value:.2f}".rstrip("0").rstrip(".")
+
+
+def _well(x, y):
+    return f'<circle class="map-well" cx="{_n2(x)}" cy="{_n2(-y)}" r="0.09"><title>{escape(_("Public well"))}</title></circle>'
+
+
+def _stall(x, y, angle, k):
+    return (f'<rect class="map-stall" x="-0.1" y="-0.065" width="0.2" height="0.13" '
+            f'fill="{STALL_COLOURS[k % len(STALL_COLOURS)]}" '
+            f'transform="translate({_n2(x)},{_n2(-y)}) rotate({_n(-angle)})"/>')
+
+
+def _open_spaces(data, places=None):
+    """Squares, markets, greens, parks, gardens and the main market, each
+    clickable (data-s: its index in places), with their wells, stalls,
+    landmarks and trees; the trees of the courts."""
+    names = {"square": _("Square"), "market": _("Market square"), "green": _("Green"), "park": _("Park"),
+             "garden": _("Gardens and orchards"), "main": _("Market square")}
+    places = places or []
+    out, marks = [], []
+    rows = [(space["k"], space["p"], space["well"], space["stalls"]) for space in data.get("spaces") or ()]
+    market = data.get("market")
+    if market and data.get("lots"):
+        rows.append(("main", market["p"], market["well"], market["stalls"]))
+    for index, (kind, poly, well, stalls) in enumerate(rows):
+        place = places[index] if index < len(places) else None
+        title = place["name"] if place else names[kind]
+        out.append(f'<path class="map-space" data-s="{index}" d="{_poly(poly)}" '
+                   f'fill="{SPACE_FILLS.get(kind, PAVED)}"><title>{escape(title)}</title></path>')
+        out += [_stall(x, y, a, k) for k, (x, y, a) in enumerate(stalls)]
+        if well:
+            out.append(_well(*well))
+        for landmark in (place or {}).get("landmarks", ()):
+            marks.append(_landmark(landmark, index))
+    spots = [(lm["x"], lm["y"]) for place in places for lm in place.get("landmarks", ())]
+    trees = [t for t in data.get("trees") or ()
+             if not any(abs(t[0] - x) < 0.5 and abs(t[1] - y) < 0.5 for x, y in spots)]
+    out += [_tree(x, y, r) for x, y, r in trees]
+    out += marks
+    return out
+
+
+LANDMARK_INK = "#4a3b2c"
+
+
+def _landmark(landmark, index):
+    """A landmark's symbol, about 3 to 6 m across, clickable like its place."""
+    x, y = landmark["x"], -landmark["y"]
+    kind = landmark["symbol"]
+    shapes = {
+        "fountain": f'<circle r="0.17" fill="{WATER}" stroke="{LANDMARK_INK}"/><circle r="0.05" fill="#fff"/>',
+        "statue": f'<rect x="-0.08" y="-0.08" width="0.16" height="0.16" fill="#cbbfa8" stroke="{LANDMARK_INK}"/>'
+                  f'<circle r="0.04" fill="{LANDMARK_INK}"/>',
+        "cross": f'<path d="M0-.16V.16M-.11-.06H.11" stroke="{LANDMARK_INK}" stroke-width="0.05" fill="none"/>',
+        "shrine": f'<path d="M-.1.08V-.04L0-.13.1-.04V.08Z" fill="#e3d3ad" stroke="{LANDMARK_INK}"/>',
+        "gallows": f'<path d="M-.08.12V-.12H.08V-.04" stroke="{LANDMARK_INK}" stroke-width="0.04" fill="none"/>',
+        "post": f'<circle r="0.05" fill="{LANDMARK_INK}"/>',
+        "stone": '<ellipse rx="0.09" ry="0.13" fill="#a59d8f" stroke="#5e574b"/>',
+        "pond": f'<ellipse rx="0.3" ry="0.2" fill="{WATER}" stroke="#6f93a8"/>',
+        "hall": f'<rect x="-0.22" y="-0.14" width="0.44" height="0.28" fill="#cdb991" stroke="{LANDMARK_INK}"/>'
+                f'<path d="M-.22 0H.22" stroke="{LANDMARK_INK}" fill="none"/>',
+        "stalls": "".join(f'<rect x="{dx}" y="-0.06" width="0.12" height="0.12" fill="{STALL_COLOURS[k]}" '
+                          f'stroke="{LANDMARK_INK}"/>' for k, dx in enumerate((-0.22, -0.06, 0.1))),
+        "pens": f'<rect x="-0.2" y="-0.14" width="0.4" height="0.28" fill="none" stroke="{LANDMARK_INK}" '
+                f'stroke-dasharray="0.04 0.03"/>',
+        "tree": '<circle r="0.26" fill="#6d8c48" stroke="#4d6632"/>',
+        "maze": f'<rect x="-0.2" y="-0.2" width="0.4" height="0.4" fill="#9cb873" stroke="#4d6632"/>'
+                f'<rect x="-0.12" y="-0.12" width="0.24" height="0.24" fill="none" stroke="#4d6632"/>',
+        "beds": "".join(f'<rect x="-0.2" y="{dy}" width="0.4" height="0.06" fill="#8f7a4e"/>'
+                        for dy in (-0.15, -0.03, 0.09)),
+    }
+    return (f'<g class="map-landmark" data-s="{index}" transform="translate({_n2(x)},{_n2(y)}) scale(1.8)">'
+            f'<title>{escape(landmark["name"])}</title>{shapes.get(kind, shapes["post"])}</g>')
+
+
+def open_places(settlement, data, districts):
+    """Names, landmarks and descriptions of the map's open places
+    (engine/landmarks.py), from the town's facts: its size, tags,
+    resources, the races and gods of its people (or its chosen races),
+    their family names; each place's district type, wealth and race."""
+    from .previews import settlement_resources
+
+    rows = [(space["k"], space["p"], space["well"], space["d"]) for space in data.get("spaces") or ()]
+    market = data.get("market")
+    if market and data.get("lots"):
+        plaza = next((cell["d"] for cell in data["cells"] if cell["k"] == "plaza"), None)
+        rows.append(("main", market["p"], market["well"], plaza))
+    if not rows:
+        return []
+    people = Person.records.filter(settlement=settlement, presence=Presence.RESIDENT)
+    races = list(people.order_by().values_list("race__slug", flat=True).distinct())
+    if not races:
+        races = list(settlement.dominant_races.values_list("slug", flat=True))
+    deities = dict(people.exclude(deity=None).order_by().values_list("deity__name")
+                   .annotate(n=Count("id")).order_by("-n")[:8])
+    if not deities:
+        deities = {name: 1 for name in Business.objects.filter(settlement=settlement).exclude(deity=None)
+                   .values_list("deity__name", flat=True).distinct()}
+    families = [name for name, _n in people.exclude(family_name="").order_by().values_list("family_name")
+                .annotate(n=Count("id")).order_by("-n", "family_name")[:60]]
+    town = {"population": settlement.population, "tags": settlement.tag_set,
+            "resources": settlement_resources(settlement), "races": races, "deities": deities,
+            "families": families}
+    places = []
+    for kind, poly, well, number in rows:
+        district = districts.get(number)
+        places.append({"kind": kind, "poly": [tuple(p) for p in poly], "well": well,
+                       "district_type": district.district_type.slug if district else None,
+                       "wealth": district.wealth if district else 50,
+                       "race": district.race.slug if district and district.race_id else None,
+                       "race_name": district.race.name if district and district.race_id else None})
+    return plan_places(settlement.seed, places, town)
+
+
+def building_titles(settlement, homes):
+    """Hover texts of the buildings: the business, or the family names of
+    the household(s). {lot index: text}."""
+    if not homes:
+        return {}
+    names = dict(settlement.businesses.values_list("pk", "name"))
+    types = dict(settlement.businesses.values_list("pk", "business_type__name"))
+    family = {}
+    for household, given, surname in (Person.records.filter(settlement=settlement, presence=Presence.RESIDENT)
+                                      .exclude(household=None).order_by("index")
+                                      .values_list("household", "given_name", "family_name")):
+        family.setdefault(household, surname or given)
+    titles = {}
+    for i, home in homes.items():
+        if home["b"]:
+            titles[i] = names.get(home["b"]) or types.get(home["b"], "")
+        elif home["h"]:
+            families = [family.get(h, "?") for h in home["h"]]
+            titles[i] = (_("Household %(names)s") % {"names": families[0]} if len(families) == 1 else
+                         _("Tenement: %(count)s households") % {"count": len(families)})
+    return titles
+
+
+def building_info(settlement, home, lot, index=0, has_homes=True):
+    """What a click on a building shows: a description, its district, its
+    business (with owner and staff) and who lives there, household by
+    household."""
+    info = {"description": "", "district": None, "business": None, "households": [], "has_homes": has_homes,
+            "seat": None}
+    if lot.get("seat"):
+        info["seat"] = {"n": seat_numbers(settlement.map_data or {}).get(index),
+                        "name": str(SEAT_NAMES.get(lot["seat"], lot["seat"]))}
+    district = (settlement.districts.select_related("district_type").filter(number=lot["d"]).first()
+                if lot["d"] is not None else None)
+    if district:
+        info["district"] = {"name": district.name,
+                            "url": reverse("world:district_detail", args=[settlement.pk, district.number])}
+    if home and home.get("b"):
+        business = (Business.objects.filter(pk=home["b"], settlement=settlement)
+                    .select_related("business_type", "owner", "street").first())
+        if business:
+            info["business"] = {
+                "name": str(business), "url": reverse("world:business_detail", args=[settlement.pk, business.pk]),
+                "type": business.business_type.name, "street": business.street.name if business.street else "",
+                "owner": business.owner.full_name if business.owner else "",
+                "staff": business.staff.count(),
+            }
+    if home and home.get("h"):
+        people = (Person.records.filter(settlement=settlement, household__in=home["h"])
+                  .select_related("race", "character_class", "profession").order_by("household", "index"))
+        groups = {}
+        for person in people:
+            groups.setdefault(person.household, []).append({
+                "name": person.full_name or f"#{person.number}",
+                "url": reverse("world:person_detail", args=[settlement.pk, person.number]),
+                "age": person.age, "race": person.race.name,
+                "job": (person.profession.name if person.profession else
+                        _("child") if person.presence == Presence.CHILD else ""),
+            })
+        info["households"] = [groups[h] for h in home["h"] if h in groups]
+    info["description"] = describe(settlement.seed, index, building_facts(settlement, home, lot, index, district,
+                                                                          has_homes))
+    return info
+
+
+def building_facts(settlement, home, lot, index, district, has_homes=True):
+    """The facts engine/house_descriptions.py describes a building from."""
+    from .previews import settlement_resources
+
+    from engine.townplots import SEAT_YARDS
+
+    wealth = district.wealth if district else 50
+    kind = lot_kind(home, has_homes)
+    tier = home["t"] if home else default_tier(index, wealth)
+    if lot.get("seat"):
+        # A seat: the whole building on its block, a yard or a garden round it.
+        kind, tier = "seat", 4
+        shape = {"ground": "yard" if lot["seat"] in SEAT_YARDS else "garden", "width": lot["w"], "depth": lot["dp"]}
+    else:
+        shape = house_shape(lot, tier, kind, index, settlement.seed)
+    facts = {
+        "kind": kind, "tier": tier, "ground": shape["ground"], "corner": bool(lot.get("c")),
+        "seat": lot.get("seat"), "width": shape["width"] * METRES, "depth": shape["depth"] * METRES,
+        "district_type": district.district_type.slug if district else None, "district_wealth": wealth,
+        "population": settlement.population, "tags": settlement.tag_set,
+        "resources": settlement_resources(settlement), "business": None, "households": [],
+    }
+    if home and home.get("b"):
+        business = Business.objects.filter(pk=home["b"], settlement=settlement).select_related(
+            "business_type").first()
+        if business:
+            facts["business"] = {"name": business.name,
+                                 "group": business.business_type.trade_group}
+    if home and home.get("h"):
+        rows = {}
+        for person in (Person.records.filter(settlement=settlement, household__in=home["h"])
+                       .select_related("race", "deity").order_by("household", "index")):
+            row = rows.setdefault(person.household, {"family": "", "size": 0, "children": 0, "races": [],
+                                                     "deity": None})
+            row["size"] += 1
+            row["family"] = row["family"] or person.family_name
+            if person.presence == Presence.CHILD:
+                row["children"] += 1
+            else:
+                row["races"].append(person.race.slug)
+                row["deity"] = row["deity"] or (person.deity.name if person.deity_id else None)
+        facts["households"] = [rows[h] for h in home["h"] if h in rows]
+    return facts
+
+
 def district_info(settlement, districts):
     """{number: {...}} for the click panel: name, type, wealth, adults,
     where, residents by race (with people), streets and the main trades."""
@@ -281,6 +692,40 @@ def district_info(settlement, districts):
             "businesses": district.business_total,
         }
     return info
+
+
+# The seats' buildings by type, in the singular (business type names are plural).
+SEAT_NAMES = {
+    "town-halls-and-chanceries": _lazy("Town hall"), "courts-of-law": _lazy("Court of law"),
+    "garrisons": _lazy("Garrison and barracks"), "temples": _lazy("Temple"),
+    "great-temples": _lazy("Great temple"), "watch-houses": _lazy("Watch house"),
+    "militia-halls": _lazy("Militia hall"), "trading-houses": _lazy("Trading house"),
+}
+
+
+def seat_numbers(data):
+    """{lot index: number} of the seats' buildings, numbered by district
+    and type."""
+    seats = sorted((lot["d"] if lot["d"] is not None else 0, lot["seat"], i)
+                   for i, lot in enumerate(data.get("lots") or ()) if lot.get("seat"))
+    return {i: n for n, (_d, _slug, i) in enumerate(seats, start=1)}
+
+
+def seat_rows(settlement, data, homes):
+    """The seats for the legend, one row per type: [{"kind", "seats": [{"n",
+    "i", "name"}]}], in order of their first number."""
+    numbers = seat_numbers(data)
+    if not numbers:
+        return []
+    business_ids = {i: home["b"] for i, home in (homes or {}).items() if home.get("b")}
+    names = dict(Business.objects.filter(pk__in=business_ids.values()).values_list("pk", "name"))
+    rows = {}
+    for i, n in sorted(numbers.items(), key=lambda item: item[1]):
+        slug = data["lots"][i]["seat"]
+        kind = str(SEAT_NAMES.get(slug, slug))
+        row = rows.setdefault(slug, {"kind": kind, "seats": []})
+        row["seats"].append({"n": n, "i": i, "name": names.get(business_ids.get(i)) or kind})
+    return list(rows.values())
 
 
 def legend(districts):

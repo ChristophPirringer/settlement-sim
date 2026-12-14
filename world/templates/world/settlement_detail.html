@@ -6,17 +6,29 @@
 
 {% block content %}
   <p><a href="{% url 'world:settlement_list' %}">&larr; {% trans "My settlements" %}</a></p>
+  {# Name and buttons on the left, the seed and tags on the right. #}
+  <div class="settlement-head">
+  <div class="settlement-head-main">
   <h1>{{ settlement.name }}</h1>
   <p class="muted">{{ settlement.size_class }} &middot; {{ settlement.population }} {% trans "inhabitants" %}</p>
 
   <p class="actions">
     <a class="button" href="{% url 'world:settlement_edit' settlement.pk %}">{% trans "Edit" %}</a>
     {% if people_count %}<a class="button" href="{% url 'world:role_list' settlement.pk %}">{% trans "Roles" %}</a>{% endif %}
-    <a class="button" href="{% url 'world:town_map' settlement.pk %}">{% trans "Map" %}</a>
-    {% if districts %}<a class="button" href="{% url 'world:district_list' settlement.pk %}">{% trans "Districts" %}</a>{% endif %}
+    <a class="button" href="{% url 'world:town_map' settlement.pk %}" data-loading="{% trans 'Drawing the map' %}">{% trans "Map" %}</a>
     <a class="button" href="{% url 'world:settlement_export' settlement.pk %}">{% trans "Export settlement (ZIP)" %}</a>
     <a class="button button-danger" href="{% url 'world:settlement_delete' settlement.pk %}">{% trans "Delete" %}</a>
   </p>
+  </div>
+  <dl class="facts settlement-head-facts">
+    <dt>{% trans "Seed" %}</dt>
+    <dd>{{ settlement.seed }}</dd>
+    {% for label, chosen in tag_groups %}
+      <dt>{{ label }}</dt>
+      <dd>{% if chosen %}{{ chosen|join:", " }}{% else %}{% trans "None" %}{% endif %}</dd>
+    {% endfor %}
+  </dl>
+  </div>
   {% include "world/_import_box.html" %}
 
   {% if leaders %}
@@ -64,15 +76,6 @@
     </section>
   {% endif %}
 
-  <dl class="facts">
-    <dt>{% trans "Seed" %}</dt>
-    <dd>{{ settlement.seed }}</dd>
-    {% for label, chosen in tag_groups %}
-      <dt>{{ label }}</dt>
-      <dd>{% if chosen %}{{ chosen|join:", " }}{% else %}{% trans "None" %}{% endif %}</dd>
-    {% endfor %}
-  </dl>
-  
   {% include "world/_resources_panel.html" %}
 
   {% include "world/_districts_panel.html" %}
@@ -149,6 +152,8 @@
       </details>
     </section>
 
+    {# Followers and holy sites side by side, on a row of their own. #}
+    <div class="overview-pair">
     <section class="overview-card">
       <h2>{% trans "Followers of the deities" %}</h2>
       <table class="compact">
@@ -176,6 +181,9 @@
         {% if deities_without_followers %}<p>{{ deities_without_followers }} {% trans "more deities are possible here, but none of them has an established following. They may still have a few secret or lone worshippers once individual people are generated." %}</p>{% endif %}
       </details>
     </section>
+
+    {% include "world/_holy_sites.html" %}
+    </div>
   </div>
 
   {% include "world/_business_preview.html" %}

@@ -4,7 +4,7 @@
 {% block title %}{% trans "Reset rules data" %} | Settlement Simulator{% endblock %}
 
 {% block content %}
-  <p><a href="{% url 'accounts:settings' %}">&larr; {% trans "Settings" %}</a></p>
+  <p><a href="{% url 'rules:editor_index' %}">&larr; {% trans "Rules editor" %}</a></p>
   <h1>{% trans "Reset all rules data to the SRD standard" %}</h1>
   {% if blocked %}
     <p class="message error">{% trans "Nothing was changed: these hand-added entries are still used by settlements. Generate those settlements again without them, or delete the settlements, and try again." %}</p>
@@ -28,7 +28,7 @@
     <form method="post" action="{% url 'rules:reset_run' %}">
       {% csrf_token %}
       <p class="actions"><button type="submit" class="button-danger">{% trans "Reset all rules data" %}</button>
-        <a href="{% url 'accounts:settings' %}">{% trans "Cancel" %}</a></p>
+        <a href="{% url 'rules:editor_index' %}">{% trans "Cancel" %}</a></p>
     </form>
   {% endif %}
 {% endblock %}

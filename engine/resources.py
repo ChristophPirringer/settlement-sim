@@ -25,6 +25,7 @@ rules.Resource (rules/data/srd/resources.json): {slug: {"name", "category",
    rules setting "resource price strength" (100% standard). Only goods and
    menu entries change, not services or magic.
 """
+import functools
 import re
 
 RARITIES = ("common", "uncommon", "rare", "legendary")
@@ -155,8 +156,12 @@ def goods_pattern(words):
     """A regular expression that finds any of the words in a stock name."""
     if not words:
         return None
-    return re.compile(r"\b(?:" + "|".join(re.escape(w) for w in sorted(words, key=len, reverse=True))
-                      + r")\b", re.IGNORECASE)
+    return _pattern(tuple(sorted(set(words), key=lambda w: (-len(w), w))))
+
+
+@functools.lru_cache(maxsize=4096)
+def _pattern(words):
+    return re.compile(r"\b(?:" + "|".join(re.escape(w) for w in words) + r")\b", re.IGNORECASE)
 
 
 def price_rules(resources, needs, catalog, strength, trade_access):
@@ -209,3 +214,101 @@ def validate_resource(resource, business_slugs=None):
         unknown -= business_slugs
         if unknown:
             raise ValueError(f"unknown business type(s) {sorted(unknown)}")
+
+
+
+def stock_names(entries, items):
+    """The names a stock list can show: its fixed entries and the SRD items
+    its draws may pick (items: {slug: {"name", "category", "group"}})."""
+    names = []
+    for entry in entries or ():
+        if "name" in entry:
+            names.append(entry["name"])
+        elif "items" in entry:
+            names += [items[slug]["name"] for slug in entry["items"] if slug in items]
+        elif "pool" in entry:
+            pool = entry["pool"]
+            names += [i["name"] for _slug, i in sorted(items.items())
+                      if i["category"] == pool.get("category") and i["group"] == pool.get("group")]
+    return names
+
+
+def audit(catalog, stock, items, resources=None, businesses=None):
+    """Whether the resources, the businesses' stock and the SRD items fit
+    together: {"errors": [...], "warnings": [...]}, plain sentences.
+
+    catalog: the resources as above; stock: {business slug: its stock list
+    (engine/stock.py)}; items: {slug: {"name", "category", "group"}};
+    resources, businesses: check only these (slugs; None: all), as an edit
+    of one entry can only break its own part of the chain.
+
+    Errors (the chain is broken):
+    - a resource no business works or uses, or with no goods words;
+    - a resource none of whose businesses sells anything its goods words
+      name, so it changes no price ("orphaned");
+    - a business type, resource or item named that does not exist;
+    - a stock draw from a pool that holds no items.
+    Warnings (worth a look, harmless):
+    - a goods word no stock entry contains (a typo, or goods nobody sells
+      yet; a hand-edited stock may still use it);
+    - a goods word of two resources (the more abundant local one prices it);
+    - a business listed as both producer and user of one resource;
+    - one stock list naming the same entry twice."""
+    errors, warnings = [], []
+    whole = resources is None and businesses is None
+    checked = sorted(catalog if resources is None else set(resources) & set(catalog))
+    # Only the businesses the checked part touches; the words no stock
+    # contains only when everything is checked (they are warnings).
+    needed = set(stock) if whole else (set(businesses or ()) | {
+        b for slug in checked for b in (catalog[slug].get("producers") or ()) + (catalog[slug].get("users") or ())})
+    names = {business: stock_names(stock[business], items) for business in needed if business in stock}
+    # One text per business and one for all: a word is looked up once in
+    # each instead of name by name (names never hold a line break).
+    texts = {business: "\n".join(found) for business, found in names.items()}
+    every = "\n".join(texts[business] for business in sorted(texts))
+    owners = {}
+    for slug in checked:
+        resource = catalog[slug]
+        name = resource.get("name") or slug
+        producers, users = list(resource.get("producers") or ()), list(resource.get("users") or ())
+        trades = producers + [u for u in users if u not in producers]
+        unknown = sorted(set(trades) - set(stock))
+        if unknown:
+            errors.append(f"{name}: unknown business type(s) {', '.join(unknown)}.")
+        if not trades:
+            errors.append(f"{name}: no business works or uses it, so it changes nothing.")
+        both = sorted(set(producers) & set(users))
+        if both:
+            warnings.append(f"{name}: {', '.join(both)} both produce and use it.")
+        words = [w.strip() for w in resource.get("goods") or () if w.strip()]
+        if not words:
+            errors.append(f"{name}: no goods words, so no price changes with it.")
+        for word in words:
+            owners.setdefault(word.lower(), []).append(name)
+            if whole and not goods_pattern([word]).search(every):
+                warnings.append(f"{name}: “{word}” is in no stock entry's name.")
+        pattern = goods_pattern(words)
+        if pattern and trades and not any(pattern.search(texts.get(b, "")) for b in trades):
+            errors.append(f"{name}: none of its businesses ({', '.join(trades)}) sells anything made of it.")
+    for word, holders in sorted(owners.items()):
+        if len(holders) > 1:
+            warnings.append(f"“{word}” is a goods word of {', '.join(holders)}.")
+    for business in sorted(stock if businesses is None else set(businesses) & set(stock)):
+        seen = set()
+        for number, entry in enumerate(stock[business] or (), 1):
+            where = f"{business}, stock entry {number}"
+            for local in entry.get("local") or ():
+                if local not in catalog:
+                    errors.append(f"{where}: unknown resource {local}.")
+            if "items" in entry:
+                missing = sorted(set(entry["items"]) - set(items))
+                if missing:
+                    errors.append(f"{where}: unknown item(s) {', '.join(missing)}.")
+            elif "pool" in entry and not stock_names([entry], items):
+                pool = entry["pool"]
+                errors.append(f"{where}: no items in the pool {pool.get('category')} / {pool.get('group')}.")
+        for name in names.get(business, ()):
+            if name.lower() in seen:
+                warnings.append(f"{business}: “{name}” is in its stock twice.")
+            seen.add(name.lower())
+    return {"errors": errors, "warnings": warnings}

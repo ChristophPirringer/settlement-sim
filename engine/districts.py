@@ -48,6 +48,18 @@ WALL_CHANCE = {"Small town": 0.45, "Large town": 0.6, "Small city": 0.75, "Large
 WALL_TAGS = {"frontier": 0.25, "war-torn": 0.25, "monster-threatened": 0.25, "bandit-country": 0.15,
              "capital": 0.15}
 WALL_MILITARIZATION = 0.6         # (slider - 50) / 100 x this
+# The owner's layout choices (Settlement.layout_options); a missing key
+# means "decide for me". Walls: always or never; castle: a castle district
+# always or never; outside: no districts outside the walls, or many (a
+# shanty town); gates: half or twice the usual number.
+LAYOUT_OPTIONS = {
+    "walls": ("walled", "open"),
+    "castle": ("yes", "no"),
+    "outside": ("none", "many"),
+    "gates": ("few", "many"),
+}
+OUTSIDE_SHARES = {"none": 0.0, "many": 0.35}
+CASTLE = "castle"
 ALWAYS_WALLED = "fortress"
 
 # Racial quarters: a race other than the largest, with at least this share,
@@ -142,7 +154,7 @@ def _cap(t, n):
     return max(min(caps), t.get("minimum") or 0)
 
 
-def draw_types(rng, n, catalog, size, race_counts=None, segregation=50):
+def draw_types(rng, n, catalog, size, race_counts=None, segregation=50, castle=None):
     """The type of each district: [(type slug, race slug or None)], n long.
 
     1. The types with a minimum in the centre (the market).
@@ -150,8 +162,14 @@ def draw_types(rng, n, catalog, size, race_counts=None, segregation=50):
     3. The other types with a minimum, inner rings first (craft quarter,
        docks ...), as many as fit.
     4. The rest by weight, each type within its cap (max_count, max_share);
-       when every type is full, by weight alone."""
+       when every type is full, by weight alone.
+    castle: "yes" (always a castle district, at any size) or "no" (never)."""
     allowed = allowed_types(catalog, size)
+    if castle == "no":
+        allowed.pop(CASTLE, None)
+    elif castle == "yes" and CASTLE in catalog:
+        allowed[CASTLE] = dict(catalog[CASTLE], minimum=max(1, catalog[CASTLE].get("minimum") or 0),
+                               weight=max(catalog[CASTLE]["weight"], 0.01))
     required = []
     for slug in sorted(allowed, key=lambda s: (allowed[s]["rings"][0], -allowed[s]["weight"], s)):
         required.extend([(slug, None)] * (allowed[slug].get("minimum") or 0))
@@ -188,32 +206,39 @@ def is_walled(rng, size, tags, militarization):
     return rng.random() < min(1.0, max(0.0, chance))
 
 
-def plan_layout(rng, size, tags, militarization):
+def plan_layout(rng, size, tags, militarization, options=None):
     """The town's frame: {"walled", "water_side" (angle or None), "river"
-    (the angle it flows towards, or None), "island"}. Angles in degrees,
-    0 east, anticlockwise."""
-    walled = is_walled(rng, size, tags, militarization)
+    (the angle it flows towards, or None), "island", and "gates" when the
+    owner chose few or many}. Angles in degrees, 0 east, anticlockwise.
+    options: the owner's layout choices (LAYOUT_OPTIONS)."""
+    options = options or {}
+    walled = is_walled(rng, size, tags, militarization)  # drawn always, so the seed's other draws stay
+    if options.get("walls") in ("walled", "open"):
+        walled = options["walls"] == "walled"
     island = "island" in tags
     water_side = round(rng.uniform(0, 360), 1) if (tags & {"coastal", "lake", "delta"}) and not island else None
     river = round(rng.uniform(0, 360), 1) if tags & {"river", "delta"} else None
-    return {"walled": walled, "water_side": water_side, "river": river, "island": island}
+    layout = {"walled": walled, "water_side": water_side, "river": river, "island": island}
+    if options.get("gates") in LAYOUT_OPTIONS["gates"]:
+        layout["gates"] = options["gates"]
+    return layout
 
 
-def ring_capacities(n, walled):
+def ring_capacities(n, walled, outside_share=OUTSIDE_SHARE):
     """How many districts each ring holds: {ring: count}."""
     centre = max(1, round(n * CENTRE_SHARE))
-    outside = round(n * OUTSIDE_SHARE) if walled and n >= 3 else 0
+    outside = round(n * outside_share) if walled and n >= 3 else 0
     rest = n - centre - outside
     inner = round(rest * INNER_SHARE)
     return {CENTRE: centre, INNER: inner, OUTER: rest - inner, OUTSIDE: outside}
 
 
-def place_rings(rng, types, catalog, walled):
+def place_rings(rng, types, catalog, walled, outside_share=OUTSIDE_SHARE):
     """The ring of each district (same order as `types`). Each takes the
     first of its type's rings with room left, otherwise the nearest ring
     with room; without walls "outside the walls" means the outer ring."""
     n = len(types)
-    room = ring_capacities(n, walled)
+    room = ring_capacities(n, walled, outside_share)
     order = list(range(n))
     rng.shuffle(order)
     order.sort(key=lambda i: (len(catalog[types[i][0]]["rings"]), catalog[types[i][0]]["rings"][0]))
@@ -338,7 +363,7 @@ def district_names(rng, types, rings, angles, catalog, race_names):
 
 
 def plan_districts(seed, population, catalog, tags, parameters, race_counts=None, race_names=None,
-                   per_district=DEFAULT_PER_DISTRICT):
+                   per_district=DEFAULT_PER_DISTRICT, options=None):
     """The districts of a settlement: (layout, [district]). Each district is
     {"number", "type", "race", "name", "ring", "angle", "wealth", "adults",
     "neighbours" (numbers)}, numbered by ring and then by angle. Empty below
@@ -350,11 +375,13 @@ def plan_districts(seed, population, catalog, tags, parameters, race_counts=None
     n = district_count(make_rng(seed, "districts", "count"), population, per_district)
     if n == 0 or not allowed_types(catalog, size):
         return {}, []
+    options = options or {}
     types = draw_types(make_rng(seed, "districts", "types"), n, catalog, size, race_counts,
-                       parameters.get("segregation", 50))
+                       parameters.get("segregation", 50), options.get("castle"))
     layout_rng = make_rng(seed, "districts", "layout")
-    layout = plan_layout(layout_rng, size, tags, parameters.get("militarization", 50))
-    rings = place_rings(layout_rng, types, catalog, layout["walled"])
+    layout = plan_layout(layout_rng, size, tags, parameters.get("militarization", 50), options)
+    rings = place_rings(layout_rng, types, catalog, layout["walled"],
+                        OUTSIDE_SHARES.get(options.get("outside"), OUTSIDE_SHARE))
     angles = place_angles(layout_rng, types, rings, catalog, layout)
 
     # Numbered from the centre outwards, round each ring from the east.

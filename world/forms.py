@@ -4,6 +4,7 @@ import unicodedata
 from django import forms
 from django.utils.translation import gettext_lazy as _
 
+from engine.districts import LAYOUT_OPTIONS
 from engine.parameters import MAX_VALUE, MAX_POPULATION, MIN_POPULATION, PARAMETERS, TAG_GROUPS, TEMPERATE
 from rules.models import Race, Resource, ResourceCategory
 from .models import MAX_SEED, Settlement
@@ -13,6 +14,20 @@ class RangeInput(forms.NumberInput):
     """Renders <input type="range">: a slider instead of a number box."""
 
     input_type = "range"
+
+
+# The layout choices on the settlement form: (label, help, {value: label});
+# "" is "decide for me" (engine/districts.py LAYOUT_OPTIONS).
+LAYOUT_FIELDS = {
+    "walls": (_("Town walls"), _("Decided by size, conditions and militarization unless you choose."),
+              {"walled": _("Walled"), "open": _("No walls")}),
+    "castle": (_("Castle"), _("A castle or citadel district."),
+               {"yes": _("Always a castle"), "no": _("No castle")}),
+    "outside": (_("Districts outside the walls"), _("Only for walled towns."),
+                {"none": _("None"), "many": _("Many (a shanty town)")}),
+    "gates": (_("Gates and roads"), _("How many gates and main roads lead into the town."),
+              {"few": _("Few"), "many": _("Many (a crossroads town)")}),
+}
 
 
 class SettlementForm(forms.ModelForm):
@@ -66,6 +81,15 @@ class SettlementForm(forms.ModelForm):
                 widget=RangeInput,
             )
 
+        # The layout: each choice from LAYOUT_FIELDS or "decide for me".
+        options = self.instance.layout_options or {}
+        for key, (label, help_text, values) in LAYOUT_FIELDS.items():
+            assert set(values) == set(LAYOUT_OPTIONS[key])
+            self.fields[f"layout_{key}"] = forms.ChoiceField(
+                label=label, help_text=help_text, required=False, initial=options.get(key, ""),
+                choices=[("", _("Decide for me"))] + list(values.items()),
+            )
+
         # The tags in their groups: climate one choice, the others checkboxes.
         # The server only accepts values from TAG_GROUPS, so a tampered
         # request with an unknown tag is rejected as an invalid choice.
@@ -102,6 +126,9 @@ class SettlementForm(forms.ModelForm):
     def sliders(self):
         """The slider fields in order, for the template to loop over."""
         return [self[f"param_{name}"] for name in PARAMETERS]
+
+    def layout_fields(self):
+        return [self[f"layout_{key}"] for key in LAYOUT_FIELDS]
 
     def tag_fields(self):
         """The tag group fields in order, for the template to loop over."""
@@ -167,6 +194,8 @@ class SettlementForm(forms.ModelForm):
             if value:
                 tags.extend([value] if isinstance(value, str) else value)
         self.instance.tags = tags
+        self.instance.layout_options = {key: cleaned[f"layout_{key}"] for key in LAYOUT_FIELDS
+                                        if cleaned.get(f"layout_{key}")}
         return cleaned
 
 

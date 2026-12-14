@@ -125,3 +125,12 @@ def _fresh_shared_towns(django_db_blocker):
             _SHARED_TOWNS[:] = [town for town in _SHARED_TOWNS if town.pk in existing]
             for town in _SHARED_TOWNS:
                 town.refresh_from_db()
+
+
+@pytest.fixture(autouse=True)
+def _jobs_inline(monkeypatch):
+    """Background generation (world/jobs.py) runs in the test's own thread:
+    a thread of its own would not see the test's open transaction."""
+    from world import jobs
+
+    monkeypatch.setattr(jobs, "RUN_INLINE", True)

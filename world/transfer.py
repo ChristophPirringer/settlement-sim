@@ -81,7 +81,7 @@ SETTLEMENT_COLUMNS = ["name", "population", "seed", "tags", "parameters", "domin
                       "people_fingerprint"]
 # Read when present (files from before they existed import too).
 STOCK_OPTIONAL = ["origin"]
-SETTLEMENT_OPTIONAL = ["resources", "resources_only"]
+SETTLEMENT_OPTIONAL = ["resources", "resources_only", "layout_options"]
 MAX_UPLOAD_BYTES = 20 * 1024 * 1024
 MAX_ROWS = 20000
 
@@ -208,6 +208,7 @@ def settlement_zip(settlement):
         "people_fingerprint": settlement.people_fingerprint,
         "resources": " ".join(settlement.chosen_resources.values_list("slug", flat=True)),
         "resources_only": int(settlement.resources_only),
+        "layout_options": json.dumps(settlement.layout_options or {}, ensure_ascii=False),
     }
     businesses = list(settlement.businesses.select_related("business_type", "deity", "owner"))
     return _zip({
@@ -488,6 +489,7 @@ def import_settlement(owner, content):
         tags=_json(row["tags"], list), parameters=_json(row["parameters"], dict),
         people_fingerprint=row["people_fingerprint"][:64],
         resources_only=row.get("resources_only") == "1",
+        layout_options=_layout_options(row.get("layout_options")),
     )
     races = [lookup.races[slug] for slug in row["dominant_races"].split() if slug in lookup.races]
     settlement.dominant_races.set(races)
@@ -518,3 +520,11 @@ def import_settlement(owner, content):
     Person.records.filter(settlement=settlement).update(edited=False)
     settlement.businesses.update(edited=False)
     return settlement, report
+
+
+def _layout_options(text):
+    """The layout choices of an imported settlement: known keys and values only."""
+    from engine.districts import LAYOUT_OPTIONS
+
+    options = _json(text or "{}", dict)
+    return {key: value for key, value in options.items() if value in LAYOUT_OPTIONS.get(key, ())}

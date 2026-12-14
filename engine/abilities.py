@@ -13,7 +13,7 @@ PHYSICAL = ("str", "dex", "con")
 NPC_ARRAY = (13, 12, 11, 10, 9, 8)
 ELITE_ARRAY = (15, 14, 13, 12, 10, 8)
 
-# The generation methods. The values must match AbilityMethod in accounts/models.py.
+# The generation methods. The values must match AbilityMethod in rules/models.py.
 NPC_ARRAY_METHOD = "npc_array"
 ROLL_3D6 = "3d6"
 ROLL_4D6 = "4d6"

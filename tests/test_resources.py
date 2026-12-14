@@ -236,9 +236,9 @@ def test_the_price_strength_is_a_superadmin_setting_and_reset_restores_it(admin_
     member.force_login(django_user_model.objects.create_user(username="m", password="a-long-test-password-1"))
     url = reverse("rules:settings_edit")
     assert member.get(url).status_code == 403
-    assert admin_client.post(url, {"resource_price_strength": 150, "inhabitants_per_district": 3000, "street_minimum": 3}).status_code == 302
+    assert admin_client.post(url, {"resource_price_strength": 150, "inhabitants_per_district": 3000, "street_minimum": 3, "ability_method": "npc_array"}).status_code == 302
     assert RulesSettings.current().resource_price_strength == 150
-    assert admin_client.post(url, {"resource_price_strength": 300, "inhabitants_per_district": 3000, "street_minimum": 3}).status_code == 200  # over 200%
+    assert admin_client.post(url, {"resource_price_strength": 300, "inhabitants_per_district": 3000, "street_minimum": 3, "ability_method": "npc_array"}).status_code == 200  # over 200%
     from rules.reset import reset_to_standard
     reset_to_standard()
     assert RulesSettings.current().resource_price_strength == 100
@@ -249,3 +249,72 @@ def test_a_resource_chosen_by_a_settlement_blocks_its_deletion(town):
 
     assert town in settlements_using(Resource.objects.get(slug="salt"))
     assert BusinessType.objects.exists()
+
+
+# --- resources, stock and items fit together ------------------------------------------
+
+def test_the_audit_finds_orphans_typos_and_unknown_slugs():
+    from engine.resources import audit
+
+    items = {"dagger": {"name": "Dagger", "category": "weapon", "group": "simple light"}}
+    stock = {"mills": [{"name": "Flour sack"}], "smiths": [{"items": ["dagger", "dagger-of-doom"], "count": [1, 2]}],
+             "bakers": [{"name": "Rye loaf", "local": ["rye"]}, {"name": "Rye loaf"},
+                        {"pool": {"category": "magic", "group": "wand"}, "count": [0, 1]}]}
+    resources = {"wheat": {"name": "Wheat", "producers": ["mills"], "users": ["mills"], "goods": ["flour", "flower"]},
+                 "salt": {"name": "Salt", "producers": [], "users": [], "goods": ["salt"]},
+                 "iron": {"name": "Iron", "producers": ["smithy"], "users": [], "goods": ["iron"]},
+                 "copper": {"name": "Copper", "producers": ["smiths"], "users": [], "goods": ["kettle"]}}
+    result = audit(resources, stock, items)
+    errors, warnings = " ".join(result["errors"]), " ".join(result["warnings"])
+    assert "Salt: no business works or uses it" in errors
+    assert "Iron: unknown business type(s) smithy" in errors
+    assert "Copper: none of its businesses (smiths) sells anything made of it" in errors
+    assert "unknown item(s) dagger-of-doom" in errors and "unknown resource rye" in errors
+    assert "no items in the pool magic / wand" in errors
+    assert "Wheat" not in errors                        # it sells flour: works
+    assert "“flower” is in no stock entry's name" in warnings     # a typo is pointed out
+    assert "mills both produce and use it" in warnings and "“Rye loaf” is in its stock twice" in warnings
+
+
+def test_the_shipped_rules_data_has_no_broken_chain(srd_loaded):
+    from rules.checks import rules_audit
+
+    assert rules_audit()["errors"] == []
+
+
+def test_a_local_only_entry_needs_its_resource():
+    from engine.stock import stock_for, validate_stock
+
+    entries = [{"name": "Rice sack", "tier": "poor", "kind": "goods", "unit": "sack", "price_cp": 12, "local": ["rice"]}]
+    validate_stock(entries)
+    with pytest.raises(ValueError):
+        validate_stock([dict(entries[0], local="rice")])
+    rows = lambda local: [r["name"] for seed in range(20)
+                          for r in stock_for(random.Random(seed), entries, {}, "Village", 50, 50, 0, (), local)]
+    assert not rows(set())
+    assert "Rice sack" in rows({"rice"})
+
+
+def test_saving_a_change_that_breaks_the_chain_is_refused(srd_loaded):
+    from django.core.exceptions import ValidationError
+
+    rice = Resource.objects.get(slug="rice")
+    rice.producers = ["millz"]
+    with pytest.raises(ValidationError):
+        rice.full_clean()
+    rice.refresh_from_db()
+    rice.goods = ["rise"]                       # a typo: nothing sold is made of it any more
+    with pytest.raises(ValidationError):
+        rice.full_clean()
+    rice.refresh_from_db()
+    rice.full_clean()                           # unchanged: fine
+    mills = BusinessType.objects.get(slug="mills")
+    mills.stock = [e for e in mills.stock if e.get("name") != "Rice sack"]
+    with pytest.raises(ValidationError) as error:
+        mills.full_clean()
+    assert "Rice" in str(error.value)
+
+
+def test_the_editor_shows_the_audit(admin_client, srd_loaded):
+    html = admin_client.get(reverse("rules:editor_index")).content.decode()
+    assert "Resources, stock and items" in html and "No problems" in html

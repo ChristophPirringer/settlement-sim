@@ -26,21 +26,3 @@
     {% if businesses_ruled_out %}<p>{{ businesses_ruled_out }} {% trans "kinds of business are ruled out here (for example, fishmongers without water)." %}</p>{% endif %}
   </details>
 </section>
-
-<section class="overview-card overview-wide">
-  <h2>{% trans "Holy sites" %} <span class="muted">({{ holy_site_total }})</span></h2>
-  {% if holy_by_deity %}
-    <ul class="deity-sites">
-      {% for deity, rows in holy_by_deity %}
-        <li><a href="{% url 'rules:deity_detail' deity.1 %}">{{ deity.0 }}</a>:
-          {% for row in rows %}<span class="site">{% if people_count %}<a href="{% url 'world:business_list' settlement.pk %}?type={{ row.slug }}&amp;deity={{ row.deity }}" title="{% trans 'These holy sites' %}">{{ row.count }}</a>{% else %}{{ row.count }}{% endif %} <a href="{% url 'rules:business_detail' row.slug %}" class="site-name">{{ row.name }}</a></span>{% if not forloop.last %} &middot; {% endif %}{% endfor %}</li>
-      {% endfor %}
-    </ul>
-  {% else %}
-    <p class="muted">{% trans "No holy sites: nobody here follows a deity." %}</p>
-  {% endif %}
-  <details class="notes">
-    <summary>{% trans "How this is worked out" %}</summary>
-    <p>{% trans "Counted per faith like businesses, with the faith's followers in place of the population: every faith has at least a shrine, bigger and more devout followings support chapels, temples, monasteries and great temples. Their staff follow the deity: lay devotees at shrines, adepts at chapels, clerics at temples." %}</p>
-  </details>
-</section>

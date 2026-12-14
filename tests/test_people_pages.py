@@ -109,7 +109,9 @@ def test_the_detail_page_shows_the_people_status(owner_client, town):
 
 
 def test_a_too_large_settlement_cannot_be_generated(owner_client, town):
-    town.population = 10_001
+    from world.generation import GENERATION_MAX
+
+    town.population = GENERATION_MAX + 1
     town.save()
 
     response = owner_client.post(reverse("world:people_generate", args=[town.pk]))
@@ -230,6 +232,17 @@ def test_families_couples_and_work_are_summary_tables(owner_client, town):
     assert ">Marital status<" in grid and ">Families<" in grid and ">Deity<" in grid
     assert (grid.index(">Marital status<") < grid.index(">Families<") < grid.index(">Couples<")
             < grid.index(">Work<") < grid.index(">Deity<"))
-    assert f'<td class="number">{response.context["work_stats"]["at_business"]}</td>' in grid
+    assert f'<td class="number">{response.context["work_stats"]["at_business"]} <span' in grid
     stats = response.context["family_stats"]
-    assert f'<td class="number">{stats["with_parent_here"]}</td>' in grid
+    assert f'<td class="number">{stats["with_parent_here"]} <span' in grid
+
+
+def test_an_elf_lists_its_racial_weapon_proficiencies_with_the_feats(srd_loaded):
+    from rules.models import Race
+    from world.views import feat_rows
+
+    rows = feat_rows([], Race.objects.get(slug="elf"))
+    assert [(r["slug"], r["choice"]) for r in rows][:2] == [("martial-weapon-proficiency", "longsword"),
+                                                            ("martial-weapon-proficiency", "rapier")]
+    assert len(rows) == 4 and all(r["source"] == "racial bonus feat" and r["feat"] for r in rows)
+    assert feat_rows([], Race.objects.get(slug="human")) == []

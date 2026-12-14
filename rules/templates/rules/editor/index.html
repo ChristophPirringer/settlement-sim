@@ -18,6 +18,22 @@
       {% endfor %}
     </tbody>
   </table>
-  <p><a href="{% url 'rules:settings_edit' %}">{% trans "Settings: resource price strength" %}</a></p>
+  <section class="rules-audit">
+    <h2>{% trans "Resources, stock and items" %}</h2>
+    <p class="muted">{% trans "A local resource works through its businesses and the stock entries its goods words name. Saving a resource or business type that would break that chain (an unknown business, resource or item, or a resource whose businesses sell nothing made of it) is refused." %}</p>
+    {% if audit.errors %}
+      <p class="error">{% blocktrans count n=audit.errors|length %}{{ n }} problem to fix:{% plural %}{{ n }} problems to fix:{% endblocktrans %}</p>
+      <ul>{% for line in audit.errors %}<li>{{ line }}</li>{% endfor %}</ul>
+    {% else %}
+      <p>{% trans "No problems: every resource changes the stock of at least one of its businesses." %}</p>
+    {% endif %}
+    {% if audit.warnings %}
+      <details>
+        <summary>{% blocktrans count n=audit.warnings|length %}{{ n }} note worth a look{% plural %}{{ n }} notes worth a look{% endblocktrans %}</summary>
+        <ul>{% for line in audit.warnings %}<li>{{ line }}</li>{% endfor %}</ul>
+      </details>
+    {% endif %}
+  </section>
+  <p><a href="{% url 'rules:settings_edit' %}">{% trans "Settings: ability scores, resource prices, districts and streets" %}</a></p>
   <p><a href="{% url 'rules:reset_confirm' %}">{% trans "Reset all rules data to the SRD standard…" %}</a></p>
 {% endblock %}

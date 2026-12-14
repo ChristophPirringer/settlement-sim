@@ -178,4 +178,4 @@ def test_the_reset_page(admin_client, srd_loaded):
     response = admin_client.post(reverse("rules:reset_run"))
     assert response.status_code == 302
     assert not Feat.objects.filter(slug="keen-nose").exists()
-    assert "Rules data" in admin_client.get(reverse("accounts:settings")).content.decode()
+    assert response.url == reverse("rules:editor_index")

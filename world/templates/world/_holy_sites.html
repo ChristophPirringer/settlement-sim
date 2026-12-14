@@ -1,0 +1,30 @@
+{% load i18n %}
+{# The holy sites per deity, next to the followers on the settlement page. #}
+<section class="overview-card">
+  <h2>{% trans "Holy sites" %} <span class="muted">({{ holy_site_total }})</span></h2>
+  {% if holy_by_deity %}
+    <table class="compact holy-sites">
+      <thead><tr><th>{% trans "Deity" %}</th><th>{% trans "Holy site" %}</th><th class="number">{% trans "Number" %}</th></tr></thead>
+      <tbody>
+        {% for deity, rows in holy_by_deity %}
+          {% for row in rows %}
+            <tr{% if forloop.first %} class="group-start"{% endif %}>
+              {% if forloop.first %}<td rowspan="{{ rows|length }}"><a href="{% url 'rules:deity_detail' deity.1 %}">{{ deity.0 }}</a></td>{% endif %}
+              <td><a href="{% url 'rules:business_detail' row.slug %}">{{ row.name }}</a></td>
+              <td class="number">{% if people_count %}<a href="{% url 'world:business_list' settlement.pk %}?type={{ row.slug }}&amp;deity={{ row.deity }}" title="{% trans 'These holy sites' %}">{{ row.count }}</a>{% else %}{{ row.count }}{% endif %}</td>
+            </tr>
+          {% endfor %}
+        {% endfor %}
+      </tbody>
+      <tfoot>
+        <tr><td colspan="2">{% trans "Total holy sites" %}</td><td class="number">{{ holy_site_total }}</td></tr>
+      </tfoot>
+    </table>
+  {% else %}
+    <p class="muted">{% trans "No holy sites: nobody here follows a deity." %}</p>
+  {% endif %}
+  <details class="notes">
+    <summary>{% trans "How this is worked out" %}</summary>
+    <p>{% trans "Counted per faith like businesses, with the faith's followers in place of the population: every faith has at least a shrine, bigger and more devout followings support chapels, temples, monasteries and great temples. Their staff follow the deity: lay devotees at shrines, adepts at chapels, clerics at temples." %}</p>
+  </details>
+</section>

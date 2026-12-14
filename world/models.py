@@ -72,10 +72,17 @@ class Settlement(models.Model):
     # and the town's frame: walls, water side, river (engine/districts.py).
     districts_fingerprint = models.CharField(max_length=64, blank=True)
     layout = models.JSONField(default=dict, blank=True)
+    # The owner's layout choices (engine/districts.py LAYOUT_OPTIONS): walls,
+    # castle, districts outside the walls, gates; a missing key means
+    # "decide for me".
+    layout_options = models.JSONField(default=dict, blank=True)
     # The town map's geometry (engine/townmap.py) and the districts
     # fingerprint it was drawn for (world/townmap.py).
     map_data = models.JSONField(default=dict, blank=True)
     map_fingerprint = models.CharField(max_length=64, blank=True)
+    # Who lives and works in which building of the map: {"fingerprint",
+    # "lots": {lot index: {"b": business id, "h": [household numbers]}}}.
+    homes_data = models.JSONField(default=dict, blank=True)
 
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
@@ -701,3 +708,31 @@ class Relationship(models.Model):
 
     def __str__(self):
         return f"{self.person} -> {self.other}: {self.category}"
+
+
+class GenerationJob(models.Model):
+    """Generating a large settlement's people in the background (world/jobs.py):
+    one row per settlement, the latest run. It outlives the browser: the
+    settlement's page shows how far it has come and where it ended."""
+
+    class Status(models.TextChoices):
+        RUNNING = "running", _("Running")
+        DONE = "done", _("Done")
+        FAILED = "failed", _("Failed")
+        INTERRUPTED = "interrupted", _("Interrupted")
+
+    settlement = models.OneToOneField(Settlement, on_delete=models.CASCADE, related_name="generation_job")
+    status = models.CharField(max_length=20, choices=Status.choices, default=Status.RUNNING)
+    share = models.FloatField(default=0)
+    text = models.CharField(max_length=200, blank=True)
+    error = models.TextField(blank=True)
+    count = models.PositiveIntegerField(null=True, blank=True)
+    # The server process running it: a job of a process that is gone (the
+    # server was restarted) was interrupted.
+    process = models.CharField(max_length=32, blank=True)
+    started_at = models.DateTimeField()
+    updated_at = models.DateTimeField()
+    finished_at = models.DateTimeField(null=True, blank=True)
+
+    def __str__(self):
+        return f"{self.settlement}: {self.status}"

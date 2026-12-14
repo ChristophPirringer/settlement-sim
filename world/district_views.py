@@ -7,9 +7,10 @@ from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.paginator import Paginator
 from django.db.models import Count
-from django.http import Http404
+from django.http import Http404, JsonResponse
 from django.db import transaction
 from django.shortcuts import get_object_or_404, redirect, render
+from django.urls import reverse
 from django.views.decorators.http import require_POST
 from django.utils.translation import gettext as _
 
@@ -18,7 +19,10 @@ from rules.models import BusinessType, DistrictType
 from .districts import ensure_districts, recount
 from .models import District, Person, Presence, Settlement
 from .sheet_forms import DistrictForm, MoveHouseholdForm
-from .townmap import district_info, district_rows, ensure_map, legend, render_svg, street_lookup
+from .townmap import (
+    building_info, building_titles, district_info, district_rows, ensure_homes, ensure_map, legend, open_places,
+    render_svg, seat_rows, street_lookup,
+)
 
 DISTRICTS_PER_PAGE = 100
 
@@ -39,17 +43,22 @@ def layout_notes(settlement):
     return notes
 
 
+SUMMARY_NAMES = 6  # district names shown per type on the settlement page
+
+
 def district_summary(settlement):
-    """For the settlement page: {"count", "types": [(type, count)], "notes"},
-    or None below small town."""
+    """For the settlement page: {"count", "types": [(type, count, [district],
+    more)], "notes"}, or None below small town. Each type lists its first
+    SUMMARY_NAMES districts by name; more is how many it leaves out."""
     ensure_districts(settlement)
-    counts = Counter(settlement.districts.values_list("district_type", flat=True))
-    if not counts:
+    by_type = {}
+    for district in settlement.districts.select_related("district_type").order_by("number"):
+        by_type.setdefault(district.district_type, []).append(district)
+    if not by_type:
         return None
-    types = {t.pk: t for t in DistrictType.objects.filter(pk__in=counts)}
-    return {"count": sum(counts.values()),
-            "types": sorted(((types[pk], n) for pk, n in counts.items()), key=lambda row: (-row[1], row[0].name)),
-            "notes": layout_notes(settlement)}
+    rows = sorted(((t, len(ds), ds[:SUMMARY_NAMES], max(0, len(ds) - SUMMARY_NAMES)) for t, ds in by_type.items()),
+                  key=lambda row: (-row[1], row[0].name))
+    return {"count": sum(row[1] for row in rows), "types": rows, "notes": layout_notes(settlement)}
 
 
 @login_required
@@ -165,11 +174,22 @@ def town_map(request, pk):
     shows who lives and works there (world/townmap.py)."""
     settlement = get_object_or_404(Settlement, pk=pk, owner=request.user)
     data = ensure_map(settlement)
+    homes = ensure_homes(settlement, data)
     districts = district_rows(settlement)
+    places = open_places(settlement, data, districts)
+    kinds = {"square": _("Square"), "market": _("Market square"), "green": _("Green"), "park": _("Park"),
+             "garden": _("Gardens and orchards"), "main": _("Main market square")}
     return render(request, "world/town_map.html", {
         "settlement": settlement,
-        "svg": render_svg(data, districts, street_lookup(settlement)),
+        "svg": render_svg(data, districts, street_lookup(settlement), homes, building_titles(settlement, homes),
+                          settlement.seed, places),
+        "places": [{"name": place["name"], "kind": kinds[place["kind"]], "text": place["text"],
+                    "landmarks": [landmark["name"][:1].upper() + landmark["name"][1:]
+                                  for landmark in place["landmarks"]]} for place in places],
+        "buildings": bool(data.get("lots")), "homes": bool(homes),
+        "building_url": reverse("world:map_building", args=[settlement.pk, 0])[:-2],
         "info": district_info(settlement, districts),
+        "seats": seat_rows(settlement, data, homes),
         "legend": legend(districts),
         "walled": bool(data.get("wall")),
         "river": bool(data.get("river")),
@@ -178,5 +198,19 @@ def town_map(request, pk):
         "texts": {"type": _("Type"), "wealth": _("Wealth"), "adults": _("Adults"), "where": _("Where"),
                   "residents": _("Residents"), "streets": _("Streets"), "trades": _("Main trades"),
                   "businesses": _("Businesses"), "open": _("District page"),
-                  "people": _("List the residents"), "more": _("more")},
+                  "people": _("List the residents"), "more": _("more"), "district": _("District"),
+                  "owner": _("Owner"), "staff": _("Staff"), "street": _("Street"),
+                  "household": _("Household"), "nobody": _("Nobody lives or works here."),
+                  "building": _("Building"), "landmarks": _("Landmarks")},
     })
+
+
+@login_required
+def map_building(request, pk, index):
+    """One building of the map as JSON: its business and who lives there."""
+    settlement = get_object_or_404(Settlement, pk=pk, owner=request.user)
+    lots = (settlement.map_data or {}).get("lots") or []
+    if not 0 <= index < len(lots):
+        raise Http404("No such building.")
+    homes = ensure_homes(settlement, settlement.map_data)
+    return JsonResponse(building_info(settlement, homes.get(index), lots[index], index, has_homes=bool(homes)))

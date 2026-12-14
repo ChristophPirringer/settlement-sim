@@ -2,7 +2,7 @@ from django import forms
 from django.utils import timezone
 from django.utils.translation import gettext_lazy as _
 
-from .models import Invite, UserSettings
+from .models import Invite
 
 
 class InviteSignupForm(forms.Form):
@@ -29,12 +29,3 @@ class InviteSignupForm(forms.Form):
         Invite.objects.filter(
             code=self.cleaned_data["invite_code"], used_by__isnull=True
         ).update(used_by=user, used_at=timezone.now())
-
-
-class UserSettingsForm(forms.ModelForm):
-    class Meta:
-        model = UserSettings
-        # An explicit list: only these fields can be set from the form.
-        fields = ["ability_method"]
-        widgets = {"ability_method": forms.RadioSelect}
-        labels = {"ability_method": _("How ability scores are generated")}

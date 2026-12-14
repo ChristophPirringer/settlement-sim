@@ -242,8 +242,13 @@ class, level, abilities, skills, equipment).
   fingerprint of the inputs (seed, population, sliders, tags, dominant races).
   If they change afterwards, the page marks the people as outdated; renaming
   does not. Race data and engine changes are not part of the fingerprint.
-- Settlements above `GENERATION_LIMIT` (10,000) cannot be generated yet.
-  Larger ones need lazy generation.
+- Settlements above `GENERATION_LIMIT` (10,000: large cities and up) are
+  generated in the background (`world/jobs.py`, below "Progress view"), up
+  to `GENERATION_MAX` (120,000). People are stored in batches of
+  `SAVE_BATCH` (1,000): each batch's objects are dropped once stored and
+  only their ids are kept, so memory does not grow with every stored person
+  (a 10,000 settlement peaked at about 176 MB before, most of it while
+  saving).
 
 ## Names
 `engine/names.py` builds names from a per-race phonetic profile stored in
@@ -380,8 +385,9 @@ A sizeable race has its own god among the established faiths
 ## Ability scores
 `engine/abilities.py` gives every adult six ability scores.
 
-- Method: a per-user choice on the Settings page (`accounts.UserSettings`),
-  not a settlement setting: the DMG arrays (NPC classes 13, 12, 11, 10, 9, 8;
+- Method: one rules setting for every settlement (`RulesSettings.ability_method`),
+  set by the superadmin in the rules editor's settings (until December 2026 it
+  was each user's own choice; the superadmin's choice was carried over): the DMG arrays (NPC classes 13, 12, 11, 10, 9, 8;
   PC and prestige classes 15, 14, 13, 12, 10, 8), 3d6 six times, or 4d6 drop
   the lowest six times. Rolled methods apply to everyone, commoners included.
   The method is part of the people fingerprint: changing it marks existing
@@ -702,7 +708,11 @@ Content under the Open Game License 1.0a (`rules/data/srd/ogl.md`, shown at
   level (`level`: the character level each was gained at; sources: `level`
   general feat, `race` the human's extra feat at 1st, `class` granted,
   `class bonus`, `combat style`, `fighter bonus`, `wizard bonus`, `manual`
-  added by hand). `choice` is what a feat is taken for (Weapon Focus: a
+  added by hand). Racial traits that are feats in the SRD (an elf's Martial
+  Weapon Proficiency with longsword, rapier, longbow and shortbow, composite
+  versions included: `RACIAL_FEATS` in world/views.py) are shown with the
+  feats as racial bonus feats on the page and the PDF sheet, but not
+  stored, so they count toward no feat total. `choice` is what a feat is taken for (Weapon Focus: a
   weapon, Skill Focus: a skill, Spell Focus: a school); the sheet shows it in
   brackets after the feat. One at 1st level and every 3rd level, humans one
   more at 1st; fighter bonus
@@ -1250,6 +1260,31 @@ All numbers are project decisions.
   fingerprint, like the rest of the rules data: generate again by hand.
 - `GENERATION_VERSION` 25.
 
+### Keeping resources, stock and items together
+The chain is held by plain words and slugs: a resource names its producer
+and user business types, its goods words find stock entries by name, a
+stock list draws SRD items by slug or pool. `engine/resources.py` `audit`
+checks it (`rules/checks.py` runs it on the stored rules data):
+- Errors: a resource no business works or uses, or with no goods words; a
+  resource none of whose businesses sells anything its words name (it
+  would change no price: "orphaned"); an unknown business type, resource
+  or item; a draw from a pool without items.
+- Warnings: a goods word no stock name contains (a typo, or goods nobody
+  sells yet); a word of two resources (the more abundant local one prices
+  it); a trade listed as producer and user; one stock list naming an entry
+  twice.
+The rules editor shows the audit on its first page. Saving a resource or a
+business type is refused when it adds an error (a renamed slug, a removed
+stock entry the last of its resource's goods, a typo in a business
+name); errors that were there before never block an unrelated change. A
+test keeps the shipped data free of errors.
+
+36 resources were orphaned (rice, maize, citrus, coral, jade, sulphur,
+adamantine, ...). Each got a stock entry at one of its trades, with
+`"local": [resource]`: an entry that is only carried where one of those
+resources is local (`stock_for(..., local)`), so a mill sells rice only in
+a rice-growing town. `GENERATION_VERSION` 33.
+
 ## Guilds
 Trades organised in guilds (`engine/guilds.py`; `rules.Guild`,
 `rules/data/srd/guilds.json`; `Office.guild`; `world/previews.py`,
@@ -1474,6 +1509,26 @@ shared by the requests of one server process), and
 background request is answered with JSON (where to go, or that hand edits
 need confirming, which then goes the plain way). Without JavaScript the
 forms work as before.
+
+Large cities (above `GENERATION_LIMIT`) run as a background job
+(`world/jobs.py`, `world.GenerationJob`, one row per settlement): the
+request starts a thread in the server process and answers `{"job": true}`;
+the progress view then also carries the job's status (running, done,
+failed, interrupted) and, when done, where to go. The job writes its
+progress to the database only outside the transaction that stores the
+people, and to the cache all along. The browser may be closed: the
+settlement page shows a running job (`data-running`) and its dialog
+follows it again, or tells why it failed. Saving is atomic, so a failed
+job leaves the old people. A job whose server process is gone (a restart)
+is shown as interrupted and can be started again. Like the cache, this
+assumes one server process. SQLite runs in WAL mode with a 20 s lock
+timeout (config/settings.py), so pages can be read while a job stores its
+people.
+
+Slow pages (the map, opening a settlement, saving a settlement, imports)
+show the same die and a running bar while the next page loads
+(`static/js/loading.js`, links and forms with `data-loading`); a page that
+comes within a quarter second shows nothing.
 
 ## Landing page die and favicon
 `static/js/d20.js` (shared with the progress view; `static/js/big_d20.js`
@@ -1790,6 +1845,20 @@ Each district gets abstract coordinates, which the map turns into geometry:
   district.
 - Walls: whether the settlement is walled (fortress tag, militarization,
   size), and which rings are inside.
+- The owner's layout choices (settlement form, "Town layout";
+  `Settlement.layout_options`, `LAYOUT_OPTIONS`), each "decide for me"
+  unless chosen, as in watabou's generator (walls, citadel, shanty town,
+  more roads):
+  - Walls: walled or no walls (the chance is still drawn, so the seed's
+    other draws stay the same). Villages, which have no districts, get a
+    wall only when chosen.
+  - Castle: always a castle district (at any size, one at most) or none.
+  - Districts outside the walls: none, or many (35% instead of 15% of the
+    districts, a shanty town); only for walled towns.
+  - Gates and roads: few (half the usual gates) or many (twice, up to 32).
+  The choices go into the settlement's fingerprint only when one is made,
+  so settlements without choices keep theirs. Exported and imported with
+  the settlement (`layout_options` in settlement.csv).
 
 ### Businesses in districts: clustering with noise
 `engine/districts.py` (`place_businesses`, `street_names`),
@@ -1957,7 +2026,7 @@ districts (`plan_homes` in `world/generation.py`, `engine/households.py`).
    households. Status: done; migration world 0032 (`Street.edited`); the
    generated output does not change.
 
-## Town map (step 5 built 2026-12-14)
+## Town map (steps 5 and 6 built 2026-12-14)
 A map of the settlement with a legend and click information (who lives and
 works where): `/settlements/<id>/map/`, a "Map" button on the settlement
 page. Every settlement has one, villages included (one area without
@@ -2047,7 +2116,8 @@ diagram, randomness only from `make_rng(seed, "town map", ...)`),
    side (the cut a little off the middle, its angle with gauss noise 0.15
    rad; a straight cut through the middle if that leaves a sliver), again
    and again until a piece is under 6 (poor) to 12 (rich) map units x
-   1-1.8; 4% of the blocks stay empty (yards, gardens). No blocks within 0.8
+   1-1.8 (3.5 to 8 where buildings are drawn, step 6); 4% of the blocks
+   stay empty (yards, gardens). No blocks within 0.8
    of the river's banks. Above 1,500 town cells (about 450,000 people) the
    map shows cells only, his block view of large cities.
 10. Trade streets: each `Street` of a district takes the first cut of one of
@@ -2078,15 +2148,205 @@ drawn on a canvas.
   settlement); the lots and buildings of one district made when that
   district is zoomed into, then stored. Drawn on a canvas with levels of
   detail, with a spatial index for clicks.
-Still to come (step 6, map refinement):
-- Buildings: businesses on their streets, households in lots by wealth (a
-  rich household gets a larger lot, as planned for "total wealth decides
-  the home"); in larger towns several poor households share a tenement.
-- Legend and click information: district types, walls, gates, water, main
-  roads; symbols for holy sites, the castle, markets, guild halls,
-  garrisons and office holders' homes. A click shows a district (type,
-  wealth, race mix, streets) or a building (business, owner, staff, who
-  lives there, linked to their pages).
+### Buildings and homes (step 6, built 2026-12-14)
+For settlements whose people can be generated (up to `GENERATION_LIMIT`)
+the map shows every building. Larger cities keep the block view.
+
+- Scale: 15 m per map unit (`engine/townplots.py` `METRES`). Town cells
+  then hold 180 adults (not 300) x 0.65 (poorest) to 1.5 (richest
+  district), so the rich live roomier; blocks are cut down to 3.5 (poor)
+  to 8 (rich) map units^2. Streets between cells are 10 m wide, alleys
+  between blocks 3.5 m (`STREET`, `ALLEY`).
+- Burgage plots (`furnish`): medieval houses stood on narrow strips running
+  back from the street. Every side of a block is lined with plots 11 m
+  (poor) to 18 m (rich district) deep, at most 0.42 of the block's width.
+  Near a corner a side gives way to its neighbour (by depth / tan(half the
+  inner angle)). Every plot is a rectangle; one that would leave the block
+  or overlap a plot of another side (near a sharp corner) is left out, the
+  longest sides lined first. Where two sides meet, the widest rectangle
+  along either side that fits between both sides' plots is a corner house
+  (at least 3 m wide). Plots take about 75% of the street front
+  (`FRONT_USE`), which the plot width allows for. The plot
+  width gives each district about the plots it needs (`lot_targets`: adults
+  / 1.4 x 0.55 (poorest) to 1.0 (richest district), plus its businesses),
+  kept between 4-7 m and 7.5-15 m (poor to rich); in a rich district
+  neighbouring plots are sometimes merged. What lies behind the plots is
+  the block's court: a garden (more likely the richer the district and the
+  larger the court, with trees) or a bare yard.
+- Spare room: a district with more street front than its plots need (poor
+  and outer districts mostly) turns some of its blocks into gardens and
+  orchards, up to half of its blocks, as inside many medieval walls. So
+  there are no runs of empty buildings. They are spread out: each the
+  block farthest from the gardens, greens and seats so far (up to 4 map
+  units counts), off the main roads, with a little chance. A rich district
+  already does so when its plots would be narrower than 75% of its widest
+  (`SURPLUS_RICH`): the rich would rather have gardens than narrow plots.
+- Ground without houses becomes gardens too: the blocks the cut leaves
+  empty (`EMPTY_LOT`) and those on the river bank, cut back to 0.25 map
+  units from the water (`GARDEN_BANK`, `_off_water`) instead of left out.
+- Open spaces: a share of each district's blocks stays open, by its type
+  (market 8%, patrician, temple and university 10%, craft 4%, slums 2%,
+  villages 8%, ...) x 0.6 (poorest) to 1.4 (richest). What they are
+  depends on the type: squares (paved, with a public well) and market
+  squares (stalls round a well) open onto the main roads; greens (well,
+  trees) and parks (more trees) anywhere. At most 2 market squares in a
+  market district, 1 in a merchant or docks district, none elsewhere.
+- The market: where buildings are drawn the plaza cell is a market square
+  of 3 + 5 x sqrt(population / 1000) map units^2 (about 40 m across in a
+  village, 80 m in a city of 30,000), at most half the cell, ringed by
+  blocks whose houses front the square. Each ring block lies between one
+  side of the cell and the same side of the square, so it stays convex.
+  Stalls (3 x 2 m) stand in loose rows round the well.
+- Houses (`house_shape`): by the wealth tier of who lives there (0-4, from
+  the household's wealth rank in the settlement): the poorest fill their
+  plot's front; the richest take less than half its depth and stand free
+  with a garden (and a tree) behind. Every house keeps at least half a
+  metre from its plot's sides, so no two houses touch; all parts are
+  rectangles square to the street, drawn as one outline (no lines where
+  they meet). Larger houses (tier 3, some shops) may have a wing behind
+  (an L), the richest two (a U), some middling houses a lean-to. Every
+  wing is at least 3 m across and reaches at least 3 m behind the house,
+  and the yard between the wings of a U is at least 3 m wide; a wing that
+  does not fit is left off (a U becomes an L). Shops take most of the plot; tenements are drawn as the poorest
+  tier. Without generated people the tier follows the district's wealth.
+- Main roads are drawn as wide as the streets between cells (10 m) where
+  buildings are drawn, so they never cover a block.
+- Homes (`assign_homes`, stored as `Settlement.homes_data` with a
+  fingerprint of the people's households and districts and the businesses'
+  places and owners, so it is redone after generating, moving a household
+  or moving a business), per district:
+  1. Businesses on a trade street take the plots nearest that street; the
+     others those nearest a main road or the market (shops like a busy
+     street). Businesses that find no plot share one.
+  2. A household one of whose adults owns a business in its own district
+     lives in that building (the shop-house).
+  3. The other households by wealth (their adults' wealth together): the
+     richest take the largest plots. Where households outnumber the plots,
+     the poorest share the smallest, two to a building if that is enough,
+     otherwise three, at most four (tenements).
+- Drawing: plots coloured by what lies behind the house (yard, kitchen
+  garden, garden), buildings in the district's colour, businesses darker
+  and tenements a little darker (as fills, so hovering never hides them),
+  empty buildings (barns, stables, stores, vacant) faint; trees, wells,
+  stalls and landmarks on top.
+- Downloads: the map as shown (zoom first for detail) as SVG, or as PNG
+  at four times the size on screen, both made in the browser with the
+  map's styles copied in; a PDF through the browser's print dialog, whose
+  print style shows only the map and its legend. Hover: the business or the household's family name, or
+  "Tenement: n households". A click loads the building
+  (`/settlements/<id>/map/building/<n>/`, JSON): its description, district,
+  business (type, street, owner, staff, link) and households with their
+  members (age, race, job, links).
+- Trade streets never take a cut that runs into the river. Labels and
+  landmark symbols stay readable when zoomed in (at most 20 px); thin
+  lines (district borders, trade streets, building outlines) keep their
+  width on screen.
+- `MAP_VERSION` 7; migration world 0034 (`homes_data`).
+- Downloads: SVG (the map as shown, its styles copied in); PNG and PDF the
+  same picture: the map as shown at four times the size on screen, with the
+  side panel's legend and seats drawn beside it on the canvas. The PDF
+  prints that picture alone on a page (landscape or portrait by its shape)
+  from a hidden frame; the print dialog saves it as a PDF.
+- The information panel beside the map has a × that empties it again.
+
+### Seats of power
+The business types where the leading figures sit (the settlement page's
+"Where they sit": `rules.Role.businesses` of importance 1) are drawn as
+large buildings when they are one of `SEAT_SIZES` (engine/townplots.py):
+town halls, courts of law, garrisons, temples and great temples (huge);
+watch houses, militia halls and trading houses (large). Chapels, shrines
+and general stores stay ordinary buildings (a city has dozens of shrines).
+- Each district's seats come from its planned business counts (at most 3
+  of a type), so they are on the map before the people are generated.
+- Each gets a block of its own before the open spaces and plots are
+  chosen: near the main roads or the market (a seeded jitter), the larger
+  blocks preferred for the huge ones (at least 3 map units^2, 2 for large).
+  Its building is a rectangle on the block's longest side: up to 85%
+  (huge) or 60% (large) of it, 0.7 / 0.55 of the block's width deep (at
+  most 39 m / 22 m), never more than 2.2 times as wide as deep, 1.8 m in
+  from the block's edge. The rest of the block is a drill yard (garrisons,
+  watch houses, militia halls) or a garden with trees.
+- `assign_homes` gives the building to a business of its type in the
+  district; nobody else lives there (the owner's household does).
+- Drawn darker with a heavier outline and a number; the map page lists
+  them as "Seats of power", one line per type with its numbers ("2, 3, 7
+  Garrison and barracks"); a click on a number finds the building on the
+  map. Who sits there is on the building's panel and the settlement page.
+- The description names them (town hall, court house, barracks, temple,
+  cathedral, watch house, militia hall, trading house) and gives two
+  details and their yard or garden.
+
+### Open places and landmarks
+`engine/landmarks.py` (`plan_places`), drawn and explained by
+`world/townmap.py` (`open_places`). Every open place (squares, market
+squares, greens, parks, gardens and orchards, and the main market) gets a
+name, landmarks and a short description, seeded by the settlement's seed
+and the place's number; a click shows them.
+- About 150 landmarks, each with conditions: the kind of place, the
+  district's type (a hedge maze only in patrician or castle parks, a cockpit
+  in slums and docks), its wealth (fountains above 40, pumps below 45), the
+  town's size (a market hall from 5,000), its tags (gallows in war-torn or
+  bandit country, a herald's column in a capital, a plague cross after a
+  plague, a humming ley stone on a magical nexus), its resources (fish
+  stones, livestock pens, a bee garden, a warm spring, dragon ribs, old
+  columns of ancient ruins), the races living there (a dwarven rune
+  pillar, a gnomish clock, an elven living arch, a halfling common oven, a
+  half-orc wrestling ring) and their gods (a shrine or statue of a deity
+  the townsfolk follow, by how many do).
+- Per place: the main market 2-4 landmarks, other markets 1-3, squares
+  and greens 1-2, parks 1-3, gardens 1. Each landmark stands at most once
+  in a town and no two share a name (two gallows entries, one gallows); a
+  place whose fitting landmarks are all taken gets fewer or none. Many are
+  meant for any town (a well-house, a hiring stone, kitchen gardens, hen
+  runs, nut groves), so the pool rarely runs dry.
+- Names: markets after a local product (Fish Market, Swine Market) or Old,
+  New, High Market; squares, greens, parks and orchards after their first
+  landmark (Fountain Square, Maypole Green) or a family of the town
+  (Ashford's Green, Brook Gardens).
+- Drawn as small symbols (fountain, statue, cross, shrine, gallows, post,
+  stone, pond, hall, stalls, pens, tree, maze, beds), clickable like their
+  place; trees standing where a landmark is are left out.
+
+### Building descriptions
+`engine/house_descriptions.py` writes 3 to 7 sentences about a clicked
+building, seeded by the settlement's seed and the building's number, so the
+same building always reads the same. Like the names of people and
+businesses it is generated content in English. The facts
+(`world/townmap.py` `building_facts`) decide what is possible, the seed
+picks among the possibilities and among several wordings of each:
+- Walls by tier, climate, terrain and local resources: dressed stone or
+  marble for the richest where stone is quarried, brick where there is
+  clay, timber framing, wattle and daub or cob for the poor, logs in cold
+  forests, mud brick in the desert (timber is rare there without a wood
+  resource), stilts in marshes and jungles, turf in the arctic, rock-hewn
+  underground. Roofs likewise: slate, tiles, shingles, thatch or reeds,
+  turf, flat roofs in hot dry lands, palm thatch, lead for the richest.
+- Storeys by tier, more in cities of 20,000 and up, at most 2 in a village
+  and 3 in a town under 8,000; the size in feet from the drawn house (15 m
+  per map unit).
+- The front by tier (a door on leather hinges ... leaded glass and a coat
+  of arms), one tier lower in a poor district.
+- A business: its sign (when it has a name), a detail of its trade group
+  (the forge's smoke, a bush over an inn's door, bolts of cloth), the
+  building called an inn, chapel, guardhouse, forge, ... by the group.
+- Households: a tenement's families and its shared stair and yard; many
+  children or a lone resident; a touch of the household's race (a dwarf's
+  iron-banded door, gnomish pulleys, a halfling's round green door); a
+  shrine to the household's deity.
+- Behind the house: a yard with what the local resources suggest (a pig,
+  hens, a goat, bee skeps), a kitchen garden of what grows in the climate,
+  or a garden with a tree from the local orchards, olives, citrus, dates or
+  vines and a sundial, arbour, dovecote or fishpond.
+- The settlement's conditions now and then (a chalk cross after the plague,
+  scorch marks in a war-torn town, a cold upper room in a haunted one, new
+  pale timber in a boomtown); salt-bleached timbers on the coast.
+- Empty buildings: a storehouse in warehouse, docks, market and merchant
+  districts (smelling of the local goods), a barn, stable or shed in
+  villages and suburbs, otherwise mostly a house standing empty.
+
+Still to come: symbols for holy sites, guild halls and office holders'
+homes; label placement that avoids overlaps; perhaps a canvas drawing for
+the largest cities.
 
 ## Planned
 - Race affinity rules (a deity or class depends on the settlement's races).

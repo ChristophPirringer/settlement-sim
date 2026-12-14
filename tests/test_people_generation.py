@@ -6,7 +6,7 @@ from engine.families import YOUNG
 from engine.people import ADULT, MIDDLE, OLD, SEXES, VENERABLE, age_ranges
 from rules.models import CharacterClass, Race
 from world.generation import (
-    GENERATION_LIMIT,
+    GENERATION_MAX,
     GenerationError,
     generate_people,
     people_status,
@@ -97,7 +97,7 @@ def test_generating_again_replaces_the_people(town):
 
 
 def test_settlements_above_the_limit_are_refused(town):
-    town.population = GENERATION_LIMIT + 1
+    town.population = GENERATION_MAX + 1
     town.save()
 
     with pytest.raises(GenerationError):
