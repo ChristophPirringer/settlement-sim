@@ -998,8 +998,10 @@ JSON cells; links between rows by the person's number and
   expected ones; the lists show the generated people, whose class numbers
   may differ slightly.
 - The people list's summary tables link their numbers the same way (also
-  `?level=`, `?age=`, `?sex=`, `?marital=`; `?profession=` works too).
-  Filters combine and stay on when sorting and turning pages.
+  `?level=`, `?age=`, `?sex=`, `?marital=`, `?classes=multi` for more
+  than one class; `?profession=` works too). Filters combine and stay on
+  when sorting and turning pages. Deities have no summary table there: the
+  settlement page already shows them, and its numbers link to `?deity=`.
 - Each generated business has its own page
   (`/settlements/<id>/businesses/<id>/`): its kind with the description,
   deity, owner and staff, each linked.

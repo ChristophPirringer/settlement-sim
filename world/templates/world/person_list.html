@@ -42,7 +42,7 @@
               <tr><td colspan="2" class="muted">{% trans "None" %}</td></tr>
             {% endfor %}
           </tbody>
-          <tfoot><tr><td>{% trans "More than one class" %}</td><td class="number">{{ multiclass_count }}{{ multiclass_count|percent:people_total }}</td></tr></tfoot>
+          <tfoot><tr><td>{% trans "More than one class" %}</td><td class="number"><a href="?classes=multi#inhabitants">{{ multiclass_count }}</a>{{ multiclass_count|percent:people_total }}</td></tr></tfoot>
         </table>
       {% endif %}
       <table>
@@ -115,14 +115,6 @@
           <tr><td>{% trans "of them owners" %}</td><td class="number">{{ work_stats.owners }}{{ work_stats.owners|percent:work_stats.at_business }}</td></tr>
           <tr><td>{% trans "Farming or labour" %}</td><td class="number">{{ work_stats.country }}{{ work_stats.country|percent:people_total }}</td></tr>
           <tr><td>{% trans "No profession" %}</td><td class="number">{{ work_stats.none }}{{ work_stats.none|percent:people_total }}</td></tr>
-        </tbody>
-      </table>
-      <table>
-        <thead><tr><th>{% trans "Deity" %}</th><th class="number">{% trans "People" %}</th></tr></thead>
-        <tbody>
-          {% for slug, name, count in faith_summary %}
-            <tr><td>{{ name }}</td><td class="number"><a href="?deity={{ slug }}#inhabitants">{{ count }}</a>{{ count|percent:people_total }}</td></tr>
-          {% endfor %}
         </tbody>
       </table>
     </div>

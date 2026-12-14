@@ -229,9 +229,10 @@ def test_families_couples_and_work_are_summary_tables(owner_client, town):
     html = response.content.decode()
     grid = html[html.index('class="summary-grid"'):html.index("</div>", html.index('class="summary-grid"'))]
 
-    assert ">Marital status<" in grid and ">Families<" in grid and ">Deity<" in grid
-    assert (grid.index(">Marital status<") < grid.index(">Families<") < grid.index(">Couples<")
-            < grid.index(">Work<") < grid.index(">Deity<"))
+    assert ">Marital status<" in grid and ">Families<" in grid
+    assert grid.index(">Marital status<") < grid.index(">Families<") < grid.index(">Couples<") < grid.index(">Work<")
+    # Deities are shown on the settlement page, not again here.
+    assert ">Deity<" not in grid
     assert f'<td class="number">{response.context["work_stats"]["at_business"]} <span' in grid
     stats = response.context["family_stats"]
     assert f'<td class="number">{stats["with_parent_here"]} <span' in grid
@@ -246,3 +247,21 @@ def test_an_elf_lists_its_racial_weapon_proficiencies_with_the_feats(srd_loaded)
                                                             ("martial-weapon-proficiency", "rapier")]
     assert len(rows) == 4 and all(r["source"] == "racial bonus feat" and r["feat"] for r in rows)
     assert feat_rows([], Race.objects.get(slug="human")) == []
+
+
+def test_the_more_than_one_class_number_links_to_those_people(owner_client, town):
+    owner_client.post(reverse("world:people_generate", args=[town.pk]))
+    person = town.people.exclude(character_class=None).first()
+    Person.objects.filter(pk=person.pk).update(
+        class_levels=[{"class": "fighter", "levels": 1}, {"class": "rogue", "levels": 1}])
+    expected = sum(len(path) > 1 for path in town.people.values_list("class_levels", flat=True))
+
+    url = reverse("world:person_list", args=[town.pk])
+    response = owner_client.get(url)
+    assert response.context["multiclass_count"] == expected
+    assert f'<a href="?classes=multi#inhabitants">{expected}</a>' in response.content.decode()
+
+    listed = owner_client.get(url, {"classes": "multi"})
+    assert listed.context["page"].paginator.count == expected
+    assert person in listed.context["page"].object_list or expected > 50
+    assert ("Classes", "More than one class") in [(str(a), str(b)) for a, b in listed.context["filter_labels"]]

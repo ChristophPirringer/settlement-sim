@@ -63,8 +63,10 @@ def test_a_race_number_lists_exactly_those_people(town, owner):
 def test_people_filters_cover_the_summary_tables(town, owner):
     url = reverse("world:person_list", args=[town.pk])
     html = _get(owner, url)
-    for parameter in ("race", "class", "level", "age", "sex", "marital", "deity"):
+    for parameter in ("race", "class", "level", "age", "sex", "marital"):
         assert f'href="?{parameter}=' in html, parameter
+    # Deities are summed up on the settlement page, which links to ?deity=.
+    assert 'href="?deity=' not in html
     unaffiliated = town.people.filter(deity=None).count()
     assert f"Showing {unaffiliated} people" in _get(owner, url + "?deity=none")
     assert "Nobody here fits." in _get(owner, url + "?level=99")

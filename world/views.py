@@ -245,6 +245,8 @@ def sort_link(key, current):
 PEOPLE_FILTERS = {
     "race": ("race__slug", gettext_lazy("Race")),
     "class": ("character_class__slug", gettext_lazy("Class")),
+    # ?classes=multi: people with more than one class (path_summary).
+    "classes": ("class_levels", gettext_lazy("Classes")),
     "level": ("level", gettext_lazy("Level")),
     "age": ("age_group", gettext_lazy("Age group")),
     "sex": ("sex", gettext_lazy("Sex")),
@@ -288,6 +290,8 @@ def filter_people(people, filters):
             people = people.filter(**{field.split("__")[0] + "__isnull": True})
         elif key in ("level", "district"):
             people = people.filter(**{field: int(value)}) if value.isdigit() else people.none()
+        elif key == "classes":
+            people = people.filter(class_levels__icontains="}, {") if value == "multi" else people.none()
         elif key == "class" and value in prestige_slugs():
             # A prestige class is never the starting class: look in the paths.
             people = people.filter(class_levels__icontains=f'"class": "{value}"')
@@ -307,6 +311,7 @@ def filter_labels(settlement, filters):
         "age": dict(AgeGroup.choices), "sex": dict(Sex.choices),
         "marital": dict(MaritalStatus.choices),
         "district": {str(n): name for n, name in settlement.districts.values_list("number", "name")},
+        "classes": {"multi": _("More than one class")},
     }
     labels = []
     for key, value in filters.items():
@@ -381,8 +386,6 @@ def person_list(request, pk):
         "couple_stats": couple_stats(settlement),
         "work_stats": work_stats(settlement),
         "family_stats": family_stats(settlement),
-        "faith_summary": [(slug, name if slug != "none" else _("No deity"), n)
-                          for slug, name, n in by_name(counted("deity__slug", "deity__name"))],
     }
     return render(request, "world/person_list.html", context)
 
