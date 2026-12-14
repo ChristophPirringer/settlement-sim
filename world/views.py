@@ -175,8 +175,13 @@ def settlement_detail(request, pk):
     leader_seats = sorted(((business_by_slug[slug], roles) for slug, roles in seats.items()),
                           key=lambda pair: pair[0]["name"])
 
+    # Districts (world/districts.py): stored, remade when the inputs change
+    # while there are no people.
+    from .district_views import district_summary
+
     context = {
         "settlement": settlement,
+        "districts": district_summary(settlement),
         "leaders": leaders,
         "leader_columns": _columns(leaders, minimum=4),
         "leader_seats": leader_seats,

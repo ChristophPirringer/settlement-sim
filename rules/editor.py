@@ -32,6 +32,8 @@ from .models import (
     PersonalityType,
     PersonalItem,
     Resource,
+    DistrictType,
+    DistrictTypeWeightRule,
     Profession,
     Race,
     RacialTrait,
@@ -59,6 +61,8 @@ KINDS = {kind.key: kind for kind in [
     Kind("items", Item, _("Equipment"), "rules:item_detail"),
     Kind("personal-items", PersonalItem, _("Personal items")),
     Kind("resources", Resource, _("Resources"), "rules:resource_detail"),
+    Kind("district-types", DistrictType, _("District types"), "rules:district_type_detail",
+         (DistrictTypeWeightRule, "district_type")),
     Kind("guilds", Guild, _("Guilds")),
     Kind("familiars", Familiar, _("Familiars")),
     Kind("personalities", PersonalityType, _("Personality types")),
@@ -215,7 +219,8 @@ class SettingsForm(forms.ModelForm):
         from .models import RulesSettings
 
         model = RulesSettings
-        fields = ["resource_price_strength"]
-        labels = {"resource_price_strength": _("Resource price strength (%)")}
+        fields = ["resource_price_strength", "inhabitants_per_district"]
+        labels = {"resource_price_strength": _("Resource price strength (%)"),
+                  "inhabitants_per_district": _("Inhabitants per district")}
         widgets = {"resource_price_strength": forms.NumberInput(
             attrs={"type": "range", "min": 0, "max": 200, "step": 5})}

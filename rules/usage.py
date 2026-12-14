@@ -8,7 +8,7 @@ both ask here first.
 """
 from .models import (
     BusinessType, CharacterClass, Deity, Domain, Familiar, Feat, Guild, Item, PersonalItem, Profession, Race, Resource, Role,
-    Spell,
+    Spell, DistrictType,
 )
 
 
@@ -19,14 +19,15 @@ def _quoted(slug):
 
 def settlements_using(entry):
     """The settlements (ordered by name) whose people or businesses use the entry."""
-    from world.models import Business, Person, Settlement
+    from world.models import Business, District, Person, Settlement
 
     people = Person.records.none()
     businesses = Business.objects.none()
     settlements = Settlement.objects.none()
     if isinstance(entry, Race):
         people = Person.records.filter(race=entry)
-        settlements = Settlement.objects.filter(dominant_races=entry)
+        settlements = Settlement.objects.filter(pk__in=Settlement.objects.filter(dominant_races=entry).values("pk")
+                                                | District.objects.filter(race=entry).values("settlement_id"))
     elif isinstance(entry, CharacterClass):
         people = Person.records.filter(character_class=entry)
     elif isinstance(entry, Deity):
@@ -48,6 +49,8 @@ def settlements_using(entry):
         people = Person.records.filter(familiar=entry.slug)
     elif isinstance(entry, Guild):
         settlements = Settlement.objects.filter(offices__guild=entry)
+    elif isinstance(entry, DistrictType):
+        settlements = Settlement.objects.filter(districts__district_type=entry)
     elif isinstance(entry, Resource):
         settlements = Settlement.objects.filter(chosen_resources=entry)
     elif isinstance(entry, (Spell, Domain)):

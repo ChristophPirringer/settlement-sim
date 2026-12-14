@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+{% load i18n %}
+
+{% block title %}{% trans "Districts" %} | {{ settlement.name }} | Settlement Simulator{% endblock %}
+
+{% block content %}
+  <p><a href="{% url 'world:settlement_detail' settlement.pk %}">&larr; {{ settlement.name }}</a></p>
+  <h1>{% trans "Districts of" %} {{ settlement.name }}</h1>
+  <p class="muted">{% blocktrans count counter=total %}{{ counter }} district{% plural %}{{ counter }} districts{% endblocktrans %}{% for note in notes %}, {{ note }}{% endfor %}. {% trans "Numbered from the centre outwards. They follow from the settlement's inputs and figures, so a settlement has them before its people are generated." %}</p>
+  {% if filter_labels %}
+    <p class="filter-note">
+      {% blocktrans count counter=page.paginator.count %}Showing {{ counter }} district:{% plural %}Showing {{ counter }} districts:{% endblocktrans %}
+      {% for label, value in filter_labels %}{{ label }} <strong>{{ value }}</strong>{% if not forloop.last %}, {% endif %}{% endfor %}.
+      <a href="{% url 'world:district_list' settlement.pk %}">{% trans "Show all" %}</a>
+    </p>
+  {% endif %}
+  <div class="table-scroll">
+    <table>
+      <thead>
+        <tr>
+          <th class="number">#</th><th>{% trans "District" %}</th><th>{% trans "Type" %}</th><th>{% trans "Where" %}</th>
+          <th>{% trans "Wealth" %}</th><th class="number">{% trans "Adults" %}</th><th>{% trans "Borders" %}</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for district in page %}
+          <tr>
+            <td class="number">{{ district.number }}</td>
+            <td><a href="{% url 'world:district_detail' settlement.pk district.number %}">{{ district.name }}</a></td>
+            <td><a href="{% url 'rules:district_type_detail' district.district_type.slug %}">{{ district.district_type.name }}</a>{% if district.race %} <span class="muted">({{ district.race.name }})</span>{% endif %}</td>
+            <td>{{ district.ring_name }}{% if district.direction %}, {{ district.direction }}{% endif %}</td>
+            <td>{{ district.wealth_label }} <span class="muted">({{ district.wealth }})</span></td>
+            <td class="number">{{ district.adults }}</td>
+            <td>{{ district.neighbours|length }}</td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% if page.paginator.num_pages > 1 %}
+    <p class="actions">
+      {% if page.has_previous %}
+        <a href="?page={{ page.previous_page_number }}{% if filter_query %}&amp;{{ filter_query }}{% endif %}">&larr; {% trans "Previous" %}</a>
+      {% endif %}
+      <span class="muted">{% blocktrans with number=page.number total=page.paginator.num_pages %}Page {{ number }} of {{ total }}{% endblocktrans %}</span>
+      {% if page.has_next %}
+        <a href="?page={{ page.next_page_number }}{% if filter_query %}&amp;{{ filter_query }}{% endif %}">{% trans "Next" %} &rarr;</a>
+      {% endif %}
+    </p>
+  {% endif %}
+{% endblock %}

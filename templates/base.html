@@ -8,26 +8,35 @@
   <title>{% block title %}Settlement Simulator{% endblock %}</title>
   <link rel="icon" href="{% versioned_static 'img/favicon.svg' %}" type="image/svg+xml">
   <link rel="stylesheet" href="{% versioned_static 'css/site.css' %}">
+  {% if user.is_authenticated %}
+    {# Before the page is drawn: open or close the side menu as last time #}
+    {# (static/js/side_nav.js), so it does not jump after loading. #}
+    <script>
+      (function () {
+        var state = null;
+        try { state = localStorage.getItem('sideNav'); } catch (e) {}
+        if (state === 'closed' || (state === null && window.innerWidth < 1100)) {
+          document.documentElement.classList.add('side-nav-closed');
+        }
+      })();
+    </script>
+  {% endif %}
 </head>
 <body>
   <header class="site-header">
+    {% if user.is_authenticated %}
+      <button type="button" class="side-nav-toggle" aria-controls="side-nav" aria-expanded="true"
+              title="{% trans 'Show or hide the rules menu' %}">
+        <span aria-hidden="true">&#9776;</span><span class="visually-hidden">{% trans "Rules menu" %}</span>
+      </button>
+    {% endif %}
     <a class="brand" href="{% url 'core:home' %}">{% trans "Settlement Simulator" %}</a>
 
-    {# Left group: where can I go? Only members see the catalog links. #}
+    {# Left group: where can I go? The rules lists are in the side menu. #}
     <nav class="nav-main" aria-label="{% trans 'Main' %}">
       {% if user.is_authenticated %}
         <a href="{% url 'world:settlement_list' %}">{% trans "Settlements" %}</a>
-        <a href="{% url 'rules:race_list' %}">{% trans "Races" %}</a>
-        <a href="{% url 'rules:class_list' %}">{% trans "Classes" %}</a>
-        <a href="{% url 'rules:deity_list' %}">{% trans "Deities" %}</a>
-        <a href="{% url 'rules:domain_list' %}">{% trans "Domains" %}</a>
-        <a href="{% url 'rules:business_list' %}">{% trans "Businesses" %}</a>
-        <a href="{% url 'rules:role_list' %}">{% trans "Roles" %}</a>
-        <a href="{% url 'rules:personality_list' %}">{% trans "Personalities" %}</a>
-        <a href="{% url 'rules:spell_list' %}">{% trans "Spells" %}</a>
-        <a href="{% url 'rules:feat_list' %}">{% trans "Feats" %}</a>
-        <a href="{% url 'rules:item_list' %}">{% trans "Equipment" %}</a>
-        <a href="{% url 'rules:resource_list' %}">{% trans "Resources" %}</a>
+        <a href="{% url 'world:settlement_create' %}">{% trans "New settlement" %}</a>
       {% endif %}
     </nav>
 
@@ -46,6 +55,48 @@
     </nav>
   </header>
 
+  <div class="page">
+  {% if user.is_authenticated %}
+    {% with here=request.resolver_match.url_name %}
+    <nav class="side-nav" id="side-nav" aria-label="{% trans 'Rules' %}">
+      <h2>{% trans "Characters" %}</h2>
+      <ul>
+        <li><a href="{% url 'rules:race_list' %}"{% if here == 'race_list' or here == 'race_detail' %} aria-current="page"{% endif %}>{% trans "Races" %}</a></li>
+        <li><a href="{% url 'rules:class_list' %}"{% if here == 'class_list' or here == 'class_detail' or here == 'class_spells' %} aria-current="page"{% endif %}>{% trans "Classes" %}</a></li>
+        <li><a href="{% url 'rules:feat_list' %}"{% if here == 'feat_list' or here == 'feat_detail' %} aria-current="page"{% endif %}>{% trans "Feats" %}</a></li>
+        <li><a href="{% url 'rules:spell_list' %}"{% if here == 'spell_list' or here == 'spell_detail' %} aria-current="page"{% endif %}>{% trans "Spells" %}</a></li>
+        <li><a href="{% url 'rules:familiar_list' %}"{% if here == 'familiar_list' %} aria-current="page"{% endif %}>{% trans "Familiars" %}</a></li>
+        <li><a href="{% url 'rules:personality_list' %}"{% if here == 'personality_list' %} aria-current="page"{% endif %}>{% trans "Personalities" %}</a></li>
+      </ul>
+      <h2>{% trans "Faith" %}</h2>
+      <ul>
+        <li><a href="{% url 'rules:deity_list' %}"{% if here == 'deity_list' or here == 'deity_detail' %} aria-current="page"{% endif %}>{% trans "Deities" %}</a></li>
+        <li><a href="{% url 'rules:domain_list' %}"{% if here == 'domain_list' or here == 'domain_detail' %} aria-current="page"{% endif %}>{% trans "Domains" %}</a></li>
+      </ul>
+      <h2>{% trans "Settlements" %}</h2>
+      <ul>
+        <li><a href="{% url 'rules:business_list' %}"{% if here == 'business_list' or here == 'business_detail' %} aria-current="page"{% endif %}>{% trans "Businesses" %}</a></li>
+        <li><a href="{% url 'rules:guild_list' %}"{% if here == 'guild_list' %} aria-current="page"{% endif %}>{% trans "Guilds" %}</a></li>
+        <li><a href="{% url 'rules:role_list' %}"{% if here == 'role_list' or here == 'role_detail' %} aria-current="page"{% endif %}>{% trans "Roles" %}</a></li>
+        <li><a href="{% url 'rules:resource_list' %}"{% if here == 'resource_list' or here == 'resource_detail' %} aria-current="page"{% endif %}>{% trans "Resources" %}</a></li>
+        <li><a href="{% url 'rules:district_type_list' %}"{% if here == 'district_type_list' or here == 'district_type_detail' %} aria-current="page"{% endif %}>{% trans "Districts" %}</a></li>
+      </ul>
+      <h2>{% trans "Equipment" %}</h2>
+      <ul>
+        <li><a href="{% url 'rules:item_list' %}"{% if here == 'item_list' or here == 'item_detail' %} aria-current="page"{% endif %}>{% trans "Items" %}</a></li>
+        <li><a href="{% url 'rules:personal_item_list' %}"{% if here == 'personal_item_list' %} aria-current="page"{% endif %}>{% trans "Personal items" %}</a></li>
+      </ul>
+      {% if user.is_superuser %}
+        <h2>{% trans "Superadmin" %}</h2>
+        <ul>
+          <li><a href="{% url 'rules:editor_index' %}"{% if 'editor' in here or here == 'reset_confirm' or here == 'settings_edit' %} aria-current="page"{% endif %}>{% trans "Rules editor" %}</a></li>
+        </ul>
+      {% endif %}
+    </nav>
+    {% endwith %}
+    <script src="{% versioned_static 'js/side_nav.js' %}" defer></script>
+  {% endif %}
+
   <main class="container{% block container_class %}{% endblock %}">
     {# Django's "messages" framework: one-time notices set by views. #}
     {% if messages %}
@@ -59,6 +110,7 @@
 
     {% block content %}{% endblock %}
   </main>
+  </div>
 
   <footer class="site-footer">
     {% trans "Business-density formulas based on 'Medieval Demographics Made Easy' by S. John Ross." %}

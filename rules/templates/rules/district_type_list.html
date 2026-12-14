@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% load i18n rules_editor %}
+
+{% block title %}{% trans "District types" %} | Settlement Simulator{% endblock %}
+
+{% block content %}
+  <h1>{% trans "District types" %}</h1>
+  <p class="muted">{% blocktrans %}A settlement from small town up is divided into districts, one for every few thousand adults (a rules setting). The types with a minimum come first, racial quarters follow from the segregation slider, the rest are drawn by weight. Each type decides where its districts lie, how wealthy they are and which businesses they draw.{% endblocktrans %}</p>
+  {% rules_add "district-types" %}
+  <table>
+    <thead><tr><th>{% trans "Type" %}</th><th>{% trans "Where" %}</th><th class="number">{% trans "Wealth" %}</th><th>{% trans "Draws" %}</th><th>{% trans "Source" %}</th></tr></thead>
+    <tbody>
+      {% for type in types %}
+        <tr>
+          <td><a href="{% url 'rules:district_type_detail' type.slug %}">{{ type.name }}</a>{% if type.racial %} <span class="muted">({% trans "racial" %})</span>{% endif %}{% if type.minimum %} <span class="muted">({% trans "always" %})</span>{% endif %}</td>
+          <td>{{ type.ring_labels|join:", " }}</td>
+          <td class="number">{{ type.wealth }}</td>
+          <td>{% for label, weight in type.trade_labels|slice:":3" %}{{ label }}{% if not forloop.last %}, {% endif %}{% endfor %}</td>
+          <td class="source-cell">{{ type.source }} {% rules_actions type "district-types" %}</td>
+        </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+{% endblock %}

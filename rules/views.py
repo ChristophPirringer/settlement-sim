@@ -579,3 +579,41 @@ def familiar_list(request):
         "masters": [(slug, level, round(FAMILIAR_CHANCE.get(slug, 0) * 100))
                     for slug, level in MASTER_LEVEL.items()],
     })
+
+
+def _district_type_view(district_type):
+    """Labels for a district type's lists, for the catalogue pages."""
+    from rules.models import TradeGroup
+    from world.models import District
+
+    groups = dict(TradeGroup.choices)
+    district_type.ring_labels = [District.RING_NAMES.get(r, r) for r in district_type.rings]
+    district_type.trade_labels = [(groups.get(g, g), w) for g, w in
+                                  sorted((district_type.trades or {}).items(), key=lambda item: (-item[1], item[0]))
+                                  if w > 0]
+    district_type.rule_texts = [describe_role_rule({
+        key: getattr(rule, key) for key in ("requires_tag", "forbids_tag", "boost_tag", "parameter", "strength")
+        if getattr(rule, key)}) for rule in district_type.weight_rules.all()]
+    return district_type
+
+
+@login_required
+def district_type_list(request):
+    """The kinds of district a settlement from small town up is divided into."""
+    from rules.models import DistrictType
+
+    types = [_district_type_view(t) for t in DistrictType.objects.filter(is_active=True)
+             .select_related("source").prefetch_related("weight_rules")]
+    return render(request, "rules/district_type_list.html", {"types": types})
+
+
+@login_required
+def district_type_detail(request, slug):
+    from rules.models import DistrictType, TradeGroup
+
+    district_type = _district_type_view(get_object_or_404(
+        DistrictType.objects.select_related("source").prefetch_related("weight_rules"), slug=slug, is_active=True))
+    # The business types it draws most, by trade group.
+    drawn = [(label, list(BusinessType.objects.filter(is_active=True, trade_group=group).order_by("name")))
+             for group, label in TradeGroup.choices if (district_type.trades or {}).get(group, 0) > 0]
+    return render(request, "rules/district_type_detail.html", {"district_type": district_type, "drawn": drawn})

@@ -1,0 +1,570 @@
+[
+  {
+    "name": "Market",
+    "slug": "market",
+    "source": "HOUSE",
+    "description": "The market place and the streets round it: stalls, inns, money-changers and the town's public buildings. Every town has one at its heart; a large city has several.",
+    "base_weight": 0.5,
+    "rings": [
+      0
+    ],
+    "wealth": 60,
+    "wealth_spread": 10,
+    "trades": {
+      "food": 3,
+      "trade": 3,
+      "lodging": 2,
+      "civic": 2,
+      "luxury": 1,
+      "service": 1,
+      "entertainment": 1
+    },
+    "names": [
+      "Market",
+      "Market Square",
+      "Old Market",
+      "Cornmarket",
+      "Haymarket",
+      "Cheapside",
+      "Fishmarket",
+      "New Market"
+    ],
+    "minimum": 1,
+    "max_share": 0.04,
+    "rules": [
+      {
+        "parameter": "trade_access",
+        "strength": 1.5
+      }
+    ]
+  },
+  {
+    "name": "Castle",
+    "slug": "castle",
+    "source": "HOUSE",
+    "description": "The lord's castle or the town's citadel, with the halls of government and the houses of its retainers.",
+    "base_weight": 0.3,
+    "rings": [
+      0,
+      1
+    ],
+    "wealth": 80,
+    "wealth_spread": 8,
+    "trades": {
+      "civic": 4,
+      "military": 3,
+      "luxury": 1
+    },
+    "names": [
+      "Castle Ward",
+      "Citadel",
+      "Castle Hill",
+      "The Keep",
+      "Lord's Ward",
+      "Castlegate"
+    ],
+    "max_count": 1,
+    "rules": [
+      {
+        "boost_tag": "capital",
+        "strength": 6
+      },
+      {
+        "boost_tag": "fortress",
+        "strength": 6
+      },
+      {
+        "boost_tag": "frontier",
+        "strength": 2
+      },
+      {
+        "parameter": "militarization",
+        "strength": 3
+      }
+    ]
+  },
+  {
+    "name": "Patrician quarter",
+    "slug": "patrician",
+    "source": "HOUSE",
+    "description": "The great houses of the rich: nobles, merchant princes and high priests, with the craftsmen and servants who cater to them.",
+    "base_weight": 1.0,
+    "rings": [
+      1,
+      0
+    ],
+    "wealth": 85,
+    "wealth_spread": 8,
+    "trades": {
+      "luxury": 4,
+      "learned": 2,
+      "service": 2,
+      "religious": 1,
+      "magic": 1
+    },
+    "names": [
+      "Highside",
+      "Lords' Row",
+      "Goldhill",
+      "{dir} Heights",
+      "Silver Ward",
+      "The Terraces",
+      "Crown Ward",
+      "Kingsway"
+    ],
+    "min_size": "Large town",
+    "max_share": 0.12,
+    "rules": [
+      {
+        "parameter": "wealth",
+        "strength": 2.5
+      },
+      {
+        "boost_tag": "capital",
+        "strength": 1.5
+      }
+    ]
+  },
+  {
+    "name": "Merchant quarter",
+    "slug": "merchant",
+    "source": "HOUSE",
+    "description": "Counting houses, warehouses, banks and the homes of well-off traders.",
+    "base_weight": 1.5,
+    "rings": [
+      1,
+      2
+    ],
+    "wealth": 70,
+    "wealth_spread": 10,
+    "trades": {
+      "trade": 4,
+      "luxury": 2,
+      "lodging": 1,
+      "maritime": 1,
+      "learned": 1
+    },
+    "names": [
+      "Merchants' Ward",
+      "Guildhall Ward",
+      "Exchange Ward",
+      "{dir} Ward",
+      "Moneygate",
+      "Chepe",
+      "Lombard Row"
+    ],
+    "max_share": 0.15,
+    "rules": [
+      {
+        "parameter": "trade_access",
+        "strength": 2.5
+      },
+      {
+        "boost_tag": "trade-route",
+        "strength": 1.5
+      },
+      {
+        "boost_tag": "port",
+        "strength": 1.5
+      }
+    ]
+  },
+  {
+    "name": "Craft quarter",
+    "slug": "craft",
+    "source": "HOUSE",
+    "description": "Workshops of every kind, the masters living above them, journeymen and apprentices in the lanes behind. Trades cluster here street by street.",
+    "base_weight": 4.0,
+    "rings": [
+      1,
+      2
+    ],
+    "wealth": 45,
+    "wealth_spread": 10,
+    "trades": {
+      "cloth": 3,
+      "metal": 3,
+      "building": 3,
+      "food": 1,
+      "luxury": 1,
+      "service": 1
+    },
+    "names": [
+      "Craftsmen's Quarter",
+      "{dir} Ward",
+      "Smithfield",
+      "{dir}gate",
+      "Hammer Ward",
+      "Workers' Ward",
+      "Anvil Ward",
+      "Loom Ward"
+    ],
+    "minimum": 1,
+    "rules": [
+      {
+        "parameter": "development",
+        "strength": 1.3
+      }
+    ]
+  },
+  {
+    "name": "Temple quarter",
+    "slug": "temple",
+    "source": "HOUSE",
+    "description": "The great temples and the houses of their priests, almshouses, schools and the inns that serve pilgrims.",
+    "base_weight": 0.6,
+    "rings": [
+      1,
+      0
+    ],
+    "wealth": 60,
+    "wealth_spread": 12,
+    "trades": {
+      "religious": 5,
+      "learned": 2,
+      "service": 1,
+      "lodging": 1
+    },
+    "names": [
+      "Temple Ward",
+      "Cathedral Close",
+      "Holy Ward",
+      "The Close",
+      "Shrine Hill",
+      "Chapel Ward",
+      "Saints' Ward"
+    ],
+    "max_share": 0.1,
+    "rules": [
+      {
+        "parameter": "religiosity",
+        "strength": 3
+      },
+      {
+        "boost_tag": "holy-city",
+        "strength": 4
+      },
+      {
+        "boost_tag": "pilgrimage-site",
+        "strength": 2
+      }
+    ]
+  },
+  {
+    "name": "Docks",
+    "slug": "docks",
+    "source": "HOUSE",
+    "description": "Quays, boatyards, fish markets and sailors' taverns along the water.",
+    "base_weight": 1.5,
+    "rings": [
+      2,
+      1,
+      3
+    ],
+    "wealth": 35,
+    "wealth_spread": 10,
+    "trades": {
+      "maritime": 5,
+      "lodging": 2,
+      "trade": 1,
+      "food": 1,
+      "crime": 1
+    },
+    "names": [
+      "Docks",
+      "Harbourside",
+      "Waterside",
+      "Fishgate",
+      "Quayside",
+      "Wharf Ward",
+      "{dir} Docks",
+      "Strand"
+    ],
+    "minimum": 1,
+    "waterfront": true,
+    "max_share": 0.15,
+    "rules": [
+      {
+        "requires_tag": "water"
+      },
+      {
+        "boost_tag": "port",
+        "strength": 3
+      },
+      {
+        "boost_tag": "coastal",
+        "strength": 1.5
+      }
+    ]
+  },
+  {
+    "name": "Warehouse quarter",
+    "slug": "warehouse",
+    "source": "HOUSE",
+    "description": "Storehouses, granaries, carters' yards and trading houses where goods come and go.",
+    "base_weight": 0.5,
+    "rings": [
+      2,
+      1
+    ],
+    "wealth": 45,
+    "wealth_spread": 10,
+    "trades": {
+      "trade": 4,
+      "maritime": 2,
+      "farming": 1,
+      "food": 1
+    },
+    "names": [
+      "Warehouse Ward",
+      "Storehouse Row",
+      "The Granaries",
+      "{dir} Yards",
+      "Bondgate",
+      "Carters' Ward"
+    ],
+    "waterfront": true,
+    "min_size": "Small city",
+    "max_share": 0.08,
+    "rules": [
+      {
+        "parameter": "trade_access",
+        "strength": 2
+      },
+      {
+        "boost_tag": "trade-route",
+        "strength": 1.5
+      },
+      {
+        "boost_tag": "port",
+        "strength": 1.5
+      }
+    ]
+  },
+  {
+    "name": "Garrison",
+    "slug": "garrison",
+    "source": "HOUSE",
+    "description": "Barracks, armouries, drill yards and the taverns soldiers drink in.",
+    "base_weight": 0.3,
+    "rings": [
+      1,
+      2,
+      3
+    ],
+    "wealth": 40,
+    "wealth_spread": 8,
+    "trades": {
+      "military": 5,
+      "lodging": 1,
+      "service": 1,
+      "metal": 1
+    },
+    "names": [
+      "Garrison",
+      "Barracks Ward",
+      "Armoury Ward",
+      "Soldiers' Ward",
+      "{dir} Barracks",
+      "Drill Ward"
+    ],
+    "max_share": 0.06,
+    "rules": [
+      {
+        "parameter": "militarization",
+        "strength": 4
+      },
+      {
+        "boost_tag": "fortress",
+        "strength": 3
+      },
+      {
+        "boost_tag": "frontier",
+        "strength": 2
+      },
+      {
+        "boost_tag": "war-torn",
+        "strength": 2
+      }
+    ]
+  },
+  {
+    "name": "University quarter",
+    "slug": "university",
+    "source": "HOUSE",
+    "description": "Colleges, libraries, academies of magic and the cheap lodgings of their students.",
+    "base_weight": 0.05,
+    "rings": [
+      1,
+      2
+    ],
+    "wealth": 55,
+    "wealth_spread": 12,
+    "trades": {
+      "learned": 5,
+      "magic": 3,
+      "lodging": 1,
+      "entertainment": 1
+    },
+    "names": [
+      "University Ward",
+      "Scholars' Ward",
+      "College Hill",
+      "Inkwell Ward",
+      "Academy Ward"
+    ],
+    "max_share": 0.06,
+    "rules": [
+      {
+        "boost_tag": "university-town",
+        "strength": 30
+      },
+      {
+        "boost_tag": "magical-nexus",
+        "strength": 3
+      },
+      {
+        "parameter": "development",
+        "strength": 2
+      }
+    ]
+  },
+  {
+    "name": "Slums",
+    "slug": "slums",
+    "source": "HOUSE",
+    "description": "Crowded tenements and shacks of the poor, where the watch seldom goes.",
+    "base_weight": 1.5,
+    "rings": [
+      2,
+      3
+    ],
+    "wealth": 12,
+    "wealth_spread": 6,
+    "trades": {
+      "crime": 3,
+      "service": 2,
+      "food": 1,
+      "lodging": 1
+    },
+    "names": [
+      "The Warrens",
+      "Rookery",
+      "Mudside",
+      "Rag Row",
+      "Ditchside",
+      "Beggars' Ward",
+      "Gutterside",
+      "Lowtown"
+    ],
+    "max_share": 0.25,
+    "rules": [
+      {
+        "parameter": "wealth",
+        "strength": 0.4
+      },
+      {
+        "boost_tag": "declining",
+        "strength": 1.5
+      },
+      {
+        "boost_tag": "war-torn",
+        "strength": 1.5
+      },
+      {
+        "boost_tag": "plague",
+        "strength": 1.3
+      }
+    ]
+  },
+  {
+    "name": "Suburb",
+    "slug": "suburb",
+    "source": "HOUSE",
+    "description": "Houses, gardens, mills, kilns and yards along the roads outside the gates; the trades the town keeps at arm's length work here.",
+    "base_weight": 2.0,
+    "rings": [
+      3,
+      2
+    ],
+    "wealth": 30,
+    "wealth_spread": 10,
+    "trades": {
+      "farming": 4,
+      "building": 2,
+      "food": 2,
+      "lodging": 1
+    },
+    "names": [
+      "{dir} Suburb",
+      "{dir} Outskirts",
+      "{dir} Fields",
+      "Gateside",
+      "Mill End",
+      "Brickfields",
+      "{dir} Liberty"
+    ],
+    "max_share": 0.3
+  },
+  {
+    "name": "Common ward",
+    "slug": "common",
+    "source": "HOUSE",
+    "description": "An ordinary neighbourhood of houses, small shops and workshops, alehouses and a local shrine.",
+    "base_weight": 4.0,
+    "rings": [
+      1,
+      2
+    ],
+    "wealth": 40,
+    "wealth_spread": 12,
+    "trades": {
+      "food": 2,
+      "service": 2,
+      "lodging": 1,
+      "cloth": 1,
+      "religious": 1,
+      "entertainment": 1
+    },
+    "names": [
+      "{dir} Ward",
+      "{dir}end",
+      "Newtown",
+      "Oldtown",
+      "Bridge Ward",
+      "Mill Ward",
+      "Well Ward",
+      "Cross Ward",
+      "Elm Ward",
+      "Green Ward"
+    ]
+  },
+  {
+    "name": "Racial quarter",
+    "slug": "racial-quarter",
+    "source": "HOUSE",
+    "description": "Where one race lives apart from the rest, with its own shops, shrines and customs. Made by the segregation slider, not drawn.",
+    "base_weight": 1.0,
+    "rings": [
+      1,
+      2
+    ],
+    "wealth": 45,
+    "wealth_spread": 12,
+    "trades": {
+      "food": 1,
+      "cloth": 1,
+      "metal": 1,
+      "building": 1,
+      "trade": 1,
+      "religious": 1
+    },
+    "names": [
+      "{race} Quarter",
+      "{race} Ward",
+      "{race} Row",
+      "{race} Hill"
+    ],
+    "racial": true
+  }
+]

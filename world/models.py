@@ -68,6 +68,10 @@ class Settlement(models.Model):
     # A fingerprint of the inputs the stored people were generated from.
     # If the inputs change, the people are outdated (see world/generation.py).
     people_fingerprint = models.CharField(max_length=64, blank=True)
+    # The fingerprint the stored districts were made from (world/districts.py)
+    # and the town's frame: walls, water side, river (engine/districts.py).
+    districts_fingerprint = models.CharField(max_length=64, blank=True)
+    layout = models.JSONField(default=dict, blank=True)
 
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
@@ -427,6 +431,62 @@ class Person(models.Model):
 
     def __str__(self):
         return f"{self.settlement} #{self.number}"
+
+
+class District(models.Model):
+    """One district of a settlement from small town up (engine/districts.py,
+    world/districts.py): its type, where it lies, how wealthy it is and how
+    many adults live there. Made from the settlement's inputs and figures,
+    not from its people, so every settlement up to 2,000,000 has them."""
+
+    RING_NAMES = {0: _("Centre"), 1: _("Inner"), 2: _("Outer"), 3: _("Outside the walls")}
+
+    settlement = models.ForeignKey(Settlement, on_delete=models.CASCADE, related_name="districts")
+    # 1, 2, 3, ... from the centre outwards.
+    number = models.PositiveIntegerField()
+    # PROTECT: a district type that settlements still use cannot be deleted.
+    district_type = models.ForeignKey("rules.DistrictType", on_delete=models.PROTECT, related_name="districts")
+    # The race of a racial quarter.
+    race = models.ForeignKey("rules.Race", null=True, blank=True, on_delete=models.PROTECT, related_name="+")
+    name = models.CharField(max_length=120)
+    # 0 centre, 1 inner, 2 outer, 3 outside the walls.
+    ring = models.PositiveSmallIntegerField()
+    # Its direction from the centre in degrees, 0 east, anticlockwise.
+    angle = models.FloatField(default=0)
+    wealth = models.PositiveSmallIntegerField()
+    adults = models.PositiveIntegerField()
+    # The numbers of the districts it borders.
+    neighbours = models.JSONField(default=list, blank=True)
+    # Changed by hand (see Person.edited).
+    edited = models.BooleanField(default=False)
+
+    class Meta:
+        ordering = ["number"]
+        constraints = [
+            models.UniqueConstraint(fields=["settlement", "number"], name="unique_district_number"),
+        ]
+
+    def __str__(self):
+        return self.name
+
+    @property
+    def ring_name(self):
+        return self.RING_NAMES.get(self.ring, self.ring)
+
+    @property
+    def direction(self):
+        from engine.districts import direction
+
+        return "" if self.ring == 0 else _(direction(self.angle))
+
+    @property
+    def wealth_label(self):
+        """How the wealth reads: "Destitute" to "Opulent"."""
+        for limit, label in ((15, _("Destitute")), (35, _("Poor")), (55, _("Modest")), (75, _("Prosperous")),
+                             (90, _("Rich"))):
+            if self.wealth < limit:
+                return label
+        return _("Opulent")
 
 
 class Business(models.Model):

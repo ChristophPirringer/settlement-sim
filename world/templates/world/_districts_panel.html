@@ -1,0 +1,14 @@
+{% load i18n %}
+{# The districts of a settlement from small town up (world/district_views.py, district_summary). #}
+{% if districts %}
+  <section class="overview-card districts-panel">
+    <h2>{% trans "Districts" %}</h2>
+    <p>{% blocktrans count counter=districts.count %}{{ counter }} district{% plural %}{{ counter }} districts{% endblocktrans %}{% for note in districts.notes %}, {{ note }}{% endfor %}.
+      <a href="{% url 'world:district_list' settlement.pk %}">{% trans "All districts" %}</a></p>
+    <ul class="deity-sites">
+      {% for type, count in districts.types %}
+        <li><span class="site"><a href="{% url 'world:district_list' settlement.pk %}?type={{ type.slug }}" title="{% trans 'The districts of this type here' %}">{{ count }}</a> <a href="{% url 'rules:district_type_detail' type.slug %}" class="site-name">{{ type.name }}</a></span></li>
+      {% endfor %}
+    </ul>
+  </section>
+{% endif %}

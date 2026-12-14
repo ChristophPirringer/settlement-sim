@@ -993,6 +993,15 @@ JSON cells; links between rows by the person's number and
 - Each generated business has its own page
   (`/settlements/<id>/businesses/<id>/`): its kind with the description,
   deity, owner and staff, each linked.
+- Site layout (2026-12-14): the header holds the brand, "Settlements" and
+  "New settlement", and the account links. The rules lists (characters,
+  faith, settlements, equipment; the rules editor for the superadmin) are
+  in a side menu on the left (`templates/base.html`,
+  `static/js/side_nav.js`): the button in the header shows or hides it,
+  the browser remembers the choice, it starts closed on narrow screens and
+  lies over the page there. The current page is marked. The footer stays
+  at the bottom of the window on short pages. The landing page has a
+  "Create settlement" button under the die.
 
 ## Settlement roles
 The offices and positions of note a settlement has (mayor, council, reeve,
@@ -1670,6 +1679,257 @@ Steps:
      class and level fields as before.
    - Rules editor: `requirements` and `next_classes` are editable on every
      class, with help texts.
+
+## Districts (decided with the user 2026-12-14; step 1 built)
+A settlement from small town up (901 adults and more) is divided into
+districts of varying types and wealth. Its businesses and inhabitants each
+belong to one. The districts are also what the town map (next section) lays
+out, so they carry an abstract layout: rings, directions, neighbours and
+streets.
+
+### Works from the settlement's figures, up to 2 million
+People can be generated only up to 10,000 inhabitants (`GENERATION_LIMIT`),
+but a settlement can have up to 2,000,000. So districts never need the
+individual people. They follow from the inputs and the figures the
+settlement page already shows (race counts, business counts per type), like
+the previews: seeded, the same every time.
+- `District` rows are stored for every settlement from small town up, about
+  700 at 2,000,000 (light rows). Each holds its adult count (and, from step
+  2, its business counts per type). Planning 2,000,000 takes about 0.15 s.
+- When (`world/districts.py`): without people, `ensure_districts` remakes
+  them whenever their fingerprint changes (the settlement's inputs as for
+  its people, the rules setting, the district types and their weight
+  rules), on the settlement and district pages. With people they are made
+  together with them (`generate_people` calls `store_districts`) and then
+  kept as they are, so the people's districts stay valid; the page marks
+  the people as outdated as before. `Settlement.districts_fingerprint`,
+  `Settlement.layout` (walls, water side, river, island).
+- Individual businesses and people get their district only when the people
+  are generated (up to 10,000 for now).
+- Later, for larger settlements, the district is the natural unit of lazy
+  generation: generate one district's people when it is opened. What crosses
+  districts (families, couples, offices, relationships) still needs a design
+  of its own.
+
+### How many
+- A rules setting "inhabitants per district" (default 3,000 adults, about a
+  medieval city ward or parish). The count is the population divided by it,
+  rounded up, x a little noise (0.9-1.1), at least 2. There is no upper
+  limit: 2 at 901 adults, 4 at 10,000, about 35 at 100,000, about 670 at
+  2,000,000.
+- Below small town there are no districts, and nothing changes.
+- Each district gets a size share drawn around the average (x0.6-1.4). The
+  adult counts add up to the population exactly (`engine/apportion.py`).
+
+### District types (rules data)
+`rules.DistrictType`, `rules/data/srd/district_types.json`, house data,
+editable in the rules editor, part of the SRD reset. Each type has:
+- `ring`: where it lies. Centre, inner, outer, or outside the walls (several
+  allowed, the first preferred).
+- `wealth`: the typical wealth (0-100) and its spread.
+- `requires`: tags (docks: any water or port) and a minimum size.
+- `share`: the usual share of districts (a weight), and `max_count` (castle:
+  one; market: one per 30 districts, at least one).
+- `trades`: weights per trade group (below), the businesses it draws.
+- `racial`: the type of a racial quarter (see below).
+- names for its districts ("Docks", "Harbourside", "Fishgate"; "the Iron
+  Quarter" for a dwarven quarter).
+
+The 14 types (house data, `base_weight` and weight rules like business
+types, `DistrictTypeWeightRule`): market (centre, at least one, at most 4%
+of the districts), castle (at most one; capital and fortress x6,
+militarization), patrician quarter (from large town; wealth x2.5), merchant
+quarter (trade access, trade route, port), craft quarter (at least one),
+temple quarter (religiosity, holy city x4), docks (only with water, at least
+one, waterfront), warehouse quarter (from small city, waterfront), garrison
+(militarization x4, fortress, frontier, war-torn), university quarter
+(university town x30), slums (more at low wealth; declining, war-torn,
+plague), suburb (outside the walls), common ward (an ordinary
+neighbourhood, the most common with the craft quarter) and the racial
+quarter. The types with a minimum come first, inner rings first, as many as
+fit: a small town of two districts has a market and a craft quarter.
+
+### Trade groups of business types
+Business types have no grouping yet, so each gets a `trade_group` (new
+field, in `businesses.json`): food, drink and lodging, cloth and leather,
+metal, wood and building, luxury, learned, magic, money and trade, religious,
+civic, military, maritime, farming, service, crime, entertainment. Plus a
+`nuisance` flag for the trades towns pushed out and downstream (tanners,
+dyers, butchers, smelters, lime kilns, soapmakers, charcoal burners).
+
+### Drawing the districts
+`engine/districts.py`, pure Python, `make_rng(seed, "districts")`.
+1. Required first: a market (the centre); a castle where the tags or sliders
+   ask for one; docks where there is water; at least one craft quarter.
+2. Racial quarters: a race (not the largest) whose share is at least 5% gets
+   its own quarter when the segregation slider is above 60. The higher the
+   slider, the larger the share of that race that lives there (see
+   "Inhabitants"). A quarter is about the size of that share; a large
+   minority in a large city gets several.
+3. The rest by weight (`share` x rule weights), within `max_count`.
+4. Wealth: the type's typical wealth, shifted by the settlement's wealth
+   slider ((slider - 50) / 2), plus gauss noise with the type's spread;
+   0-100.
+
+### Layout for the map
+Each district gets abstract coordinates, which the map turns into geometry:
+- `ring`: 0 centre, 1 inner, 2 outer, 3 outside the walls. The sizes fill
+  the rings from the inside out; types prefer their own ring.
+- `angle`: its direction from the centre (0-360). Districts of one ring are
+  spread round it in order. Docks face the water side (a seeded direction
+  for coast or lake; a river runs through the centre in a seeded
+  direction, docks lie on its banks). Nuisance trades go downstream.
+- Neighbours: districts next to each other in the same ring, and those of
+  neighbouring rings whose angles overlap. Stored as a list on each
+  district.
+- Walls: whether the settlement is walled (fortress tag, militarization,
+  size), and which rings are inside.
+
+### Businesses in districts: clustering with noise
+Placed type by type, so it stays fast at 2,000,000 (about 240,000 businesses,
+190 types, 700 districts). For each business type:
+- Each district's pull = its type's weight for the trade group x its room
+  (its share of the population) x the ring fit (nuisance trades: outer and
+  outside) x the wealth fit (luxury trades: rich districts; old clothes:
+  poor ones).
+- The count is split over the districts by a Dirichlet-multinomial draw
+  (a Pólya urn): shares from Dirichlet(concentration x pull), then the
+  businesses by those shares. A low concentration makes businesses of a
+  kind clump into a few districts, a high one spreads them by pull alone.
+  The concentration falls with the development slider and is lower for
+  trades with a guild (guilds kept their members together). That is where
+  "streets of the coopers" come from, with noise.
+- Holy sites, town halls, courts and the like go to the district whose type
+  asks for them (temple quarter, castle, market) first.
+
+Streets: where a district has at least 3 businesses of one type (a rules
+setting), they form a street named after the trade ("Coopers' Row",
+"Tanners' Lane", "Goldsmiths' Street": a name list per trade group in the
+data). Stored as `Street` rows (district, business type, name). Each street
+is an anchor for the map: a road through the district, its businesses along it.
+
+### Inhabitants: households, wealth and race
+Only when the people are generated (step 10c, after jobs and wealth).
+- Households: a couple and their children living here, otherwise one person
+  alone, plus a widowed parent living with a grown child (60%). They are
+  placed together. `Person.household` (a number per settlement).
+- Owners live at their business (medieval shop-houses), so their household
+  is in the business's district. Staff live in the same district (60%) or
+  a neighbouring one (30%), unless their own household is already placed.
+- Everyone else, household by household, in seeded order:
+  score = wealth fit x race fit x room left.
+  - Wealth fit: the household's wealth rank in the settlement (0-1, plus
+    gauss noise 0.15) against the district's wealth rank: exp(-(gap / 0.2)^2).
+    District wealth only sorts people. It never changes anyone's wealth
+    (decided with the user).
+  - Race fit: from the segregation slider s (0-100): 1 + 3 x s/100 x the
+    share of the household's race already placed there, and for its own
+    racial quarter x(1 + 4 x s/100). At 0 race plays no part. At 100 most
+    minorities live in their quarter. Placement one by one makes enclaves on
+    its own. A mixed couple goes with the spouse with the higher Charisma.
+  - Room left: a district stops taking people when it is full (its adult
+    count).
+- Homogeneity still decides the overall race mix. Segregation only decides
+  how it is spread.
+
+### Storing and pages
+- `world.District`: settlement, number, type, name, ring, angle, wealth,
+  adults, race shares, business counts per type (JSON), neighbours (JSON),
+  edited. `world.Street`: district, business type, name.
+- `Business.district`, `Business.street`; `Person.district`,
+  `Person.household`.
+- Pages: a districts list on the settlement page; a district page (type,
+  wealth, ring, neighbours, race mix, streets, businesses, residents). The
+  people and business lists gain a district column and filter.
+- Export: people.csv and businesses.csv gain "district".
+- Hand edits (later step): rename a district or street; move a business or
+  a household to another district.
+- `GENERATION_VERSION` rises. The district plan is part of the fingerprint
+  through the existing inputs.
+
+### Steps
+1. District types and trade groups (data, editor, reset), drawing the
+   districts, layout, district pages. Status: done.
+   - Rules: `rules.DistrictType` (`/rules/districts/`, in the rules editor
+     and the SRD reset), `BusinessType.trade_group` and `nuisance` (shown
+     on the business type page), `RulesSettings.inhabitants_per_district`
+     (default 3,000, in the rules settings).
+   - Settlement: a "Districts" box (count, walls, water, types) and button;
+     `/settlements/<id>/districts/` (100 a page, `?type=`) and
+     `/settlements/<id>/districts/<number>/` (type, ring and direction,
+     wealth, adults, the districts it borders).
+   - A district type or race used by stored districts cannot be deleted
+     (`rules/usage.py`).
+   - No change to the people: `GENERATION_VERSION` stays 30 until step 2.
+2. Businesses in districts: clustering, streets.
+3. Households and inhabitants: wealth, race, segregation, racial quarters.
+4. Hand edits.
+
+## Town map (plan)
+The next step after districts: a map of the settlement with a legend and
+click information (who lives and works where).
+
+### Source
+Based on Oleg Dolya's (watabou) Medieval Fantasy City Generator, whose early
+source is published under the GPL-3.0 (github.com/watabou/TownGeneratorOS,
+Haxe). The project is GPL-3.0 too (`LICENSE`, decided 2026-12-14), so it may
+be adapted, translated to Python and changed. The footer credits it once it
+is in the project. The current version's source is not public; its devlog
+(watabou.itch.io/medieval-fantasy-city-generator/devlog) describes only the
+ideas, most details are on Patreon.
+
+What the published source does (`Model.hx`, `Topology.hx`,
+`CurtainWall.hx`, `Ward.hx`):
+1. Points in a spiral (nPatches x 8; angle sa + sqrt(i) x 5, radius
+   10 + i x (2 + random)), a Voronoi diagram, three relaxation passes on the
+   central cells, cells sorted by distance from the centre. The first is
+   the centre (plaza), one is the citadel, the first nPatches are the city.
+2. Walls: the outline of the inner cells, smoothed. Gates at outline corners
+   shared by several cells; towers at the other corners.
+3. Streets: a graph of cell corners and edges (weight = length); each gate is
+   joined to the plaza by A*; roads outside the walls likewise, avoiding the
+   city. Joined into arteries and smoothed.
+4. Ward types: plaza = market; each type takes the free cell it rates best
+   (military near the walls and citadel, ...), the rest are farms or plain
+   wards.
+5. Buildings: each cell is shrunk by half the street width (main streets 2,
+   regular 1, alleys 0.6), then cut recursively at its longest edge
+   (`createAlleys`: minSq, gridChaos, sizeChaos, emptyProb 0.04) until the
+   lots are small enough.
+Size there: 6 cells (small town) to 40 (metropolis).
+
+What later versions added, by the devlog (ideas only):
+- 0.5.0: one river through the town, with bridges and a river mouth; houses
+  as the largest rectangle in a lot, cut up.
+- 0.5.3: neighbourhoods of adjacent wards of one type (fewer labels); fewer
+  triangular lots.
+- 0.5.5: farm fields outside the walls; a block view without buildings
+  "for maps of large cities"; three street widths; smooth coastlines.
+- 0.7.0: districts "seeded around prominent city features" with borders
+  "shaped by the landscape", of very different sizes; a half-edge data
+  structure (doubly connected edge list).
+- 0.9.0 to 0.12: new alleys and buildings (bisection, Voronoi and twisted
+  lots), streets across whole districts instead of each cell, labels along
+  a straight skeleton (0.11.1), forests (0.11.4), more complex buildings
+  (0.12 previews).
+
+### Changes for this project
+- Our districts come first: the map places them by their ring, angle and
+  neighbours. Each district gets several cells, more for more people.
+- Scale: 2,000,000 people is about 700 districts and hundreds of thousands
+  of households, far beyond 40 cells. So the map works on two levels: the
+  whole town as districts, streets, walls and water (generated with the
+  settlement); the lots and buildings of one district made when that
+  district is zoomed into, then stored. Drawn on a canvas with levels of
+  detail, with a spatial index for clicks.
+- Buildings: businesses on their streets, households in lots by wealth (a
+  rich household gets a larger lot, as planned for "total wealth decides
+  the home"); in larger towns several poor households share a tenement.
+- Legend and click information: district types, walls, gates, water, main
+  roads; symbols for holy sites, the castle, markets, guild halls,
+  garrisons and office holders' homes. A click shows a district (type,
+  wealth, race mix, streets) or a building (business, owner, staff, who
+  lives there, linked to their pages).
 
 ## Planned
 - Race affinity rules (a deity or class depends on the settlement's races).

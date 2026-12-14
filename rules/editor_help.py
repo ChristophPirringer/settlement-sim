@@ -285,6 +285,19 @@ HELP = {
                                "dearer where it must be imported."), []),
     ("resources", "staple"): (_("Everyone needs it (grain, salt, timber): demand grows with the population, "
                                 "not only with the businesses that use it."), []),
+    # --- district types --------------------------------------------------------
+    ("district-types", "rings"): (_("Where its districts lie, the first preferred: 0 the centre, 1 the inner ring, "
+                                    "2 the outer ring, 3 outside the walls (in a town without walls: the outer "
+                                    "ring). E.g. [1, 2]. A district takes the first with room left."), []),
+    ("district-types", "trades"): (_("Which businesses its districts draw: a weight per trade group, e.g. "
+                                     "{\"cloth\": 3, \"metal\": 2}. Trade groups: food, lodging, cloth, metal, "
+                                     "building, luxury, learned, magic, trade, religious, civic, military, "
+                                     "maritime, farming, service, crime, entertainment (each business type has "
+                                     "one)."), []),
+    ("district-types", "names"): (_("Names for its districts, e.g. [\"Docks\", \"{dir} Docks\"]: {dir} becomes "
+                                    "its direction from the centre (North, Southeast ...), {race} the race of a "
+                                    "racial quarter. No two districts of a settlement share a name; when the "
+                                    "names run out the first comes again with a number."), []),
     # --- items -----------------------------------------------------------------
     ("items", "stats"): (
         _("The numbers the category needs; other categories leave it {} or use only some keys."),

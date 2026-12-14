@@ -1,0 +1,388 @@
+"""Districts: how a settlement from small town up is divided.
+
+Pure Python with seeded randomness; no Django. The district types are
+rules.DistrictType (rules/data/srd/district_types.json), passed in as a
+catalogue: {slug: {"name", "weight" (after its weight rules), "rings",
+"wealth", "wealth_spread", "min_size", "minimum", "max_count", "max_share",
+"racial", "waterfront", "names"}}.
+
+Districts follow from the settlement's inputs and figures alone (population,
+race counts, sliders, tags), never from its people, so they work for every
+size up to 2,000,000 (docs/generator-design.md, "Districts"):
+1. How many (district_count): the population divided by the inhabitants
+   per district (a rules setting), rounded up, x a little noise, at least 2.
+2. Which types (draw_types): the types with a minimum first (market, craft
+   quarter, docks), then racial quarters by the segregation slider, then
+   the rest by weight within their caps.
+3. Layout (plan_layout, place_rings, place_angles, neighbours): walls, the
+   water side or the river, a ring for each district (centre, inner,
+   outer, outside the walls) and a direction from the centre; neighbours
+   follow from rings and directions. This is what the town map lays out.
+4. Wealth, size (adults) and a name for each district.
+"""
+import math
+
+from engine.apportion import apportion
+from engine.demographics import COMMUNITY_SIZE_NAMES, community_size, size_minimum
+from engine.rng import make_rng, weighted_choice
+
+FIRST_SIZE = "Small town"         # districts from here up
+DEFAULT_PER_DISTRICT = 3_000      # adults per district (rules setting)
+MIN_DISTRICTS = 2
+COUNT_NOISE = (0.9, 1.1)
+SIZE_SPREAD = (0.6, 1.4)          # a district's size against the average
+
+CENTRE, INNER, OUTER, OUTSIDE = 0, 1, 2, 3
+RINGS = (CENTRE, INNER, OUTER, OUTSIDE)
+CENTRE_SHARE = 0.05               # of all districts, at least one
+OUTSIDE_SHARE = 0.15              # walled towns only, from 3 districts
+INNER_SHARE = 0.4                 # of the rest; the others are outer
+
+# Walls: the chance by size, raised by tags and militarization; a fortress
+# is always walled.
+WALL_CHANCE = {"Small town": 0.45, "Large town": 0.6, "Small city": 0.75, "Large city": 0.85,
+               "Metropolis": 0.9}
+WALL_TAGS = {"frontier": 0.25, "war-torn": 0.25, "monster-threatened": 0.25, "bandit-country": 0.15,
+             "capital": 0.15}
+WALL_MILITARIZATION = 0.6         # (slider - 50) / 100 x this
+ALWAYS_WALLED = "fortress"
+
+# Racial quarters: a race other than the largest, with at least this share,
+# once segregation is above the threshold.
+QUARTER_MIN_SHARE = 0.05
+QUARTER_SEGREGATION = 60
+
+WEALTH_SLIDER_SHIFT = 0.5         # (slider - 50) x this
+
+# Trade groups of business types (BusinessType.trade_group): what district
+# types draw. In the order the rules editor lists them.
+TRADE_GROUPS = (
+    "food", "lodging", "cloth", "metal", "building", "luxury", "learned", "magic", "trade",
+    "religious", "civic", "military", "maritime", "farming", "service", "crime", "entertainment",
+)
+
+# Compass directions for names: angle 0 is east, counting anticlockwise.
+DIRECTIONS = ("East", "Northeast", "North", "Northwest", "West", "Southwest", "South", "Southeast")
+ROMAN = ("", "", " II", " III", " IV", " V", " VI", " VII", " VIII", " IX", " X")
+
+
+def has_districts(population):
+    """Whether a settlement of this size is divided into districts."""
+    return population >= size_minimum(FIRST_SIZE)
+
+
+def district_count(rng, population, per_district=DEFAULT_PER_DISTRICT):
+    """How many districts: population / per_district rounded up, x noise,
+    at least MIN_DISTRICTS. 0 below small town."""
+    if not has_districts(population):
+        return 0
+    return max(MIN_DISTRICTS, round(math.ceil(population / per_district) * rng.uniform(*COUNT_NOISE)))
+
+
+def _size_index(name):
+    return COMMUNITY_SIZE_NAMES.index(name) if name in COMMUNITY_SIZE_NAMES else 0
+
+
+def allowed_types(catalog, size):
+    """The ordinary (not racial) types possible at this size: weight above 0."""
+    here = _size_index(size)
+    return {slug: t for slug, t in catalog.items()
+            if t["weight"] > 0 and not t.get("racial") and _size_index(t.get("min_size") or FIRST_SIZE) <= here}
+
+
+def racial_type(catalog, size):
+    """The slug of the racial quarter type, or None."""
+    here = _size_index(size)
+    for slug in sorted(catalog):
+        t = catalog[slug]
+        if t.get("racial") and t["weight"] > 0 and _size_index(t.get("min_size") or FIRST_SIZE) <= here:
+            return slug
+    return None
+
+
+def quarter_counts(race_counts, segregation, average_size, room):
+    """{race: number of racial quarters}: races other than the largest with
+    at least QUARTER_MIN_SHARE, once segregation is above
+    QUARTER_SEGREGATION. The share of the race living in its quarters rises
+    from half at the threshold to all at 100. At most `room` in all."""
+    if segregation <= QUARTER_SEGREGATION or room <= 0 or not race_counts:
+        return {}
+    total = sum(race_counts.values())
+    largest = max(race_counts, key=lambda slug: (race_counts[slug], slug))
+    living_in = 0.5 + 0.5 * (segregation - QUARTER_SEGREGATION) / (100 - QUARTER_SEGREGATION)
+    result = {}
+    for slug in sorted(race_counts, key=lambda s: (-race_counts[s], s)):
+        if slug == largest or race_counts[slug] < QUARTER_MIN_SHARE * total:
+            continue
+        count = min(room, max(1, round(race_counts[slug] * living_in / average_size)))
+        if count:
+            result[slug] = count
+            room -= count
+    return result
+
+
+def _cap(t, n):
+    """How many districts of a type there may be among n."""
+    caps = [n]
+    if t.get("max_count"):
+        caps.append(t["max_count"])
+    if t.get("max_share"):
+        caps.append(max(1, math.ceil(t["max_share"] * n)))
+    return max(min(caps), t.get("minimum") or 0)
+
+
+def draw_types(rng, n, catalog, size, race_counts=None, segregation=50):
+    """The type of each district: [(type slug, race slug or None)], n long.
+
+    1. The types with a minimum, inner rings first (market, then craft
+       quarter, docks ...), as many as fit.
+    2. Racial quarters (quarter_counts).
+    3. The rest by weight, each type within its cap (max_count, max_share);
+       when every type is full, by weight alone."""
+    allowed = allowed_types(catalog, size)
+    result = []
+    for slug in sorted(allowed, key=lambda s: (allowed[s]["rings"][0], -allowed[s]["weight"], s)):
+        result.extend([(slug, None)] * (allowed[slug].get("minimum") or 0))
+    result = result[:n]
+
+    quarter = racial_type(catalog, size)
+    if quarter and race_counts:
+        average = sum(race_counts.values()) / n
+        for race, count in quarter_counts(race_counts, segregation, average, n - len(result)).items():
+            result.extend([(quarter, race)] * count)
+
+    used = {}
+    for slug, _race in result:
+        used[slug] = used.get(slug, 0) + 1
+    while len(result) < n and allowed:
+        weights = {slug: t["weight"] for slug, t in allowed.items() if used.get(slug, 0) < _cap(t, n)}
+        if not weights:
+            weights = {slug: t["weight"] for slug, t in allowed.items()}
+        slug = weighted_choice(rng, weights)
+        used[slug] = used.get(slug, 0) + 1
+        result.append((slug, None))
+    return result
+
+
+def is_walled(rng, size, tags, militarization):
+    """Whether the settlement has town walls."""
+    if ALWAYS_WALLED in tags:
+        return True
+    chance = WALL_CHANCE.get(size, 0)
+    chance += sum(bonus for tag, bonus in WALL_TAGS.items() if tag in tags)
+    chance += (militarization - 50) / 100 * WALL_MILITARIZATION
+    return rng.random() < min(1.0, max(0.0, chance))
+
+
+def plan_layout(rng, size, tags, militarization):
+    """The town's frame: {"walled", "water_side" (angle or None), "river"
+    (the angle it flows towards, or None), "island"}. Angles in degrees,
+    0 east, anticlockwise."""
+    walled = is_walled(rng, size, tags, militarization)
+    island = "island" in tags
+    water_side = round(rng.uniform(0, 360), 1) if (tags & {"coastal", "lake", "delta"}) and not island else None
+    river = round(rng.uniform(0, 360), 1) if tags & {"river", "delta"} else None
+    return {"walled": walled, "water_side": water_side, "river": river, "island": island}
+
+
+def ring_capacities(n, walled):
+    """How many districts each ring holds: {ring: count}."""
+    centre = max(1, round(n * CENTRE_SHARE))
+    outside = round(n * OUTSIDE_SHARE) if walled and n >= 3 else 0
+    rest = n - centre - outside
+    inner = round(rest * INNER_SHARE)
+    return {CENTRE: centre, INNER: inner, OUTER: rest - inner, OUTSIDE: outside}
+
+
+def place_rings(rng, types, catalog, walled):
+    """The ring of each district (same order as `types`). Each takes the
+    first of its type's rings with room left, otherwise the nearest ring
+    with room; without walls "outside the walls" means the outer ring."""
+    n = len(types)
+    room = ring_capacities(n, walled)
+    order = list(range(n))
+    rng.shuffle(order)
+    order.sort(key=lambda i: (len(catalog[types[i][0]]["rings"]), catalog[types[i][0]]["rings"][0]))
+    rings = [None] * n
+    for i in order:
+        wanted = [r if walled or r != OUTSIDE else OUTER for r in catalog[types[i][0]]["rings"]]
+        free = [r for r in wanted if room[r] > 0]
+        if not free:
+            free = sorted((r for r in RINGS if room[r] > 0), key=lambda r: (abs(r - wanted[0]), -r))
+        rings[i] = free[0]
+        room[free[0]] -= 1
+    return rings
+
+
+def _gap(a, b):
+    """The angle between two directions, 0-180."""
+    d = abs(a - b) % 360
+    return min(d, 360 - d)
+
+
+def _water_angles(layout):
+    """The directions in which the water lies: the coast or lake side, both
+    banks of the river."""
+    angles = []
+    if layout.get("water_side") is not None:
+        angles.append(layout["water_side"])
+    if layout.get("river") is not None:
+        angles.extend([layout["river"], (layout["river"] + 180) % 360])
+    return angles
+
+
+def place_angles(rng, types, rings, catalog, layout):
+    """The direction of each district from the centre (degrees). Each ring's
+    districts are spread evenly round it from a random start; waterfront
+    types take the places nearest the water first, the others the rest at
+    random. A ring with one district sits at the centre (angle 0)."""
+    angles = [0.0] * len(types)
+    water = _water_angles(layout)
+    for ring in RINGS:
+        members = [i for i, r in enumerate(rings) if r == ring]
+        k = len(members)
+        if k == 0:
+            continue
+        if k == 1 and ring == CENTRE:
+            angles[members[0]] = 0.0
+            continue
+        rng.shuffle(members)
+        front = [i for i in members if catalog[types[i][0]].get("waterfront")] if water else []
+        # With waterfront districts one place faces the water exactly.
+        start = water[rng.randrange(len(water))] if front else rng.uniform(0, 360 / k)
+        slots = [(start + j * 360 / k) % 360 for j in range(k)]
+        for i in front:
+            best = min(slots, key=lambda a: (min(_gap(a, w) for w in water), a))
+            slots.remove(best)
+            angles[i] = round(best, 1)
+        rest = [i for i in members if i not in front]
+        rng.shuffle(slots)
+        for i, angle in zip(rest, slots):
+            angles[i] = round(angle, 1)
+    return angles
+
+
+def neighbours(rings, angles):
+    """[[indexes]]: districts next to each other in a ring, and those of
+    neighbouring (non-empty) rings whose stretches of the circle overlap."""
+    n = len(rings)
+    count = {ring: rings.count(ring) for ring in RINGS}
+    width = {ring: 360 / count[ring] for ring in RINGS if count[ring]}
+    present = [ring for ring in RINGS if count[ring]]
+    result = [set() for _ in range(n)]
+    for i in range(n):
+        for j in range(i + 1, n):
+            ri, rj = rings[i], rings[j]
+            if ri == rj:
+                k = count[ri]
+                touching = k <= 3 or _gap(angles[i], angles[j]) < width[ri] * 1.5 - 1e-6
+            elif abs(present.index(ri) - present.index(rj)) == 1:
+                touching = _gap(angles[i], angles[j]) < (width[ri] + width[rj]) / 2 - 1e-6
+            else:
+                touching = False
+            if touching:
+                result[i].add(j)
+                result[j].add(i)
+    return [sorted(s) for s in result]
+
+
+def district_wealth(rng, t, wealth_slider):
+    """A district's wealth 0-100: its type's, moved by the wealth slider, with noise."""
+    value = t["wealth"] + (wealth_slider - 50) * WEALTH_SLIDER_SHIFT + rng.gauss(0, t.get("wealth_spread", 10))
+    return max(0, min(100, round(value)))
+
+
+def direction(angle):
+    """The compass direction of an angle: "North", "Southeast" ..."""
+    return DIRECTIONS[round((angle % 360) / 45) % 8]
+
+
+def district_names(rng, types, rings, angles, catalog, race_names):
+    """A name for each district from its type's patterns ("{dir}" the
+    direction, "{race}" the race of a racial quarter), no two alike; when a
+    type's names run out, the first again with a number ("Craft Quarter II")."""
+    used = set()
+    repeats = {}
+    names = []
+    for i, (slug, race) in enumerate(types):
+        patterns = list(catalog[slug].get("names") or [catalog[slug]["name"]])
+        if rings[i] == CENTRE:
+            patterns = [p for p in patterns if "{dir}" not in p] or patterns
+        values = {"dir": direction(angles[i]), "race": race_names.get(race, race or "")}
+        candidates = [p.format(**values) for p in patterns]
+        free = [c for c in candidates if c not in used]
+        if free:
+            name = free[rng.randrange(len(free))]
+        else:
+            base = candidates[0]
+            repeats[base] = repeats.get(base, 1) + 1
+            number = repeats[base]
+            name = base + (ROMAN[number] if number < len(ROMAN) else f" {number}")
+        used.add(name)
+        names.append(name)
+    return names
+
+
+def plan_districts(seed, population, catalog, tags, parameters, race_counts=None, race_names=None,
+                   per_district=DEFAULT_PER_DISTRICT):
+    """The districts of a settlement: (layout, [district]). Each district is
+    {"number", "type", "race", "name", "ring", "angle", "wealth", "adults",
+    "neighbours" (numbers)}, numbered by ring and then by angle. Empty below
+    small town or without district types.
+
+    tags: the full tag set; parameters: the effective sliders; race_counts:
+    {race slug: inhabitants}, for racial quarters."""
+    size = community_size(population)
+    n = district_count(make_rng(seed, "districts", "count"), population, per_district)
+    if n == 0 or not allowed_types(catalog, size):
+        return {}, []
+    types = draw_types(make_rng(seed, "districts", "types"), n, catalog, size, race_counts,
+                       parameters.get("segregation", 50))
+    layout_rng = make_rng(seed, "districts", "layout")
+    layout = plan_layout(layout_rng, size, tags, parameters.get("militarization", 50))
+    rings = place_rings(layout_rng, types, catalog, layout["walled"])
+    angles = place_angles(layout_rng, types, rings, catalog, layout)
+
+    # Numbered from the centre outwards, round each ring from the east.
+    order = sorted(range(n), key=lambda i: (rings[i], angles[i], i))
+    types = [types[i] for i in order]
+    rings = [rings[i] for i in order]
+    angles = [angles[i] for i in order]
+
+    size_rng = make_rng(seed, "districts", "sizes")
+    adults = apportion(population, {i: size_rng.uniform(*SIZE_SPREAD) for i in range(n)})
+    wealth_rng = make_rng(seed, "districts", "wealth")
+    wealth = [district_wealth(wealth_rng, catalog[slug], parameters.get("wealth", 50)) for slug, _r in types]
+    names = district_names(make_rng(seed, "districts", "names"), types, rings, angles, catalog,
+                           race_names or {})
+    links = neighbours(rings, angles)
+    districts = [
+        {"number": i + 1, "type": types[i][0], "race": types[i][1], "name": names[i], "ring": rings[i],
+         "angle": angles[i], "wealth": wealth[i], "adults": adults[i],
+         "neighbours": [j + 1 for j in links[i]]}
+        for i in range(n)
+    ]
+    return layout, districts
+
+
+def validate_district_type(data):
+    """Raise ValueError if a district type's lists are malformed."""
+    rings = data.get("rings")
+    if not isinstance(rings, list) or not rings or not all(isinstance(r, int) and r in RINGS for r in rings):
+        raise ValueError("rings must be a non-empty list of 0 (centre), 1 (inner), 2 (outer), 3 (outside the walls)")
+    names = data.get("names") or []
+    if not isinstance(names, list) or not all(isinstance(n, str) and n.strip() for n in names):
+        raise ValueError("names must be a list of texts")
+    for name in names:
+        try:
+            name.format(dir="North", race="Dwarf")
+        except (KeyError, IndexError, ValueError):
+            raise ValueError(f"name {name!r}: only {{dir}} and {{race}} may be used")
+    trades = data.get("trades") or {}
+    if not isinstance(trades, dict):
+        raise ValueError("trades must be a table of trade group -> weight")
+    unknown = set(trades) - set(TRADE_GROUPS)
+    if unknown:
+        raise ValueError(f"trades: unknown trade group(s) {sorted(unknown)}")
+    if not all(isinstance(v, (int, float)) and v >= 0 for v in trades.values()):
+        raise ValueError("trades: every weight must be a number of 0 or more")

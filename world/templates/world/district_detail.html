@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% load i18n %}
+
+{% block title %}{{ district.name }} | {{ settlement.name }} | Settlement Simulator{% endblock %}
+
+{% block content %}
+  <p><a href="{% url 'world:district_list' settlement.pk %}">&larr; {% trans "Districts of" %} {{ settlement.name }}</a></p>
+  <h1>{{ district.name }}</h1>
+  <p class="muted">{{ district.district_type.name }}{% if district.race %} ({{ district.race.name }}){% endif %} &middot; {% trans "district" %} {{ district.number }} {% trans "of" %} {{ settlement.name }}</p>
+  <p>{{ district.district_type.description }}</p>
+  <dl class="facts">
+    <dt>{% trans "Type" %}</dt><dd><a href="{% url 'rules:district_type_detail' district.district_type.slug %}">{{ district.district_type.name }}</a>{% if district.race %}: <a href="{% url 'rules:race_detail' district.race.slug %}">{{ district.race.name }}</a>{% endif %}</dd>
+    <dt>{% trans "Where" %}</dt><dd>{{ district.ring_name }}{% if district.direction %}, {% trans "to the" %} {{ district.direction }}{% endif %}</dd>
+    <dt>{% trans "Wealth" %}</dt><dd>{{ district.wealth_label }} ({{ district.wealth }} {% trans "of 100" %})</dd>
+    <dt>{% trans "Adults" %}</dt><dd>{{ district.adults }} <span class="muted">({{ share }}% {% trans "of the settlement" %})</span></dd>
+    <dt>{% trans "Borders" %}</dt>
+    <dd>{% for other in neighbours %}<a href="{% url 'world:district_detail' settlement.pk other.number %}">{{ other.name }}</a> <span class="muted">({{ other.district_type.name }})</span>{% if not forloop.last %}, {% endif %}{% empty %}—{% endfor %}</dd>
+  </dl>
+  <p class="muted">{% trans "Its businesses and residents follow in the next steps." %}</p>
+{% endblock %}

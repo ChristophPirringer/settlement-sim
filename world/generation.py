@@ -53,6 +53,7 @@ from engine.roles import SIZES as ROLE_SIZES, assign_holders, effective_seats, s
 
 from .class_planning import Planner, blended_priority, meet_ability_needs
 from .details import DETAIL_FIELDS, DetailContext, person_details
+from .districts import store_districts
 from .relationships import make_relationships, society
 from .models import (
     Business, MaritalStatus, Office, Person, Presence, Settlement, StockEntry, Vacancy, stored_spellcasting,
@@ -606,6 +607,10 @@ def generate_people(settlement, progress=None):
         # Relationships of the people with details (engine/relationships.py);
         # everyone else's come with their details.
         make_relationships([saved[index] for index in sorted(related)], society(settlement))
+
+        # The districts are made again with the people (world/districts.py),
+        # so the people's districts and the districts always belong together.
+        store_districts(settlement)
 
         # update() instead of save(), so "last changed" does not move.
         Settlement.objects.filter(pk=settlement.pk).update(people_fingerprint=fingerprint)

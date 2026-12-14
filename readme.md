@@ -68,6 +68,12 @@ process: `python -m pytest -n 0 tests/test_roles.py`.
 | `docs/` | How generation works and why (`generator-design.md`), a Django primer, the security checklist |
 
 ## Credits and licence
+The program is free software under the GNU General Public License,
+version 3 (`LICENSE`). The town map generator (planned) builds on the
+Medieval Fantasy City Generator by Oleg Dolya (watabou,
+github.com/watabou/TownGeneratorOS, GPL-3.0); it will be credited in the
+page footer once it is in the project.
+
 Rules data comes from the System Reference Document 3.5 under the Open Game
 License (linked in the footer of every page). Business-density
 formulas are based on "Medieval Demographics Made Easy" by S. John Ross

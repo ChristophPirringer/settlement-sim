@@ -274,6 +274,7 @@ def test_the_roles_page_shows_holders_and_vacancies(owner_client, towns):
 def test_leading_figures_are_shown_on_the_settlement_page(owner_client, towns):
     town = towns["village"]
     html = owner_client.get(reverse("world:settlement_detail", args=[town.pk])).content.decode()
+    html = html[html.index("<main"):]  # the page itself, not the side menu
     assert "Leading figures" in html
     mayor = town.offices.get(role__slug="mayor", seat=1)
     assert html.index("Leading figures") < html.index("Character")

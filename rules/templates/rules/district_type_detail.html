@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% load i18n rules_editor %}
+
+{% block title %}{{ district_type.name }} | Settlement Simulator{% endblock %}
+
+{% block content %}
+  <p><a href="{% url 'rules:district_type_list' %}">&larr; {% trans "District types" %}</a></p>
+  <h1>{{ district_type.name }} {% rules_actions district_type "district-types" %}</h1>
+  <p>{{ district_type.description }}</p>
+  <dl class="facts">
+    <dt>{% trans "Where it lies" %}</dt><dd>{{ district_type.ring_labels|join:", " }} <span class="muted">({% trans "the first preferred" %})</span>{% if district_type.waterfront %}; {% trans "on the water where there is any" %}{% endif %}</dd>
+    <dt>{% trans "Wealth" %}</dt><dd>{{ district_type.wealth }} &plusmn; {{ district_type.wealth_spread }} <span class="muted">({% trans "0 destitute to 100 opulent, moved by the settlement's wealth slider" %})</span></dd>
+    <dt>{% trans "Weight" %}</dt><dd>{{ district_type.base_weight }}</dd>
+    {% if district_type.rule_texts %}<dt>{% trans "Weight rules" %}</dt><dd>{{ district_type.rule_texts|join:"; " }}</dd>{% endif %}
+    <dt>{% trans "From" %}</dt><dd>{{ district_type.min_size|default:_("Small town") }}</dd>
+    {% if district_type.minimum %}<dt>{% trans "At least" %}</dt><dd>{{ district_type.minimum }}</dd>{% endif %}
+    {% if district_type.max_count %}<dt>{% trans "At most" %}</dt><dd>{{ district_type.max_count }}</dd>{% endif %}
+    {% if district_type.max_share %}<dt>{% trans "At most a share of" %}</dt><dd>{% widthratio district_type.max_share 1 100 %}% {% trans "of the districts" %}</dd>{% endif %}
+    {% if district_type.racial %}<dt>{% trans "Racial quarter" %}</dt><dd>{% trans "Made for a race other than the largest with at least 5% of the inhabitants, once the segregation slider is above 60." %}</dd>{% endif %}
+    <dt>{% trans "Names" %}</dt><dd>{{ district_type.names|join:", "|default:"—" }}</dd>
+    <dt>{% trans "Draws businesses" %}</dt><dd>{% for label, weight in district_type.trade_labels %}{{ label }} &times;{{ weight }}{% if not forloop.last %}, {% endif %}{% empty %}—{% endfor %}</dd>
+    <dt>{% trans "Source" %}</dt><dd>{{ district_type.source }}</dd>
+  </dl>
+  {% if drawn %}
+    <h2>{% trans "Business types it draws" %}</h2>
+    {% for label, types in drawn %}
+      <p><strong>{{ label }}:</strong> {% for type in types %}<a href="{% url 'rules:business_detail' type.slug %}">{{ type.name }}</a>{% if not forloop.last %}, {% endif %}{% endfor %}</p>
+    {% endfor %}
+  {% endif %}
+{% endblock %}

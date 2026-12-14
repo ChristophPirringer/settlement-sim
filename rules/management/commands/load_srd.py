@@ -37,6 +37,8 @@ from rules.models import (
     Guild,
     PersonalityType,
     Resource,
+    DistrictType,
+    DistrictTypeWeightRule,
     RulesSettings,
     Profession,
     Race,
@@ -63,6 +65,7 @@ RULE_MODELS = {
     CharacterClass: (ClassWeightRule, "character_class"),
     Deity: (DeityWeightRule, "deity"),
     BusinessType: (BusinessWeightRule, "business_type"),
+    DistrictType: (DistrictTypeWeightRule, "district_type"),
 }
 
 # The fields that together identify one rule, with their "empty" values.
@@ -139,6 +142,7 @@ class Command(BaseCommand):
         self._load("personal_items.json", PersonalItem, sources, quiet=True)
         self._load("roles.json", Role, sources, quiet=True)
         self._load("resources.json", Resource, sources, quiet=True)
+        self._load("district_types.json", DistrictType, sources, quiet=True)
         self._load("guilds.json", Guild, sources, quiet=True)
         self._load("familiars.json", Familiar, sources, quiet=True)
         self._load("personalities.json", PersonalityType, sources, quiet=True)

@@ -78,3 +78,9 @@ def business_multipliers(parameters, tags):
     """
     types = BusinessType.objects.filter(is_active=True).prefetch_related("weight_rules")
     return _weights(types, parameters, tags, default_base=1)
+
+def district_type_weights(types, parameters, tags):
+    """How common each district type is in a settlement with these inputs:
+    its base weight and weight rules. types: DistrictType rows with their
+    weight_rules prefetched."""
+    return _weights(types, parameters, tags)

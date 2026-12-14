@@ -33,6 +33,9 @@
     {% endif %}
     <dt>{% trans "Professions" %}</dt>
     <dd>{{ business_type.professions.all|join:", "|default:"—" }}</dd>
+    <dt>{% trans "Trade group" %}</dt>
+    <dd>{{ business_type.get_trade_group_display }}{% if business_type.nuisance %} <span class="muted">({% trans "a nuisance trade: kept to the outer districts and downstream" %})</span>{% endif %}
+      &middot; <a href="{% url 'rules:district_type_list' %}">{% trans "District types" %}</a></dd>
   </dl>
 
   <h2>{% trans "Stock" %}</h2>

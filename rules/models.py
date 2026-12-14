@@ -15,6 +15,7 @@ from engine.parameters import PARAMETERS, TAGS
 from engine.roles import validate_role_data
 from engine.stock import validate_stock
 from engine.business_names import validate_naming
+from engine.districts import TRADE_GROUPS, validate_district_type
 from engine.skills import validate_class_skills, validate_profession_data
 from engine.weights import Rule
 
@@ -674,6 +675,33 @@ def default_staff():
     return [1, 3]
 
 
+class TradeGroup(models.TextChoices):
+    """What a business type is about, for the districts that draw it
+    (engine/districts.py, DistrictType.trades). The values are
+    engine.districts.TRADE_GROUPS."""
+
+    FOOD = "food", _("Food")
+    LODGING = "lodging", _("Drink and lodging")
+    CLOTH = "cloth", _("Cloth and leather")
+    METAL = "metal", _("Metalwork")
+    BUILDING = "building", _("Wood and building")
+    LUXURY = "luxury", _("Luxury goods")
+    LEARNED = "learned", _("Learning")
+    MAGIC = "magic", _("Magic")
+    TRADE = "trade", _("Money and trade")
+    RELIGIOUS = "religious", _("Religion")
+    CIVIC = "civic", _("Government")
+    MILITARY = "military", _("Military")
+    MARITIME = "maritime", _("Shipping and fishing")
+    FARMING = "farming", _("Farming and raw goods")
+    SERVICE = "service", _("Services")
+    CRIME = "crime", _("Crime")
+    ENTERTAINMENT = "entertainment", _("Entertainment")
+
+
+assert tuple(TradeGroup.values) == TRADE_GROUPS, "TradeGroup and engine.districts.TRADE_GROUPS disagree"
+
+
 class BusinessType(RulesEntity):
     """A kind of business: shoemaker, inn, blacksmith, ..."""
 
@@ -731,6 +759,16 @@ class BusinessType(RulesEntity):
     naming = models.JSONField(
         default=dict, blank=True,
         help_text="{style, trade, words, owner, patterns}; empty for no names.")
+    # Which districts draw it (engine/districts.py): the district types'
+    # weights per trade group.
+    trade_group = models.CharField(
+        max_length=20, choices=TradeGroup.choices, default=TradeGroup.SERVICE,
+        help_text=_("What the business is about; district types draw businesses by trade group."))
+    # A trade towns pushed out and downstream: smells, smoke, fire.
+    nuisance = models.BooleanField(
+        default=False,
+        help_text=_("Smelly, smoky or dangerous (tanners, dyers, smelters): kept to the outer districts "
+                    "and downstream."))
 
     class Meta:
         ordering = ["name"]
@@ -1028,6 +1066,78 @@ class Resource(RulesEntity):
             raise ValidationError(str(error))
 
 
+def default_district_rings():
+    return [1, 2]
+
+
+class DistrictType(RulesEntity):
+    """A kind of district: market, craft quarter, docks, slums, a racial
+    quarter. A settlement from small town up draws its districts from them
+    (engine/districts.py); they decide where a district lies, how wealthy
+    it is and which businesses it draws."""
+
+    base_weight = models.FloatField(
+        default=1.0, validators=[MinValueValidator(0)],
+        help_text=_("How common the type is among the districts, before its weight rules."))
+    rings = models.JSONField(
+        default=default_district_rings,
+        help_text=_("Where it lies, the first preferred: 0 centre, 1 inner, 2 outer, 3 outside the walls."))
+    wealth = models.PositiveSmallIntegerField(
+        default=50, validators=[MaxValueValidator(100)],
+        help_text=_("Its usual wealth, 0 (destitute) to 100 (opulent); the settlement's wealth slider "
+                    "moves it."))
+    wealth_spread = models.PositiveSmallIntegerField(
+        default=10, validators=[MaxValueValidator(50)],
+        help_text=_("How much the wealth of its districts varies (standard deviation)."))
+    min_size = models.CharField(
+        max_length=20, blank=True, choices=[(n, n) for n in COMMUNITY_SIZE_NAMES],
+        help_text=_("The smallest settlement that has it; empty: from small town up."))
+    minimum = models.PositiveSmallIntegerField(
+        default=0, help_text=_("Every settlement where it is possible has at least this many."))
+    max_count = models.PositiveSmallIntegerField(
+        null=True, blank=True, help_text=_("At most this many in a settlement; empty: no limit."))
+    max_share = models.FloatField(
+        null=True, blank=True, validators=[MinValueValidator(0), MaxValueValidator(1)],
+        help_text=_("At most this share of a settlement's districts (0.25 = a quarter); empty: no limit."))
+    racial = models.BooleanField(
+        default=False,
+        help_text=_("The quarter of one race, made by the segregation slider rather than drawn."))
+    waterfront = models.BooleanField(
+        default=False, help_text=_("Lies on the water where there is any (docks)."))
+    trades = models.JSONField(
+        default=dict, blank=True,
+        help_text=_('Weights per trade group of the businesses it draws, e.g. {"cloth": 3, "metal": 2}.'))
+    names = models.JSONField(
+        default=list, blank=True,
+        help_text=_('Names for its districts; "{dir}" is its direction ("North"), "{race}" the race of a '
+                    'racial quarter.'))
+
+    class Meta:
+        ordering = ["name"]
+
+    def clean(self):
+        super().clean()
+        try:
+            validate_district_type({"rings": self.rings, "names": self.names, "trades": self.trades})
+        except ValueError as error:
+            raise ValidationError(str(error))
+
+
+class DistrictTypeWeightRule(WeightRule):
+    """A weight rule attached to one district type: how its weight among
+    the districts changes with sliders and tags."""
+
+    district_type = models.ForeignKey(DistrictType, on_delete=models.CASCADE, related_name="weight_rules")
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=["district_type", "requires_tag", "forbids_tag", "boost_tag", "parameter"],
+                name="unique_district_type_weight_rule",
+            )
+        ]
+
+
 class RulesSettings(models.Model):
     """Rules-wide settings, one row (pk 1). The superadmin edits them in the
     rules editor; the SRD reset puts them back to the defaults."""
@@ -1038,6 +1148,12 @@ class RulesSettings(models.Model):
         default=100, validators=[MaxValueValidator(200)],
         help_text=_("How strongly local and imported resources change prices: 100% is the standard "
                     "effect, 0% switches it off, 200% doubles it."))
+    # Districts (engine/districts.py): the most adults a district holds on
+    # average; a settlement has its population / this many districts.
+    inhabitants_per_district = models.PositiveIntegerField(
+        default=3_000, validators=[MinValueValidator(200), MaxValueValidator(100_000)],
+        help_text=_("Adult inhabitants per district: a settlement from small town up has its population "
+                    "divided by this many districts (at least 2)."))
 
     class Meta:
         verbose_name = "rules settings"

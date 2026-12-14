@@ -30,6 +30,8 @@ urlpatterns = [
     path("familiars/", views.familiar_list, name="familiar_list"),
     path("personalities/", views.personality_list, name="personality_list"),
     path("resources/<slug:slug>/", views.resource_detail, name="resource_detail"),
+    path("districts/", views.district_type_list, name="district_type_list"),
+    path("districts/<slug:slug>/", views.district_type_detail, name="district_type_detail"),
     path("license/", views.license_page, name="license"),
     # The rules editor (superadmin only).
     path("editor/", editor_views.editor_index, name="editor_index"),
