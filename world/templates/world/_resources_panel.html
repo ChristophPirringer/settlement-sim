@@ -1,10 +1,6 @@
 {% load i18n %}
 {# Local resources and needs (world/previews.py, resource_summary). #}
 <section class="resources-panel">
-  {% if resources.known_for %}
-    <p><strong>{% trans "Known for" %}:</strong>
-      {% for resource in resources.known_for %}<a href="{% url 'rules:resource_detail' resource.slug %}">{{ resource.name }}</a>{% if not forloop.last %}, {% endif %}{% endfor %}</p>
-  {% endif %}
   <div class="overview-grid">
     <section class="overview-card">
       <h2>{% trans "Local resources" %}</h2>

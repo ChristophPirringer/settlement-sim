@@ -27,6 +27,10 @@
       <dt>{{ label }}</dt>
       <dd>{% if chosen %}{{ chosen|join:", " }}{% else %}{% trans "None" %}{% endif %}</dd>
     {% endfor %}
+    {% if resources.known_for %}
+      <dt>{% trans "Known for" %}</dt>
+      <dd>{% for resource in resources.known_for %}<a href="{% url 'rules:resource_detail' resource.slug %}">{{ resource.name }}</a>{% if not forloop.last %}, {% endif %}{% endfor %}</dd>
+    {% endif %}
   </dl>
   </div>
   {% include "world/_import_box.html" %}
