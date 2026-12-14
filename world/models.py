@@ -72,6 +72,10 @@ class Settlement(models.Model):
     # and the town's frame: walls, water side, river (engine/districts.py).
     districts_fingerprint = models.CharField(max_length=64, blank=True)
     layout = models.JSONField(default=dict, blank=True)
+    # The town map's geometry (engine/townmap.py) and the districts
+    # fingerprint it was drawn for (world/townmap.py).
+    map_data = models.JSONField(default=dict, blank=True)
+    map_fingerprint = models.CharField(max_length=64, blank=True)
 
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)

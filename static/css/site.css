@@ -878,3 +878,46 @@ table.leaders .line.muted { font-size: 0.9em; }
 
 /* A small form inside a fact list (move a household). */
 .inline-form { display: inline-flex; gap: 0.5rem; align-items: center; flex-wrap: wrap; margin: 0; }
+
+/* The town map (world/townmap.py, static/js/town_map.js). */
+.map-layout { display: grid; grid-template-columns: minmax(0, 1fr) 20rem; gap: 1.5rem; align-items: start; }
+@media (max-width: 60rem) { .map-layout { grid-template-columns: 1fr; } }
+.map-frame { position: relative; border: 1px solid #c9b99a; background: #dfe3c3; }
+.town-map { display: block; width: 100%; height: auto; aspect-ratio: 1; cursor: grab; touch-action: none; }
+.town-map:active { cursor: grabbing; }
+.map-tools { position: absolute; top: 0.5rem; left: 0.5rem; display: flex; flex-direction: column; gap: 0.25rem; z-index: 1; }
+.map-tools button { width: 2rem; height: 2rem; padding: 0; font-size: 1.1rem; line-height: 1; }
+.map-district { cursor: pointer; }
+.map-district:hover path, .map-district:focus path { filter: brightness(1.08); }
+.map-district.is-selected path { stroke: #7a2e12; stroke-width: 0.6; }
+.map-district:focus { outline: none; }
+.map-street { fill: none; stroke: #9a5a32; stroke-width: 0.45; stroke-dasharray: 0.9 0.5; stroke-linecap: round; }
+.map-street:hover { stroke: #c0612e; stroke-width: 0.9; stroke-dasharray: none; }
+.map-road { fill: none; stroke: #efe6d2; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.map-country-road { stroke: #b9a888; stroke-width: 0.9; }
+.map-bridge { fill: #8f7f66; stroke: #4a3b2c; stroke-width: 0.25; }
+.map-wall { fill: none; stroke: #4a3b2c; stroke-width: 1.1; stroke-linejoin: round; }
+.map-tower { fill: #4a3b2c; }
+.map-gate { fill: #efe6d2; stroke: #4a3b2c; stroke-width: 0.5; }
+.map-label { text-anchor: middle; dominant-baseline: middle; font-family: Georgia, serif; fill: #2b2118;
+  stroke: #f7f0e1; stroke-width: 0.25em; paint-order: stroke; stroke-linejoin: round; pointer-events: none; }
+.map-icon { pointer-events: none; opacity: 0.85; }
+.map-label.is-hidden, .map-icon.is-hidden { display: none; }
+.map-side { display: flex; flex-direction: column; gap: 1rem; }
+.map-panel { border: 1px solid #c9b99a; padding: 0.75rem 1rem; background: #fbf7ee; }
+.map-panel h2 { margin-top: 0; font-size: 1.2rem; display: flex; align-items: center; gap: 0.5rem; }
+.map-panel h3 { font-size: 1rem; margin: 0.75rem 0 0.25rem; }
+.map-panel ul { margin: 0; padding-left: 1.1rem; }
+.map-legend ul { list-style: none; padding: 0; margin: 0 0 0.75rem; }
+.map-legend li { display: flex; align-items: center; gap: 0.5rem; margin: 0.2rem 0; }
+.swatch { display: inline-block; width: 1rem; height: 1rem; border: 1px solid #8f7f66; flex: none; }
+.swatch-water { background: #a9c7d8; }
+.swatch-farm { background: #dfe3c3; }
+.legend-icon { width: 1rem; height: 1rem; }
+.key { display: inline-block; width: 1.5rem; height: 0; flex: none; border-top: 3px solid #6b5b49; }
+.key-wall { border-top: 4px solid #4a3b2c; }
+.key-gate { width: 0.7rem; height: 0.7rem; border: 2px solid #4a3b2c; border-radius: 50%; background: #efe6d2; margin: 0 0.4rem; }
+.key-road { border-top: 4px solid #efe6d2; outline: 1px solid #c9b99a; }
+.key-street { border-top: 2px dashed #9a5a32; }
+.key-border { border-top: 2px dashed #4a3b2c; }
+.key-river { border-top: 5px solid #a9c7d8; }

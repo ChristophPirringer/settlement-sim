@@ -12,6 +12,7 @@
   <p class="actions">
     <a class="button" href="{% url 'world:settlement_edit' settlement.pk %}">{% trans "Edit" %}</a>
     {% if people_count %}<a class="button" href="{% url 'world:role_list' settlement.pk %}">{% trans "Roles" %}</a>{% endif %}
+    <a class="button" href="{% url 'world:town_map' settlement.pk %}">{% trans "Map" %}</a>
     {% if districts %}<a class="button" href="{% url 'world:district_list' settlement.pk %}">{% trans "Districts" %}</a>{% endif %}
     <a class="button" href="{% url 'world:settlement_export' settlement.pk %}">{% trans "Export settlement (ZIP)" %}</a>
     <a class="button button-danger" href="{% url 'world:settlement_delete' settlement.pk %}">{% trans "Delete" %}</a>

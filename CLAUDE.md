@@ -8,7 +8,9 @@ global rules data (and can reset it to the SRD).
 
 ## Layout
 - `engine/`: pure Python rules and generation maths, no Django. Seeded
-  randomness only (`make_rng`, `weighted_choice`); never the global `random`.
+  randomness only (`make_rng`, `weighted_choice`); never the global `random`
+  (nor numpy's). numpy and scipy only for the town map's geometry
+  (`engine/townmap.py`).
 - `rules/`: the rules data (models, `rules/data/srd/*.json`, `load_srd`),
   reference pages, the superadmin rules editor, the SRD reset.
 - `world/`: Settlement, Person, Business; `generation.py` (people),

@@ -18,6 +18,7 @@ from rules.models import BusinessType, DistrictType
 from .districts import ensure_districts, recount
 from .models import District, Person, Presence, Settlement
 from .sheet_forms import DistrictForm, MoveHouseholdForm
+from .townmap import district_info, district_rows, ensure_map, legend, render_svg, street_lookup
 
 DISTRICTS_PER_PAGE = 100
 
@@ -156,3 +157,26 @@ def household_move(request, pk, number):
     else:
         messages.error(request, _("Choose a district."))
     return redirect("world:person_detail", pk=settlement.pk, number=number)
+
+
+@login_required
+def town_map(request, pk):
+    """The town map: districts, walls, roads, water; a click on a district
+    shows who lives and works there (world/townmap.py)."""
+    settlement = get_object_or_404(Settlement, pk=pk, owner=request.user)
+    data = ensure_map(settlement)
+    districts = district_rows(settlement)
+    return render(request, "world/town_map.html", {
+        "settlement": settlement,
+        "svg": render_svg(data, districts, street_lookup(settlement)),
+        "info": district_info(settlement, districts),
+        "legend": legend(districts),
+        "walled": bool(data.get("wall")),
+        "river": bool(data.get("river")),
+        "water": any(cell["k"] == "water" for cell in data["cells"]),
+        "has_streets": bool(data["streets"]),
+        "texts": {"type": _("Type"), "wealth": _("Wealth"), "adults": _("Adults"), "where": _("Where"),
+                  "residents": _("Residents"), "streets": _("Streets"), "trades": _("Main trades"),
+                  "businesses": _("Businesses"), "open": _("District page"),
+                  "people": _("List the residents"), "more": _("more")},
+    })

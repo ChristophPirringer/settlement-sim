@@ -1957,9 +1957,11 @@ districts (`plan_homes` in `world/generation.py`, `engine/households.py`).
    households. Status: done; migration world 0032 (`Street.edited`); the
    generated output does not change.
 
-## Town map (plan)
-The next step after districts: a map of the settlement with a legend and
-click information (who lives and works where).
+## Town map (step 5 built 2026-12-14)
+A map of the settlement with a legend and click information (who lives and
+works where): `/settlements/<id>/map/`, a "Map" button on the settlement
+page. Every settlement has one, villages included (one area without
+districts).
 
 ### Source
 Based on Oleg Dolya's (watabou) Medieval Fantasy City Generator, whose early
@@ -2005,6 +2007,68 @@ What later versions added, by the devlog (ideas only):
   a straight skeleton (0.11.1), forests (0.11.4), more complex buildings
   (0.12 previews).
 
+### How the map is made (step 5)
+`engine/townmap.py` (geometry, no Django; numpy and scipy for the Voronoi
+diagram, randomness only from `make_rng(seed, "town map", ...)`),
+`world/townmap.py` (stored map, SVG, click information),
+`world/district_views.py` `town_map`, `static/js/town_map.js`.
+1. Cells: each district gets round(adults / 300) cells, 3-12 (a settlement
+   without districts: 4-10 in all). Town points on a sunflower spiral
+   (equal area, 10 map units apart, gauss noise 0.25), two Lloyd
+   relaxation passes (his three), then farmland points 1.7 times as far
+   apart out to 4 cells + 0.3 town radii beyond the town, and a far frame
+   that closes every cell. scipy's Voronoi.
+2. The town: grown from the middle cell through neighbouring cells, nearest
+   the centre first, so it is always one piece.
+3. Districts: each starts at the cell nearest its place (the middle of its
+   ring's band, in its direction from engine/districts.py) and grows into
+   neighbouring free cells, the least filled district first. A district
+   that is boxed in stops; its neighbours take the rest. Every district is
+   one area; sizes may differ a little from the share. (A first version cut
+   each ring into arcs; a thin ring then fell apart.)
+4. The market square: the town cell nearest the centre, left open.
+5. Water: with a coast or lake (`water_side`), the farmland within 80
+   degrees of that side; on an island all farmland beyond 1.5 cells of the
+   town. The river crosses the whole map in its direction, 1 cell off the
+   centre (so the market stays dry), gently winding further out.
+6. Walls (when `layout.walled`): the outline of the town without the ring
+   outside the walls, smoothed twice (vertices moved towards their
+   neighbours; shared by the cells, so the mesh stays whole). Towers at
+   every other corner. Gates: one per 7 cells of wall, 2-16, spread round
+   it (farthest first), never onto water or the market square. Without
+   walls the same places are the town's entries.
+7. Gate split (his): where no edge leads on from a gate, inwards or out,
+   the cell there is cut in two from the gate to its far corner.
+8. Main roads: A* along the cell edges from each gate to the market square;
+   an edge already a road costs 0.6 of its length, so roads merge into
+   arteries. Country roads on from each gate to the edge of the map (or the
+   shore), never across water. Bridges where a road crosses the river.
+9. Blocks (his createAlleys): every town cell is cut in two at its longest
+   side (the cut a little off the middle, its angle with gauss noise 0.15
+   rad; a straight cut through the middle if that leaves a sliver), again
+   and again until a piece is under 6 (poor) to 12 (rich) map units x
+   1-1.8; 4% of the blocks stay empty (yards, gardens). No blocks within 0.8
+   of the river's banks. Above 1,500 town cells (about 450,000 people) the
+   map shows cells only, his block view of large cities.
+10. Trade streets: each `Street` of a district takes the first cut of one of
+    its cells (in a block view: one of its edges); hovering shows its name,
+    trade and how many businesses lie on it.
+11. Labels on the cell nearest the middle of the district; landmark symbols
+    for the market, castle, temple quarter, garrison, university and docks.
+
+Stored: `Settlement.map_data` (the geometry) and `map_fingerprint` (the
+districts fingerprint and `MAP_VERSION`): the map is made again only when
+the districts are. Renamed districts and streets and moved households change
+the labels and the click information, not the drawing. The page draws it as
+SVG (y flipped), zoom and pan on the viewBox; names too small to read are
+hidden. A click on a district shows its type, place, wealth, adults,
+businesses, residents by race (with people), streets and main trades, with
+links to the district page and its residents.
+
+Sizes: a city of 2,000,000 (about 8,800 cells) takes 1.3 s to make and 2.6
+s to draw; its page is about 3.5 MB. The SVG might later be cached or
+drawn on a canvas.
+
 ### Changes for this project
 - Our districts come first: the map places them by their ring, angle and
   neighbours. Each district gets several cells, more for more people.
@@ -2014,6 +2078,7 @@ What later versions added, by the devlog (ideas only):
   settlement); the lots and buildings of one district made when that
   district is zoomed into, then stored. Drawn on a canvas with levels of
   detail, with a spatial index for clicks.
+Still to come (step 6, map refinement):
 - Buildings: businesses on their streets, households in lots by wealth (a
   rich household gets a larger lot, as planned for "total wealth decides
   the home"); in larger towns several poor households share a tenement.

@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+{% load i18n static %}
+
+{% block title %}{% trans "Map" %} | {{ settlement.name }} | Settlement Simulator{% endblock %}
+{% block container_class %} container-wide{% endblock %}
+
+{% block content %}
+  <p><a href="{% url 'world:settlement_detail' settlement.pk %}">&larr; {{ settlement.name }}</a></p>
+  <h1>{% blocktrans with name=settlement.name %}Map of {{ name }}{% endblocktrans %}</h1>
+  <p class="muted">{% trans "Scroll or use the buttons to zoom, drag to move. Click a district for who lives and works there; hover over a street for its trade." %}</p>
+
+  <div class="map-layout">
+    <div class="map-frame">
+      <div class="map-tools">
+        <button type="button" data-zoom="in" title="{% trans 'Zoom in' %}">+</button>
+        <button type="button" data-zoom="out" title="{% trans 'Zoom out' %}">&minus;</button>
+        <button type="button" data-zoom="reset" title="{% trans 'Show the whole map' %}">&#8634;</button>
+      </div>
+      {{ svg|safe }}
+    </div>
+
+    <aside class="map-side">
+      <section class="map-panel" id="map-panel" aria-live="polite">
+        <p class="muted" data-empty>{% trans "Click a district on the map." %}</p>
+      </section>
+
+      <section class="map-legend">
+        <h2>{% trans "Legend" %}</h2>
+        {% if legend %}
+          <ul>
+            {% for row in legend %}
+              <li><span class="swatch" style="background: {{ row.colour }}"></span>{{ row.name }}{% if row.count > 1 %} <span class="muted">({{ row.count }})</span>{% endif %}{% if row.icon %} <svg class="legend-icon" viewBox="0 0 10 10" aria-hidden="true"><use href="#icon-{{ row.icon }}"/></svg>{% endif %}</li>
+            {% endfor %}
+          </ul>
+        {% endif %}
+        <ul>
+          {% if walled %}<li><span class="key key-wall"></span>{% trans "Town wall with towers" %}</li>
+          <li><span class="key key-gate"></span>{% trans "Gate" %}</li>{% endif %}
+          <li><span class="key key-road"></span>{% trans "Main road" %}</li>
+          {% if has_streets %}<li><span class="key key-street"></span>{% trans "Street of one trade" %}</li>{% endif %}
+          {% if legend %}<li><span class="key key-border"></span>{% trans "District border" %}</li>{% endif %}
+          {% if river %}<li><span class="key key-river"></span>{% trans "River and bridges" %}</li>{% endif %}
+          {% if water %}<li><span class="swatch swatch-water"></span>{% trans "Water" %}</li>{% endif %}
+          <li><span class="swatch swatch-farm"></span>{% trans "Fields" %}</li>
+        </ul>
+        <p class="muted">{% trans "Blocks of houses are drawn per district; single buildings follow in a later version." %}</p>
+      </section>
+    </aside>
+  </div>
+
+  {{ info|json_script:"map-info" }}
+  {{ texts|json_script:"map-texts" }}
+  <script src="{% static 'js/town_map.js' %}"></script>
+{% endblock %}

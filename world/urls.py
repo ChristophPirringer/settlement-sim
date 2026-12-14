@@ -24,6 +24,7 @@ urlpatterns = [
     path("<int:pk>/people/<int:number>/edit/", sheet_views.person_edit, name="person_edit"),
     path("<int:pk>/people/<int:number>/sheet.pdf", views.person_sheet_pdf, name="person_sheet_pdf"),
     path("<int:pk>/people/<int:number>/export/", transfer_views.person_export, name="person_export"),
+    path("<int:pk>/map/", district_views.town_map, name="town_map"),
     path("<int:pk>/districts/", district_views.district_list, name="district_list"),
     path("<int:pk>/districts/<int:number>/", district_views.district_detail, name="district_detail"),
     path("<int:pk>/districts/<int:number>/edit/", district_views.district_edit, name="district_edit"),
