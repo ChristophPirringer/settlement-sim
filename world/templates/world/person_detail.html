@@ -55,6 +55,30 @@
     </p>
   {% endif %}
 
+  {% if character %}
+    <section class="character">
+      <h2>{% trans "Character" %}</h2>
+      {% for paragraph in character.paragraphs %}<p>{{ paragraph }}</p>{% endfor %}
+      <details>
+        <summary>{% trans "All traits" %}</summary>
+        <dl class="facts">
+          {% if character.alignment %}
+            <dt>{% trans "Alignment" %} ({{ person.get_alignment_display }})</dt>
+            <dd>{% if character.hidden %}<div class="muted">{% trans "Hidden: most people do not know this side of them." %}</div>{% endif %}{% for trait in character.alignment %}<div><strong>{{ trait.name }}</strong> <span class="muted">{{ trait.definition }}</span></div>{% endfor %}</dd>
+          {% endif %}
+          {% for row in character.profile %}
+            <dt>{{ row.label }}</dt>
+            <dd>{% for trait in row.core %}<div><strong>{{ trait.name }}</strong> <span class="muted">{{ trait.definition }}</span></div>{% endfor %}{% for trait in row.secondary %}<div>{{ trait.name }} <span class="muted">{{ trait.definition }}</span></div>{% endfor %}</dd>
+          {% endfor %}
+          {% if character.contradictions %}
+            <dt>{% trans "Against the grain" %}</dt>
+            <dd>{% for trait in character.contradictions %}<div>{{ trait.name }} <span class="muted">{{ trait.definition }}</span></div>{% endfor %}</dd>
+          {% endif %}
+        </dl>
+        <p class="muted">{% trans "Core traits in bold. They follow from the personality type and the person's life: race, class, work, wealth, alignment, age, abilities, family and relationships." %}</p>
+      </details>
+    </section>
+  {% endif %}
   {% if person.is_resident and sheet %}
     <div class="sheet-grid">
       <section class="sheet-box">

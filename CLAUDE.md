@@ -40,6 +40,13 @@ global rules data (and can reset it to the SRD).
   project; the JSON files they produce are what the project keeps.
 - Rules numbers follow the 3.5 SRD/DMG; deviations are project decisions and
   are written down in `docs/generator-design.md`.
+- `PATCHNOTES.md` (root) holds the patch notes and the project's version
+  number. Every change a user would notice gets a line under "Unreleased" in
+  the same piece of work, in plain words. When the user asks for a commit,
+  "Unreleased" becomes a new version with the date (0.MINOR.PATCH: MINOR for
+  features, PATCH for fixes and small improvements), naming the
+  `GENERATION_VERSION` if it changed. Changes only to tests, docs or
+  internals need no entry.
 - User-facing text goes through Django's translation functions.
 - Commit and push only when the user asks. Commit messages end with
   `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`.

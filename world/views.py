@@ -26,6 +26,7 @@ from .generation import GENERATION_LIMIT, GENERATION_MAX, GenerationError, gener
 from .models import AgeGroup, Business, MaritalStatus, Person, Presence, Settlement, Sex, StockEntry
 from engine.demographics import community_size
 from engine.stock import SIZE_GP_LIMIT
+from .character_description import character_description
 from .relationships import relationship_rows
 from .sheet import casting_entries, character_sheet, equipment_summary, prepare, sheet_warnings
 from .sheet_forms import MoveHouseholdForm
@@ -448,7 +449,7 @@ def person_detail(request, pk, number):
     person = get_object_or_404(
         records.select_related(
             "character_class", "profession", "deity", "partner", "mother", "father",
-            "workplace__business_type", "workplace__deity", "district__district_type"),
+            "workplace__business_type", "workplace__deity", "district__district_type", "personality"),
         index=number - 1,
     )
     person.settlement = settlement
@@ -496,21 +497,24 @@ def person_detail(request, pk, number):
         castings = [{"magic": magic_view(entry), "table": table, "class": by_list.get(entry["list"])}
                     for entry, table in zip(casting_entries(person.spellcasting), tables)]
 
+    offices = list(person.offices.select_related("role", "guild").order_by("role__name", "seat"))
+    relationships = relationship_rows(person) if person.is_resident else []
     return render(request, "world/person_detail.html", {
         "settlement": settlement, "person": person, "family": family, "household": household,
+        "character": character_description(person, relationships, offices),
         "move_form": MoveHouseholdForm(settlement=settlement, initial={"district": person.district_id})
         if person.household and person.district_id else None,
         "sheet": sheet, "status": life_status(person),
         "could_have_familiar": bool(person.is_resident and person.character_class
                                     and familiar_master(class_totals(person.class_path))),
-        "offices": person.offices.select_related("role", "guild").order_by("role__name", "seat"),
+        "offices": offices,
         "former_offices": person.former_offices.select_related("role", "guild").order_by("role__name"),
         "feats": feat_rows(person.feats or [], person.race),
         "magic": magic_view(person.spellcasting or {}),
         "castings": castings,
         "warnings": sheet_warnings(person),
         "equipment": equipment_summary(person) if person.is_resident else None,
-        "relationships": relationship_rows(person) if person.is_resident else [],
+        "relationships": relationships,
     })
 
 

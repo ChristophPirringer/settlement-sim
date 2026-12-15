@@ -702,6 +702,8 @@ tfoot td {
   grid-template-columns: repeat(auto-fit, minmax(20rem, 1fr));
   gap: 1rem 2rem;
 }
+.character { max-width: 46rem; }
+.character summary { cursor: pointer; color: var(--accent); }
 .sheet-box h2:first-child, .sheet-box h3:first-child { margin-top: 1rem; }
 .attack-grid {
   display: grid;

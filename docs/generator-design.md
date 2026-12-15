@@ -1497,6 +1497,82 @@ friend, amicable, adverse or hostile.
   have been opened (the person page shows how each of *their* relationships
   sees them back, which is always known).
 
+## Character descriptions
+Decided with the user (2026-12-15), who drew up the steps and the trait
+lists. `engine/personality_traits.py` (the catalogue: 162 traits
+of temperament and 31 of alignment, pools,
+opposites, background shifts), `engine/character_wording.py` (all other
+wording), `engine/character_description.py` (drawing and writing),
+`world/character_description.py` (gathers the facts). Shown on the person
+page of every adult inhabitant: the text, and "All traits" below it.
+
+- Pools: each letter of the personality type has core, secondary and
+  contradictory traits. Near-duplicates in the user's lists are one trait
+  (e.g. Deadline-conscious is Punctual, Emotionally demonstrative is
+  Demonstrative, Structured is Systematic, Rational is Logical).
+- Alignment (added 2026-12-15: an evil person's description read like
+  anyone's but for its last sentence). Its traits are drawn first: two for
+  evil (cruel, greedy, deceitful, ...) or good (generous, merciful, just,
+  ...), one for law or chaos
+  (an evil person from pools of their own: legalistic, lawless, violent).
+  They are the second sentence of the text, and the second one of good
+  or evil is in the opening line. All other traits have to fit: some are never drawn
+  (`NEVER`: nobody evil is compassionate), opposites are refused, and
+  some traits mean something else (`SLANTS`): 16 kind-sounding ones in evil
+  people (supportive is "helps people so that they owe her something"), 14
+  harsh ones in good people (critical is "points out mistakes so that others
+  can learn from them"). Work and office have lines of their own for both
+  (`GOOD_WORK`, `EVIL_WORK`, ...), family and age for evil people.
+  Contradictions keep their plain meaning; the kind ones an evil person can
+  have are loyal, protective and devoted.
+- Hiding it (the user's wish, 2026-12-15): some evil people pass for decent,
+  and some good people do good in secret. Chance 50 % for evil and 30 % for
+  good, 12 points more for each secretive trait (`SECRETIVE`) and fewer for
+  each open one (`OPEN`), within 5 to 90 %; the domineering, threatening,
+  violent and authoritarian cannot hide it. The opening line then says only
+  how they seem, the next one what they do in secret (`SECRETS`, by alignment
+  trait), and four in ten of those with a partner or close friend have
+  someone who knows or suspects. Their lines about work fit: hidden evil only
+  has lines nobody would notice, hidden good the ordinary ones.
+- Drawing: 2 core traits per letter, then 1 or 2 secondary ones (half each),
+  then contradictions from the contradictory pool of a random letter: none
+  30 %, one 50 %, two 20 %. So 12 to 18 traits.
+- Compatibility: no trait twice. Every trait belongs to a family (what it is
+  about); a second trait of a family has its weight x0.12. A person's own
+  traits are never from opposed families (`OPPOSED_FAMILIES`) nor direct
+  opposites (`ANTONYMS`); a contradiction may cross families, but is never
+  the direct opposite of a trait they have.
+- Background (`BACKGROUND`): race, class, profession category, wealth, both
+  axes of alignment, age, ability scores (8 or less, 14 or more), four or
+  more friendly or unfriendly relationships, children, marital status,
+  office and owning a business multiply the weight of traits and families;
+  the product stays between 0.05 and 5. They lean, they do not decide.
+- Stable: every trait has a fixed random number per person, bent by its
+  weight (key = u^(1/weight), highest first). So when one fact changes, most
+  traits stay.
+- Text: the profile lists all traits, the text tells only some of them. Two
+  paragraphs: what the person is like (an opening line with two core traits,
+  then one or two other traits per letter in one sentence), and what does not
+  fit plus their life. A contradiction is set against what the person is
+  usually like, by the letter it goes against ("Although she likes order,
+  she decides things on the spur of the moment."). Two to four sentences come from the
+  person's life: work (by category and J or P), class, office, a named close
+  friend or enemy, partner, children, faith, wealth (NPC classes only: an
+  adventurer's is gear) and age.
+- Style (2026-12-15, after the user found a first version, made of witty
+  stand-alone lines, vague to the point of senselessness): say plainly what
+  the person is like and does. No riddles, no metaphors, no filler.
+- Repetition: three phrases per trait, combined in pairs; the person's name
+  replaces He or She after three sentences in a row that begin with it.
+- Not stored: worked out when the page is opened, from the settlement's seed
+  and the person's number, like the building descriptions. Hand edits (type,
+  wealth, relationships, ...) show at once, towns generated earlier have
+  descriptions too, and `GENERATION_VERSION` did not change. Editing the
+  catalogue changes existing descriptions, and people imported into a
+  settlement with another seed get another description.
+- New phrases must be plain and claim nothing the settlement may
+  contradict (a spouse, a child, a shop).
+
 ## Progress view
 `static/js/generate_progress.js`. The generate buttons send their form in
 the background; a dialog shows a progress bar, the current step and a

@@ -1,0 +1,147 @@
+# Patch notes
+
+Newest version first. Versions are `0.MINOR.PATCH` until the first stable
+release (1.0.0): MINOR goes up for new features, PATCH for fixes and small
+improvements.
+
+"Generation" is the version of the settlement generator. When it goes up,
+existing settlements show as outdated until they are generated again.
+
+Versions up to 0.8.0 were put together afterwards from the commit history.
+
+## Unreleased
+
+Nothing yet.
+
+## 0.9.0 (2026-12-15)
+
+### Added
+- Every adult inhabitant has a character description on their page: a short
+  portrait drawn from their personality type, alignment, work, family, friends, enemies,
+  faith and fortunes, with the full list of their traits below it. Some hide
+  that they are evil, or do good in secret. Existing
+  settlements have them too, without generating again.
+
+## 0.8.0 (2026-12-15)
+
+Generation 33.
+
+### Added
+- Town map: houses on their plots, a market square, named open places, about
+  150 landmarks, gardens, and the seats of power as large numbered buildings.
+  Click a building for its description.
+- Map layout options for walls, castle, outside districts and gates.
+- Map download as PNG or PDF, with the legend beside the map.
+- Settlements of up to 120,000 inhabitants. Above 10,000 they are generated in
+  the background, also when the browser is closed.
+- Loading dialogs for slow pages.
+- What a settlement is known for is shown beside its name.
+- Percentages in the people summaries, and a link to everyone with more than
+  one class.
+- The rules editor checks resources, stock and items for gaps when saving.
+
+### Changed
+- The ability score method is now one setting for everyone, in the rules
+  editor. The personal Settings page is gone.
+- Holy sites are a table beside the deity followers; the people list no longer
+  repeats the deities.
+- An elf's racial weapon proficiencies are listed with the feats.
+
+### Fixed
+- 36 local resources that no business sold now have stock entries.
+
+## 0.7.0 (2026-12-14)
+
+Generation 32.
+
+### Added
+- Districts for settlements from small town up, each with a type, wealth,
+  neighbours, walls and water, and racial quarters set by the segregation
+  slider.
+- Businesses are placed in districts, and trades that cluster get their own
+  named streets.
+- Households live in districts according to wealth, workplace and race.
+- Districts and streets can be renamed, and businesses and households moved by
+  hand.
+- First town map: districts, blocks, walls, roads and water, with information
+  on click.
+- A collapsible side menu for the rules, and a Create settlement button on the
+  home page.
+
+### Changed
+- The project is now under the GPL-3.0 licence.
+
+## 0.6.0 (2026-12-12)
+
+Generation 30.
+
+### Added
+- Multiclassing and the 15 SRD prestige classes.
+- Sixteen personality types, and relationships between inhabitants: close
+  friend, amicable, adverse and hostile.
+- Official fees for town halls, courts, tolls, guild halls and similar places.
+- A progress dialog while generating, and a 3D d20 on the landing page.
+- A setup guide for Windows, macOS and Linux.
+
+### Changed
+- Only notable people are worked out in full when a settlement is generated.
+  Everyone else gets their details when their sheet is first opened.
+
+## 0.5.0 (2026-12-12)
+
+### Added
+- 261 settlement roles and offices, with their holders and vacancies.
+- Business stock with prices, set by each business's fortune and the size of
+  the community.
+- Names for businesses.
+- Settlement tags for climate, terrain, water and conditions.
+- Local resources and needs, and guilds.
+- Familiars for wizards, sorcerers and adepts.
+- Roll buttons for d20 checks and damage on the character sheet.
+- Magic items, and spoken languages that reflect family and neighbours.
+- Character sheet export as PDF, and settlement export and import as CSV/ZIP.
+
+## 0.4.0 (2026-12-11)
+
+Generation 17.
+
+### Added
+- Families over several generations, personal faith, skills and holy sites.
+- SRD spells, feats, class features and domains, with reference pages.
+- Alignment, following the rules of class and deity.
+- Rules editor for the superadmin, with a reset to the SRD.
+- Hand editing of character sheets and businesses, with rules warnings.
+- Wealth, equipment and personal items for every inhabitant.
+- A page for each business, and a sortable people list.
+
+### Changed
+- Player character classes make up 3% of the population.
+
+## 0.3.0 (2026-12-11)
+
+Generation 11.
+
+### Added
+- Ability scores, hit points and combat numbers.
+- Marital status, couples and courting, including same-sex couples.
+- 132 more business types and 563 professions; people work at the
+  settlement's businesses.
+- Garrisons, guards and militia.
+
+### Changed
+- Community sizes and the highest level per class follow the 3.5 DMG.
+
+## 0.2.0 (2026-12-09)
+
+### Added
+- The first generated people: race, sex, age, class and level.
+- Names in the style of each race.
+- Racial traits that affect the numbers.
+
+## 0.1.0 (2026-12-07)
+
+### Added
+- Accounts with sign-up by invitation, and moderators.
+- Reference pages for races, classes and deities.
+- Settlements from a seed, with previews of their races, classes, deities and
+  businesses.
