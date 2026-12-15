@@ -13,6 +13,7 @@
   </p>
   <p><strong>{% trans "Generating again replaces all people, businesses and roles of this settlement: every hand edit is lost." %}</strong></p>
   {% if marks %}<p>{% trans "Your bookmarks and notes are kept. Those whose person or place is not there afterwards are listed under “No longer found”; that includes people and businesses you renamed or imported." %}</p>{% endif %}
+  <p>{% trans "Hooks you have marked as played, bookmarked or written a note on stay; the others are drawn anew." %}</p>
   <form method="post" action="{% url 'world:people_generate' settlement.pk %}" class="generate-form"
         data-progress-url="{% url 'world:people_generate_progress' settlement.pk %}"
         data-title="{% trans 'Generating the people' %}" data-start="{% trans 'Starting' %}"

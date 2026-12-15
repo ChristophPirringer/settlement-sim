@@ -968,7 +968,8 @@ with its filters); businesses as a ZIP with `businesses.csv` and the
 people.csv of their owners and staff; a whole settlement as a ZIP with
 `settlement.csv`, `people.csv` (light records included), `businesses.csv`
 (with each business's fortune and name), `stock.csv`, `roles.csv` and
-`marks.csv` (bookmarks and notes, optional); a businesses ZIP
+`marks.csv` (bookmarks and notes, optional), `hooks.csv` (plot hooks,
+optional); a businesses ZIP
 carries their `stock.csv` too. Files without fortune or stock import as well. Rules entries are referenced by slug, the sheet's lists as
 JSON cells; links between rows by the person's number and
 "<business type>#<number>".
@@ -1624,6 +1625,70 @@ after hand edits and after generating again. The copy itself stays as it was
 when saved: to renew it, remove it and save again. If the source is lost or
 deleted the entry stays; saving the very same person again links it instead
 of making a second one.
+
+## Hooks and rumours
+`engine/hooks.py` (casting, drawing, putting the text together),
+`engine/hook_wording.py` (the 33 kinds and their sentences),
+`engine/hook_people.py` (sentences chosen by character),
+`world/hooks.py` (gathering the town, storing, showing),
+`world/hook_views.py`, models `Hook` and `HookLink`. Not part of generation:
+they are read off the finished town, so they do not change
+`GENERATION_VERSION`.
+
+A hook has a title, the situation, what is really going on, who knows
+something, what happens if nobody acts, and 2 or 3 rumours (one true, one
+false, often one half true), each with how and where it is heard and a
+Gather Information DC (true 15-20, half 12-17, false 8-12). By the user's
+decision hooks have no difficulty rating; they name no monster statistics.
+
+**Casting.** Every kind has a function in `CASTING` that looks for its
+situation in the town: a vacant seat needs a vacant office, a feud two people
+who are hostile to each other, a shortage a needed resource the town lacks,
+an inheritance a dead person with two living children here. A kind that finds
+nothing is left out. The kinds are then drawn by weight; the settlement's
+conditions raise some (bandit country: bandits 1 to 8). Number by size
+(`HOOKS_BY_SIZE`, 2 in a thorp to 12 in a metropolis). At first no kind comes
+twice and no group (power, people, trade, crime, faith, town and country)
+fills more than a third. Nobody is in two hooks. Who is behind it is drawn
+55% evil, 27% neutral, 18% good where the part allows it.
+
+**Alignment and character.** The text is put together from separate draws,
+each from the lines that fit the person:
+- how the seeker asks: one of the trait families of their character
+  description, the first ones more likely;
+- what they offer: 8% of their wealth give or take, rounded; the wording by
+  purse and by good or evil;
+- the truth: each kind has its own truths for an evil, neutral or good
+  culprit. Those of evil people can be dark (murder, trade in people);
+  good and neutral people have an understandable reason, or only look guilty;
+- why: the culprit's own alignment trait (evil and good) or trait family
+  (neutral);
+- how the town sees an evil culprit, by whether they hide it, and perhaps a
+  secret, the very one their own page tells;
+- when confronted: evil by law and chaos, others by trait family;
+- the witness: their tie to the culprit and what makes them talk, by
+  alignment and traits.
+A truth that begins with "~" means the culprit did nothing to be sorry for:
+then comes a line on how they help instead of a motive and a confession.
+People without a personality type (generated before there was one) get the
+lines for anyone.
+
+**Stored.** Hooks are drawn the first time the page is opened
+(`Settlement.hook_draws` counts the draws and is part of the seed, so the same
+town gives the same hooks in the same order). Names are stored as tokens
+(`[[culprit|given]]`) and filled in when shown, so they are links and follow
+a rename. Whom a hook names is in `HookLink`, which follows its target like a
+bookmark (see "Bookmarks and notes"); who is gone keeps the old name without
+a link. Generating the people again forgets the hooks, and the next opening
+draws new ones; hooks marked as played, bookmarked or with a note stay, also
+with "Draw others".
+
+**Pages.** "Hooks and rumours" (button on the settlement's page): the hooks,
+the truth folded away; add one, draw others; replace, remove, mark as played,
+bookmark or note a single one. "Rumours for the players": the rumours alone in
+mixed order, without verdict or DC, for printing. A person's and a business's
+page say what they are "Involved in". All of it is for the owner only, and
+part of the settlement's ZIP.
 
 ## Progress view
 `static/js/generate_progress.js`. The generate buttons send their form in
@@ -2509,9 +2574,6 @@ Still to come: office holders' homes; perhaps a canvas drawing for the
 largest cities.
 
 ## Planned
-- Hooks and rumours: a few plot hooks per town drawn from what is already
-  there (hostile relationships, vacant seats, a temple without guards, a
-  scarce resource), so a generated town turns into adventures.
 - Physical traits and portraits: height, weight, looks and distinguishing
   marks, drawn from the seed, and a portrait.
 - Plague and cult simulator: the DM picks a person as the origin, adjusts

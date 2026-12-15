@@ -306,6 +306,25 @@ def _touches(person, code, hidden=False):
     return touches
 
 
+def character(seed, index, code, person):
+    """What a plot hook needs to know of a person (engine/hooks.py), the same
+    as describe tells: {"moral": [slugs of the alignment traits], "families":
+    [trait families, core traits first], "hidden", "secrets": [what they do
+    in secret, as the text says it]}. person: see describe."""
+    if not is_code(code):
+        return {"moral": [], "families": [], "hidden": False, "secrets": []}
+    traits = choose_traits(seed, index, code, person)
+    hidden = hides(seed, index, traits, person)
+    writer = _Writer(seed, index, person)
+    return {
+        "moral": [trait.slug for trait in traits["alignment"]],
+        "families": [trait.family for kind in ("core", "secondary") for letter in code for trait in traits[kind][letter]],
+        "hidden": hidden,
+        "secrets": [writer.fill(writer.choose(SECRETS[trait.slug], "secret", trait.slug))
+                    for trait in traits["alignment"][:2]] if hidden else [],
+    }
+
+
 def describe(seed, index, code, person):
     """The character of one person, or None without a valid type.
 

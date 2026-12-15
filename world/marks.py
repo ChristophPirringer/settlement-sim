@@ -14,20 +14,21 @@ place, anything else makes the mark "lost". A lost mark is never shown on
 someone else's page; it stays in the owner's list, and finds its target
 again when a later generation brings it back.
 The copies in the owner's account (models.SavedEntry) remember whom they
-were saved from in the same way.
+were saved from in the same way, and plot hooks (models.HookLink) whom and
+what they name.
 """
 from collections import namedtuple
 
 from django.urls import reverse
 from django.utils.translation import gettext as _
 
-from .models import NOTE_LENGTH, Bookmark, Business, MarkKind, Note, Person, SavedEntry
+from .models import NOTE_LENGTH, Bookmark, Business, HookLink, MarkKind, Note, Person, SavedEntry
 
 # url: where the target is shown; detail: a short line about it.
 Target = namedtuple("Target", "label trace url detail")
 
 MAP_KINDS = (MarkKind.BUILDING, MarkKind.PLACE)
-NOTE_KINDS = (MarkKind.PERSON, MarkKind.BUSINESS)  # what a note can be written on
+NOTE_KINDS = (MarkKind.PERSON, MarkKind.BUSINESS, MarkKind.HOOK)  # what a note can be written on
 LABEL_LENGTH = Bookmark._meta.get_field("label").max_length
 TRACE_LENGTH = Bookmark._meta.get_field("trace").max_length
 
@@ -110,8 +111,15 @@ def _places(settlement, keys):
                 ", ".join(filter(None, [kinds[kind], district.name if district else ""])))
 
 
+def _hooks(settlement, keys):
+    numbers = _numbers(keys)
+    for hook in settlement.hooks.filter(number__in=numbers):
+        yield numbers[hook.number], Target(hook.title, f"{hook.kind}|{hook.title}",
+                                           reverse("world:hook_detail", args=[settlement.pk, hook.number]), "")
+
+
 FINDERS = {MarkKind.PERSON: _people, MarkKind.BUSINESS: _businesses, MarkKind.DISTRICT: _districts,
-           MarkKind.BUILDING: _buildings, MarkKind.PLACE: _places}
+           MarkKind.BUILDING: _buildings, MarkKind.PLACE: _places, MarkKind.HOOK: _hooks}
 
 
 def find(settlement, wanted):
@@ -128,6 +136,7 @@ def _all_marks(settlement, kinds):
     marks = [mark for model in (Bookmark, Note)
              for mark in model.objects.filter(settlement=settlement, kind__in=kinds)]
     marks += SavedEntry.objects.filter(settlement=settlement, kind__in=kinds).defer("data")
+    marks += HookLink.objects.filter(settlement=settlement, kind__in=kinds)
     return marks, find(settlement, {(mark.kind, mark.key) for mark in marks})
 
 
@@ -159,7 +168,8 @@ def settle(settlement, kinds):
         elif not mark.lost:
             type(mark).objects.filter(pk=mark.pk).update(lost=True)
     for mark, target in sorted(matching, key=lambda row: row[0].lost):
-        spot = (type(mark), mark.kind, mark.key)
+        # Several hooks may name the same person or place.
+        spot = (type(mark), mark.kind, mark.key, mark.pk if isinstance(mark, HookLink) else None)
         if spot not in taken:
             taken.add(spot)
             _store(mark, target)
@@ -248,6 +258,7 @@ def mark_rows(settlement):
     for rows in [*sections.values(), note_rows]:
         rows.sort(key=lambda row: row["target"].label.casefold())
     titles = {MarkKind.PERSON: _("People"), MarkKind.BUSINESS: _("Businesses"), MarkKind.DISTRICT: _("Districts"),
-              MarkKind.BUILDING: _("Buildings"), MarkKind.PLACE: _("Squares, parks and other places")}
+              MarkKind.BUILDING: _("Buildings"), MarkKind.PLACE: _("Squares, parks and other places"),
+              MarkKind.HOOK: _("Hooks")}
     return {"bookmarks": [(title, sections[kind]) for kind, title in titles.items() if kind in sections],
             "notes": note_rows, "lost": lost}

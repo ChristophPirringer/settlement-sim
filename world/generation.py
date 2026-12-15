@@ -55,6 +55,7 @@ from .class_planning import Planner, blended_priority, meet_ability_needs
 from .details import DETAIL_FIELDS, DetailContext, person_details
 from .districts import place_rows, store_districts
 from .relationships import make_relationships, society
+from .hooks import reset_hooks
 from .marks import refresh as refresh_marks, settle as settle_marks
 from .models import (
     Business, District, MaritalStatus, MarkKind, Office, Person, Presence, Settlement, StockEntry, Vacancy,
@@ -642,6 +643,7 @@ def generate_people(settlement, progress=None):
         make_relationships(list(Person.records.filter(settlement=settlement, index__in=related).order_by("index")),
                            society(settlement))
         settle_marks(settlement, [MarkKind.PERSON, MarkKind.BUSINESS])
+        reset_hooks(settlement)
 
         # update() instead of save(), so "last changed" does not move.
         Settlement.objects.filter(pk=settlement.pk).update(people_fingerprint=fingerprint)

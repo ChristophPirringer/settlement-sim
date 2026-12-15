@@ -1,0 +1,7 @@
+{% load i18n %}
+<article class="hook" id="hook-{{ row.hook.number }}">
+  <h3><a href="{% url 'world:hook_detail' settlement.pk row.hook.number %}">{{ row.hook.title }}</a> <span class="muted">{{ row.group }}: {{ row.label }}</span></h3>
+  {% include "world/_hook.html" %}
+  {% if row.note %}{% include "world/_note.html" with note=row.note %}{% endif %}
+  <div class="mark-line">{% include "world/_bookmark_button.html" with bookmark=row.bookmark %}{% if not row.note %}<a class="button button-small" href="{% url 'world:hook_detail' settlement.pk row.hook.number %}#note">&#9998; {% trans "Write a note" %}</a>{% endif %}{% include "world/_hook_buttons.html" %}</div>
+</article>

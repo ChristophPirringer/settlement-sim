@@ -19,6 +19,9 @@ Files
   lost, text, created (optional: the day and time).
 - markers.csv (settlement ZIP only, optional): the owner's markers on the
   town map: name, symbol, text, x, y, map (which map they were placed on).
+- hooks.csv (settlement ZIP only, optional): the plot hooks (world/hooks.py):
+  number, draw, kind, used, title, the texts, rumours and cast (JSON; the
+  cast: [[role, kind, key, label, short, trace, lost]]).
 - roles.csv (settlement ZIP only): one row per seat of a settlement role:
   role slug, seat, holder and predecessor (person keys), vacancy.
 
@@ -49,6 +52,7 @@ from django.utils import timezone
 from django.utils.dateparse import parse_datetime
 from django.utils.translation import gettext as _
 
+from engine.hook_wording import KINDS as HOOK_KINDS
 from rules.map_symbols import SYMBOLS
 from rules.models import (
     BusinessType, CharacterClass, Deity, Guild, Item, PersonalityType, Profession, Race, Resource, Role,
@@ -58,7 +62,7 @@ from .marks import (
     LABEL_LENGTH, NOTE_KINDS, TRACE_LENGTH, bring_up_to_date, refresh as refresh_marks, settle as settle_marks,
 )
 from .models import (
-    MARKERS_MOST, NOTE_LENGTH, AgeGroup, Bookmark, Business, MapMarker, MaritalStatus, MarkKind, Note, Office, Person, Presence, Relationship, Settlement, Sex, StockEntry,
+    MARKERS_MOST, NOTE_LENGTH, AgeGroup, Bookmark, Business, Hook, HookLink, MapMarker, MaritalStatus, MarkKind, Note, Office, Person, Presence, Relationship, Settlement, Sex, StockEntry,
     Vacancy,
 )
 
@@ -90,6 +94,8 @@ ROLE_COLUMNS = ["role", "seat", "holder", "vacancy", "predecessor"]
 ROLE_OPTIONAL = ["guild"]
 MARK_COLUMNS = ["what", "kind", "key", "label", "trace", "lost", "text"]
 MARK_OPTIONAL = ["created"]
+HOOK_COLUMNS = ["number", "draw", "kind", "used", "title", "situation", "truth", "clue", "stakes", "rumours", "cast"]
+HOOKS_MOST = 60  # as in world/hooks.py
 MARKER_COLUMNS = ["name", "symbol", "text", "x", "y", "map"]
 STOCK_COLUMNS = ["business", "name", "description", "tier", "kind", "unit", "price_cp", "quantity",
                  "skill", "dc", "masterwork", "item"]
@@ -248,6 +254,12 @@ def settlement_zip(settlement):
             "lost": int(mark.lost), "text": mark.text if what == "note" else "",
             "created": mark.created_at.isoformat(),
         } for what, mark in marks]),
+        "hooks.csv": _csv(HOOK_COLUMNS, [{
+            **{field: getattr(hook, field) for field in HOOK_COLUMNS if field not in ("used", "rumours", "cast")},
+            "used": int(hook.used), "rumours": json.dumps(hook.rumours, ensure_ascii=False),
+            "cast": json.dumps([[link.role, link.kind, link.key, link.label, link.short, link.trace, int(link.lost)]
+                                for link in hook.links.all()], ensure_ascii=False),
+        } for hook in settlement.hooks.prefetch_related("links")]),
         "markers.csv": _csv(MARKER_COLUMNS, [{
             "name": marker.name, "symbol": marker.symbol, "text": marker.text, "x": marker.x, "y": marker.y,
             "map": marker.map_fingerprint} for marker in settlement.map_markers.all()]),
@@ -295,6 +307,8 @@ def read_upload(upload):
                 content["roles"] = _read_csv(archive.read("roles.csv"), ROLE_COLUMNS, "roles.csv")
             if "marks.csv" in names:
                 content["marks"] = _read_csv(archive.read("marks.csv"), MARK_COLUMNS, "marks.csv")
+            if "hooks.csv" in names:
+                content["hooks"] = _read_csv(archive.read("hooks.csv"), HOOK_COLUMNS, "hooks.csv")
             if "markers.csv" in names:
                 content["markers"] = _read_csv(archive.read("markers.csv"), MARKER_COLUMNS, "markers.csv")
             if "settlement.csv" in names:
@@ -552,9 +566,50 @@ def import_settlement(owner, content):
     # A whole settlement comes as it was: not marked as edited by hand.
     Person.records.filter(settlement=settlement).update(edited=False)
     settlement.businesses.update(edited=False)
+    _import_hooks(settlement, content.get("hooks") or [], created, business_keys)
     _import_marks(settlement, content.get("marks") or [], created, business_keys)
     _import_markers(settlement, content.get("markers") or [])
     return settlement, report
+
+
+def _import_hooks(settlement, rows, created, business_keys):
+    """The plot hooks of a settlement ZIP, with the numbers people and
+    businesses have here. settle() in _import_marks checks whom they name."""
+    new_keys = {MarkKind.PERSON: {key: str(person.number) for key, person in created.items()},
+                MarkKind.BUSINESS: business_keys}
+    links, numbers, draws = [], set(), 0
+    for row in rows[:HOOKS_MOST]:
+        number = _int(row["number"], 0, 0, 10**6)
+        if row["kind"] not in HOOK_KINDS or not number or number in numbers:
+            continue
+        numbers.add(number)
+        rumours = [
+            {"text": str(r["text"])[:1000], "verdict": r["verdict"], "where": str(r.get("where", ""))[:200],
+             "place": str(r.get("place", ""))[:20], "dc": _int(r.get("dc"), 10, 1, 60)}
+            for r in _json(row["rumours"], list)
+            if isinstance(r, dict) and isinstance(r.get("text"), str) and r.get("verdict") in ("true", "half", "false")][:6]
+        draw = _int(row["draw"], 0, 0, 10**6)
+        draws = max(draws, draw + 1)
+        hook = Hook.objects.create(
+            settlement=settlement, number=number, draw=draw, kind=row["kind"], title=(row["title"] or "")[:200],
+            used=row["used"] == "1", rumours=rumours,
+            **{field: (row[field] or "")[:5000] for field in ("situation", "truth", "clue", "stakes")})
+        roles = set()
+        for entry in _json(row["cast"], list)[:20]:
+            if not isinstance(entry, list) or len(entry) != 7 or entry[1] not in MarkKind.values or entry[0] in roles:
+                continue
+            role, kind, key, label, short, trace = (str(part) for part in entry[:6])
+            roles.add(role)
+            lost = bool(entry[6]) or (kind in new_keys and key not in new_keys[kind])
+            if not lost and kind in new_keys:
+                key = new_keys[kind][key]
+            links.append(HookLink(hook=hook, settlement=settlement, role=role[:20], kind=kind, key=key[:120],
+                                  label=label[:LABEL_LENGTH], short=short[:LABEL_LENGTH], trace=trace[:TRACE_LENGTH],
+                                  lost=lost))
+    HookLink.objects.bulk_create(links)
+    bring_up_to_date(settlement, {link.kind for link in links})
+    settlement.hook_draws = draws
+    Settlement.objects.filter(pk=settlement.pk).update(hook_draws=draws)
 
 
 def _import_markers(settlement, rows):

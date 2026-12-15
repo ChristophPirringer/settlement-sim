@@ -17,6 +17,8 @@ from a seed: the same inputs always give the same town.
   gardens, open places and landmarks, seats of power, symbols for businesses,
   your own markers; click anything for a description; download as PNG or PDF
   with its legend.
+- **Hooks and rumours**: plot hooks made from the town's own people and
+  troubles, with the truth for the DM and a rumour sheet for the players.
 - **Bookmarks and notes**: mark people, businesses, districts and places on the
   map and write notes on people and businesses; both stay when the people are generated again.
 - **Saved people and businesses**: keep them in your account and add them to

@@ -1,5 +1,5 @@
 {% load i18n %}
-{# Under the title of a person, business or district: the buttons to bookmark it and to keep a copy in the account, and the note. #}
+{# Under the title of a person, business or district: the buttons to bookmark it and to keep a copy in the account, the note, and the plot hooks it is part of. #}
 <div class="mark-line">{% include "world/_bookmark_button.html" %}{% if saving %}{% include "world/_save_button.html" %}{% endif %}</div>
 {% if note_length %}
   <section class="note" id="note" aria-label="{% trans 'Your note' %}">
@@ -19,4 +19,7 @@
       </details>
     {% endif %}
   </section>
+{% endif %}
+{% if hooks %}
+  <p>{% trans "Involved in" %}: {% for hook in hooks %}<a href="{% url 'world:hook_detail' settlement.pk hook.number %}">{{ hook.title }}</a>{% if not forloop.last %}, {% endif %}{% endfor %}</p>
 {% endif %}

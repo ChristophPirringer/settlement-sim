@@ -1,6 +1,6 @@
 from django.urls import path
 
-from . import district_views, library_views, mark_views, marker_views, role_views, sheet_views, transfer_views, views
+from . import district_views, hook_views, library_views, mark_views, marker_views, role_views, sheet_views, transfer_views, views
 
 app_name = "world"
 
@@ -40,6 +40,12 @@ urlpatterns = [
     path("<int:pk>/districts/<int:number>/", district_views.district_detail, name="district_detail"),
     path("<int:pk>/districts/<int:number>/edit/", district_views.district_edit, name="district_edit"),
     path("<int:pk>/people/<int:number>/move/", district_views.household_move, name="household_move"),
+    path("<int:pk>/hooks/", hook_views.hook_list, name="hook_list"),
+    path("<int:pk>/hooks/rumours/", hook_views.rumour_list, name="rumour_list"),
+    path("<int:pk>/hooks/add/", hook_views.hook_add, name="hook_add"),
+    path("<int:pk>/hooks/redraw/", hook_views.hooks_redraw, name="hooks_redraw"),
+    path("<int:pk>/hooks/<int:number>/", hook_views.hook_detail, name="hook_detail"),
+    path("<int:pk>/hooks/<int:number>/change/", hook_views.hook_change, name="hook_change"),
     path("<int:pk>/bookmarks/", mark_views.mark_list, name="mark_list"),
     path("<int:pk>/bookmarks/set/", mark_views.bookmark_set, name="bookmark_set"),
     path("<int:pk>/bookmarks/<str:what>/<int:mark_id>/", mark_views.mark_open, name="mark_open"),

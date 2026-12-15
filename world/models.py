@@ -85,6 +85,9 @@ class Settlement(models.Model):
     # Who lives and works in which building of the map: {"fingerprint",
     # "lots": {lot index: {"b": business id, "h": [household numbers]}}}.
     homes_data = models.JSONField(default=dict, blank=True)
+    # How often plot hooks were drawn since the people were generated
+    # (world/hooks.py); 0: not yet.
+    hook_draws = models.PositiveIntegerField(default=0)
 
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
@@ -749,6 +752,7 @@ class MarkKind(models.TextChoices):
     DISTRICT = "district", _("District")
     BUILDING = "building", _("Building")
     PLACE = "place", _("Place")
+    HOOK = "hook", _("Hook")
 
 
 class Mark(models.Model):
@@ -788,6 +792,56 @@ class Note(Mark):
 
 
 MARKERS_MOST = 500  # on one map
+
+
+class Hook(models.Model):
+    """A plot hook (engine/hooks.py, world/hooks.py). The texts hold tokens
+    for the names of its HookLinks ("[[culprit|given]]")."""
+
+    settlement = models.ForeignKey(Settlement, on_delete=models.CASCADE, related_name="hooks")
+    number = models.PositiveIntegerField()
+    draw = models.PositiveIntegerField(default=0)  # which draw it comes from (Settlement.hook_draws)
+    kind = models.CharField(max_length=40)  # engine/hook_wording.py KINDS
+    title = models.CharField(max_length=200)
+    situation = models.TextField()
+    truth = models.TextField()
+    clue = models.TextField(blank=True)
+    stakes = models.TextField(blank=True)
+    # [{"text", "verdict": true, half or false, "where": how it is heard,
+    # "place": the role of the business or "", "dc"}]
+    rumours = models.JSONField(default=list, blank=True)
+    # The owner has played it: it stays when others are drawn.
+    used = models.BooleanField(default=False)
+
+    class Meta:
+        ordering = ["number"]
+        constraints = [models.UniqueConstraint(fields=["settlement", "number"], name="unique_hook_number")]
+
+    def __str__(self):
+        return f"{self.settlement}: {self.title}"
+
+
+class HookLink(models.Model):
+    """Someone or something a hook names. key, label, trace and lost are as
+    for a bookmark (world/marks.py), which keeps them up to date."""
+
+    hook = models.ForeignKey(Hook, on_delete=models.CASCADE, related_name="links")
+    settlement = models.ForeignKey(Settlement, on_delete=models.CASCADE, related_name="+")
+    role = models.CharField(max_length=20)  # "seeker", "culprit", "shop", "rumour0", ...
+    kind = models.CharField(max_length=10, choices=MarkKind.choices)
+    key = models.CharField(max_length=120)
+    label = models.CharField(max_length=200, blank=True)
+    short = models.CharField(max_length=200, blank=True)  # a given name, or a business in a sentence
+    trace = models.CharField(max_length=300, blank=True)
+    lost = models.BooleanField(default=False)
+
+    class Meta:
+        ordering = ["pk"]
+        indexes = [models.Index(fields=["settlement", "kind", "key"], name="hook_link_target")]
+        constraints = [models.UniqueConstraint(fields=["hook", "role"], name="unique_hook_role")]
+
+    def __str__(self):
+        return f"{self.role}: {self.label}"
 
 
 class MapMarker(models.Model):

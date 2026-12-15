@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% load i18n %}
+
+{% block title %}{{ row.hook.title }} | {{ settlement.name }} | Settlement Simulator{% endblock %}
+
+{% block content %}
+  <p><a href="{% url 'world:hook_list' settlement.pk %}">&larr; {% trans "Hooks and rumours" %}</a></p>
+  <h1>{{ row.hook.title }}</h1>
+  <p class="muted">{{ row.group }}: {{ row.label }}{% if row.hook.used %} &middot; {% trans "played" %}{% endif %}</p>
+  {% include "world/_marks.html" %}
+  <article class="hook">{% include "world/_hook.html" with open=True %}</article>
+  {% include "world/_hook_buttons.html" %}
+{% endblock %}

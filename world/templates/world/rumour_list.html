@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% load i18n %}
+
+{% block title %}{% trans "Rumours" %} | {{ settlement.name }} | Settlement Simulator{% endblock %}
+
+{% block content %}
+  <p class="no-print"><a href="{% url 'world:hook_list' settlement.pk %}">&larr; {% trans "Hooks and rumours" %}</a></p>
+  <h1>{% blocktrans with name=settlement.name %}What people say in {{ name }}{% endblocktrans %}</h1>
+  <p class="muted no-print">{% trans "For the players: true and false are mixed, and nothing says which is which. Rumours of hooks you have played are left out." %}</p>
+  <p class="no-print"><button type="button" onclick="window.print()">{% trans "Print" %}</button></p>
+  <ul class="rumour-sheet">
+    {% for rumour in rumours %}<li>“{{ rumour.plain }}” <span class="muted">{{ rumour.where }}{% if rumour.place %}, {{ rumour.place.full }}{% endif %}</span></li>
+    {% empty %}<li class="muted">{% trans "No rumours." %}</li>{% endfor %}
+  </ul>
+{% endblock %}

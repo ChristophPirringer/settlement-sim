@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% load i18n %}
+
+{% block title %}{% trans "Hooks and rumours" %} | {{ settlement.name }} | Settlement Simulator{% endblock %}
+
+{% block content %}
+  <p><a href="{% url 'world:settlement_detail' settlement.pk %}">&larr; {{ settlement.name }}</a></p>
+  <h1>{% trans "Hooks and rumours" %}</h1>
+  {% if not settlement.people_fingerprint %}
+    <p class="muted">{% trans "Generate the people first: the hooks are about them." %}</p>
+  {% else %}
+    <p class="muted">{% trans "Made from the people and the situation of this town, and for your eyes only. They stay as they are until you generate the people again. Hooks you have marked as played, bookmarked or written a note on always stay." %}</p>
+    <div class="actions">
+      <a class="button" href="{% url 'world:rumour_list' settlement.pk %}">{% trans "Rumours for the players" %}</a>
+      <form method="post" action="{% url 'world:hook_add' settlement.pk %}" class="inline-form">{% csrf_token %}<button type="submit">{% trans "Add another hook" %}</button></form>
+      <form method="post" action="{% url 'world:hooks_redraw' settlement.pk %}" class="inline-form">{% csrf_token %}<button type="submit">{% trans "Draw others" %}</button></form>
+    </div>
+    {% for row in rows %}{% include "world/_hook_card.html" %}{% empty %}<p>{% trans "No open hooks." %}</p>{% endfor %}
+    {% if used %}
+      <h2>{% trans "Played" %}</h2>
+      {% for row in used %}{% include "world/_hook_card.html" %}{% endfor %}
+    {% endif %}
+  {% endif %}
+{% endblock %}

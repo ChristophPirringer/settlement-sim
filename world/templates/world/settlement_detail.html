@@ -16,6 +16,7 @@
     <a class="button" href="{% url 'world:settlement_edit' settlement.pk %}">{% trans "Edit" %}</a>
     {% if people_count %}<a class="button" href="{% url 'world:role_list' settlement.pk %}">{% trans "Roles" %}</a>{% endif %}
     <a class="button" href="{% url 'world:town_map' settlement.pk %}" data-loading="{% trans 'Drawing the map' %}">{% trans "Map" %}</a>
+    {% if people_count %}<a class="button" href="{% url 'world:hook_list' settlement.pk %}" data-loading="{% trans 'Looking for trouble' %}">{% trans "Hooks and rumours" %}</a>{% endif %}
     <a class="button" href="{% url 'world:mark_list' settlement.pk %}">{% trans "Bookmarks and notes" %}{% if mark_count %} ({{ mark_count }}){% endif %}</a>
     <a class="button" href="{% url 'world:settlement_export' settlement.pk %}">{% trans "Export settlement (ZIP)" %}</a>
     <a class="button button-danger" href="{% url 'world:settlement_delete' settlement.pk %}">{% trans "Delete" %}</a>

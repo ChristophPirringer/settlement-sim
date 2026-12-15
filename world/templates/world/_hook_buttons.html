@@ -1,0 +1,7 @@
+{% load i18n %}
+<form method="post" action="{% url 'world:hook_change' settlement.pk row.hook.number %}" class="inline-form">{% csrf_token %}
+  {% if row.hook.used %}<button type="submit" name="do" value="unused" class="button-small">{% trans "Not played after all" %}</button>
+  {% else %}<button type="submit" name="do" value="used" class="button-small" title="{% trans 'It moves to the end of the list and stays when you draw others' %}">{% trans "Mark as played" %}</button>
+  <button type="submit" name="do" value="replace" class="button-small">{% trans "Replace" %}</button>{% endif %}
+  <button type="submit" name="do" value="remove" class="button-small button-danger">{% trans "Remove" %}</button>
+</form>

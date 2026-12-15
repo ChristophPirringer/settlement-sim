@@ -11,6 +11,27 @@ Versions up to 0.8.0 were put together afterwards from the commit history.
 
 ## Unreleased
 
+## 0.11.0 (2026-12-15)
+
+### Added
+- Hooks and rumours: a new page per settlement with plot hooks made from its
+  own people, businesses, offices and troubles. Each has a situation, what is
+  really going on, someone who knows something, what happens if nobody acts,
+  and two or three rumours (true, half true or false) with the place to hear
+  them and a Gather Information DC. 33 kinds of hooks; how people ask, what
+  they are after and how they react follows their alignment and character.
+- The hooks stay as they are. Replace or remove single ones, add more, draw
+  others, mark them as played, bookmark them or write a note on them. When
+  you generate the people again there are new ones; played, bookmarked and
+  noted hooks stay.
+- "Rumours for the players": the rumours without the truth, to print or read
+  aloud.
+- The pages of people and businesses show which hooks they are involved in.
+- Hooks are part of the settlement's ZIP export.
+
+### Fixed
+- The people list no longer says that households come later.
+
 ## 0.10.0 (2026-12-15)
 
 ### Added

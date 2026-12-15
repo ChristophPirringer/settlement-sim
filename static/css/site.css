@@ -910,6 +910,24 @@ table.leaders .line.muted { font-size: 0.9em; }
 .mark-list { list-style: none; padding: 0; max-width: 46rem; }
 .mark-list li { padding: 0.35rem 0; }
 
+/* Plot hooks (world/hooks.py). */
+.hook { max-width: 52rem; margin: 1.5rem 0; padding: 1rem 1.25rem; border: 1px solid var(--muted); border-radius: 4px; }
+.hook h3 { margin-top: 0; }
+.hook h3 .muted { font-size: 0.85rem; font-weight: normal; }
+.hook h4 { margin: 1rem 0 0.25rem; }
+.hook .mark-line { margin-bottom: 0; }
+.hook .entry-actions a { text-decoration: none; }
+.hook-truth { border-left: 3px solid var(--accent); padding-left: 0.9rem; }
+.hook-truth summary { cursor: pointer; font-weight: bold; }
+.hook-cast { font-size: 0.9rem; }
+.rumours li, .rumour-sheet li { margin: 0.4rem 0; }
+.rumour-sheet { max-width: 46rem; }
+.verdict { font-size: 0.85rem; font-weight: bold; white-space: nowrap; }
+.verdict-true { color: #2f6b2f; }
+.verdict-half { color: #8a5a00; }
+.verdict-false { color: var(--danger); }
+@media print { .no-print { display: none; } }
+
 /* The town map (world/townmap.py, static/js/town_map.js). */
 .map-layout { display: grid; grid-template-columns: minmax(0, 1fr) 20rem; grid-template-rows: auto 1fr; gap: 1.5rem; align-items: start; }
 /* The panel and the legend beside the map; the businesses and the markers under it. */

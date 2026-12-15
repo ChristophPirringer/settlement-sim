@@ -23,6 +23,7 @@ from rules.models import BusinessType, CharacterClass, ClassType, Deity, Domain,
 from .forms import SettlementForm
 from . import jobs
 from .generation import GENERATION_LIMIT, GENERATION_MAX, GenerationError, generate_people, people_status
+from .hooks import involved_in
 from .library import saved_from
 from .marks import business_mark_key, mark_count, page_marks
 from .models import (
@@ -520,6 +521,7 @@ def person_detail(request, pk, number):
         "warnings": sheet_warnings(person),
         "equipment": equipment_summary(person) if person.is_resident else None,
         **page_marks(settlement, MarkKind.PERSON, str(person.number)),
+        "hooks": involved_in(settlement, MarkKind.PERSON, str(person.number)),
         "saving": {"url": reverse("world:person_save", args=[settlement.pk, person.number]),
                    "on": saved_from(settlement, MarkKind.PERSON, str(person.number)).exists()}
         if person.is_resident and sheet else None,
@@ -693,6 +695,7 @@ def business_detail(request, pk, business_id):
         "settlement": settlement, "business": business, "staff": staff, "stock": stock,
         "guild": guild, "guild_office": guild_office,
         **page_marks(settlement, MarkKind.BUSINESS, business_mark_key(business)),
+        "hooks": involved_in(settlement, MarkKind.BUSINESS, business_mark_key(business)),
         "saving": {"url": reverse("world:business_save", args=[settlement.pk, business.pk]),
                    "on": saved_from(settlement, MarkKind.BUSINESS, business_mark_key(business)).exists()},
         "gp_limit": SIZE_GP_LIMIT[community_size(settlement.population)],

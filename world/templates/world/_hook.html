@@ -1,0 +1,18 @@
+{% load i18n %}
+{# One plot hook (world/hooks.py hook_rows). #}
+<p>{{ row.situation }}</p>
+<details class="hook-truth"{% if open %} open{% endif %}>
+  <summary>{% trans "What is really going on" %}</summary>
+  <p>{{ row.truth }}</p>
+  {% if row.clue %}<p><strong>{% trans "Who knows something" %}:</strong> {{ row.clue }}</p>{% endif %}
+  {% if row.stakes %}<p>{{ row.stakes }}</p>{% endif %}
+</details>
+{% if row.rumours %}
+  <h4>{% trans "Rumours" %}</h4>
+  <ul class="rumours">
+    {% for rumour in row.rumours %}
+      <li>“{{ rumour.text }}” <span class="muted">{{ rumour.where }}{% if rumour.place %}, {% if rumour.place.url %}<a href="{{ rumour.place.url }}">{{ rumour.place.full }}</a>{% else %}{{ rumour.place.full }}{% endif %}{% endif %} &middot; {% trans "Gather Information DC" %} {{ rumour.dc }} &middot;</span> <span class="verdict verdict-{{ rumour.verdict }}">{{ rumour.label }}</span></li>
+    {% endfor %}
+  </ul>
+{% endif %}
+<p class="muted hook-cast">{% for what, one in row.cast %}{% if one.url %}<a href="{{ one.url }}">{{ one.full }}</a>{% else %}{{ one.full }}{% endif %} ({{ what }}){% if not forloop.last %} &middot; {% endif %}{% endfor %}</p>
