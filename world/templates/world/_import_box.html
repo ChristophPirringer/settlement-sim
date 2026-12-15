@@ -1,4 +1,4 @@
-{% load i18n %}
+{% load i18n library %}
 {# kind: "people", "businesses" or empty (both). #}
 <details class="import-box">
   <summary>{% if kind == "people" %}{% trans "Import people" %}{% elif kind == "businesses" %}{% trans "Import businesses" %}{% else %}{% trans "Import people or businesses" %}{% endif %}</summary>
@@ -13,4 +13,18 @@
       {% else %}{% trans "A people CSV file or a businesses ZIP file exported from any settlement. They join this settlement with new numbers; family links, workplaces and stock are kept when both ends are in the file. Imported people and businesses count as edited by hand." %}{% endif %}
     </p>
   </form>
+  {% saved_entries request.user kind as saved %}
+  {% if saved %}
+    <form method="post" action="{% url 'world:library_import' %}" data-loading="{% trans 'Importing' %}">
+      {% csrf_token %}
+      <input type="hidden" name="settlement" value="{{ settlement.pk }}">
+      <p class="inline-form"><label for="saved-entry">{% trans "From your account" %}</label>
+        <select name="entry" id="saved-entry" required>
+          <option value="">{% trans "Choose" %}</option>
+          {% for entry in saved %}<option value="{{ entry.pk }}">{{ entry.name }}{% if entry.kind == "person" and entry.detail %}, {{ entry.detail }}{% endif %} ({{ entry.origin }})</option>{% endfor %}
+        </select>
+        <button type="submit">{% trans "Add" %}</button>
+        <a href="{% url 'world:library' %}">{% trans "All saved people and businesses" %}</a></p>
+    </form>
+  {% endif %}
 </details>

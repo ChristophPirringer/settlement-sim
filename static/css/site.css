@@ -615,16 +615,18 @@ tfoot td {
   vertical-align: middle;
 }
 
-.entry-actions a {
+.entry-actions button { padding: 0; border: 0; background: none; cursor: pointer; }
+
+.entry-actions a, .entry-actions button {
   display: inline-flex;
   color: var(--muted);
 }
 
-.entry-actions a:hover {
+.entry-actions a:hover, .entry-actions button:hover {
   color: var(--accent);
 }
 
-.entry-actions a.danger:hover {
+.entry-actions a.danger:hover, .entry-actions button.danger:hover {
   color: var(--danger);
 }
 
@@ -885,9 +887,38 @@ table.leaders .line.muted { font-size: 0.9em; }
 /* A small form inside a fact list (move a household). */
 .inline-form { display: inline-flex; gap: 0.5rem; align-items: center; flex-wrap: wrap; margin: 0; }
 
+/* The menu under the user's name in the top bar. */
+.user-menu { position: relative; }
+.user-menu summary { cursor: pointer; list-style: none; color: var(--accent); }
+.user-menu summary::-webkit-details-marker { display: none; }
+.user-menu-items { position: absolute; right: 0; top: 100%; z-index: 10; margin-top: 0.4rem; padding: 0.6rem 1rem; border: 1px solid var(--accent); border-radius: 4px; background: var(--bg); white-space: nowrap; }
+.user-menu-items a { display: block; padding: 0.2rem 0; }
+.plain-label { font-weight: normal; cursor: pointer; }
+
+/* Bookmarks and notes (world/marks.py). */
+.button-small { padding: 0.2rem 0.65rem; font-size: 0.9rem; }
+.mark-line { display: flex; flex-wrap: wrap; gap: 0.5rem 1rem; align-items: center; margin: 0 0 0.75rem; }
+.note { max-width: 46rem; margin-bottom: 1rem; }
+.note summary { display: inline-block; cursor: pointer; border-radius: 4px; background: var(--accent); color: var(--bg); }
+.note form { margin-top: 0.75rem; }
+.note-text { overflow-wrap: anywhere; border-left: 3px solid var(--accent); padding-left: 0.75rem; }
+.note-row { display: flex; align-items: flex-start; }
+/* The date and the icons beside it are centred in lines of the same height. */
+.note-text time { display: block; font-size: 0.85rem; line-height: 1.5rem; }
+.note-row .entry-actions { height: 1.5rem; align-items: center; }
+.note-text p { margin: 0.35rem 0; }
+.mark-list { list-style: none; padding: 0; max-width: 46rem; }
+.mark-list li { padding: 0.35rem 0; }
+
 /* The town map (world/townmap.py, static/js/town_map.js). */
-.map-layout { display: grid; grid-template-columns: minmax(0, 1fr) 20rem; gap: 1.5rem; align-items: start; }
-@media (max-width: 60rem) { .map-layout { grid-template-columns: 1fr; } }
+.map-layout { display: grid; grid-template-columns: minmax(0, 1fr) 20rem; grid-template-rows: auto 1fr; gap: 1.5rem; align-items: start; }
+/* The panel and the legend beside the map; the businesses and the markers under it. */
+.map-side { grid-column: 2; grid-row: 1 / span 2; }
+.map-below { grid-column: 1; grid-row: 2; min-width: 0; }
+@media (max-width: 60rem) {
+  .map-layout { grid-template-columns: minmax(0, 1fr); grid-template-rows: none; }
+  .map-side, .map-below { grid-column: 1; grid-row: auto; }
+}
 .map-frame { position: relative; border: 1px solid #c9b99a; background: #dfe3c3; }
 .town-map { display: block; width: 100%; height: auto; aspect-ratio: 1; cursor: grab; touch-action: none; }
 .town-map:active { cursor: grabbing; }
@@ -911,7 +942,30 @@ table.leaders .line.muted { font-size: 0.9em; }
 .map-gate { fill: #efe6d2; stroke: #4a3b2c; stroke-width: 0.5; }
 .map-label { text-anchor: middle; dominant-baseline: middle; font-family: Georgia, serif; fill: #2b2118;
   stroke: #f7f0e1; stroke-width: 0.25em; paint-order: stroke; stroke-linejoin: round; pointer-events: none; }
-.map-icon { pointer-events: none; opacity: 0.85; }
+.map-icon { pointer-events: none; opacity: 0.85; fill: #4a3b2c; }
+/* Symbols of the businesses, and the owner's markers in another colour. */
+.map-symbol, .map-marker { cursor: pointer; }
+.map-symbol circle { fill: #fbf7ee; stroke: #4a3b2c; stroke-width: 1; }
+.map-symbol use { fill: #4a3b2c; }
+.map-marker circle { fill: #8c2f1b; stroke: #fff; stroke-width: 1.5; }
+.map-marker use { fill: #fff; }
+.map-symbol:hover circle { stroke: #7a2e12; stroke-width: 2; }
+.town-map.is-placing, .town-map.is-placing * { cursor: crosshair; }
+.map-list-tools { display: flex; flex-wrap: wrap; gap: 0.4rem 0.75rem; align-items: center; margin: 0.3rem 0; }
+.map-symbol-rows { columns: 14rem; column-gap: 1.5rem; }
+.map-symbol-rows li { break-inside: avoid; }
+.map-long-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr)); gap: 0 1.5rem;
+  max-height: 21rem; overflow-y: auto; }
+.map-below .map-legend li { margin: 0; padding: 0.1rem 0; }
+.map-below h2 { margin-top: 0; }
+.map-long-list .map-list-tools { flex: none; flex-wrap: nowrap; margin: 0; }
+.map-only { padding: 0; border: 0; background: none; color: inherit; text-align: left; overflow-wrap: anywhere; }
+.map-only:hover { text-decoration: underline; opacity: 1; }
+#map-marker-list .legend-icon { fill: #8c2f1b; }
+#map-symbol-list li.is-waiting .legend-icon, #map-symbol-list li.is-waiting .map-only { opacity: 0.5; }
+.map-marker-form input[type="text"], .map-marker-form textarea { width: 100%; box-sizing: border-box; font-weight: normal; }
+.map-list-tools label { font-weight: normal; }
+.map-list-tools [hidden] { display: none; }
 .map-label.is-hidden, .map-icon.is-hidden { display: none; }
 .map-side { display: flex; flex-direction: column; gap: 1rem; }
 .map-panel { position: relative; border: 1px solid #c9b99a; padding: 0.75rem 1rem; background: #fbf7ee; }
@@ -926,7 +980,16 @@ table.leaders .line.muted { font-size: 0.9em; }
 .swatch { display: inline-block; width: 1rem; height: 1rem; border: 1px solid #8f7f66; flex: none; }
 .swatch-water { background: #a9c7d8; }
 .swatch-farm { background: #dfe3c3; }
-.legend-icon { width: 1rem; height: 1rem; }
+.legend-icon { width: 1rem; height: 1rem; flex: none; fill: #4a3b2c; vertical-align: -0.15em; }
+/* Choosing a symbol: the rules editor and the map's markers. */
+.symbol-picker { display: flex; flex-wrap: wrap; gap: 0.3rem; }
+.symbol-picker label { position: relative; display: inline-flex; align-items: center; justify-content: center;
+  min-width: 2.2rem; height: 2.2rem; padding: 0 0.4rem; border: 1px solid var(--muted); border-radius: 4px;
+  cursor: pointer; font-weight: normal; }
+.symbol-picker label:has(:checked) { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent); }
+.symbol-picker label:has(:focus-visible) { outline: 2px solid var(--accent); outline-offset: 2px; }
+.symbol-picker input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.symbol-picker .legend-icon { width: 1.4rem; height: 1.4rem; }
 .key { display: inline-block; width: 1.5rem; height: 0; flex: none; border-top: 3px solid #6b5b49; }
 .key-wall { border-top: 4px solid #4a3b2c; }
 .key-gate { width: 0.7rem; height: 0.7rem; border: 2px solid #4a3b2c; border-radius: 50%; background: #efe6d2; margin: 0 0.4rem; }

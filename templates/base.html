@@ -12,6 +12,11 @@
     {# Before the page is drawn: open or close the side menu as last time #}
     {# (static/js/side_nav.js), so it does not jump after loading. #}
     <script>
+      // The server shows times in this time zone (core/middleware.py).
+      try {
+        document.cookie = 'timezone=' + Intl.DateTimeFormat().resolvedOptions().timeZone +
+          '; path=/; max-age=31536000; SameSite=Lax';
+      } catch (e) {}
       (function () {
         var state = null;
         try { state = localStorage.getItem('sideNav'); } catch (e) {}
@@ -44,7 +49,13 @@
     <nav class="nav-user" aria-label="{% trans 'Account' %}">
       {# user is available in every template automatically (a "context processor") #}
       {% if user.is_authenticated %}
-        <span class="user-name">{{ user.username }}</span>
+        <details class="user-menu">
+          <summary><span class="user-name">{{ user.username }}</span> &#9662;</summary>
+          <div class="user-menu-items">
+            <a href="{% url 'world:all_marks' %}">{% trans "My bookmarks and notes" %}</a>
+            <a href="{% url 'world:library' %}">{% trans "My saved people and businesses" %}</a>
+          </div>
+        </details>
         {# Staff (moderators and superadmins) get a shortcut to the admin site. #}
         {% if user.is_staff %}<a href="{% url 'admin:index' %}" target="_blank" rel="noopener">{% trans "Admin" %}</a>{% endif %}
         <a href="{% url 'account_logout' %}">{% trans "Log out" %}</a>

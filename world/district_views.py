@@ -14,14 +14,18 @@ from django.urls import reverse
 from django.views.decorators.http import require_POST
 from django.utils.translation import gettext as _
 
+from rules.editor import SymbolPicker
+from rules.map_symbols import SYMBOLS, symbol_choices
 from rules.models import BusinessType, DistrictType
 
 from .districts import ensure_districts, recount
-from .models import District, Person, Presence, Settlement
+from .map_symbols import business_symbols, marker_rows
+from .marks import is_bookmarked, page_marks
+from .models import District, MarkKind, Person, Presence, Settlement
 from .sheet_forms import DistrictForm, MoveHouseholdForm
 from .townmap import (
     building_info, building_titles, district_info, district_rows, ensure_homes, ensure_map, legend, open_places,
-    render_svg, seat_rows, street_lookup,
+    place_kinds, render_svg, seat_rows, street_lookup,
 )
 
 DISTRICTS_PER_PAGE = 100
@@ -116,6 +120,7 @@ def district_detail(request, pk, number):
         "share": round(100 * district.adults / settlement.population, 1),
         "trades": trades, "streets": district.streets.select_related("business_type").order_by("-count", "name"),
         "has_people": settlement.people.exists(),
+        **page_marks(settlement, MarkKind.DISTRICT, str(district.number)),
     })
 
 
@@ -177,15 +182,19 @@ def town_map(request, pk):
     homes = ensure_homes(settlement, data)
     districts = district_rows(settlement)
     places = open_places(settlement, data, districts)
-    kinds = {"square": _("Square"), "market": _("Market square"), "green": _("Green"), "park": _("Park"),
-             "garden": _("Gardens and orchards"), "main": _("Main market square")}
+    kinds = place_kinds()
+    marked = set(settlement.bookmarks.filter(kind=MarkKind.PLACE, lost=False).values_list("key", flat=True))
+    symbols = business_symbols(settlement, data, homes)
     return render(request, "world/town_map.html", {
-        "settlement": settlement,
+        "settlement": settlement, "symbols": symbols, "markers": marker_rows(settlement),
+        "marker_form": SymbolPicker(choices=symbol_choices()).render("symbol", "pin"),
+        "symbol_paths": {key: path for key, (_name, path) in SYMBOLS.items()},
         "svg": render_svg(data, districts, street_lookup(settlement), homes, building_titles(settlement, homes),
                           settlement.seed, places),
         "places": [{"name": place["name"], "kind": kinds[place["kind"]], "text": place["text"],
+                    "mark": {"kind": MarkKind.PLACE.value, "key": str(index), "on": str(index) in marked},
                     "landmarks": [landmark["name"][:1].upper() + landmark["name"][1:]
-                                  for landmark in place["landmarks"]]} for place in places],
+                                  for landmark in place["landmarks"]]} for index, place in enumerate(places)],
         "buildings": bool(data.get("lots")), "homes": bool(homes),
         "building_url": reverse("world:map_building", args=[settlement.pk, 0])[:-2],
         "info": district_info(settlement, districts),
@@ -201,7 +210,15 @@ def town_map(request, pk):
                   "people": _("List the residents"), "more": _("more"), "district": _("District"),
                   "owner": _("Owner"), "staff": _("Staff"), "street": _("Street"),
                   "household": _("Household"), "nobody": _("Nobody lives or works here."),
-                  "building": _("Building"), "landmarks": _("Landmarks")},
+                  "building": _("Building"), "landmarks": _("Landmarks"),
+                  "bookmark": _("Bookmark"), "unbookmark": _("Remove bookmark"),
+                  "stale": _("The map has changed since this marker was "
+                  "placed: check that it still stands where it should."),
+                  "edit": _("Edit"), "move": _("Move"), "delete": _("Delete"), "really": _("Yes, delete it"), "cancel": _("Cancel"),
+                  "new_marker": _("New marker"), "edit_marker": _("Edit the marker"),
+                  "pick_spot": _("Click the spot on the map. Esc cancels."),
+                  "marker_failed": _("The marker could not be saved. Reload the page and try again."),
+                  "bookmark_failed": _("The bookmark could not be saved. Reload the page and try again.")},
     })
 
 
@@ -213,4 +230,6 @@ def map_building(request, pk, index):
     if not 0 <= index < len(lots):
         raise Http404("No such building.")
     homes = ensure_homes(settlement, settlement.map_data)
-    return JsonResponse(building_info(settlement, homes.get(index), lots[index], index, has_homes=bool(homes)))
+    info = building_info(settlement, homes.get(index), lots[index], index, has_homes=bool(homes))
+    info["mark"]["on"] = is_bookmarked(settlement, info["mark"]["kind"], info["mark"]["key"])
+    return JsonResponse(info)

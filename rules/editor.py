@@ -17,6 +17,7 @@ from engine.effects import describe_effect
 
 from .editor_help import example_for, help_for
 
+from .map_symbols import symbol_choices
 from .models import (
     BusinessType,
     BusinessWeightRule,
@@ -135,6 +136,12 @@ class Checklist(forms.CheckboxSelectMultiple):
         return context
 
 
+class SymbolPicker(forms.RadioSelect):
+    """The map's symbols to choose from, drawn."""
+
+    template_name = "rules/editor/widgets/symbols.html"
+
+
 def _short(text, words=18):
     return Truncator(strip_tags(text or "")).words(words)
 
@@ -184,6 +191,8 @@ class EntryForm(forms.ModelForm):
                 example = example_for(self._meta.model, name, self.instance if self.instance.pk else None)
             if rows or example:
                 self.formats[name] = {"rows": rows, "example": example}
+            if name == "symbol":
+                field.widget = SymbolPicker(choices=[("", _("none")), *symbol_choices()])
             if name in CHECKLISTS and model_field.many_to_many:
                 describe, kind = CHECKLISTS[name]
                 field.widget = Checklist(describe=describe, add_kind=kind, choices=field.choices)

@@ -14,8 +14,13 @@ from a seed: the same inputs always give the same town.
 - **Economy**: businesses and holy sites with owners and staff, the goods they
   sell and their prices, local resources and needs, and guilds.
 - **Town map**: districts, streets, walls, water, blocks and buildings,
-  gardens, open places and landmarks, seats of power; click anything for a
-  description; download as PNG or PDF with its legend.
+  gardens, open places and landmarks, seats of power, symbols for businesses,
+  your own markers; click anything for a description; download as PNG or PDF
+  with its legend.
+- **Bookmarks and notes**: mark people, businesses, districts and places on the
+  map and write notes on people and businesses; both stay when the people are generated again.
+- **Saved people and businesses**: keep them in your account and add them to
+  any of your settlements.
 - **Government**: settlement roles and offices from village to metropolis,
   the garrison and guards.
 - **Terrain and character**: climate, terrain, water and conditions (port,

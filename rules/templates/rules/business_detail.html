@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% load i18n %}
+{% load i18n map_symbols %}
 
 {% block title %}{{ business_type.name }} | Settlement Simulator{% endblock %}
 
@@ -36,6 +36,7 @@
     <dt>{% trans "Trade group" %}</dt>
     <dd>{{ business_type.get_trade_group_display }}{% if business_type.nuisance %} <span class="muted">({% trans "a nuisance trade: kept to the outer districts and downstream" %})</span>{% endif %}
       &middot; <a href="{% url 'rules:district_type_list' %}">{% trans "District types" %}</a></dd>
+    {% if business_type.symbol %}<dt>{% trans "Map symbol" %}</dt><dd>{% map_symbol business_type.symbol %} {{ business_type.get_symbol_display }}</dd>{% endif %}
     <dt>{% trans "Streets" %}</dt>
     <dd>{% if business_type.street %}{% blocktrans with word=business_type.street %}Where a few of them cluster in a district they line a street of their own: {{ word }} Street, {{ word }} Lane ...{% endblocktrans %}{% else %}<span class="muted">{% trans "never a street of their own" %}</span>{% endif %}</dd>
   </dl>

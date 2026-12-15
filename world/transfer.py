@@ -14,6 +14,11 @@ Files
   slug of the SRD item it came from (if any).
 - settlement.csv: one row: name, population, seed, terrain tags, sliders,
   dominant races and the generation fingerprint.
+- marks.csv (settlement ZIP only, optional): the owner's bookmarks and notes
+  (world/marks.py): what ("bookmark" or "note"), kind, key, label, trace,
+  lost, text, created (optional: the day and time).
+- markers.csv (settlement ZIP only, optional): the owner's markers on the
+  town map: name, symbol, text, x, y, map (which map they were placed on).
 - roles.csv (settlement ZIP only): one row per seat of a settlement role:
   role slug, seat, holder and predecessor (person keys), vacancy.
 
@@ -34,18 +39,26 @@ asks first).
 import csv
 import io
 import json
+import math
 import zipfile
+from datetime import UTC
 
 from django.db import transaction
 from django.db.models import Max
+from django.utils import timezone
+from django.utils.dateparse import parse_datetime
 from django.utils.translation import gettext as _
 
+from rules.map_symbols import SYMBOLS
 from rules.models import (
     BusinessType, CharacterClass, Deity, Guild, Item, PersonalityType, Profession, Race, Resource, Role,
 )
 
+from .marks import (
+    LABEL_LENGTH, NOTE_KINDS, TRACE_LENGTH, bring_up_to_date, refresh as refresh_marks, settle as settle_marks,
+)
 from .models import (
-    AgeGroup, Business, MaritalStatus, Office, Person, Presence, Relationship, Settlement, Sex, StockEntry,
+    MARKERS_MOST, NOTE_LENGTH, AgeGroup, Bookmark, Business, MapMarker, MaritalStatus, MarkKind, Note, Office, Person, Presence, Relationship, Settlement, Sex, StockEntry,
     Vacancy,
 )
 
@@ -75,6 +88,9 @@ BUSINESS_PLACE = ["district", "street"]
 PEOPLE_PLACE = ["district", "household"]
 ROLE_COLUMNS = ["role", "seat", "holder", "vacancy", "predecessor"]
 ROLE_OPTIONAL = ["guild"]
+MARK_COLUMNS = ["what", "kind", "key", "label", "trace", "lost", "text"]
+MARK_OPTIONAL = ["created"]
+MARKER_COLUMNS = ["name", "symbol", "text", "x", "y", "map"]
 STOCK_COLUMNS = ["business", "name", "description", "tier", "kind", "unit", "price_cp", "quantity",
                  "skill", "dc", "masterwork", "item"]
 SETTLEMENT_COLUMNS = ["name", "population", "seed", "tags", "parameters", "dominant_races",
@@ -211,6 +227,10 @@ def settlement_zip(settlement):
         "layout_options": json.dumps(settlement.layout_options or {}, ensure_ascii=False),
     }
     businesses = list(settlement.businesses.select_related("business_type", "deity", "owner"))
+    # Names changed by hand since a mark was made belong in the file too.
+    refresh_marks(settlement, [MarkKind.PERSON, MarkKind.BUSINESS])
+    marks = [("bookmark", mark) for mark in settlement.bookmarks.all()] + [
+        ("note", mark) for mark in settlement.notes.all()]
     return _zip({
         "settlement.csv": _csv(SETTLEMENT_COLUMNS + SETTLEMENT_OPTIONAL, [row]),
         "people.csv": people_csv(Person.records.filter(settlement=settlement)),
@@ -223,6 +243,14 @@ def settlement_zip(settlement):
             "predecessor": office.predecessor.number if office.predecessor else "",
             "guild": office.guild.slug if office.guild_id else "",
         } for office in settlement.offices.select_related("role", "holder", "predecessor", "guild")]),
+        "marks.csv": _csv(MARK_COLUMNS + MARK_OPTIONAL, [{
+            "what": what, "kind": mark.kind, "key": mark.key, "label": mark.label, "trace": mark.trace,
+            "lost": int(mark.lost), "text": mark.text if what == "note" else "",
+            "created": mark.created_at.isoformat(),
+        } for what, mark in marks]),
+        "markers.csv": _csv(MARKER_COLUMNS, [{
+            "name": marker.name, "symbol": marker.symbol, "text": marker.text, "x": marker.x, "y": marker.y,
+            "map": marker.map_fingerprint} for marker in settlement.map_markers.all()]),
     })
 
 
@@ -265,6 +293,10 @@ def read_upload(upload):
                 content["stock"] = _read_csv(archive.read("stock.csv"), STOCK_COLUMNS, "stock.csv")
             if "roles.csv" in names:
                 content["roles"] = _read_csv(archive.read("roles.csv"), ROLE_COLUMNS, "roles.csv")
+            if "marks.csv" in names:
+                content["marks"] = _read_csv(archive.read("marks.csv"), MARK_COLUMNS, "marks.csv")
+            if "markers.csv" in names:
+                content["markers"] = _read_csv(archive.read("markers.csv"), MARKER_COLUMNS, "markers.csv")
             if "settlement.csv" in names:
                 rows = _read_csv(archive.read("settlement.csv"), SETTLEMENT_COLUMNS, "settlement.csv")
                 if len(rows) != 1:
@@ -473,7 +505,8 @@ def import_into(settlement, content, lookup=None):
         warnings.append(_("%(count)s family links to people outside the file were left out.")
                         % {"count": dropped})
     return {"people": len(created), "businesses": len(businesses), "warnings": warnings,
-            "created": created}
+            "created": created,
+            "business_keys": {key: business_key(business) for key, (business, _owner) in businesses.items()}}
 
 
 @transaction.atomic
@@ -495,7 +528,7 @@ def import_settlement(owner, content):
     settlement.dominant_races.set(races)
     settlement.chosen_resources.set(Resource.objects.filter(slug__in=(row.get("resources") or "").split()))
     report = import_into(settlement, content, lookup)
-    created = report.pop("created")
+    created, business_keys = report.pop("created"), report.pop("business_keys")
     roles = {role.slug: role for role in Role.objects.all()}
     guilds = {guild.slug: guild for guild in Guild.objects.all()}
     vacancies = set(Vacancy.values)
@@ -519,7 +552,65 @@ def import_settlement(owner, content):
     # A whole settlement comes as it was: not marked as edited by hand.
     Person.records.filter(settlement=settlement).update(edited=False)
     settlement.businesses.update(edited=False)
+    _import_marks(settlement, content.get("marks") or [], created, business_keys)
+    _import_markers(settlement, content.get("markers") or [])
     return settlement, report
+
+
+def _import_markers(settlement, rows):
+    markers = []
+    for row in rows[:MARKERS_MOST]:
+        try:
+            x, y = float(row["x"]), float(row["y"])
+        except (TypeError, ValueError):
+            continue
+        if not row["name"] or not math.hypot(x, y) < 10000:  # also leaves out "nan"
+            continue
+        markers.append(MapMarker(
+            settlement=settlement, name=row["name"][:100], x=x, y=y, text=(row["text"] or "")[:5000],
+            symbol=_choice(row["symbol"], SYMBOLS, "pin"), map_fingerprint=(row["map"] or "")[:64]))
+    MapMarker.objects.bulk_create(markers)
+
+
+def _moment(text):
+    """A day and time from a file, None if it is not one."""
+    try:
+        moment = parse_datetime(text or "")
+        return timezone.make_aware(moment, UTC) if moment and timezone.is_naive(moment) else moment
+    except (ValueError, OverflowError):
+        return None
+
+
+def _import_marks(settlement, rows, created, business_keys):
+    """The bookmarks and notes of a settlement ZIP. People and businesses may
+    have new numbers here. settle() then checks every mark against what is
+    really there: what does not fit is listed as "no longer found"."""
+    taken, marks = set(), {Bookmark: [], Note: []}
+    new_keys = {MarkKind.PERSON: {key: str(person.number) for key, person in created.items()},
+                MarkKind.BUSINESS: business_keys}
+    for row in rows:
+        model = {"bookmark": Bookmark, "note": Note}.get(row["what"])
+        kind, key, text = row["kind"], row["key"] or "", (row["text"] or "")[:NOTE_LENGTH]
+        if model is None or kind not in MarkKind.values or (model is Note and (
+                not text or kind not in NOTE_KINDS)):
+            continue
+        lost = row["lost"] == "1" or (kind in new_keys and key not in new_keys[kind])
+        if not lost:
+            key = new_keys[kind][key] if kind in new_keys else key
+            if (model, kind, key) in taken:
+                continue
+            taken.add((model, kind, key))
+        mark = model(settlement=settlement, kind=kind, key=key[:120], label=(row["label"] or "")[:LABEL_LENGTH],
+                     trace=(row["trace"] or "")[:TRACE_LENGTH], lost=lost)
+        if model is Note:
+            mark.text = text
+        mark.created_at = _moment(row.get("created")) or mark.created_at
+        marks[model].append(mark)
+    # The districts and the map must be there before the marks are checked.
+    bring_up_to_date(settlement, {mark.kind for new in marks.values() for mark in new})
+    for model, new in marks.items():
+        model.objects.bulk_create(new, batch_size=1000)
+    settle_marks(settlement, MarkKind.values)
 
 
 def _layout_options(text):

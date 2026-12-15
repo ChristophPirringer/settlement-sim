@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% load i18n static %}
+{% load i18n map_symbols versioned %}
 
 {% block title %}{% trans "Map" %} | {{ settlement.name }} | Settlement Simulator{% endblock %}
 {% block container_class %} container-wide{% endblock %}
@@ -16,7 +16,7 @@
   </p>
 
   <div class="map-layout">
-    <div class="map-frame" data-building-url="{{ building_url }}">
+    <div class="map-frame" data-building-url="{{ building_url }}" data-business-url="{% url 'world:map_business' settlement.pk 0 %}" data-marker-url="{% url 'world:marker_save' settlement.pk %}" data-bookmark-url="{% url 'world:bookmark_set' settlement.pk %}" data-csrf="{{ csrf_token }}">
       <div class="map-tools">
         <button type="button" data-zoom="in" title="{% trans 'Zoom in' %}">+</button>
         <button type="button" data-zoom="out" title="{% trans 'Zoom out' %}">&minus;</button>
@@ -48,7 +48,7 @@
         {% if legend %}
           <ul>
             {% for row in legend %}
-              <li><span class="swatch" style="background: {{ row.colour }}"></span>{{ row.name }}{% if row.count > 1 %} <span class="muted">({{ row.count }})</span>{% endif %}{% if row.icon %} <svg class="legend-icon" viewBox="0 0 10 10" aria-hidden="true"><use href="#icon-{{ row.icon }}"/></svg>{% endif %}</li>
+              <li><span class="swatch" style="background: {{ row.colour }}"></span>{{ row.name }}{% if row.count > 1 %} <span class="muted">({{ row.count }})</span>{% endif %}{% if row.icon %} {% map_symbol row.icon %}{% endif %}</li>
             {% endfor %}
           </ul>
         {% endif %}
@@ -79,14 +79,59 @@
         {% elif buildings %}
           <p class="muted">{% trans "Click a building for a description; generate the people to see who lives and works in it." %}</p>
         {% else %}
-          <p class="muted">{% trans "A city this large is drawn in blocks; single buildings are drawn for settlements whose people can be generated." %}</p>
+          <p class="muted">{% trans "A city this large is drawn in blocks, not single buildings; a business's symbol shows its district and street, not its exact house." %}</p>
         {% endif %}
       </section>
     </aside>
+
+    <div class="map-below">
+      {% if symbols.kinds %}
+        {# One line per symbol, however many businesses have it. #}
+        <section class="map-legend" id="map-symbol-list">
+          <h2>{% trans "Businesses and holy sites" %}</h2>
+          <p class="map-list-tools" data-screen>
+            <button type="button" class="button-small" data-symbols="all">{% trans "Show all" %}</button>
+            <button type="button" class="button-small" data-symbols="none">{% trans "Hide all" %}</button>
+          </p>
+          <p class="muted" data-screen>{% trans "From afar the map shows the rarer ones; those in grey appear as you zoom in. Untick what you do not need, or click a name to see only that." %}</p>
+          <ul class="map-symbol-rows">
+            {% for kind in symbols.kinds %}
+              <li data-kind="{{ forloop.counter0 }}" title="{{ kind.detail }}"><input type="checkbox" checked aria-label="{{ kind.label }}">{% map_symbol kind.key %}<button type="button" class="map-only">{{ kind.label }}</button> <span class="muted">({{ kind.count }})</span></li>
+            {% endfor %}
+          </ul>
+        </section>
+      {% endif %}
+
+      {# The owner's own markers: the script fills the list. #}
+      <section class="map-legend map-marker-list" id="map-marker-list">
+        <h2>{% trans "Your markers" %}</h2>
+        <p class="map-list-tools" data-screen>
+          <button type="button" class="button-small" data-marker-add>+ {% trans "Add a marker" %}</button>
+          <label data-marker-toggle hidden><input type="checkbox" checked> {% trans "Show on the map" %}</label>
+        </p>
+        <ul class="map-long-list"></ul>
+        <p class="errorlist" data-screen hidden></p>
+      </section>
+    </div>
   </div>
 
   {{ info|json_script:"map-info" }}
   {{ texts|json_script:"map-texts" }}
   {{ places|json_script:"map-places" }}
-  <script src="{% static 'js/town_map.js' %}"></script>
+  {{ symbols|json_script:"map-symbol-data" }}
+  {{ symbol_paths|json_script:"map-symbol-paths" }}
+  {{ markers|json_script:"map-marker-data" }}
+  <template id="map-marker-actions">
+    <span class="entry-actions"><button type="button" data-edit title="{% trans 'Edit the marker' %}" aria-label="{% trans 'Edit the marker' %}"><svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true"><path d="M11.5 1.5l3 3L5 14H2v-3z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg></button><button type="button" data-delete class="danger" title="{% trans 'Delete the marker' %}" aria-label="{% trans 'Delete the marker' %}"><svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true"><path d="M2.5 4h11M6 4V2.5h4V4M4 4l.8 10h6.4L12 4M6.8 6.5v5M9.2 6.5v5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"/></svg></button></span>
+  </template>
+  <template id="map-marker-form">
+    <form class="map-marker-form">
+      <p><label>{% trans "Name" %}<br><input type="text" name="name" maxlength="100" required></label></p>
+      {{ marker_form }}
+      <p><label>{% trans "Description" %}<br><textarea name="text" rows="4" maxlength="5000"></textarea></label></p>
+      <p class="errorlist" hidden></p>
+      <p class="actions"><button type="submit" class="button-small">{% trans "Save" %}</button> <button type="button" class="button-small" data-cancel>{% trans "Cancel" %}</button></p>
+    </form>
+  </template>
+  <script src="{% versioned_static 'js/town_map.js' %}"></script>
 {% endblock %}

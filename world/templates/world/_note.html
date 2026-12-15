@@ -1,0 +1,9 @@
+{% load i18n %}
+{# One note with its date and its edit and delete icons; back: "list" or "all" when shown in a list. #}
+<div class="note-row">
+  <div class="note-text">
+    <time class="muted" datetime="{{ note.created_at|date:'c' }}">{{ note.created_at|date:"d M Y, H:i" }}</time>
+    {{ note.text|linebreaks }}
+  </div>
+  <span class="entry-actions"><a href="{% url 'world:note_edit' note.settlement_id note.pk %}{% if back %}?back={{ back }}{% endif %}" title="{% trans 'Edit the note' %}" aria-label="{% trans 'Edit the note' %}"><svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true"><path d="M11.5 1.5l3 3L5 14H2v-3z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg></a><a href="{% url 'world:note_delete' note.settlement_id note.pk %}{% if back %}?back={{ back }}{% endif %}" class="danger" title="{% trans 'Delete the note' %}" aria-label="{% trans 'Delete the note' %}"><svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true"><path d="M2.5 4h11M6 4V2.5h4V4M4 4l.8 10h6.4L12 4M6.8 6.5v5M9.2 6.5v5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"/></svg></a></span>
+</div>

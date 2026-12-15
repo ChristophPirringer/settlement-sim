@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% load i18n %}
+
+{% block title %}{% trans "My saved people and businesses" %} | Settlement Simulator{% endblock %}
+
+{% block content %}
+  <h1>{% trans "My saved people and businesses" %}</h1>
+  {% if sections %}
+    <p class="muted">{% trans "Copies kept in your account, whatever happens to the settlements they came from. Tick those you want, choose a settlement and add them: they join it with new numbers, businesses with their owner, staff and stock. Generate a new settlement's people first; generating again replaces everyone in it." %}</p>
+    <form method="post" action="{% url 'world:library_import' %}" data-loading="{% trans 'Importing' %}">
+      {% csrf_token %}
+      {% for title, entries in sections %}
+        <h2>{{ title }}</h2>
+        <table>
+          <thead><tr><th><span class="visually-hidden">{% trans "Choose" %}</span></th><th>{% trans "Name" %}</th><th>{% trans "About" %}</th><th>{% trans "From" %}</th><th>{% trans "Saved" %}</th><th><span class="visually-hidden">{% trans "Actions" %}</span></th></tr></thead>
+          <tbody>
+            {% for entry in entries %}
+              <tr>
+                <td><input type="checkbox" name="entry" value="{{ entry.pk }}" id="entry-{{ entry.pk }}"></td>
+                <td><label for="entry-{{ entry.pk }}" class="plain-label">{{ entry.name }}</label></td>
+                <td>{% if entry.kind == "business" %}{% blocktrans count counter=entry.people %}with {{ counter }} person{% plural %}with {{ counter }} people{% endblocktrans %}{% else %}{{ entry.detail }}{% endif %}</td>
+                <td>{{ entry.origin }}</td>
+                <td>{{ entry.created_at|date:"d M Y, H:i" }}</td>
+                <td><a href="{% url 'world:library_file' entry.pk %}">{% trans "Export" %}</a><span class="entry-actions"><a href="{% url 'world:library_delete' entry.pk %}" class="danger" title="{% trans 'Delete' %} {{ entry.name }}" aria-label="{% trans 'Delete' %} {{ entry.name }}"><svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true"><path d="M2.5 4h11M6 4V2.5h4V4M4 4l.8 10h6.4L12 4M6.8 6.5v5M9.2 6.5v5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"/></svg></a></span></td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      {% endfor %}
+      {% if settlements %}
+        <p class="inline-form"><label for="library-settlement">{% trans "Add the ticked ones to" %}</label>
+          <select name="settlement" id="library-settlement" required>
+            <option value="">{% trans "Choose a settlement" %}</option>
+            {% for settlement in settlements %}<option value="{{ settlement.pk }}">{{ settlement.name }} ({{ settlement.population }})</option>{% endfor %}
+          </select>
+          <button type="submit">{% trans "Add" %}</button></p>
+      {% endif %}
+    </form>
+  {% else %}
+    <p class="muted">{% trans "Nothing saved yet. On the page of a person or business, use “Save to my account”; you can then add them to any of your settlements." %}</p>
+  {% endif %}
+{% endblock %}

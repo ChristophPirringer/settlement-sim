@@ -1,12 +1,19 @@
 from django.urls import path
 
-from . import district_views, role_views, sheet_views, transfer_views, views
+from . import district_views, library_views, mark_views, marker_views, role_views, sheet_views, transfer_views, views
 
 app_name = "world"
 
 urlpatterns = [
     path("", views.settlement_list, name="settlement_list"),
     path("new/", views.settlement_create, name="settlement_create"),
+    path("bookmarks/", mark_views.all_marks, name="all_marks"),
+    path("library/", library_views.library, name="library"),
+    path("library/add/", library_views.library_import, name="library_import"),
+    path("library/<int:entry_id>/file/", library_views.library_file, name="library_file"),
+    path("library/<int:entry_id>/delete/", library_views.library_delete, name="library_delete"),
+    path("<int:pk>/people/<int:number>/save/", library_views.person_save, name="person_save"),
+    path("<int:pk>/businesses/<int:business_id>/save/", library_views.business_save, name="business_save"),
     path("import/", transfer_views.settlement_import, name="settlement_import"),
     # <int:pk> accepts only whole numbers, e.g. /settlements/5/
     path("<int:pk>/", views.settlement_detail, name="settlement_detail"),
@@ -26,10 +33,20 @@ urlpatterns = [
     path("<int:pk>/people/<int:number>/export/", transfer_views.person_export, name="person_export"),
     path("<int:pk>/map/", district_views.town_map, name="town_map"),
     path("<int:pk>/map/building/<int:index>/", district_views.map_building, name="map_building"),
+    path("<int:pk>/map/business/<int:business_id>/", marker_views.map_business, name="map_business"),
+    path("<int:pk>/map/markers/save/", marker_views.marker_save, name="marker_save"),
+    path("<int:pk>/map/markers/<int:marker_id>/delete/", marker_views.marker_delete, name="marker_delete"),
     path("<int:pk>/districts/", district_views.district_list, name="district_list"),
     path("<int:pk>/districts/<int:number>/", district_views.district_detail, name="district_detail"),
     path("<int:pk>/districts/<int:number>/edit/", district_views.district_edit, name="district_edit"),
     path("<int:pk>/people/<int:number>/move/", district_views.household_move, name="household_move"),
+    path("<int:pk>/bookmarks/", mark_views.mark_list, name="mark_list"),
+    path("<int:pk>/bookmarks/set/", mark_views.bookmark_set, name="bookmark_set"),
+    path("<int:pk>/bookmarks/<str:what>/<int:mark_id>/", mark_views.mark_open, name="mark_open"),
+    path("<int:pk>/bookmarks/<str:what>/<int:mark_id>/remove/", mark_views.mark_remove, name="mark_remove"),
+    path("<int:pk>/notes/<int:note_id>/edit/", mark_views.note_edit, name="note_edit"),
+    path("<int:pk>/notes/<int:note_id>/delete/", mark_views.note_delete, name="note_delete"),
+    path("<int:pk>/notes/save/", mark_views.note_save, name="note_save"),
     path("<int:pk>/roles/", role_views.role_list, name="role_list"),
     path("<int:pk>/roles/<int:office_id>/edit/", role_views.office_edit, name="office_edit"),
     path("<int:pk>/businesses/", views.business_list, name="business_list"),

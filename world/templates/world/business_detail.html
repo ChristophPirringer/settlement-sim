@@ -6,6 +6,7 @@
 {% block content %}
   <p><a href="{% url 'world:business_list' settlement.pk %}">&larr; {% trans "Businesses of" %} {{ settlement.name }}</a></p>
   <h1>{{ business }}</h1>
+  {% include "world/_marks.html" %}
   <p><a href="{% url 'world:business_edit' settlement.pk business.pk %}">{% trans "Edit" %}</a>{% if business.edited %} <span class="muted">({% trans "edited" %})</span>{% endif %}
     &middot; <a href="{% url 'world:business_export' settlement.pk business.pk %}">{% trans "Export with its people (ZIP)" %}</a></p>
 

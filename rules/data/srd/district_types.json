@@ -4,6 +4,7 @@
     "slug": "market",
     "source": "HOUSE",
     "description": "The market place and the streets round it: stalls, inns, money-changers and the town's public buildings. Every town has one at its heart; a large city has several.",
+    "symbol": "market",
     "base_weight": 0.5,
     "rings": [
       0
@@ -43,6 +44,7 @@
     "slug": "castle",
     "source": "HOUSE",
     "description": "The lord's castle or the town's citadel, with the halls of government and the houses of its retainers.",
+    "symbol": "castle",
     "base_weight": 0.3,
     "rings": [
       0,
@@ -212,6 +214,7 @@
     "slug": "temple",
     "source": "HOUSE",
     "description": "The great temples and the houses of their priests, almshouses, schools and the inns that serve pilgrims.",
+    "symbol": "temple",
     "base_weight": 0.6,
     "rings": [
       1,
@@ -255,6 +258,7 @@
     "slug": "docks",
     "source": "HOUSE",
     "description": "Quays, boatyards, fish markets and sailors' taverns along the water.",
+    "symbol": "anchor",
     "base_weight": 1.5,
     "rings": [
       2,
@@ -346,6 +350,7 @@
     "slug": "garrison",
     "source": "HOUSE",
     "description": "Barracks, armouries, drill yards and the taverns soldiers drink in.",
+    "symbol": "garrison",
     "base_weight": 0.3,
     "rings": [
       1,
@@ -393,6 +398,7 @@
     "slug": "university",
     "source": "HOUSE",
     "description": "Colleges, libraries, academies of magic and the cheap lodgings of their students.",
+    "symbol": "university",
     "base_weight": 0.05,
     "rings": [
       1,

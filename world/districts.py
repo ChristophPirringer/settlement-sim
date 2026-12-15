@@ -21,7 +21,8 @@ from engine.rng import make_rng
 from rules.models import BusinessType, DistrictType, DistrictTypeWeightRule, Guild, Race, RulesSettings
 from rules.weighting import district_type_weights
 
-from .models import District, Settlement, Street
+from .marks import refresh as refresh_marks, settle as settle_marks
+from .models import District, MarkKind, Settlement, Street
 from .previews import business_rows, holy_site_rows, race_counts
 
 
@@ -125,6 +126,7 @@ def store_districts(settlement, type_counts=None):
                                district__settlement=settlement, edited=True).values_list(
                                "district__number", "district__district_type_id", "district__race_id",
                                "business_type__slug", "name")}
+        refresh_marks(settlement, [MarkKind.DISTRICT])
         settlement.districts.all().delete()
         rows = []
         for d in planned:
@@ -146,6 +148,7 @@ def store_districts(settlement, type_counts=None):
         streets = Street.objects.bulk_create([
             street(number, slug, name, on) for (number, slug), (name, on) in sorted(street_plan.items())
         ], batch_size=1000)
+        settle_marks(settlement, [MarkKind.DISTRICT])
         # update() instead of save(), so "last changed" does not move.
         Settlement.objects.filter(pk=settlement.pk).update(districts_fingerprint=fingerprint, layout=layout)
     settlement.districts_fingerprint, settlement.layout = fingerprint, layout

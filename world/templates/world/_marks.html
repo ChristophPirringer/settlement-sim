@@ -1,0 +1,22 @@
+{% load i18n %}
+{# Under the title of a person, business or district: the buttons to bookmark it and to keep a copy in the account, and the note. #}
+<div class="mark-line">{% include "world/_bookmark_button.html" %}{% if saving %}{% include "world/_save_button.html" %}{% endif %}</div>
+{% if note_length %}
+  <section class="note" id="note" aria-label="{% trans 'Your note' %}">
+    {% if note %}
+      {% include "world/_note.html" %}
+    {% else %}
+      <details>
+        <summary class="button-small">&#9998; {% trans "Write a note" %}</summary>
+        <form method="post" action="{% url 'world:note_save' settlement.pk %}">
+          {% csrf_token %}
+          <input type="hidden" name="kind" value="{{ bookmark.kind }}">
+          <input type="hidden" name="key" value="{{ bookmark.key }}">
+          <textarea name="text" rows="6" maxlength="{{ note_length }}" required aria-label="{% trans 'Note' %}"></textarea>
+          <p class="muted">{% trans "Only you can see it." %}</p>
+          <p><button type="submit">{% trans "Save the note" %}</button></p>
+        </form>
+      </details>
+    {% endif %}
+  </section>
+{% endif %}

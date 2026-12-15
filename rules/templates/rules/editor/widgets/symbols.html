@@ -1,0 +1,7 @@
+{% load i18n map_symbols %}
+<div class="symbol-picker" role="radiogroup">
+  {% for group, options, index in widget.optgroups %}{% for option in options %}
+    <label title="{{ option.label }}"><input type="radio" name="{{ option.name }}" value="{{ option.value|default_if_none:'' }}"{% if option.selected %} checked{% endif %}>
+      {% map_symbol option.value as drawn %}{% if drawn %}{{ drawn }}<span class="visually-hidden">{{ option.label }}</span>{% else %}{{ option.label }}{% endif %}</label>
+  {% endfor %}{% endfor %}
+</div>

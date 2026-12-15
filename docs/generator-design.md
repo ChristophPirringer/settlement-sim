@@ -128,7 +128,8 @@ the underworld.
   specialists 3,000 to 8,000, rare institutions 10,000 to 40,000 (banks
   15,000, magical academies 40,000). A small settlement gets a rare kind
   only by the seeded chance of the fraction: a village of 300 has a bank in
-  about 2 seeds out of 100.
+  about 2 seeds out of 100. There is no minimum size on purpose (decided
+  2026-12-15): such a bank serves the farms and hamlets around it too.
 - Requirements and preferences: harbour trades (shipyards, harbour offices,
   fishing boats, sailmakers, ...) require `water`; whaling requires `coastal`.
   "Mountain or underground" cannot be a requirement (a rule has one tag), so
@@ -966,17 +967,18 @@ download page says where to put it.
 with its filters); businesses as a ZIP with `businesses.csv` and the
 people.csv of their owners and staff; a whole settlement as a ZIP with
 `settlement.csv`, `people.csv` (light records included), `businesses.csv`
-(with each business's fortune and name), `stock.csv` and `roles.csv`; a businesses ZIP
+(with each business's fortune and name), `stock.csv`, `roles.csv` and
+`marks.csv` (bookmarks and notes, optional); a businesses ZIP
 carries their `stock.csv` too. Files without fortune or stock import as well. Rules entries are referenced by slug, the sheet's lists as
 JSON cells; links between rows by the person's number and
 "<business type>#<number>".
 - Importing into a settlement (people.csv or a businesses ZIP) adds the
   people with numbers after the existing ones and businesses with the next
   free number of their type; links to anyone not in the file are dropped;
-  everything imported counts as edited. Roles are not imported this way
-  (they belong to the settlement).
+  everything imported counts as edited. Roles, bookmarks and notes are not
+  imported this way (they belong to the settlement).
 - Importing a settlement ZIP creates a new settlement with its people,
-  businesses and roles, unedited.
+  businesses, roles, bookmarks and notes, unedited.
 - Unknown rules entries are reported; a person without a known race is
   skipped. Uploads are limited to 20 MB and 20,000 rows per file.
 
@@ -1572,6 +1574,56 @@ page of every adult inhabitant: the text, and "All traits" below it.
   settlement with another seed get another description.
 - New phrases must be plain and claim nothing the settlement may
   contradict (a spouse, a child, a shop).
+
+## Bookmarks and notes
+`world/marks.py`, `world/mark_views.py`, models `Bookmark` and `Note`. The
+owner bookmarks people, businesses, districts, buildings and open places
+(squares, parks, gardens) and writes one note per person (light records
+included) or business. The page "Bookmarks and notes" of the settlement lists
+them all; "My bookmarks and notes" in the menu under the user's
+name lists those of all settlements.
+- Where: a button under the title of a person, business or district, with the
+  note below it, and a button in the map's panel. In the panel a building with a business bookmarks the
+  business, which has a page of its own. The list opens the map at a
+  building or place (`?building=`, `?place=`).
+- A note shows the day and time it was first written; both text and time can
+  be edited, and the note deleted, with the icons beside it (pages of their
+  own, as for settlements). Times are in the browser's time zone
+  (`core/middleware.py`, from a cookie set in `templates/base.html`).
+- They survive generating again, which deletes every person, business and
+  district. So they hold no link to a row but a `key` (person number,
+  "<business type>#<number>", district number, index on the map) and a
+  `trace` of what they were put on: a person's name and race, a business's
+  name and deity, a district's type and race, a building's or place's
+  corners. Before the rows go, `refresh()` takes over names changed by hand;
+  afterwards `settle()` compares. Same trace: same target.
+- Anything else makes the mark `lost`: it is listed under "No longer found"
+  with the name it had, never shown on the page of whoever has the number
+  now, and finds its target again if a later generation brings it back. A
+  name given by hand is undone by generating again, so a renamed person's
+  note ends there too; the confirmation page says so.
+- A building is its plot, not its residents: the list names whoever lives
+  there now.
+- `settle()` runs at the end of generating (people, businesses), when the
+  districts are remade and when the map is redrawn, also after a new
+  `MAP_VERSION`.
+
+## Saved people and businesses
+`world/library.py`, model `SavedEntry`: a user keeps people and businesses
+under their account and adds them to any of their settlements, from the
+page "My saved people and businesses" (menu under the user's name) or the
+import boxes. An entry is the file the export would give, so it outlives
+its settlement, and adding it is the import of that file: new numbers, a
+business with its owner, staff and stock, counted as edited by hand. At most
+500 entries per user. Bookmarks and notes are not part of it.
+
+The button beside the bookmark button saves or removes the copy. An entry
+remembers whom it was saved from like a bookmark does (settlement, key,
+trace, lost; `world/marks.py` keeps them up to date), so the button is right
+after hand edits and after generating again. The copy itself stays as it was
+when saved: to renew it, remove it and save again. If the source is lost or
+deleted the entry stays; saving the very same person again links it instead
+of making a second one.
 
 ## Progress view
 `static/js/generate_progress.js`. The generate buttons send their form in
@@ -2422,23 +2474,44 @@ picks among the possibilities and among several wordings of each:
   districts (smelling of the local goods), a barn, stable or shed in
   villages and suburbs, otherwise mostly a house standing empty.
 
-Still to come: symbols for holy sites, guild halls and office holders'
-homes; label placement that avoids overlaps; perhaps a canvas drawing for
-the largest cities.
+### Symbols and markers
+`rules/map_symbols.py` holds the set of symbols (one path each on a 10 x 10
+grid). Each business type and district type has a `symbol`, chosen in the
+rules editor; several types share one. Types of the crime group have none
+in the standard data: a map given to the players must not show the
+thieves' guild. `world/map_symbols.py` places them, `static/js/town_map.js`
+draws them.
+- With buildings drawn, a symbol stands on its business's building (above
+  the number of a seat of power). Cities above 10,000 are drawn in blocks:
+  there each business gets a seeded spot on its trade street or in one of
+  its district's blocks, and a click shows the business. No symbols before
+  the people are generated.
+- The legend has one line per symbol with its count, never one per
+  business, so it cannot grow beyond the set (a city of 30,000: 33 lines
+  for 3,200 businesses). Each can be switched off, or shown alone.
+- Crowding: the kinds with the fewest in view come first; a kind that
+  would bring more than 80 symbols into view waits until the map is zoomed
+  in (grey in the legend), except that one kind is always drawn. Symbols
+  keep their size on screen and never cover each other, a marker or a
+  district's name. Only those in view are drawn.
+- Markers (`MapMarker`): the owner's own, with name, symbol and
+  description, at a spot they click; in another colour, always drawn, and
+  listed by name. They are kept when the map is redrawn, moved out or in
+  with the town's size, and say that they may stand wrong until moved. At
+  most 500 on a map. Part of the settlement ZIP (`markers.csv`).
+- On the page the panel, the seats of power and the legend stand beside the
+  map; the list of businesses and holy sites and the markers (with their
+  edit and delete icons) under it.
+- Downloads show the symbols drawn at that moment and list only those; a
+  legend longer than the map goes on in a second column.
+
+Still to come: office holders' homes; perhaps a canvas drawing for the
+largest cities.
 
 ## Planned
-- A minimum settlement size for business types (a basilica only in a
-  large settlement). Tag requirements exist already; size works only
-  through the support value, so a village of 300 still gets a bank in about
-  2 seeds out of 100. (Race affinity and the tiers of worship sites, once
-  listed here, are done: see "Race affinity" and the holy sites.)
 - Hooks and rumours: a few plot hooks per town drawn from what is already
   there (hostile relationships, vacant seats, a temple without guards, a
   scarce resource), so a generated town turns into adventures.
-- Notes on characters: the owner writes notes on a person that stay with
-  the settlement.
-- Bookmarks: an owner marks people, businesses, buildings and other places
-  and finds them again in one list.
 - Physical traits and portraits: height, weight, looks and distinguishing
   marks, drawn from the seed, and a portrait.
 - Plague and cult simulator: the DM picks a person as the origin, adjusts

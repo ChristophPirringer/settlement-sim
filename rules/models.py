@@ -19,6 +19,8 @@ from engine.districts import TRADE_GROUPS, validate_district_type
 from engine.skills import validate_class_skills, validate_profession_data
 from engine.weights import Rule
 
+from .map_symbols import symbol_choices
+
 
 class Alignment(models.TextChoices):
     """The nine D&D alignments. Used by deities now and by characters."""
@@ -775,6 +777,12 @@ class BusinessType(RulesEntity):
         max_length=40, blank=True,
         help_text=_('The word streets of this trade are named after: "Cooper" gives Cooper Street, Cooper '
                     'Lane. Empty: its businesses never make a street of their own.'))
+    # Its symbol on the town map (rules/map_symbols.py) and in the map's
+    # legend, which has one line per symbol however many there are.
+    symbol = models.CharField(
+        max_length=20, blank=True, choices=symbol_choices, verbose_name=_("map symbol"),
+        help_text=_("What marks these businesses on the town map. Types that share a symbol share a line "
+                    "in the legend. Empty: no symbol."))
 
     class Meta:
         ordering = ["name"]
@@ -1125,6 +1133,10 @@ class DistrictType(RulesEntity):
         default=list, blank=True,
         help_text=_('Names for its districts; "{dir}" is its direction ("North"), "{race}" the race of a '
                     'racial quarter.'))
+    # Its symbol on the town map (rules/map_symbols.py) and in its legend.
+    symbol = models.CharField(
+        max_length=20, blank=True, choices=symbol_choices, verbose_name=_("map symbol"),
+        help_text=_("Drawn under the district's name on the town map. Empty: no symbol."))
 
     class Meta:
         ordering = ["name"]

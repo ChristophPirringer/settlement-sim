@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% load i18n %}
+
+{% block title %}{% trans "Bookmarks and notes" %} | Settlement Simulator{% endblock %}
+
+{% block content %}
+  <h1>{% trans "Bookmarks and notes" %}</h1>
+  {% for town in towns %}
+    <h2><a href="{% url 'world:mark_list' town.settlement.pk %}">{{ town.settlement.name }}</a></h2>
+    {% if town.bookmarks %}
+      <ul class="mark-list">
+        {% for mark in town.bookmarks %}
+          <li>&#9733; <a href="{% url 'world:mark_open' town.settlement.pk 'bookmark' mark.pk %}">{{ mark.label }}</a> <span class="muted">{{ mark.get_kind_display }}{% if mark.lost %}, {% trans "no longer found" %}{% endif %}</span></li>
+        {% endfor %}
+      </ul>
+    {% endif %}
+    {% for mark in town.notes %}
+      <article class="note">
+        <p>&#9998; <a href="{% url 'world:mark_open' town.settlement.pk 'note' mark.pk %}">{{ mark.label }}</a> <span class="muted">{{ mark.get_kind_display }}{% if mark.lost %}, {% trans "no longer found" %}{% endif %}</span></p>
+        {% include "world/_note.html" with note=mark back="all" %}
+      </article>
+    {% endfor %}
+  {% empty %}
+    <p class="muted">{% trans "Nothing here yet. Use the Bookmark button on the page of a person, business or district, or on the map after clicking a building, square or park. Notes are written on the page of a person or business." %}</p>
+  {% endfor %}
+{% endblock %}

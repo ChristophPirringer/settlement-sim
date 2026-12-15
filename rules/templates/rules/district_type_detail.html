@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% load i18n rules_editor %}
+{% load i18n map_symbols rules_editor %}
 
 {% block title %}{{ district_type.name }} | Settlement Simulator{% endblock %}
 
@@ -19,6 +19,7 @@
     {% if district_type.racial %}<dt>{% trans "Racial quarter" %}</dt><dd>{% trans "Made for a race other than the largest with at least 5% of the inhabitants, once the segregation slider is above 60." %}</dd>{% endif %}
     <dt>{% trans "Names" %}</dt><dd>{{ district_type.names|join:", "|default:"—" }}</dd>
     <dt>{% trans "Draws businesses" %}</dt><dd>{% for label, weight in district_type.trade_labels %}{{ label }} &times;{{ weight }}{% if not forloop.last %}, {% endif %}{% empty %}—{% endfor %}</dd>
+    {% if district_type.symbol %}<dt>{% trans "Map symbol" %}</dt><dd>{% map_symbol district_type.symbol %} {{ district_type.get_symbol_display }}</dd>{% endif %}
     <dt>{% trans "Source" %}</dt><dd>{{ district_type.source }}</dd>
   </dl>
   {% if drawn %}

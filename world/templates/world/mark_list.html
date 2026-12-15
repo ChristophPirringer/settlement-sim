@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% load i18n %}
+
+{% block title %}{% trans "Bookmarks and notes" %} | {{ settlement.name }} | Settlement Simulator{% endblock %}
+
+{% block content %}
+  <p><a href="{% url 'world:settlement_detail' settlement.pk %}">&larr; {{ settlement.name }}</a> &middot; <a href="{% url 'world:all_marks' %}">{% trans "All settlements" %}</a></p>
+  <h1>{% trans "Bookmarks and notes" %}</h1>
+
+  {% if not bookmarks and not notes and not lost %}
+    <p class="muted">{% trans "Nothing here yet. Use the Bookmark button on the page of a person, business or district, or on the map after clicking a building, square or park. Notes are written on the page of a person or business." %}</p>
+  {% endif %}
+
+  {% for title, rows in bookmarks %}
+    <h2>{{ title }}</h2>
+    <ul class="mark-list">
+      {% for row in rows %}
+        <li><a href="{{ row.target.url }}">{{ row.target.label }}</a>{% if row.target.detail %} <span class="muted">{{ row.target.detail }}</span>{% endif %}
+          {% include "world/_mark_remove.html" with what="bookmark" %}</li>
+      {% endfor %}
+    </ul>
+  {% endfor %}
+
+  {% if notes %}
+    <h2>{% trans "Notes" %}</h2>
+    {% for row in notes %}
+      <article class="note">
+        <h3><a href="{{ row.target.url }}">{{ row.target.label }}</a> <span class="muted">{{ row.target.detail }}</span></h3>
+        {% include "world/_note.html" with note=row.mark back="list" %}
+      </article>
+    {% endfor %}
+  {% endif %}
+
+  {% if lost %}
+    <h2>{% trans "No longer found" %}</h2>
+    <p class="muted">{% trans "The settlement or its map has changed since, and these people and places are not in it any more. If they come back when you generate again, so do their bookmarks and notes." %}</p>
+    <ul class="mark-list">
+      {% for row in lost %}
+        <li>{{ row.mark.label }} <span class="muted">({{ row.mark.get_kind_display }}, {% if row.is_note %}{% trans "note" %}{% else %}{% trans "bookmark" %}{% endif %})</span>
+          {% if row.is_note %}{% include "world/_note.html" with note=row.mark back="list" %}
+          {% else %}{% include "world/_mark_remove.html" with what="bookmark" %}{% endif %}</li>
+      {% endfor %}
+    </ul>
+  {% endif %}
+{% endblock %}

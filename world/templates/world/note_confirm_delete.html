@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% load i18n %}
+
+{% block title %}{% trans "Delete the note" %} | {{ note.label }} | Settlement Simulator{% endblock %}
+
+{% block content %}
+  <h1>{% trans "Delete the note" %}</h1>
+  <p>{% trans "Delete your note on" %} <strong>{{ note.label }}</strong>? {% trans "This cannot be undone." %}</p>
+  <div class="note"><div class="note-text">{{ note.text|linebreaks }}</div></div>
+  <form method="post">
+    {% csrf_token %}
+    <p class="actions">
+      <button type="submit" class="button-danger">{% trans "Yes, delete it" %}</button>
+      <a href="{{ back }}">{% trans "Cancel" %}</a>
+    </p>
+  </form>
+{% endblock %}

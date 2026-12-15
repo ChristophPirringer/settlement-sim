@@ -20,10 +20,13 @@ from engine.townmap import MAP_VERSION, SPACING, assign_homes, build_map
 from engine.house_descriptions import describe
 from engine.landmarks import plan_places
 from engine.townplots import METRES, house_shape
+from rules.map_symbols import SYMBOLS
 from rules.models import BusinessType
 
 from .districts import ensure_districts
-from .models import Business, Person, Presence, Settlement, Street
+from .map_symbols import rescale_markers
+from .marks import MAP_KINDS, business_mark_key, settle as settle_marks
+from .models import Business, MarkKind, Person, Presence, Settlement, Street
 
 # Fill colours of the district types; a type added in the rules editor gets
 # one from its slug.
@@ -37,9 +40,6 @@ FARM_COLOURS = ("#dfe3c3", "#d6ddb6", "#e6e6c8", "#cfd8ae")
 WATER = "#a9c7d8"
 STREET = "#efe6d2"
 INK = "#4a3b2c"
-# Symbols for district types with a landmark (drawn at the label).
-ICONS = {"castle": "castle", "temple": "temple", "garrison": "garrison", "university": "university",
-         "docks": "anchor", "market": "market"}
 INSET = 0.07 * SPACING  # half the width of the streets between cells
 PAVED = "#e8dec8"
 GROUNDS = {"yard": "#d9c9a3", "kitchen": "#cdd39c", "garden": "#b3cb8a"}
@@ -106,7 +106,9 @@ def ensure_map(settlement):
                      businesses=settlement.businesses.count() if not districts else 0)
     # update() instead of save(), so "last changed" does not move.
     Settlement.objects.filter(pk=settlement.pk).update(map_data=data, map_fingerprint=fingerprint)
+    rescale_markers(settlement, settlement.map_data, data)
     settlement.map_data, settlement.map_fingerprint = data, fingerprint
+    settle_marks(settlement, MAP_KINDS)  # bookmarked buildings and places
     return data
 
 
@@ -207,7 +209,10 @@ def render_svg(data, districts, street_names, homes=None, titles=None, seed=0, p
     out = [f'<svg xmlns="http://www.w3.org/2000/svg" class="town-map" id="town-map" '
            f'viewBox="{_n(-radius)} {_n(-radius)} {_n(2 * radius)} {_n(2 * radius)}" '
            f'data-radius="{_n(radius)}" data-town="{_n(data["town_radius"])}" role="img" aria-label="{escape(_("Town map"))}">']
-    out.append(_ICON_DEFS)
+    # Every symbol, also those the script draws (businesses, markers).
+    out.append("<defs>" + "".join(
+        f'<symbol id="icon-{key}" viewBox="0 0 10 10"><path fill-rule="evenodd" d="{path}"/></symbol>'
+        for key, (_name, path) in SYMBOLS.items()) + "</defs>")
     out.append(f'<defs><clipPath id="map-clip"><circle r="{_n(radius)}"/></clipPath></defs>')
     out.append('<g clip-path="url(#map-clip)">')
     out.append(f'<rect x="{_n(-radius)}" y="{_n(-radius)}" width="{_n(2 * radius)}" height="{_n(2 * radius)}" '
@@ -318,34 +323,14 @@ def render_svg(data, districts, street_names, homes=None, titles=None, seed=0, p
         district = districts.get(int(number))
         if not district:
             continue
-        icon = ICONS.get(district.district_type.slug)
-        if icon:
+        icon = district.district_type.symbol
+        if icon in SYMBOLS:
             out.append(f'<use href="#icon-{icon}" class="map-icon" x="{_n(x - size / 2)}" '
                        f'y="{_n(-y + size * 0.45)}" width="{_n(size)}" height="{_n(size)}"/>')
         out.append(f'<text class="map-label" data-d="{district.number}" x="{_n(x)}" y="{_n(-y)}" '
                    f'font-size="{_n(size)}">{escape(district.name)}</text>')
     out.append("</g></svg>")
     return "".join(out)
-
-
-# Simple landmark symbols on a 10 x 10 grid.
-_ICON_DEFS = (
-    '<defs>'
-    '<symbol id="icon-castle" viewBox="0 0 10 10"><path d="M1 9V3h1.5v1.5H4V3h2v1.5h1.5V3H9v6Z" '
-    'fill="#4a3b2c"/></symbol>'
-    '<symbol id="icon-temple" viewBox="0 0 10 10"><path d="M5 1 9 4H1Zm-3 4h1.2v3.5H2Zm2.4 0h1.2v3.5H4.4Zm2.4 '
-    '0H8v3.5H6.8ZM1 9h8v.8H1Z" fill="#4a3b2c"/></symbol>'
-    '<symbol id="icon-garrison" viewBox="0 0 10 10"><path d="M5 1 9 2.5V5c0 2.4-1.7 3.7-4 4.5C2.7 8.7 1 7.4 1 '
-    '5V2.5Z" fill="#4a3b2c"/></symbol>'
-    '<symbol id="icon-university" viewBox="0 0 10 10"><path d="M1 2.5h3.6c.2 0 .4.2.4.4V9c-.4-.5-1-.7-1.6-.7H1Zm8 '
-    '0H5.4c-.2 0-.4.2-.4.4V9c.4-.5 1-.7 1.6-.7H9Z" fill="#4a3b2c"/></symbol>'
-    '<symbol id="icon-anchor" viewBox="0 0 10 10"><path d="M4.4 1.5a.6.6 0 1 1 1.2 0V3H7v1H5.6v4.1C7 7.9 8 7 '
-    '8.2 5.8H7.4L8.7 4.4 10 5.8h-.8C9 7.8 7.2 9.2 5 9.2S1 7.8.8 5.8H0l1.3-1.4 1.3 1.4h-.8C2 7 3 7.9 4.4 8.1V4H3V3h1.4Z" '
-    'fill="#4a3b2c"/></symbol>'
-    '<symbol id="icon-market" viewBox="0 0 10 10"><path d="M1 3.5 2 1h6l1 2.5Zm0 .8h8V5H1Zm1 1.4h1.2V9H2Zm4.8 '
-    '0H8V9H6.8ZM1 9h8v.8H1Z" fill="#4a3b2c"/></symbol>'
-    '</defs>'
-)
 
 
 # --- the click information ------------------------------------------------------------------
@@ -504,6 +489,12 @@ def _landmark(landmark, index):
             f'<title>{escape(landmark["name"])}</title>{shapes.get(kind, shapes["post"])}</g>')
 
 
+def place_kinds():
+    """The names of the open places' kinds."""
+    return {"square": _("Square"), "market": _("Market square"), "green": _("Green"), "park": _("Park"),
+            "garden": _("Gardens and orchards"), "main": _("Main market square")}
+
+
 def open_places(settlement, data, districts):
     """Names, landmarks and descriptions of the map's open places
     (engine/landmarks.py), from the town's facts: its size, tags,
@@ -566,30 +557,46 @@ def building_titles(settlement, homes):
     return titles
 
 
+def _district_link(settlement, district):
+    return {"name": district.name, "url": reverse("world:district_detail", args=[settlement.pk, district.number])}
+
+
+def business_info(settlement, business):
+    """What a click on a business shows, in the form of building_info but
+    without a building: all there is where a city is drawn in blocks. A
+    bookmark on it is one on the business, which has a page."""
+    return {
+        "description": "", "households": [], "has_homes": False, "seat": None,
+        "district": _district_link(settlement, business.district) if business.district else None,
+        "mark": {"kind": MarkKind.BUSINESS.value, "key": business_mark_key(business)},
+        "business": {
+            "name": str(business), "url": reverse("world:business_detail", args=[settlement.pk, business.pk]),
+            "type": business.business_type.name, "street": business.street.name if business.street else "",
+            "owner": business.owner.full_name if business.owner else "",
+            "staff": business.staff.count(),
+        },
+    }
+
+
 def building_info(settlement, home, lot, index=0, has_homes=True):
     """What a click on a building shows: a description, its district, its
     business (with owner and staff) and who lives there, household by
     household."""
     info = {"description": "", "district": None, "business": None, "households": [], "has_homes": has_homes,
-            "seat": None}
+            "seat": None, "mark": {"kind": MarkKind.BUILDING.value, "key": str(index)}}
     if lot.get("seat"):
         info["seat"] = {"n": seat_numbers(settlement.map_data or {}).get(index),
                         "name": str(SEAT_NAMES.get(lot["seat"], lot["seat"]))}
     district = (settlement.districts.select_related("district_type").filter(number=lot["d"]).first()
                 if lot["d"] is not None else None)
     if district:
-        info["district"] = {"name": district.name,
-                            "url": reverse("world:district_detail", args=[settlement.pk, district.number])}
+        info["district"] = _district_link(settlement, district)
     if home and home.get("b"):
         business = (Business.objects.filter(pk=home["b"], settlement=settlement)
                     .select_related("business_type", "owner", "street").first())
         if business:
-            info["business"] = {
-                "name": str(business), "url": reverse("world:business_detail", args=[settlement.pk, business.pk]),
-                "type": business.business_type.name, "street": business.street.name if business.street else "",
-                "owner": business.owner.full_name if business.owner else "",
-                "staff": business.staff.count(),
-            }
+            info.update({key: value for key, value in business_info(settlement, business).items()
+                         if key in ("business", "mark")})
     if home and home.get("h"):
         people = (Person.records.filter(settlement=settlement, household__in=home["h"])
                   .select_related("race", "character_class", "profession").order_by("household", "index"))
@@ -735,7 +742,7 @@ def legend(districts):
         slug = district.district_type.slug
         if slug not in seen:
             seen[slug] = {"name": district.district_type.name, "colour": type_colour(slug),
-                          "icon": ICONS.get(slug, ""), "count": 0}
+                          "icon": district.district_type.symbol, "count": 0}
         seen[slug]["count"] += 1
     return list(seen.values())
 

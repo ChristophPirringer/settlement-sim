@@ -11,7 +11,34 @@ Versions up to 0.8.0 were put together afterwards from the commit history.
 
 ## Unreleased
 
-Nothing yet.
+## 0.10.0 (2026-12-15)
+
+### Added
+- Bookmarks: mark people, businesses, districts, and buildings, squares and
+  parks on the map, and find them again on the settlement's new page
+  "Bookmarks and notes". The menu under your name at the top right has those
+  of all your settlements together.
+- Notes: write a note on any person or business, under the name on their
+  page. Only you can see it. It carries the day and time you wrote it, and
+  the icons beside it edit (text and time) or delete it.
+- Town map: symbols for businesses and holy sites (inns, smiths, temples,
+  mills and so on) with a legend that has one line per symbol. From afar the
+  map shows the rarer ones, the rest as you zoom in; switch any of them off,
+  or click a name to see only that. Cities too large for single buildings
+  have them too.
+- Town map: place markers of your own, with a name, a symbol and a
+  description. They are listed under the map, with icons to edit and delete
+  them.
+- The rules editor has the map symbol of each business and district type.
+- The legend of a downloaded map shows the symbols, in two columns if needed.
+- Save people and businesses to your account and add them to any of your
+  settlements, without files: "Save to my account" beside the bookmark
+  button on their page (press it again to remove the copy), "My saved people
+  and businesses" in the menu under your name.
+- Times are shown in your own time zone.
+- Bookmarks and notes stay when you generate the people again, and are part
+  of the settlement's ZIP export. If someone is no longer there afterwards,
+  their note is kept in the list under "No longer found".
 
 ## 0.9.0 (2026-12-15)
 

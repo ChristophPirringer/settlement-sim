@@ -4,6 +4,7 @@ from django.conf import settings
 from django.core.exceptions import ValidationError
 from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models
+from django.utils import timezone
 from django.utils.translation import gettext_lazy as _
 
 from engine.demographics import community_size
@@ -11,6 +12,7 @@ from engine.marriage import may_have_children
 from engine.parameters import (
     DERIVED_TAGS, MAX_POPULATION, MIN_POPULATION, TAG_GROUPS, TAGS, full_tags, shift_parameters, with_defaults,
 )
+from rules.map_symbols import symbol_choices
 from rules.models import Alignment, CharacterClass
 
 # The largest seed we accept: it must fit in a PositiveIntegerField on every database.
@@ -736,3 +738,107 @@ class GenerationJob(models.Model):
 
     def __str__(self):
         return f"{self.settlement}: {self.status}"
+
+
+NOTE_LENGTH = 10000  # characters in one note
+
+
+class MarkKind(models.TextChoices):
+    PERSON = "person", _("Person")
+    BUSINESS = "business", _("Business")
+    DISTRICT = "district", _("District")
+    BUILDING = "building", _("Building")
+    PLACE = "place", _("Place")
+
+
+class Mark(models.Model):
+    """What bookmarks and notes share: they stay with the settlement when its
+    people are generated again, so they hold no link to a person's or
+    business's row (world/marks.py explains key, trace and lost)."""
+
+    settlement = models.ForeignKey(Settlement, on_delete=models.CASCADE, related_name="%(class)ss")
+    kind = models.CharField(max_length=10, choices=MarkKind.choices)
+    key = models.CharField(max_length=120)
+    label = models.CharField(max_length=200)
+    trace = models.CharField(max_length=300, blank=True)
+    lost = models.BooleanField(default=False)
+    created_at = models.DateTimeField(_("Written on"), default=timezone.now)  # a note's can be edited
+
+    class Meta:
+        abstract = True
+        ordering = ["kind", "label", "pk"]
+        constraints = [
+            # One per target; a lost one may share its key with a newer one.
+            models.UniqueConstraint(fields=["settlement", "kind", "key"], condition=models.Q(lost=False),
+                                    name="unique_%(class)s_target"),
+        ]
+
+    def __str__(self):
+        return f"{self.settlement}: {self.label}"
+
+
+class Bookmark(Mark):
+    """Something the owner wants to find again."""
+
+
+class Note(Mark):
+    """What the owner wrote about a person or a business."""
+
+    text = models.TextField(_("Note"), max_length=NOTE_LENGTH)
+
+
+MARKERS_MOST = 500  # on one map
+
+
+class MapMarker(models.Model):
+    """Something the owner put on the town map themselves. The place is in
+    the map's own units, y upwards; map_fingerprint says which map it was
+    placed on (world/map_symbols.py)."""
+
+    settlement = models.ForeignKey(Settlement, on_delete=models.CASCADE, related_name="map_markers")
+    name = models.CharField(_("Name"), max_length=100)
+    symbol = models.CharField(_("Symbol"), max_length=20, choices=symbol_choices, default="pin")
+    text = models.TextField(_("Description"), max_length=5000, blank=True)
+    x = models.FloatField()
+    y = models.FloatField()
+    map_fingerprint = models.CharField(max_length=64, blank=True)
+
+    class Meta:
+        ordering = ["name", "pk"]
+
+    def __str__(self):
+        return f"{self.settlement}: {self.name}"
+
+
+class SavedEntry(models.Model):
+    """A person or business kept under the user's account (world/library.py),
+    as the file its export would give, free of the settlement it came from."""
+
+    class Kind(models.TextChoices):
+        PERSON = "person", _("Person")
+        BUSINESS = "business", _("Business")
+
+    owner = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="saved_entries")
+    kind = models.CharField(max_length=10, choices=Kind.choices)
+    name = models.CharField(max_length=200)
+    detail = models.CharField(max_length=300, blank=True)  # a person's race, class and profession
+    people = models.PositiveIntegerField(default=1)  # owner and staff of a business
+    origin = models.CharField(max_length=100, blank=True)  # the settlement's name
+    data = models.BinaryField()
+    digest = models.CharField(max_length=64)
+    created_at = models.DateTimeField(default=timezone.now)
+    # Whom or what it was saved from, kept up to date like a bookmark
+    # (world/marks.py), so that their page knows it is saved.
+    settlement = models.ForeignKey(Settlement, on_delete=models.SET_NULL, null=True, blank=True,
+                                   related_name="saved_entries")
+    key = models.CharField(max_length=120, blank=True)
+    label = models.CharField(max_length=200, blank=True)
+    trace = models.CharField(max_length=300, blank=True)
+    lost = models.BooleanField(default=False)
+
+    class Meta:
+        ordering = ["kind", "name", "-created_at"]
+        verbose_name_plural = "saved entries"
+
+    def __str__(self):
+        return self.name

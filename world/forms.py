@@ -7,7 +7,7 @@ from django.utils.translation import gettext_lazy as _
 from engine.districts import LAYOUT_OPTIONS
 from engine.parameters import MAX_VALUE, MAX_POPULATION, MIN_POPULATION, PARAMETERS, TAG_GROUPS, TEMPERATE
 from rules.models import Race, Resource, ResourceCategory
-from .models import MAX_SEED, Settlement
+from .models import MAX_SEED, MapMarker, Note, Settlement
 
 
 class RangeInput(forms.NumberInput):
@@ -207,3 +207,41 @@ class ImportForm(forms.Form):
         help_text=_("A people CSV file, or a ZIP file exported here (businesses or a settlement)."),
         widget=forms.ClearableFileInput(attrs={"accept": ".csv,.zip"}),
     )
+
+
+class NoteText(forms.Textarea):
+    """Browsers send line ends as \\r\\n; stored, and counted, as one."""
+
+    def value_from_datadict(self, data, files, name):
+        value = super().value_from_datadict(data, files, name)
+        return value.replace("\r\n", "\n") if value else value
+
+
+class NoteForm(forms.ModelForm):
+    """A note's text and the day and time it was written."""
+
+    class Meta:
+        model = Note
+        fields = ["text", "created_at"]
+        widgets = {"text": NoteText(attrs={"rows": 8}),
+                   "created_at": forms.DateTimeInput(attrs={"type": "datetime-local"}, format="%Y-%m-%dT%H:%M")}
+
+
+class MarkerForm(forms.ModelForm):
+    """A marker on the town map (world/marker_views.py)."""
+
+    class Meta:
+        model = MapMarker
+        fields = ["name", "symbol", "text", "x", "y"]
+        widgets = {"text": NoteText}
+
+    def __init__(self, *args, radius, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.radius = radius
+
+    def clean(self):
+        data = super().clean()
+        x, y = data.get("x"), data.get("y")
+        if x is not None and y is not None and x * x + y * y > self.radius ** 2:
+            raise forms.ValidationError(_("This spot is not on the map."))
+        return data

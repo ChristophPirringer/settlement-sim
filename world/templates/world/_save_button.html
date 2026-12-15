@@ -1,0 +1,4 @@
+{% load i18n %}<form method="post" action="{{ saving.url }}" class="inline-form">{% csrf_token %}
+  <input type="hidden" name="on" value="{% if saving.on %}0{% else %}1{% endif %}">
+  <button type="submit" class="button-small" title="{% trans 'A copy to add to other settlements, under “My saved people and businesses” in the menu under your name' %}">{% if saving.on %}&#9829;&#xFE0E; {% trans "Remove from my account" %}{% else %}&#9825; {% trans "Save to my account" %}{% endif %}</button>
+</form>

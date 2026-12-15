@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% load i18n %}
+
+{% block title %}{% trans "Delete" %} {{ entry.name }} | Settlement Simulator{% endblock %}
+
+{% block content %}
+  <h1>{% trans "Delete the saved copy" %}</h1>
+  <p>{% trans "Delete" %} <strong>{{ entry.name }}</strong> {% trans "from your account?" %} {% trans "Settlements keep the people and businesses they have. This cannot be undone." %}</p>
+  <form method="post">
+    {% csrf_token %}
+    <p class="actions">
+      <button type="submit" class="button-danger">{% trans "Yes, delete it" %}</button>
+      <a href="{% url 'world:library' %}">{% trans "Cancel" %}</a>
+    </p>
+  </form>
+{% endblock %}

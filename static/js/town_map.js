@@ -11,12 +11,15 @@
   var closer = panel.querySelector("[data-close]");
   var emptyPanel = body.innerHTML;
   // A click on the map fills the panel; its × empties it again.
+  var shown = null;   // the id of the marker in the panel
   function clearPanel() {
+    shown = null;
     body.replaceChildren();
     closer.hidden = false;
   }
   closer.addEventListener("click", function () {
     body.innerHTML = emptyPanel;
+    shown = null;
     closer.hidden = true;
     svg.querySelectorAll(".is-selected").forEach(function (g) { g.classList.remove("is-selected"); });
   });
@@ -28,6 +31,7 @@
   var labels = svg.querySelectorAll(".map-label, .map-icon");
 
   function apply() {
+    drawSoon();
     svg.setAttribute("viewBox", [view.x, view.y, view.size, view.size].join(" "));
     // Hide labels too small to read at this zoom; zoomed in, keep them at
     // a readable size instead of growing with the map.
@@ -48,6 +52,14 @@
         label.setAttribute("y", parseFloat(label.dataset.y) - size * 0.45 + shown * 0.75);
       }
     });
+  }
+
+  // The symbols follow the view: redrawn at most once per frame.
+  var ready = false, waitingFrame = false;
+  function drawSoon() {
+    if (!ready || waitingFrame) return;
+    waitingFrame = true;
+    requestAnimationFrame(function () { waitingFrame = false; drawSymbols(); });
   }
 
   function zoom(factor, cx, cy) {
@@ -88,7 +100,7 @@
     }
   });
   window.addEventListener("pointerup", function (event) {
-    if (drag && !drag.moved) select(event.target);
+    if (drag && !drag.moved) select(event.target, event);
     drag = null;
   });
 
@@ -133,10 +145,18 @@
   // The legend beside the map in the PNG: the side panel's headings and rows
   // drawn on the canvas, each row's swatch or line from its computed style.
   var LEGEND_WIDTH = 300;
-  function drawLegend(context, left, scale, draw) {
+  function drawLegend(context, left, scale, draw, limit) {
     var font = getComputedStyle(document.body).fontFamily;
     var pad = 16 * scale, x = left + pad, width = LEGEND_WIDTH * scale - 2 * pad, y = pad;
-    var line = 18 * scale;
+    var line = 18 * scale, columns = 1;
+
+    // Where fewer than this many lines fit below, go on in the next column.
+    function room(lines) {
+      if (y + lines * line <= limit - pad) return;
+      x += LEGEND_WIDTH * scale;
+      y = pad;
+      columns += 1;
+    }
 
     function wrap(text, indent, size, weight) {
       context.font = (weight || "") + " " + size * scale + "px " + font;
@@ -144,24 +164,42 @@
       words.forEach(function (word) {
         var next = row ? row + " " + word : word;
         if (row && context.measureText(next).width > width - indent) {
+          room(1);
           if (draw) context.fillText(row, x + indent, y);
           y += line;
           row = word;
         } else row = next;
       });
-      if (row) { if (draw) context.fillText(row, x + indent, y); y += line; }
+      if (row) { room(1); if (draw) context.fillText(row, x + indent, y); y += line; }
     }
 
     context.textBaseline = "top";
     context.fillStyle = "#2b2118";
-    document.querySelectorAll(".map-side .map-legend").forEach(function (section) {
+    document.querySelectorAll(".map-layout .map-legend").forEach(function (section) {
+      // Only what is on the picture: symbols in view, markers if shown.
+      var markerList = section.id === "map-marker-list", symbolList = section.id === "map-symbol-list";
+      if (markerList && !(markers.length && showMarkers.checked)) return;
+      if (symbolList && !Object.keys(drawn).length) return;
       Array.prototype.forEach.call(section.children, function (node) {
+        if (node.dataset.screen !== undefined) return;
         var tag = node.tagName.toLowerCase();
-        if (tag === "h2") { y += 4 * scale; context.fillStyle = "#2b2118"; wrap(node.textContent.trim(), 0, 17, "bold"); y += 4 * scale; }
+        if (tag === "h2") { room(4); y += 4 * scale; context.fillStyle = "#2b2118"; wrap(node.textContent.trim(), 0, 17, "bold"); y += 4 * scale; }
         else if (tag === "p") { context.fillStyle = "#6b5d45"; wrap(node.textContent.trim(), 0, 11); y += 6 * scale; }
         else if (tag === "ul") {
           Array.prototype.forEach.call(node.children, function (item) {
+            if (symbolList && !drawn[item.dataset.kind]) return;
             var mark = item.querySelector(".swatch, .key");
+            var icon = item.querySelector(".legend-icon path");
+            room(2);
+            if (icon && draw) {
+              // In the place of the swatch, or after it at the right edge.
+              context.save();
+              context.translate(mark ? x + width - 14 * scale : x + 3 * scale, y + scale);
+              context.scale(1.4 * scale, 1.4 * scale);
+              context.fillStyle = "#4a3b2c";
+              context.fill(new Path2D(icon.getAttribute("d")), "evenodd");
+              context.restore();
+            }
             if (mark && draw) {
               var style = getComputedStyle(mark);
               var top = y + 2 * scale, size = 12 * scale;
@@ -194,16 +232,17 @@
             context.fillStyle = "#2b2118";
             var text = item.textContent;
             if (mark) text = text.replace(mark.textContent, "");
+            if (markerList) text = item.querySelector(".map-only").textContent;
             text = text.replace(/\s+/g, " ").trim();
             var numbers = item.querySelector(".map-seat-numbers");
             if (numbers) { wrap(text, 0, 13); return; }
-            wrap(text, mark ? 28 * scale : 0, 13);
+            wrap(text, mark || icon ? 28 * scale : 0, 13);
           });
           y += 6 * scale;
         }
       });
     });
-    return y + pad;
+    return columns;
   }
 
   function save(blob, name) {
@@ -227,15 +266,15 @@
       var width = Math.round(box.width * scale), height = Math.round(box.height * scale);
       var side = LEGEND_WIDTH * scale;
       var context = canvas.getContext("2d");
-      // Measure the legend first: the picture is as tall as the taller of the two.
+      // Measure the legend first: how many columns beside the map.
       canvas.width = width + side;
-      var needed = drawLegend(context, width, scale, false);
-      canvas.width = width + side;
-      canvas.height = Math.max(height, Math.ceil(needed));
+      var tall = Math.max(height, 400 * scale);
+      canvas.width = width + side * drawLegend(context, width, scale, false, tall);
+      canvas.height = tall;
       context.fillStyle = "#f6f1e6";
       context.fillRect(0, 0, canvas.width, canvas.height);
       context.drawImage(image, 0, 0, width, height);
-      drawLegend(context, width, scale, true);
+      drawLegend(context, width, scale, true, tall);
       done(canvas);
     };
     image.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(standalone());
@@ -283,13 +322,17 @@
       event.preventDefault();
       var building = svg.querySelector('.map-building[data-i="' + link.dataset.seat + '"]');
       if (!building) return;
-      var box = building.getBBox();
-      var size = Math.max(view.size > 40 ? 30 : view.size, box.width * 6);
-      view = { x: box.x + box.width / 2 - size / 2, y: box.y + box.height / 2 - size / 2, size: size };
-      apply();
+      centre(building);
       showBuilding(building);
     });
   });
+
+  function centre(shape) {
+    var box = shape.getBBox();
+    var size = Math.max(view.size > 40 ? 30 : view.size, box.width * 6);
+    view = { x: box.x + box.width / 2 - size / 2, y: box.y + box.height / 2 - size / 2, size: size };
+    apply();
+  }
 
   function element(tag, text, cls) {
     var node = document.createElement(tag);
@@ -304,17 +347,56 @@
     return a;
   }
 
-  var buildingUrl = svg.parentElement.dataset.buildingUrl;
+  var frame = svg.parentElement.dataset;
+  var buildingUrl = frame.buildingUrl;
+  var businessUrl = frame.businessUrl.replace(/0\/$/, "");
+
+  // The bookmark button of a building (or its business) or an open place.
+  function bookmarkButton(mark) {
+    var line = element("p");
+    var button = element("button", undefined, "button-small");
+    var problem = element("span", "", "muted");
+    button.type = "button";
+    function label() {
+      button.textContent = mark.on ? "\u2605 " + texts.unbookmark : "\u2606 " + texts.bookmark;
+    }
+    label();
+    button.addEventListener("click", function () {
+      button.disabled = true;
+      problem.textContent = "";
+      fetch(frame.bookmarkUrl, {
+        method: "POST",
+        credentials: "same-origin",
+        headers: { "X-CSRFToken": frame.csrf, "X-Bookmark": "1" },
+        body: new URLSearchParams({ kind: mark.kind, key: mark.key, on: mark.on ? "0" : "1" })
+      }).then(function (response) {
+        if (!response.ok || response.redirected) throw new Error(response.status);
+        return response.json();
+      }).then(function (answer) {
+        mark.on = answer.on;
+        label();
+      }).catch(function () {
+        problem.textContent = " " + texts.bookmark_failed;
+      }).then(function () { button.disabled = false; });
+    });
+    line.append(button, problem);
+    return line;
+  }
 
   function showBuilding(building) {
     svg.querySelectorAll(".is-selected").forEach(function (g) { g.classList.remove("is-selected"); });
     building.classList.add("is-selected");
-    fetch(buildingUrl + building.dataset.i + "/", { credentials: "same-origin" })
+    showInfo(buildingUrl + building.dataset.i + "/");
+  }
+
+  function showInfo(url) {
+    fetch(url, { credentials: "same-origin" })
       .then(function (response) { return response.json(); })
       .then(function (b) {
         clearPanel();
         body.append(element("h2", b.business ? b.business.name : b.seat ? b.seat.n + ". " + b.seat.name : texts.building));
         if (b.business && b.seat) body.append(element("p", b.seat.n + ". " + b.seat.name, "muted"));
+        body.append(bookmarkButton(b.mark));
         if (b.description) body.append(element("p", b.description, "map-description"));
         if (b.district) {
           var where = element("p");
@@ -357,6 +439,7 @@
     clearPanel();
     body.append(element("h2", place.name));
     body.append(element("p", place.kind, "muted"));
+    body.append(bookmarkButton(place.mark));
     body.append(element("p", place.text, "map-description"));
     if (place.landmarks.length) {
       body.append(element("h3", texts.landmarks));
@@ -366,7 +449,344 @@
     }
   }
 
-  function select(target) {
+  // --- symbols of the businesses, and the owner's markers ---------------------------
+
+  var symbols = JSON.parse(document.getElementById("map-symbol-data").textContent);
+  var paths = JSON.parse(document.getElementById("map-symbol-paths").textContent);
+  var markers = JSON.parse(document.getElementById("map-marker-data").textContent);
+  var SVG = "http://www.w3.org/2000/svg";
+  var SIZE = 20;        // of a symbol, in pixels on the screen at any zoom
+  var MOST = 80;        // symbols in view before the commoner kinds wait for a closer look
+  var off = {};         // the kinds switched off in the legend
+  var drawn = {};       // the kinds drawn now, for the legend of a download
+  var symbolRows = Array.prototype.slice.call(document.querySelectorAll("#map-symbol-list [data-kind]"));
+  var byKind = symbols.kinds.map(function () { return []; });
+  symbols.points.forEach(function (point) { byKind[point[2]].push(point); });
+  var symbolLayer = document.createElementNS(SVG, "g");
+  var markerLayer = document.createElementNS(SVG, "g");
+  svg.append(symbolLayer, markerLayer);
+
+  function badge(x, y, scale, symbol, cls, title) {
+    var group = document.createElementNS(SVG, "g");
+    group.setAttribute("class", cls);
+    group.setAttribute("transform", "translate(" + x + "," + y + ") scale(" + 1 / scale + ")");
+    var disc = document.createElementNS(SVG, "circle");
+    disc.setAttribute("r", SIZE / 2);
+    var use = document.createElementNS(SVG, "use");
+    use.setAttribute("href", "#icon-" + symbol);
+    use.setAttribute("x", -SIZE * 0.35);
+    use.setAttribute("y", -SIZE * 0.35);
+    use.setAttribute("width", SIZE * 0.7);
+    use.setAttribute("height", SIZE * 0.7);
+    group.append(disc, use);
+    if (title) {
+      var tip = document.createElementNS(SVG, "title");
+      tip.textContent = title;
+      group.append(tip);
+    }
+    return group;
+  }
+
+  // The rarest kinds first. A kind that would bring more than MOST symbols
+  // into view waits until the view is closer (the first is always drawn:
+  // whoever looks for inns alone sees them all), and a symbol that would
+  // cover one already there is left out.
+  function drawSymbols() {
+    var scale = svg.clientWidth / view.size;
+    if (!scale) return;
+    var taken = {}, count = 0, margin = SIZE / scale;
+    drawn = {};
+    symbolLayer.replaceChildren();
+    markerLayer.replaceChildren();
+
+    // The districts' names stay readable: no symbol on them.
+    var names = [];
+    svg.querySelectorAll("text.map-label:not(.is-hidden):not(.map-seat-number)").forEach(function (label) {
+      var box = label.getBBox(), room = SIZE * 0.4 / scale;
+      names.push([box.x - room, box.y - room, box.x + box.width + room, box.y + box.height + room]);
+    });
+
+    function free(x, y) {
+      if (names.some(function (box) { return x > box[0] && x < box[2] && y > box[1] && y < box[3]; })) return false;
+      var cx = Math.floor(x * scale / SIZE), cy = Math.floor(y * scale / SIZE);
+      for (var i = cx - 1; i <= cx + 1; i++) {
+        for (var j = cy - 1; j <= cy + 1; j++) {
+          var near = taken[i + "," + j];
+          if (near && Math.hypot(near[0] - x, near[1] - y) * scale < SIZE * 0.95) return false;
+        }
+      }
+      taken[cx + "," + cy] = [x, y];
+      return true;
+    }
+
+    if (showMarkers.checked) {
+      markers.forEach(function (marker) {
+        taken[Math.floor(marker.x * scale / SIZE) + "," + Math.floor(-marker.y * scale / SIZE)] = [marker.x, -marker.y];
+        var node = badge(marker.x, -marker.y, scale, marker.symbol, "map-marker", marker.name);
+        node.dataset.marker = marker.id;
+        markerLayer.append(node);
+      });
+    }
+    var waiting = {};
+    byKind.map(function (points, kind) {
+      return { kind: kind, points: off[kind] ? [] : points.filter(function (p) {
+        return p[0] > view.x - margin && p[0] < view.x + view.size + margin &&
+               -p[1] > view.y - margin && -p[1] < view.y + view.size + margin;
+      }) };
+    }).filter(function (row) { return row.points.length; })
+      .sort(function (a, b) { return a.points.length - b.points.length; })
+      .forEach(function (row) {
+        if (count && count + row.points.length > MOST) { waiting[row.kind] = true; return; }
+        count += row.points.length;
+        row.points.forEach(function (p) {
+          // Above the number of a seat of power, not on it.
+          var x = p[0], y = -p[1] - (p[4] ? SIZE * 1.05 / scale : 0);
+          if (!free(x, y)) return;
+          drawn[row.kind] = true;
+          var node = badge(x, y, scale, symbols.kinds[row.kind].key, "map-symbol", symbols.kinds[row.kind].label);
+          node.dataset.ref = p[3];
+          symbolLayer.append(node);
+        });
+      });
+    symbolRows.forEach(function (row) {
+      row.classList.toggle("is-waiting", !!waiting[row.dataset.kind]);
+    });
+  }
+
+  symbolRows.forEach(function (row) {
+    var box = row.querySelector("input");
+    box.addEventListener("change", function () { off[row.dataset.kind] = !box.checked; drawSoon(); });
+    row.querySelector(".map-only").addEventListener("click", function () { showKinds(function (other) { return other === row; }); });
+  });
+  function showKinds(wanted) {
+    symbolRows.forEach(function (row) {
+      var on = wanted(row);
+      row.querySelector("input").checked = on;
+      off[row.dataset.kind] = !on;
+    });
+    drawSoon();
+  }
+  document.querySelectorAll("[data-symbols]").forEach(function (button) {
+    button.addEventListener("click", function () { showKinds(function () { return button.dataset.symbols === "all"; }); });
+  });
+
+  function showSymbol(ref) {
+    if (symbols.lots) {
+      var building = svg.querySelector('.map-building[data-i="' + ref + '"]');
+      if (building) showBuilding(building);
+      return;
+    }
+    svg.querySelectorAll(".is-selected").forEach(function (g) { g.classList.remove("is-selected"); });
+    showInfo(businessUrl + ref + "/");
+  }
+
+  // The owner's markers.
+  var markerSection = document.getElementById("map-marker-list");
+  var markerToggle = markerSection.querySelector("[data-marker-toggle]");
+  var showMarkers = markerToggle.querySelector("input");
+  var placing = null;   // what to do with the next click on the map
+
+  function legendIcon(symbol) {
+    var icon = document.createElementNS(SVG, "svg");
+    icon.setAttribute("class", "legend-icon");
+    icon.setAttribute("viewBox", "0 0 10 10");
+    var path = document.createElementNS(SVG, "path");
+    path.setAttribute("fill-rule", "evenodd");
+    path.setAttribute("d", paths[symbol] || "");
+    icon.append(path);
+    return icon;
+  }
+
+  function button(text, action, cls) {
+    var node = element("button", text, "button-small" + (cls ? " " + cls : ""));
+    node.type = "button";
+    node.addEventListener("click", action);
+    return node;
+  }
+
+  // The lists are under the map: bring what a click there changes into view.
+  function reveal(node) {
+    var top = node.getBoundingClientRect().top;
+    if (top < 0 || top > window.innerHeight - 100) node.scrollIntoView({ behavior: "smooth", block: "start" });
+  }
+
+  function deleteMarker(marker) {
+    return post(frame.markerUrl.replace(/save\/$/, marker.id + "/delete/"), {}).then(function () {
+      markers = markers.filter(function (other) { return other.id !== marker.id; });
+      listMarkers();
+      if (shown === marker.id) closer.click();
+    });
+  }
+
+  // The edit and delete icons after a marker's name; deleting asks in the same line.
+  function markerActions(marker) {
+    var actions = document.getElementById("map-marker-actions").content.firstElementChild.cloneNode(true);
+    actions.querySelector("[data-edit]").addEventListener("click", function () {
+      if (placing) stopPlacing();
+      editMarker(marker);
+      reveal(panel);
+    });
+    actions.querySelector("[data-delete]").addEventListener("click", function () {
+      var question = element("span", undefined, "map-list-tools");
+      var yes = button(texts.really, function () {
+        yes.disabled = true;
+        deleteMarker(marker).catch(function (error) {
+          question.replaceWith(actions);
+          markerProblem.textContent = error.message;
+          markerProblem.hidden = false;
+        });
+      }, "button-danger");
+      var no = button(texts.cancel, function () { question.replaceWith(actions); });
+      question.append(yes, no);
+      actions.replaceWith(question);
+      yes.focus();
+    });
+    return actions;
+  }
+
+  var markerProblem = markerSection.querySelector(".errorlist");
+  function listMarkers() {
+    markerProblem.hidden = true;
+    var list = markerSection.querySelector("ul");
+    markers.sort(function (a, b) { return a.name.localeCompare(b.name); });
+    list.replaceChildren();
+    markers.forEach(function (marker) {
+      var item = element("li");
+      var name = element("button", marker.name, "map-only");
+      name.type = "button";
+      name.addEventListener("click", function () {
+        showMarkers.checked = true;
+        if (placing) stopPlacing();
+        centreOn(marker.x, -marker.y);
+        showMarker(marker);
+        reveal(svg);
+      });
+      item.append(legendIcon(marker.symbol), name, markerActions(marker));
+      list.append(item);
+    });
+    markerToggle.hidden = !markers.length;
+    drawSoon();
+  }
+  showMarkers.addEventListener("change", drawSoon);
+
+  function centreOn(x, y) {
+    var size = Math.min(view.size, 30);
+    view = { x: x - size / 2, y: y - size / 2, size: size };
+    apply();
+  }
+
+  function post(url, data) {
+    return fetch(url, { method: "POST", credentials: "same-origin",
+                        headers: { "X-CSRFToken": frame.csrf }, body: new URLSearchParams(data) })
+      .then(function (response) {
+        if (response.redirected) throw new Error(texts.marker_failed);
+        return response.json().catch(function () { throw new Error(texts.marker_failed); }).then(function (answer) {
+          if (!response.ok) throw new Error(answer.error || texts.marker_failed);
+          return answer;
+        });
+      }, function () { throw new Error(texts.marker_failed); });
+  }
+
+  function saveMarker(values) {
+    return post(frame.markerUrl, values).then(function (saved) {
+      markers = markers.filter(function (marker) { return marker.id !== saved.id; });
+      markers.push(saved);
+      listMarkers();
+      showMarker(saved);
+    });
+  }
+
+  function showMarker(marker) {
+    clearPanel();
+    shown = marker.id;
+    var heading = element("h2");
+    heading.append(legendIcon(marker.symbol), element("span", marker.name));
+    body.append(heading);
+    if (marker.text) {
+      marker.text.split(/\n+/).forEach(function (line) { body.append(element("p", line)); });
+    }
+    if (marker.stale) body.append(element("p", texts.stale, "muted"));
+    var problem = element("p", "", "errorlist");
+    problem.hidden = true;
+    function failed(error) { problem.textContent = error.message; problem.hidden = false; }
+    var tools = element("p", undefined, "actions");
+    tools.append(
+      button(texts.edit, function () { editMarker(marker); }),
+      button(texts.move, function () {
+        pickSpot(function (spot) {
+          saveMarker(Object.assign({}, marker, { x: spot.x, y: spot.y })).catch(failed);
+        }, function () { showMarker(marker); });
+        shown = marker.id;
+      }),
+      button(texts.delete, function (event) {
+        event.target.replaceWith(button(texts.really, function () {
+          deleteMarker(marker).catch(failed);
+        }, "button-danger"));
+      }, "button-danger"));
+    body.append(tools, problem);
+  }
+
+  function editMarker(marker) {
+    clearPanel();
+    shown = marker.id || null;
+    body.append(element("h2", marker.id ? texts.edit_marker : texts.new_marker));
+    var form = document.getElementById("map-marker-form").content.firstElementChild.cloneNode(true);
+    form.elements.name.value = marker.name || "";
+    form.elements.text.value = marker.text || "";
+    form.elements.symbol.value = marker.symbol || "pin";
+    form.addEventListener("submit", function (event) {
+      event.preventDefault();
+      var send = form.querySelector("[type=submit]"), problem = form.querySelector(".errorlist");
+      send.disabled = true;
+      problem.hidden = true;
+      saveMarker({ id: marker.id || "", x: marker.x, y: marker.y, name: form.elements.name.value,
+                   text: form.elements.text.value, symbol: form.elements.symbol.value })
+        .catch(function (error) { problem.textContent = error.message; problem.hidden = false; send.disabled = false; });
+    });
+    form.querySelector("[data-cancel]").addEventListener("click", function () {
+      if (marker.id) showMarker(marker); else closer.click();
+    });
+    body.append(form);
+    form.elements.name.focus({ preventScroll: true });
+  }
+
+  function pickSpot(then, cancelled) {
+    placing = { then: then, cancelled: cancelled };
+    svg.classList.add("is-placing");
+    clearPanel();
+    body.append(element("p", texts.pick_spot));
+  }
+  function stopPlacing() {
+    var was = placing;
+    placing = null;
+    svg.classList.remove("is-placing");
+    return was;
+  }
+  document.addEventListener("keydown", function (event) {
+    if (event.key === "Escape" && placing) stopPlacing().cancelled();
+  });
+  closer.addEventListener("click", function () { if (placing) stopPlacing(); });
+  markerSection.querySelector("[data-marker-add]").addEventListener("click", function () {
+    pickSpot(function (spot) { editMarker(spot); reveal(panel); }, function () { closer.click(); });
+    reveal(svg);
+  });
+
+  function select(target, event) {
+    if (placing) {
+      var at = point(event);
+      stopPlacing().then({ x: at.x, y: -at.y });
+      return;
+    }
+    var mine = target.closest ? target.closest(".map-marker") : null;
+    if (mine) {
+      showMarker(markers.find(function (marker) { return String(marker.id) === mine.dataset.marker; }));
+      return;
+    }
+    var symbol = target.closest ? target.closest(".map-symbol") : null;
+    if (symbol) {
+      showSymbol(symbol.dataset.ref);
+      return;
+    }
     var spot = target.closest ? target.closest("[data-s]") : null;
     if (spot) {
       showPlace(spot.dataset.s);
@@ -426,8 +846,21 @@
   }
 
   svg.addEventListener("keydown", function (event) {
-    if (event.key === "Enter") select(event.target);
+    if (event.key === "Enter" && !placing) select(event.target);
   });
   window.addEventListener("resize", apply);
+  ready = true;
   apply();
+  listMarkers();
+
+  // From the bookmarks: ?building=12 or ?place=3 shows that one at once.
+  var asked = new URLSearchParams(window.location.search);
+  function shape(name, selector) {
+    var number = asked.get(name) || "";
+    return /^\d+$/.test(number) ? svg.querySelector(selector.replace("N", number)) : null;
+  }
+  var askedBuilding = shape("building", '.map-building[data-i="N"]');
+  var askedPlace = shape("place", '.map-space[data-s="N"]');
+  if (askedBuilding) { centre(askedBuilding); showBuilding(askedBuilding); }
+  else if (askedPlace) { centre(askedPlace); showPlace(askedPlace.dataset.s); }
 })();

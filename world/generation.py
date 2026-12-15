@@ -55,8 +55,10 @@ from .class_planning import Planner, blended_priority, meet_ability_needs
 from .details import DETAIL_FIELDS, DetailContext, person_details
 from .districts import place_rows, store_districts
 from .relationships import make_relationships, society
+from .marks import refresh as refresh_marks, settle as settle_marks
 from .models import (
-    Business, District, MaritalStatus, Office, Person, Presence, Settlement, StockEntry, Vacancy, stored_spellcasting,
+    Business, District, MaritalStatus, MarkKind, Office, Person, Presence, Settlement, StockEntry, Vacancy,
+    stored_spellcasting,
 )
 from .previews import (
     business_rows, class_counts, faith_counts, highest_levels, holy_site_rows, race_counts, resource_catalog,
@@ -542,6 +544,8 @@ def generate_people(settlement, progress=None):
     fingerprint = settlement_fingerprint(settlement)
     # atomic: if anything fails halfway, the old people are still there.
     with transaction.atomic():
+        # The owner's bookmarks and notes stay (world/marks.py).
+        refresh_marks(settlement, [MarkKind.PERSON, MarkKind.BUSINESS])
         settlement.offices.all().delete()
         settlement.businesses.all().delete()
         Person.records.filter(settlement=settlement).delete()
@@ -637,6 +641,7 @@ def generate_people(settlement, progress=None):
         # everyone else's come with their details.
         make_relationships(list(Person.records.filter(settlement=settlement, index__in=related).order_by("index")),
                            society(settlement))
+        settle_marks(settlement, [MarkKind.PERSON, MarkKind.BUSINESS])
 
         # update() instead of save(), so "last changed" does not move.
         Settlement.objects.filter(pk=settlement.pk).update(people_fingerprint=fingerprint)

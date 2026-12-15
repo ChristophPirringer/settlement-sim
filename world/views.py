@@ -23,7 +23,11 @@ from rules.models import BusinessType, CharacterClass, ClassType, Deity, Domain,
 from .forms import SettlementForm
 from . import jobs
 from .generation import GENERATION_LIMIT, GENERATION_MAX, GenerationError, generate_people, people_status
-from .models import AgeGroup, Business, MaritalStatus, Person, Presence, Settlement, Sex, StockEntry
+from .library import saved_from
+from .marks import business_mark_key, mark_count, page_marks
+from .models import (
+    AgeGroup, Business, MaritalStatus, MarkKind, Person, Presence, Settlement, Sex, StockEntry,
+)
 from engine.demographics import community_size
 from engine.stock import SIZE_GP_LIMIT
 from .character_description import character_description
@@ -212,6 +216,7 @@ def settlement_detail(request, pk):
         # Deities that are possible here but have no established following.
         "deities_without_followers": len(possible) - len(deity_rows),
         "people_count": people_count,
+        "mark_count": mark_count(settlement),
         "people_status": people_status(settlement, people_count),
         "generation_limit": GENERATION_MAX,
         "can_generate": bool(dominant_slugs) and population <= GENERATION_MAX,
@@ -514,6 +519,10 @@ def person_detail(request, pk, number):
         "castings": castings,
         "warnings": sheet_warnings(person),
         "equipment": equipment_summary(person) if person.is_resident else None,
+        **page_marks(settlement, MarkKind.PERSON, str(person.number)),
+        "saving": {"url": reverse("world:person_save", args=[settlement.pk, person.number]),
+                   "on": saved_from(settlement, MarkKind.PERSON, str(person.number)).exists()}
+        if person.is_resident and sheet else None,
         "relationships": relationships,
     })
 
@@ -683,6 +692,9 @@ def business_detail(request, pk, business_id):
     return render(request, "world/business_detail.html", {
         "settlement": settlement, "business": business, "staff": staff, "stock": stock,
         "guild": guild, "guild_office": guild_office,
+        **page_marks(settlement, MarkKind.BUSINESS, business_mark_key(business)),
+        "saving": {"url": reverse("world:business_save", args=[settlement.pk, business.pk]),
+                   "on": saved_from(settlement, MarkKind.BUSINESS, business_mark_key(business)).exists()},
         "gp_limit": SIZE_GP_LIMIT[community_size(settlement.population)],
     })
 
@@ -702,6 +714,7 @@ def people_generate(request, pk):
         return render(request, "world/generate_confirm.html", {
             "settlement": settlement, "edited_people": edited_people,
             "edited_businesses": edited_businesses, "edited_offices": edited_offices,
+            "marks": mark_count(settlement),
         })
     if settlement.population > GENERATION_MAX:
         messages.error(request, _("Settlements above %(limit)s inhabitants cannot be generated yet.")

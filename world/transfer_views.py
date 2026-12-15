@@ -9,13 +9,12 @@ from django.views.decorators.http import require_POST
 
 from . import transfer
 from .forms import ImportForm
-from .details import ensure_details
-from .relationships import ensure_relationships
+from .library import person_file
 from .models import Person, Settlement
 from .views import filter_people, people_filters
 
 
-def _download(data, filename, content_type):
+def download(data, filename, content_type):
     response = HttpResponse(data, content_type=content_type)
     response["Content-Disposition"] = f'attachment; filename="{filename}"'
     return response
@@ -29,10 +28,7 @@ def _name(text, fallback):
 def person_export(request, pk, number):
     settlement = get_object_or_404(Settlement, pk=pk, owner=request.user)
     person = get_object_or_404(Person.records, settlement=settlement, index=number - 1)
-    ensure_details(person)
-    ensure_relationships(person)
-    data = transfer.people_csv(Person.records.filter(pk=person.pk))
-    return _download(data, f"{_name(person.full_name, 'person')}.csv", "text/csv; charset=utf-8")
+    return download(person_file(person), f"{_name(person.full_name, 'person')}.csv", "text/csv; charset=utf-8")
 
 
 @login_required
@@ -41,7 +37,7 @@ def people_export(request, pk):
     settlement = get_object_or_404(Settlement, pk=pk, owner=request.user)
     people = filter_people(settlement.people.all(), people_filters(request))
     data = transfer.people_csv(people)
-    return _download(data, f"{_name(settlement.name, 'settlement')}-people.csv", "text/csv; charset=utf-8")
+    return download(data, f"{_name(settlement.name, 'settlement')}-people.csv", "text/csv; charset=utf-8")
 
 
 @login_required
@@ -50,7 +46,7 @@ def business_export(request, pk, business_id):
     business = get_object_or_404(settlement.businesses, pk=business_id)
     data = transfer.businesses_zip(settlement, settlement.businesses.filter(pk=business.pk))
     name = _name(f"{business.business_type.name}-{business.number}", "business")
-    return _download(data, f"{name}.zip", "application/zip")
+    return download(data, f"{name}.zip", "application/zip")
 
 
 @login_required
@@ -63,17 +59,17 @@ def businesses_export(request, pk):
     if request.GET.get("deity"):
         businesses = businesses.filter(deity__slug=request.GET["deity"])
     data = transfer.businesses_zip(settlement, businesses)
-    return _download(data, f"{_name(settlement.name, 'settlement')}-businesses.zip", "application/zip")
+    return download(data, f"{_name(settlement.name, 'settlement')}-businesses.zip", "application/zip")
 
 
 @login_required
 def settlement_export(request, pk):
     settlement = get_object_or_404(Settlement, pk=pk, owner=request.user)
-    return _download(transfer.settlement_zip(settlement), f"{_name(settlement.name, 'settlement')}.zip",
+    return download(transfer.settlement_zip(settlement), f"{_name(settlement.name, 'settlement')}.zip",
                      "application/zip")
 
 
-def _report(request, report):
+def report_import(request, report):
     messages.success(request, _("Imported %(people)s people and %(businesses)s businesses.")
                      % {"people": report["people"], "businesses": report["businesses"]})
     for warning in report["warnings"][:20]:
@@ -109,7 +105,7 @@ def import_into_settlement(request, pk):
     except transfer.TransferError as error:
         messages.error(request, str(error))
         return redirect(back, pk=settlement.pk)
-    _report(request, report)
+    report_import(request, report)
     return redirect(back, pk=settlement.pk)
 
 
@@ -127,5 +123,5 @@ def settlement_import(request):
     except transfer.TransferError as error:
         messages.error(request, str(error))
         return redirect("world:settlement_list")
-    _report(request, report)
+    report_import(request, report)
     return redirect("world:settlement_detail", pk=settlement.pk)

@@ -1,0 +1,6 @@
+{% load i18n %}<form method="post" action="{% url 'world:bookmark_set' settlement.pk %}" class="inline-form">{% csrf_token %}
+  <input type="hidden" name="kind" value="{{ bookmark.kind }}">
+  <input type="hidden" name="key" value="{{ bookmark.key }}">
+  <input type="hidden" name="on" value="{% if bookmark.on %}0{% else %}1{% endif %}">
+  <button type="submit" class="button-small">{% if bookmark.on %}&#9733; {% trans "Remove bookmark" %}{% else %}&#9734; {% trans "Bookmark" %}{% endif %}</button>
+</form>
