@@ -8,6 +8,7 @@ from engine import looks as engine
 from engine.portrait import TYPES, Face, portrait, smooth
 from world.looks import appearance, looks_of, portrait_svg
 from world.models import Person, Presence
+from world.portrait_image import lines_of, picture_of
 
 pytestmark = pytest.mark.django_db
 
@@ -185,11 +186,41 @@ def test_clothes_cover_the_shoulders():
                         x += 2
 
 
+def test_necklaces_lie_under_collars_and_earrings_over_the_ears():
+    """Reported by the user: a chain ended on the front of the collar."""
+    gold = 'stroke="#c79d3d" stroke-width="2"'
+    for style, above in (("doublet", "collar"), ("cowl", "cowl"), ("tunic", "cloakr")):
+        one = {**someone(9), "accessories": ["chain", "earrings"]}
+        one["clothes"] = {**one["clothes"], "style": style, "second": "#80602f", "cloak": "#27406b" if style == "tunic" else ""}
+        picture = portrait(one).split("</defs>")[1]
+        assert picture.index(gold) < picture.index(f"{above}g)")
+        assert picture.index('r="3.6" fill="none"') > picture.index("skin)")
+
+
 def test_every_drawn_look_has_words():
     for i in range(300):
         for sex in ("male", "female"):
             text = engine.describe(someone(i, sex=sex, age=15 + i % 70, wealth=40 + 20 * i), "Ada", sex == "male")
             assert text.startswith("Ada is ") and text.endswith(".") and "None" not in text
+
+
+def test_the_picture_for_the_pdf_is_cut_out():
+    for style in ("doublet", "mail", "plate"):  # dashes, arcs, gradients
+        one = someone(9)
+        picture = picture_of(portrait({**one, "accessories": ["chain"], "clothes": {**one["clothes"], "style": style}}, background=False), height=240)
+        alpha = picture.getchannel("A")
+        assert picture.mode == "RGBA" and picture.width == 192
+        assert alpha.getpixel((2, 2)) == 0 and alpha.getpixel((picture.width // 2, picture.height // 2)) == 255
+        skin = [int(one["skin"][k:k + 2], 16) for k in (1, 3, 5)]
+        forehead = picture.getpixel((picture.width // 2, 45))[:3]
+        assert all(abs(a - b) < 60 for a, b in zip(forehead, skin))
+
+
+def test_paths_are_read():
+    assert lines_of("M1 2L3 4Z") == [([(1, 2), (3, 4)], True)]
+    assert lines_of("M1 2l3-4V9") == [([(1, 2), (4, -2), (4, 9)], False)]
+    [(half, closed)] = lines_of("M0 0a5 5 0 0 1 10 0")  # over the top
+    assert not closed and half[-1] == (10, 0) and min(y for _x, y in half) == pytest.approx(-5)
 
 
 # --- The page --------------------------------------------------------------------------------
@@ -221,6 +252,7 @@ def test_the_page_describes_and_draws_on_demand(owner_client, town):
     assert owner_client.get(button).status_code == 405
     assert owner_client.post(button, {"on": "1"}).status_code == 302
     html = owner_client.get(page).content.decode()
+    assert 'data-lightbox="portrait-large"' in html and '<dialog class="lightbox" id="portrait-large"' in html
     assert picture in html and "Remove portrait" in html and "Create portrait" not in html
     assert 'width="180" height="225"' in html  # as large as the placeholder
     answer = owner_client.get(picture)

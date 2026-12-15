@@ -25,7 +25,7 @@ from . import jobs
 from .generation import GENERATION_LIMIT, GENERATION_MAX, GenerationError, generate_people, people_status
 from .hooks import involved_in
 from .library import saved_from
-from .looks import appearance, has_looks, portrait_svg
+from .looks import appearance, has_looks, portrait_picture, portrait_svg
 from .marks import business_mark_key, mark_count, page_marks
 from .models import (
     AgeGroup, Business, MaritalStatus, MarkKind, Person, Presence, Settlement, Sex, StockEntry,
@@ -574,7 +574,7 @@ def person_sheet_pdf(request, pk, number):
     try:
         data = render_sheet(person, sheet, feat_rows(person.feats or [], person.race),
                             magic_view(person.spellcasting or {}), equipment_summary(person),
-                            settlement.name, appearance(person))
+                            settlement.name, appearance(person), portrait_picture(person))
     except SheetMissing as missing:
         return render(request, "world/sheet_missing.html",
                       {"settlement": settlement, "person": person, "path": str(missing)}, status=503)

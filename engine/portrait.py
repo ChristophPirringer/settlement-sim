@@ -910,7 +910,9 @@ def _folds(sheet, *rows):
     return out
 
 
-def _clothes(sheet, garment):
+def _clothes(sheet, garment, items=()):
+    """The garment, and the necklaces among the items at the right layer: under
+    a standing collar, a hood on the shoulders and a cloak."""
     s, f = sheet, sheet.face
     style, colour, second = garment["style"], garment["colour"], garment["second"]
     base, n = f.neck_y, f.neck
@@ -944,6 +946,7 @@ def _clothes(sheet, garment):
             y = base + 16 + 17 * k
             s.add(f'<circle cx="{CX + 6}" cy="{_f(y)}" r="3.2" fill="{second}" stroke="{tint(second, 0.35)}" stroke-width="0.9"/>'
                   f'<circle cx="{CX + 5}" cy="{_f(y - 1)}" r="1" fill="#fff4d0" opacity="0.8"/>')
+        _necklaces(s, items, n + 17, base - 12, 14)  # its ends lie under the collar
         collar = [(CX - n - 19, base - 8), (CX - n - 6, base - 33), (CX - n * 0.5, base - 17), (CX, base - 10), (CX + n * 0.5, base - 17), (CX + n + 6, base - 33),
                   (CX + n + 19, base - 8), (CX + n * 0.5, base + 5), (CX, base + 9), (CX - n * 0.5, base + 5)]
         _cloth(s, smooth(collar, True), tint(colour, 0.85), "collar", rough=False)
@@ -983,6 +986,7 @@ def _clothes(sheet, garment):
     elif style == "cowl":  # a hood lying on the shoulders over a tunic
         _right, d = _body(s, 5, 22)
         _cloth(s, d, colour, "cloth", folds=hang)
+        _necklaces(s, items, n + 24, base - 10, 42)
         low = [(0, base + 74), (n + 8, base + 62), (n + 58, base + 34), (n + 62, base + 14), (n + 34, base - 11), (n + 10, base - 33)]
         inner = [(n + 3, base - 22), (n * 0.62, base + 6), (0, base + 18)]
         right, rim = [(CX + x, y) for x, y in low], [(CX + x, y) for x, y in inner]
@@ -1015,6 +1019,10 @@ def _clothes(sheet, garment):
         s.path(smooth(gorget[1:4]), stroke=second, width=3)
         s.path(f"M{CX} {_f(base + 42)}V{HEIGHT}", stroke="#4b5157", width=1.2)
         s.path(f"M{CX - 46} {_f(base + 62)}Q{CX - 30} {_f(base + 90)} {CX - 40} {HEIGHT}", stroke="#f1f5f8", width=7, opacity=0.5, blur=4)
+    if style == "gown":  # on the bare skin
+        _necklaces(s, items, n + 6, base - 21)
+    elif style not in ("doublet", "cowl"):
+        _necklaces(s, items, f.collar_x, f.collar_y + 1)
     if garment.get("cloak"):
         cloak = garment["cloak"]
         for side, name in ((1, "cloakr"), (-1, "cloakl")):
@@ -1027,17 +1035,18 @@ def _clothes(sheet, garment):
             s.add(f'<circle cx="{_f(CX + side * (n + 20))}" cy="{_f(base + 14)}" r="6.5" fill="#b8923f" stroke="#4d3812" stroke-width="1.2"/>')
 
 
-def _accessories(sheet, items):
-    s, f = sheet, sheet.face
-    base, n = f.neck_y, f.neck
+def _necklaces(sheet, items, reach, top, lower=0):
+    """Chains and pearls, hanging from where they pass behind the neck: reach
+    out from the middle, at the height top. lower: how much deeper than usual."""
+    s, base = sheet, sheet.face.neck_y
     for item in items:
         if item in ("chain", "pearls", "holy"):
-            low = base + (52 if item == "holy" else 40)
-            line = [(CX - n - 12, base - 14), (CX - n * 0.7, base + 20), (CX, low), (CX + n * 0.7, base + 20), (CX + n + 12, base - 14)]
+            low = base + lower + (52 if item == "holy" else 40)
+            line = [(CX + reach * k / 10, low - (low - top) * abs(k / 10) ** 1.6) for k in range(-10, 11)]
             if item == "pearls":
-                for k in range(31):
-                    x, y = _along(line, k / 30)
-                    s.add(f'<circle cx="{_f(x)}" cy="{_f(y + 4 * math.sin(k / 30 * math.pi) * 0.4)}" r="3.1" fill="#efe8dc" stroke="#8d8069" stroke-width="0.7"/>'
+                count = round(sum(math.dist(a, b) for a, b in zip(line, line[1:])) / 6.2)
+                for x, y in _evenly(line, count):
+                    s.add(f'<circle cx="{_f(x)}" cy="{_f(y)}" r="3.1" fill="#efe8dc" stroke="#8d8069" stroke-width="0.7"/>'
                           f'<circle cx="{_f(x - 1)}" cy="{_f(y - 1)}" r="0.9" fill="#ffffff"/>')
                 continue
             metal = "#c79d3d" if item == "chain" else "#a9adb0"
@@ -1049,11 +1058,28 @@ def _accessories(sheet, items):
                 s.path(rays, stroke=tint(metal, 0.35), width=1.3)
             else:
                 s.add(f'<circle cx="{CX}" cy="{_f(low + 9)}" r="3.8" fill="#8c2232" stroke="#4d0f19" stroke-width="0.8"/>')
-        elif item == "earrings":
-            for side in (-1, 1):
-                lobe, size = f.types["ears"][6], 1 + 0.12 * f.s["ears"] + 0.06 * f.age
-                x, y = CX + side * (f.edge(f.eye_y + 8) - 2 + lobe[0] * size), f.eye_y + 11 + lobe[1] * size
-                s.add(f'<circle cx="{_f(x)}" cy="{_f(y)}" r="3.6" fill="none" stroke="#c79d3d" stroke-width="1.6"/>')
+
+
+def _evenly(line, count):
+    """count + 1 points at equal distances along a line."""
+    lengths = [math.dist(a, b) for a, b in zip(line, line[1:])]
+    step, out, i, gone = sum(lengths) / count, [], 0, 0.0
+    for k in range(count + 1):
+        while i < len(lengths) - 1 and gone + lengths[i] < k * step:
+            gone += lengths[i]
+            i += 1
+        t = min(1.0, (k * step - gone) / lengths[i])
+        out.append((line[i][0] + (line[i + 1][0] - line[i][0]) * t, line[i][1] + (line[i + 1][1] - line[i][1]) * t))
+    return out
+
+
+def _earrings(sheet):
+    """At the lobes; drawn after the ears and the head."""
+    s, f = sheet, sheet.face
+    for side in (-1, 1):
+        lobe, size = f.types["ears"][6], 1 + 0.12 * f.s["ears"] + 0.06 * f.age
+        x, y = CX + side * (f.edge(f.eye_y + 8) - 2 + lobe[0] * size), f.eye_y + 11 + lobe[1] * size
+        s.add(f'<circle cx="{_f(x)}" cy="{_f(y)}" r="3.6" fill="none" stroke="#c79d3d" stroke-width="1.6"/>')
 
 
 def _headgear(sheet, item, colour):
@@ -1061,11 +1087,14 @@ def _headgear(sheet, item, colour):
     s, f = sheet, sheet.face
     top = _scalp(f, 13)
     if item == "circlet":
-        line = [(CX - f.skull - 4, f.crown + 52), (CX - f.skull * 0.6, f.crown + 46), (CX, f.crown + 50), (CX + f.skull * 0.6, f.crown + 46), (CX + f.skull + 4, f.crown + 52)]
+        # From one edge of the hair to the other, lower in front.
+        thick = {"crop": 4, "bun": 7, "braid": 8, "two_braids": 8, "waves": 12, "curly": 11, "curls": 16}.get(s.looks["hairstyle"], 9)
+        wide = f.skull * 0.945 + thick * 0.9
+        line = [(CX + wide * k / 6, f.crown + 57 - 11 * (k / 6) ** 2) for k in range(-6, 7)]
         s.path(smooth(line), stroke="#5d4312", width=6)
         s.path(smooth(line), stroke="#d0a646", width=4)
         s.path(smooth([(x, y - 1) for x, y in line]), stroke="#f5e1a0", width=1, opacity=0.8)
-        s.add(f'<ellipse cx="{CX}" cy="{_f(f.crown + 50)}" rx="4.5" ry="5.5" fill="#2d5d8a" stroke="#5d4312" stroke-width="1.3"/>')
+        s.add(f'<ellipse cx="{CX}" cy="{_f(f.crown + 57)}" rx="4.5" ry="5.5" fill="#2d5d8a" stroke="#5d4312" stroke-width="1.3"/>')
     elif item == "coif":  # a linen cap tied under the chin
         line = [(CX - f.skull - 3, f.eye_y + 12), (CX - f.skull * 0.93, f.eye_y - 30), (CX - f.skull * 0.6, f.crown + 34), (CX, f.crown + 26), (CX + f.skull * 0.6, f.crown + 34),
                 (CX + f.skull * 0.93, f.eye_y - 30), (CX + f.skull + 3, f.eye_y + 12)]
@@ -1165,26 +1194,30 @@ def hair_colours(looks):
             "ink": tint(dark, 0.5), "grey": grey, "silver": silver}
 
 
-def portrait(looks, title=""):
-    """The SVG of a person's bust. looks: engine/looks.py."""
+def portrait(looks, title="", background=True):
+    """The SVG of a person's bust. looks: engine/looks.py. background: False
+    leaves it transparent."""
     s = _Sheet(looks)
     colours = hair_colours(looks)
     style = looks["hairstyle"]
     covered, hat = looks["headgear"] in ("scarf", "coif", "hood"), looks["headgear"] in ("hat", "straw", "cap")
     s.defs.append(f'<radialGradient id="{s.id}back" cx="0.42" cy="0.36" r="0.8"><stop offset="0" stop-color="#d8ccb0"/>'
                   f'<stop offset="0.55" stop-color="#b3a281"/><stop offset="1" stop-color="#6d5d43"/></radialGradient>')
-    s.add(f'<rect width="{WIDTH}" height="{HEIGHT}" fill="url(#{s.id}back)"/>')
+    if background:
+        s.add(f'<rect width="{WIDTH}" height="{HEIGHT}" fill="url(#{s.id}back)"/>')
     hatch = "".join(f"M{_f(x + s.wobble(2))} 0l{_f(-70 + s.wobble(4))} {HEIGHT}" for x in range(-10, 490, 6))
-    s.path(hatch, stroke="#4c3d27", width=0.7, opacity=0.16)
+    if background:
+        s.path(hatch, stroke="#4c3d27", width=0.7, opacity=0.16)
     if not (covered and style not in LOOSE + ("braid", "two_braids")):
         _hair_back(s, style if looks["headgear"] not in ("scarf", "hood") else "none", colours)
     if style in ("bun", "topknot") and not covered and not hat:
         _bun(s, colours)
     _neck(s)
-    _clothes(s, looks["clothes"])
-    _accessories(s, looks["accessories"])
+    _clothes(s, looks["clothes"], looks["accessories"])
     _ears(s)
     _head(s)
+    if "earrings" in looks["accessories"]:
+        _earrings(s)
     s.group("head")
     for side in (-1, 1):
         _eye(s, side)

@@ -13,7 +13,8 @@ from pathlib import Path
 
 from django.conf import settings
 from pypdf import PdfReader, PdfWriter
-from reportlab.lib.utils import simpleSplit
+from pypdf.generic import ContentStream, NameObject
+from reportlab.lib.utils import ImageReader, simpleSplit
 from reportlab.pdfgen import canvas
 
 from engine.character_sheet import sheet_skill_rows
@@ -21,6 +22,13 @@ from engine.character_sheet import sheet_skill_rows
 PAGE_HEIGHT = 891
 FONT = "Helvetica"
 BOLD = "Helvetica-Bold"
+# On page one, left, top, right, bottom: the logo with "Character Record Sheet"
+# below it, and where a portrait goes in their place.
+LOGO = (424, 104, 600, 160)
+PORTRAIT = (424, 62, 588, 168)
+PATH = {b"m", b"l", b"c", b"v", b"y", b"re", b"h"}
+PAINT = {b"f", b"F", b"f*", b"S", b"s", b"B", b"B*", b"b", b"b*"}
+SHOW_TEXT = {b"Tj", b"TJ", b"'", b'"'}
 
 
 class SheetMissing(Exception):
@@ -80,15 +88,18 @@ def _number(number):
     return "" if number is None else str(number)
 
 
-def render_sheet(person, sheet, feats, magic, equipment, settlement_name, looks=None):
+def render_sheet(person, sheet, feats, magic, equipment, settlement_name, looks=None, picture=None):
     """The filled-in sheet as PDF bytes. looks: world/looks.appearance,
-    for height, weight, eyes, hair and skin. Raises SheetMissing without the blank sheet."""
+    for height, weight, eyes, hair and skin. picture: the portrait (PIL), which
+    takes the place of the logo. Raises SheetMissing without the blank sheet."""
     path = template_path()
     if not path.is_file():
         raise SheetMissing(str(path))
     overlay = io.BytesIO()
     pdf = canvas.Canvas(overlay, pagesize=(702, PAGE_HEIGHT))
     _page_one(_Page(pdf), person, sheet, looks)
+    if picture:
+        _portrait(pdf, picture)
     pdf.showPage()
     _page_two(_Page(pdf), person, sheet, feats, magic, equipment, settlement_name)
     pdf.showPage()
@@ -98,12 +109,72 @@ def render_sheet(person, sheet, feats, magic, equipment, settlement_name, looks=
     writer = PdfWriter(clone_from=str(path))
     while len(writer.pages) > 2:
         writer.remove_page(len(writer.pages) - 1)
+    if picture:
+        _remove_drawn(writer, writer.pages[0], LOGO)
     for blank, values in zip(writer.pages, drawn.pages):
         blank.merge_page(values)
     writer.add_metadata({"/Title": f"{person.full_name} - D&D 3.5 character sheet"})
     out = io.BytesIO()
     writer.write(out)
     return out.getvalue()
+
+
+def _portrait(pdf, picture):
+    """As large as fits, centred, standing on the lower edge of its place."""
+    left, top, right, bottom = PORTRAIT
+    size = min((right - left) / picture.width, (bottom - top) / picture.height)
+    width, height = picture.width * size, picture.height * size
+    pdf.drawImage(ImageReader(picture), (left + right - width) / 2, PAGE_HEIGHT - bottom, width, height, mask="auto")
+
+
+def _remove_drawn(writer, page, area):
+    """Take out of a page what is drawn wholly inside an area (left, top,
+    right, bottom, from the top left): filled or stroked paths, and text that
+    is placed there."""
+    left, top, right, bottom = area
+    content = ContentStream(page.get_contents(), writer)
+
+    def inside(x, y):
+        return left <= x <= right and top <= PAGE_HEIGHT - y <= bottom
+
+    kept, path, points, matrix, saved, hidden = [], [], [], (1, 0, 0, 1, 0, 0), [], False
+
+    def placed(x, y):
+        a, b, c, d, e, f = matrix
+        return x * a + y * c + e, x * b + y * d + f
+
+    for operands, operator in content.operations:
+        if operator in PATH:
+            values = [float(v) for v in operands]
+            if operator == b"re":
+                x, y, width, height = values
+                points += [placed(x, y), placed(x + width, y + height)]
+            else:
+                points += [placed(x, y) for x, y in zip(values[::2], values[1::2])]
+            path.append((operands, operator))
+            continue
+        if path:
+            # Its painting follows (or a clip, which stays).
+            if not (operator in PAINT and all(inside(x, y) for x, y in points)):
+                kept += path + [(operands, operator)]
+            path, points = [], []
+            continue
+        if operator == b"q":
+            saved.append(matrix)
+        elif operator == b"Q" and saved:
+            matrix = saved.pop()
+        elif operator == b"cm":
+            a, b, c, d, e, f = (float(v) for v in operands)
+            g, h, i, j, k, m = matrix
+            matrix = (a * g + b * i, a * h + b * j, c * g + d * i, c * h + d * j, e * g + f * i + k, e * h + f * j + m)
+        elif operator == b"Tm":
+            hidden = inside(*placed(float(operands[4]), float(operands[5])))
+        elif operator == b"BT":
+            hidden = False
+        if not (hidden and operator in SHOW_TEXT):
+            kept.append((operands, operator))
+    content.operations = kept
+    page[NameObject("/Contents")] = writer._add_object(content)
 
 
 def _page_one(page, person, sheet, looks=None):

@@ -953,10 +953,16 @@ spellbook, and domains; and every business (type, owner, staff, deity).
 `/settlements/<id>/people/<number>/sheet.pdf` fills in the official D&D 3.5
 character record sheet (2 pages, WotC). The sheet has no form fields: the
 values are drawn at measured positions with reportlab and laid over the
-original pages with pypdf (`world/sheet_pdf.py`). Player and the physical
-description stay empty; Campaign is the settlement; XP is the minimum for
+original pages with pypdf (`world/sheet_pdf.py`). Player stays empty, and the
+physical description of races without looks; Campaign is the settlement; XP is the minimum for
 the level; feats, special abilities, languages, possessions, money, loads
 and spells (per day, DC, known or spellbook, domains) are filled.
+A person with a portrait has it in the upper right corner of page one, without
+its background, instead of the logo and "Character Record Sheet" (the user's
+wish, 2026-12-15). Those are taken out of the page, not covered: all paths and
+text drawn wholly inside `LOGO`. `world/portrait_image.py` turns the SVG into a
+picture with Pillow, numpy and scipy; it knows only what `engine/portrait.py`
+uses, so a new SVG feature there needs adding here too.
 The template is not part of the repository: it is WotC's own sheet, not
 Open Game Content. It is read from `CHARACTER_SHEET_PDF` (default
 `private/dnd35-character-sheet.pdf`, a git-ignored folder). Without it the
@@ -1629,7 +1635,8 @@ of a race in `looks.RACES` have looks; the others keep the placeholder.
   measurements from the shape traits, fullness, strength and age, and every
   part is placed by them, so all parts fit thin and wide faces. Clothes follow
   `Face.over_shoulder`, the line of neck and shoulder a little higher, so no
-  skin shows beside a collar. The picture is cut to 4:5, the placeholder's
+  skin shows beside a collar. Necklaces are laid with the garment: they pass
+  behind the neck, under a standing collar, a hood and a cloak. The picture is cut to 4:5, the placeholder's
   shape. 20 hairstyles, 9 kinds of clothes, 7 of headgear. Style: inked
   outlines with shading and single strands of hair, not a cartoon (the user's
   wish; may still change after feedback).

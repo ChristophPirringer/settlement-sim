@@ -55,10 +55,14 @@
     </dl>
     <figure class="portrait">
       {% if looks and person.has_portrait %}
-        <a href="{% url 'world:person_portrait_svg' settlement.pk person.number %}" title="{% trans 'Show the portrait large' %}"><img src="{% url 'world:person_portrait_svg' settlement.pk person.number %}" alt="{% blocktrans with name=person.full_name %}Portrait of {{ name }}{% endblocktrans %}" width="180" height="225"></a>
+        <a href="{% url 'world:person_portrait_svg' settlement.pk person.number %}" title="{% trans 'Show the portrait large' %}" data-lightbox="portrait-large"><img src="{% url 'world:person_portrait_svg' settlement.pk person.number %}" alt="{% blocktrans with name=person.full_name %}Portrait of {{ name }}{% endblocktrans %}" width="180" height="225"></a>
         <form method="post" action="{% url 'world:person_portrait' settlement.pk person.number %}">{% csrf_token %}
           <button class="button-small" name="on" value="0">{% trans "Remove portrait" %}</button>
         </form>
+        <dialog class="lightbox" id="portrait-large" aria-label="{% blocktrans with name=person.full_name %}Portrait of {{ name }}{% endblocktrans %}">
+          <img src="{% url 'world:person_portrait_svg' settlement.pk person.number %}" alt="" width="768" height="960" loading="lazy">
+          <p>{{ person.full_name }} <button type="button" class="button-small">{% trans "Close" %}</button></p>
+        </dialog>
       {% else %}
         <div class="portrait-empty">
           <img src="{% static 'img/portrait-placeholder.svg' %}" alt="{% trans 'Portrait placeholder' %}" width="180" height="225">
@@ -401,4 +405,5 @@
     {% endif %}
   {% endif %}
   <script src="{% versioned_static 'js/dice.js' %}" defer></script>
+  {% if looks and person.has_portrait %}<script src="{% versioned_static 'js/portrait.js' %}" defer></script>{% endif %}
 {% endblock %}

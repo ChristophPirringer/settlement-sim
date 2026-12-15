@@ -9,6 +9,18 @@ existing settlements show as outdated until they are generated again.
 
 Versions up to 0.8.0 were put together afterwards from the commit history.
 
+## 0.15.0 (2026-12-15)
+
+### Added
+- Click a portrait to see it large over the page.
+- The PDF character sheet of a person with a portrait shows it in the upper
+  right corner of the first page, in place of the logo.
+
+### Fixed
+- Necklaces in portraits go round the neck and under collars, hoods and
+  cloaks, earrings are no longer hidden by the ears, and circlets follow the
+  hair.
+
 ## 0.14.0 (2026-12-15)
 
 ### Added

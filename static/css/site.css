@@ -709,6 +709,13 @@ tfoot td {
 .portrait { margin: 0; text-align: center; }
 .portrait img { display: block; border: 1px solid var(--muted); border-radius: 4px; }
 .portrait a img { max-width: 100%; height: auto; }
+.portrait a { display: block; cursor: zoom-in; }
+/* The portrait large over the page (static/js/portrait.js). */
+.lightbox { padding: 0.6rem; border: 1px solid var(--muted); border-radius: 6px; max-width: 96vw; max-height: 96vh; overflow: hidden; cursor: zoom-out; }
+.lightbox::backdrop { background: rgba(20, 14, 8, 0.8); }
+/* 4:5, as large as the window allows (an SVG has no size of its own). */
+.lightbox img { width: min(48rem, 96vw - 1.4rem, (96vh - 5.5rem) * 0.8); height: auto; aspect-ratio: 4 / 5; margin: 0 auto; }
+.lightbox p { display: flex; justify-content: space-between; align-items: center; gap: 1rem; margin: 0.6rem 0 0; }
 .portrait form { margin: 0.3rem 0 0; }
 .portrait figcaption { font-size: 0.8rem; max-width: 180px; }
 /* The button to draw a portrait lies on the placeholder. */

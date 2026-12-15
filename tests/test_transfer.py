@@ -60,6 +60,39 @@ def test_the_sheet_is_filled_in(owner_client, town, blank_template):
     assert town.name in reader.pages[1].extract_text()
 
 
+def logo_template(path):
+    """A sheet with a logo and a caption where the real one has them, and a
+    box and a label beside them."""
+    pdf = canvas.Canvas(str(path), pagesize=(702, 891))
+    pdf.rect(440, 891 - 140, 100, 25, fill=1)     # the logo
+    pdf.drawString(430, 891 - 156, "RECORD SHEET")
+    pdf.rect(450, 891 - 198, 60, 12)              # below: stays
+    pdf.drawString(430, 891 - 176, "NONLETHAL")
+    pdf.showPage()
+    pdf.drawString(430, 891 - 156, "PAGE TWO")
+    pdf.showPage()
+    pdf.save()
+
+
+def test_a_portrait_takes_the_place_of_the_logo(owner_client, town, blank_template):
+    logo_template(blank_template)
+    person = town.people.filter(character_class__isnull=False, race__slug="human").order_by("index").first()
+    url = reverse("world:person_sheet_pdf", args=[town.pk, person.number])
+
+    plain = PdfReader(io.BytesIO(owner_client.get(url).content))
+    assert "RECORD SHEET" in plain.pages[0].extract_text() and not plain.pages[0].images
+
+    Person.objects.filter(pk=person.pk).update(has_portrait=True)
+    reader = PdfReader(io.BytesIO(owner_client.get(url).content))
+    text = reader.pages[0].extract_text()
+    assert "RECORD SHEET" not in text and "NONLETHAL" in text and person.full_name in text
+    assert "PAGE TWO" in reader.pages[1].extract_text() and not reader.pages[1].images
+    [picture] = reader.pages[0].images
+    assert "/SMask" in picture.indirect_reference.get_object()  # see-through background
+    drawn = reader.pages[0].get_contents().get_data()
+    assert drawn.count(b" re") == plain.pages[0].get_contents().get_data().count(b" re") - 1  # only the logo's
+
+
 def test_a_missing_template_says_where_it_belongs(owner_client, town, settings, tmp_path):
     settings.CHARACTER_SHEET_PDF = tmp_path / "nowhere.pdf"
     person = classed(town)

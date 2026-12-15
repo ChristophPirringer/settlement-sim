@@ -56,7 +56,16 @@ def appearance(person):
         "text": engine.describe(found, person.given_name or f"#{person.number}", person.sex == "male")}
 
 
-def portrait_svg(person):
+def portrait_svg(person, background=True):
     """The portrait as SVG, None without looks."""
     found = looks_of(person)
-    return draw(found) if found else None
+    return draw(found, background=background) if found else None
+
+
+def portrait_picture(person):
+    """For the PDF sheet: the portrait as a PIL picture without background,
+    None if the owner has not had one drawn."""
+    from .portrait_image import picture_of
+
+    svg = portrait_svg(person, background=False) if person.has_portrait else None
+    return picture_of(svg) if svg else None
