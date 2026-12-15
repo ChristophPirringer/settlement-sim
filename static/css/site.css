@@ -540,7 +540,7 @@ th {
 /* Definition lists: label and value pairs on a detail page. */
 .facts {
   display: grid;
-  grid-template-columns: max-content 1fr;
+  grid-template-columns: max-content minmax(0, 1fr);
   gap: 0.4rem 1.5rem;
   margin: 1rem 0;
 }
@@ -552,6 +552,12 @@ th {
 
 .facts dd {
   margin: 0;
+  overflow-wrap: anywhere;
+}
+
+/* On a phone the labels wrap too. */
+@media (max-width: 45rem) {
+  .facts { grid-template-columns: fit-content(38%) minmax(0, 1fr); column-gap: 0.75rem; }
 }
 
 /* Numeric columns: right-aligned so digits line up. */
@@ -579,8 +585,10 @@ tfoot td {
   vertical-align: top;
 }
 
-/* Wide tables scroll sideways inside their own box instead of the page. */
+/* Wide tables scroll sideways inside their own box instead of the page.
+   Positioned, so that hidden headings are cut off with the rest. */
 .table-scroll {
+  position: relative;
   overflow-x: auto;
 }
 
@@ -697,15 +705,18 @@ tfoot td {
   justify-content: space-between;
   flex-wrap: wrap;
 }
-.sheet-header .facts { flex: 1 1 22rem; }
+.sheet-header .facts { flex: 1 1 min(100%, 22rem); min-width: 0; }
 .portrait { margin: 0; text-align: center; }
 .portrait img { display: block; border: 1px solid var(--muted); border-radius: 4px; }
 .portrait figcaption { font-size: 0.8rem; max-width: 180px; }
 .sheet-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(20rem, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr));
   gap: 1rem 2rem;
 }
+/* Tables that are still too wide scroll inside their box. */
+.sheet-box { position: relative; min-width: 0; overflow-x: auto; }
+.sheet-box th, .sheet-box td { padding-inline: 0.4rem; }
 .character { max-width: 46rem; }
 .character summary { cursor: pointer; color: var(--accent); }
 .sheet-box h2:first-child, .sheet-box h3:first-child { margin-top: 1rem; }
@@ -821,7 +832,7 @@ table.leaders .line.muted { font-size: 0.9em; }
 .roller { display: inline-flex; align-items: center; gap: 0.3rem; white-space: nowrap; vertical-align: middle; }
 .d20-button { background: none; border: 0; padding: 0 0.1rem; color: var(--accent); cursor: pointer; line-height: 1; }
 .d20-button:hover, .d20-button:focus-visible { color: var(--text); transform: rotate(30deg); transition: transform 0.15s; }
-.roll-result { display: inline-flex; align-items: center; gap: 0.2rem; }
+.roll-result { min-width: 0; display: inline-flex; align-items: center; gap: 0.2rem; }
 .roll-result .die {
   display: inline-flex; align-items: center; justify-content: center; min-width: 1.9em; height: 2.1em;
   padding: 0 0.15em; font-weight: bold; font-size: 0.85em; color: var(--bg); background: var(--accent);
@@ -901,6 +912,7 @@ table.leaders .line.muted { font-size: 0.9em; }
 .button-small { padding: 0.2rem 0.65rem; font-size: 0.9rem; }
 /* On a person's page, under where they live: the button is as high as the field. */
 .move-form { display: flex; align-items: stretch; margin-top: 0.3rem; }
+.move-form select { max-width: 100%; }
 .move-form select, .move-form button { box-sizing: border-box; height: 2.25rem; margin: 0; padding-block: 0; }
 .mark-line { display: flex; flex-wrap: wrap; gap: 0.5rem 1rem; align-items: center; margin: 0 0 0.75rem; }
 .note { max-width: 46rem; margin-bottom: 1rem; }

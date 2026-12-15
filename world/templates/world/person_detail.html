@@ -32,7 +32,7 @@
         <dt>{% trans "Personality" %}</dt><dd>{% if person.personality %}<a href="{% url 'rules:personality_list' %}#{{ person.personality.slug }}" title="{{ person.personality.description }}">{{ person.personality.code }} {{ person.personality.name }}</a> <span class="muted">{{ person.personality.description }}</span>{% else %}—{% endif %}</dd>
         <dt>{% trans "Deity" %}</dt><dd>{% if person.deity %}<a href="{% url 'rules:deity_detail' person.deity.slug %}">{{ person.deity.name }}</a>{% else %}{% trans "none" %}{% endif %}</dd>
         <dt>{% trans "Size" %}</dt><dd>{{ person.race.get_size_display }}</dd>
-        <dt>{% trans "Marital status" %}</dt><dd>{{ person.get_marital_status_display }}</dd>
+        <dt>{% trans "Marital status" %}</dt><dd>{% if person.marital_status == "married" and person.partner %}{% trans "Married to" %} <a href="{% url 'world:person_detail' settlement.pk person.partner.number %}">{{ person.partner.full_name }}</a>{% else %}{{ person.get_marital_status_display }}{% endif %}</dd>
         <dt>{% trans "Profession" %}</dt><dd>{{ person.profession.name|default:"—" }}</dd>
         {% if offices or former_offices %}<dt>{% trans "Roles" %}</dt><dd>{% for office in offices %}<a href="{% url 'world:role_list' settlement.pk %}" title="{{ office.role.description }}">{{ office.title }}</a>{% if not forloop.last %}, {% endif %}{% endfor %}{% for office in former_offices %}{% if forloop.first and offices %}; {% endif %}{% blocktrans with role=office.title %}formerly {{ role }} (the seat is vacant){% endblocktrans %}{% if not forloop.last %}, {% endif %}{% endfor %}</dd>{% endif %}
         <dt>{% trans "Workplace" %}</dt><dd>{% if person.workplace %}<a href="{% url 'world:business_detail' settlement.pk person.workplace.pk %}">{{ person.workplace }}</a>{% else %}—{% endif %}</dd>
@@ -244,6 +244,7 @@
 
     <h3>{% trans "Possessions" %}</h3>
     {% if equipment.rows %}
+      <div class="table-scroll">
       <table>
         <thead><tr><th>{% trans "Item" %}</th><th class="number">{% trans "Count" %}</th><th class="number">{% trans "Value" %}</th></tr></thead>
         <tbody>
@@ -260,6 +261,7 @@
           <tr><td colspan="2">{% trans "Coins and savings" %}</td><td class="number">{{ equipment.coins }}</td></tr>
         </tfoot>
       </table>
+      </div>
     {% else %}
       <p class="muted">{% trans "No equipment yet (generated with an older version: generate the people again)." %}</p>
     {% endif %}
@@ -283,6 +285,7 @@
         {% endif %}
         {% if sheet.spell_failure and magic.kind == "arcane" %}<dt>{% trans "Arcane spell failure" %}</dt><dd>{{ sheet.spell_failure }}%</dd>{% endif %}
       </dl>
+      <div class="table-scroll">
       <table>
         <thead><tr><th class="number">{% trans "Spell level" %}</th><th class="number">{% trans "Spells known" %}</th><th class="number">{% trans "Save DC" %}</th><th class="number">{% trans "Per day" %}</th><th class="number">{% trans "Bonus spells" %}</th>{% if magic.has_domain_slots %}<th class="number">{% trans "Domain" %}</th>{% endif %}</tr></thead>
         <tbody>
@@ -291,6 +294,7 @@
           {% endif %}{% endfor %}
         </tbody>
       </table>
+      </div>
       {% if magic.style == "prepared" %}
         <p class="muted">{% trans "Prepares spells from the whole class list each day; only the slots are shown." %}</p>
       {% endif %}
@@ -320,6 +324,7 @@
 
   <h2>{% trans "Family" %}</h2>
   {% if family %}
+    <div class="table-scroll">
     <table>
       <thead><tr><th>{% trans "Relation" %}</th><th>{% trans "Name" %}</th><th>{% trans "Race" %}</th><th>{% trans "Status" %}</th></tr></thead>
       <tbody>
@@ -333,6 +338,7 @@
         {% endfor %}
       </tbody>
     </table>
+    </div>
   {% else %}
     <p class="muted">{% trans "No known family." %}</p>
   {% endif %}
@@ -342,6 +348,7 @@
     {% if relationships %}
       {% with name=person.given_name|default:person.full_name %}
       <p class="muted">{% blocktrans %}Both directions of each relationship: how {{ name }} sees the other person ("Sees them as"), and how that person sees {{ name }} in return ("Seen by them as"). Each side leans a little their own way, so the two can differ by one step (a close friend on one side, amicable on the other), but never run from friendly to hostile.{% endblocktrans %}</p>
+      <div class="table-scroll">
       <table>
         <thead><tr><th>{% trans "Name" %}</th><th>{% trans "Who they are" %}</th><th>{% trans "Known through" %}</th><th>{% trans "Sees them as" %}</th><th>{% trans "Seen by them as" %}</th></tr></thead>
         <tbody>
@@ -356,6 +363,7 @@
           {% endfor %}
         </tbody>
       </table>
+      </div>
       {% endwith %}
     {% elif person.detailed %}
       <p class="muted">{% trans "No relationships." %}</p>

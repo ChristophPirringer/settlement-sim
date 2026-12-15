@@ -9,6 +9,14 @@ existing settlements show as outdated until they are generated again.
 
 Versions up to 0.8.0 were put together afterwards from the commit history.
 
+## 0.13.1 (2026-12-15)
+
+### Added
+- A married person's marital status names their spouse, with a link.
+
+### Fixed
+- A person's page is no longer wider than the window, also on a phone.
+
 ## 0.13.0 (2026-12-15)
 
 ### Added

@@ -56,3 +56,12 @@ def test_a_partner_is_shown_by_name_on_the_sheet(owner_client, town):
 
     assert ">Marital status<" in html
     assert person.partner.full_name in html
+
+
+def test_the_marital_status_links_to_the_spouse(owner_client, town):
+    def page(person):
+        return owner_client.get(reverse("world:person_detail", args=[town.pk, person.number])).content.decode()
+    person = town.people.filter(marital_status="married", partner__isnull=False).select_related("partner").first()
+    link = reverse("world:person_detail", args=[town.pk, person.partner.number])
+    assert f'Married to <a href="{link}">' in page(person)
+    assert "Married to" not in page(town.people.filter(marital_status="single").first())
