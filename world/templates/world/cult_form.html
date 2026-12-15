@@ -1,0 +1,74 @@
+{% extends "base.html" %}
+{% load i18n versioned %}
+
+{% block title %}{% if outbreak.pk %}{{ outbreak.name }}{% else %}{% trans "New cult" %}{% endif %} | {{ settlement.name }} | Settlement Simulator{% endblock %}
+
+{% block content %}
+  <p><a href="{% if outbreak.pk and not outbreak.lost %}{% url 'world:outbreak_detail' settlement.pk outbreak.number %}{% else %}{% url 'world:outbreak_list' settlement.pk %}{% endif %}">&larr; {% if outbreak.pk and not outbreak.lost %}{{ outbreak.name }}{% else %}{% trans "Outbreaks and cults" %}{% endif %}</a></p>
+  <h1>{% if outbreak.pk %}{% trans "Edit the cult" %}{% else %}{% trans "New cult" %}{% endif %}</h1>
+  <form method="post" class="outbreak-form" data-loading="{% trans 'The cult grows' %}" data-search-url="{% url 'world:outbreak_starts' settlement.pk %}?what=cult" data-none="{% trans 'Nothing found.' %}">
+    {% csrf_token %}
+    <p><label for="o-name">{% trans "Name" %}</label><input id="o-name" type="text" name="name" maxlength="100" value="{{ values.name }}" placeholder="{% trans 'Named after its deity, if left empty' %}"></p>
+
+    <fieldset>
+      <legend>{% trans "What it believes" %}</legend>
+      <p class="muted">{% trans "A cult need not be evil. People whose alignment is close to the cult's and those who already follow its deity are easier to win over." %}</p>
+      <p><label for="c-deity">{% trans "Deity" %}</label>
+        <select id="c-deity" name="deity">
+          <option value="">{% trans "none, only a cause" %}</option>
+          {% for deity in deities %}<option value="{{ deity.slug }}" data-alignment="{{ deity.alignment }}"{% if values.cult.deity == deity.slug %} selected{% endif %}>{{ deity.name }} ({{ deity.alignment }})</option>{% endfor %}
+        </select></p>
+      <p><label for="c-cause">{% trans "Cause" %}</label><input id="c-cause" type="text" name="cause" maxlength="200" value="{{ values.cult.cause }}" placeholder="{% trans 'What its members want, if you like' %}"></p>
+      <p><label for="c-alignment">{% trans "Alignment" %}</label>
+        <select id="c-alignment" name="alignment">{% for code, label in alignments %}<option value="{{ code }}"{% if values.cult.alignment == code %} selected{% endif %}>{{ label }}</option>{% endfor %}</select></p>
+    </fieldset>
+
+    <fieldset>
+      <legend>{% trans "Where it starts" %}</legend>
+      <p class="muted">{% if people %}{% trans "A person who leads it; or a business, place or district where a preacher from elsewhere speaks to people. Left empty, a leader is drawn from the able and persuasive whose alignment fits." %}{% else %}{% trans "A district where a preacher from elsewhere speaks to people. Left empty, one is drawn." %}{% endif %}</p>
+      {% include "world/_start_search.html" %}
+      <p><label>{% trans "People the preacher speaks to per week" %} <input type="number" name="source_people" min="0" max="1000" step="0.5" value="{{ values.settings.source_people|stringformat:'g' }}"></label>
+      <label>{% trans "for so many weeks" %} <input type="number" name="source_days" min="1" max="{{ weeks_most }}" value="{{ values.settings.source_days }}"></label> <span class="muted">{% trans "(not for a leader)" %}</span></p>
+      <p><label>{% trans "Will save DC" %} <input type="number" name="dc" min="5" max="40" value="{{ values.settings.dc|default_if_none:'' }}"></label><br>
+        <span class="muted">{% trans "Empty: 10 + half the leader's level + their Charisma modifier; 15 for a preacher from elsewhere." %}</span></p>
+    </fieldset>
+
+    <fieldset>
+      <legend>{% trans "How it spreads" %}</legend>
+      <p class="muted">{% trans "Whom one member approaches. Everyone approached makes a Will save. Children are left out." %}</p>
+      <p class="map-list-tools">{% trans "Set them to" %}
+        <button type="button" class="button-small" data-strength="0.5">{% trans "reserved" %}</button>
+        <button type="button" class="button-small" data-strength="1">{% trans "usual" %}</button>
+        <button type="button" class="button-small" data-strength="2">{% trans "eager" %}</button></p>
+      {% for row in spread %}
+        <p class="spread-row"><label for="s-{{ row.name }}">{{ row.label }}</label>
+          <input id="s-{{ row.name }}" type="range" name="spread_{{ row.name }}" min="0" max="{{ row.most }}" step="{% if row.most == 100 %}0.5{% else %}0.01{% endif %}" value="{{ row.value|stringformat:'g' }}">
+          <output></output> <span class="muted">{{ row.unit }}</span></p>
+      {% endfor %}
+      <p class="spread-row"><label for="c-secrecy">{% trans "Secrecy" %}</label>
+        <input id="c-secrecy" type="range" name="secrecy" min="0" max="100" step="5" value="{{ values.settings.secrecy|stringformat:'g' }}">
+        <output></output> <span class="muted">{% trans "0 open, 100 secret" %}</span></p>
+      <p class="muted">{% trans "A secret cult is reported less often, but it approaches fewer people beyond family and friends." %}</p>
+    </fieldset>
+
+    <fieldset>
+      <legend>{% trans "What the town does" %}</legend>
+      <p class="muted">{% trans "How many weeks after the watch learned of the cult each measure begins; empty for never. Suggested for this settlement by its development, militarization and religiosity." %}</p>
+      <p class="map-list-tools">{% trans "Set them to" %}
+        <button type="button" class="button-small" data-measures="usual">{% trans "as suggested" %}</button>
+        <button type="button" class="button-small" data-measures="none">{% trans "nothing" %}</button></p>
+      {% for row in measures %}
+        <p><label><input type="number" name="measure_{{ row.name }}" min="0" max="{{ weeks_most }}" value="{{ row.value|default_if_none:'' }}" class="day-input" data-usual="{{ row.usual|default_if_none:'' }}"> {{ row.label }}</label>{% if row.help %}<br><span class="muted">{{ row.help }}</span>{% endif %}</p>
+      {% endfor %}
+      <p><label>{% trans "Suspects the watch can look into per week" %} <input type="number" name="watch" min="0" max="1000" step="0.1" value="{{ values.settings.watch|stringformat:'g' }}"></label></p>
+    </fieldset>
+
+    <p><label>{% trans "Weeks to follow" %} <input type="number" name="weeks" min="1" max="{{ weeks_most }}" value="{{ values.settings.weeks }}"></label> <span class="muted">{% trans "It ends earlier if the cult has nobody left." %}</span></p>
+    <p class="actions"><button type="submit">{% if outbreak.pk %}{% trans "Save and work it out again" %}{% else %}{% trans "Let it grow" %}{% endif %}</button>
+      <a href="{% url 'world:outbreak_list' settlement.pk %}">{% trans "Cancel" %}</a></p>
+  </form>
+  {{ usual|json_script:"outbreak-usual" }}
+  <script src="{% versioned_static 'js/d20.js' %}" defer></script>
+  <script src="{% versioned_static 'js/loading.js' %}" defer></script>
+  <script src="{% versioned_static 'js/outbreak_form.js' %}"></script>
+{% endblock %}

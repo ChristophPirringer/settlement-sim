@@ -1,0 +1,16 @@
+{% load i18n rules_editor %}
+<div class="table-scroll">
+  <table>
+    <thead><tr><th>{% trans "Disease" %}</th><th>{% trans "Infection" %}</th><th class="number">{% trans "DC" %}</th><th>{% trans "Incubation (days)" %}</th><th>{% trans "Damage" %}</th><th>{% trans "Saves to recover" %}</th><th></th></tr></thead>
+    <tbody>
+      {% for row in rows %}
+        <tr id="{{ row.slug|default:row.pk }}">
+          <td><strong>{{ row.name }}</strong>{% if row.magical %} <span class="muted">({% trans "magical" %})</span>{% endif %}{% if row.description %}<br><span class="muted">{{ row.description }}</span>{% endif %}</td>
+          <td>{{ row.get_infection_display }}</td><td class="number">{{ row.dc }}</td><td>{{ row.incubation }}</td>
+          <td>{{ row.damage|default:"—" }}</td><td>{{ row.recovery_label }}</td>
+          <td class="source-cell">{% if srd %}{{ row.source }} {% rules_actions row "diseases" %}{% else %}<a href="{% url 'world:disease_edit' row.pk %}">{% trans "Edit" %}</a>{% endif %}</td>
+        </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>

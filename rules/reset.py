@@ -23,6 +23,7 @@ from .models import (
     Domain,
     Feat,
     Item,
+    Disease,
     Familiar,
     Guild,
     PersonalityType,
@@ -58,6 +59,7 @@ FILES = [
     (Guild, "guilds.json"),
     (Familiar, "familiars.json"),
     (PersonalityType, "personalities.json"),
+    (Disease, "diseases.json"),
 ]
 
 

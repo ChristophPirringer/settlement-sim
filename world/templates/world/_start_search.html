@@ -1,0 +1,6 @@
+{% load i18n %}
+{# The start of an outbreak or cult, found by searching (static/js/outbreak_form.js). #}
+      <input type="hidden" name="kind" value="{{ values.kind }}"><input type="hidden" name="key" value="{{ values.key }}">
+      <p class="start-chosen"{% if not values.label %} hidden{% endif %}><strong>{{ values.label }}</strong> <button type="button" class="button-small" data-start-clear>{% trans "Remove" %}</button></p>
+      <p><label for="o-search">{% trans "Search by name or a person's number" %}</label><input id="o-search" type="search" autocomplete="off"></p>
+      <ul class="start-found" aria-live="polite"></ul>

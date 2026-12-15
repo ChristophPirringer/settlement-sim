@@ -19,6 +19,10 @@ from a seed: the same inputs always give the same town.
   with its legend.
 - **Hooks and rumours**: plot hooks made from the town's own people and
   troubles, with the truth for the DM and a rumour sheet for the players.
+- **Outbreaks**: let a disease spread through a settlement and follow it day by
+  day on the map; make the deaths real, and undo it.
+- **Cults**: choose a deity or cause and a leader, and follow week by week whom
+  the cult wins over and when the watch learns of it.
 - **Bookmarks and notes**: mark people, businesses, districts and places on the
   map and write notes on people and businesses; both stay when the people are generated again.
 - **Saved people and businesses**: keep them in your account and add them to

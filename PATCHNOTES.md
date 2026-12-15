@@ -9,7 +9,35 @@ existing settlements show as outdated until they are generated again.
 
 Versions up to 0.8.0 were put together afterwards from the commit history.
 
-## Unreleased
+## 0.12.0 (2026-12-15)
+
+### Added
+- Outbreaks: let a disease loose in a settlement and see whom it reaches, day
+  by day, for up to a year. It starts with a person, a business, a place or a
+  district. Everyone makes the saving throws of the rules; households, family,
+  work, taverns and temples, and the district decide who meets whom, each with
+  a slider. A day slider moves the map, a curve and the list of who caught it
+  when and from whom.
+- What the town does about it: the sick stay at home, venues or districts
+  close, healers look after the sick, remove disease is cast, each from a day
+  you choose. The days are filled in to suit the settlement.
+- "Make the deaths real" lets the dead of a day really die in the settlement,
+  and one click undoes it.
+- Cults, on the same page: choose a deity or a cause, an alignment (it need not
+  be evil) and a leader, and follow week by week for up to a year who becomes
+  curious, a member or a fanatic, who turns away and who is arrested. Adults
+  make Will saves against the leader's Charisma; alignment, faith, poverty,
+  widowhood and personality make them more or less open to it. It spreads
+  mostly among family and friends, until someone tells the watch.
+- A week of a cult can be made real too: its members take its faith, its
+  fanatics also its alignment, and one click undoes it.
+- Cities whose people are not generated show the averages of each district.
+- Diseases: a new page in the rules menu with the ten of the SRD, and
+  diseases of your own that only you see.
+
+### Fixed
+- The buttons at the top of a settlement's page have their normal height
+  again; they go on in a second row when there is no room.
 
 ## 0.11.0 (2026-12-15)
 

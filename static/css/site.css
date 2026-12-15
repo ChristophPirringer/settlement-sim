@@ -369,10 +369,12 @@ fieldset label {
 }
 
 /* Rows of buttons and links at the end of a form. */
+/* Wraps: otherwise a full row squeezes the buttons and breaks their labels. */
 .actions {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 1rem;
+  gap: 0.6rem 1rem;
 }
 
 
@@ -1064,3 +1066,35 @@ table.leaders .line.muted { font-size: 0.9em; }
   gap: 0.5rem 2rem; }
 .settlement-head-main { flex: 1 1 28rem; }
 .settlement-head-facts { flex: 0 1 26rem; margin-top: 1rem; font-size: 0.95rem; }
+
+/* Outbreaks and cults (world/outbreaks.py). static/js/outbreak.js takes the
+   colours of the curve and the map from the .state- rules. */
+.outbreak-form { max-width: 46rem; }
+.outbreak-form fieldset { margin: 1.25rem 0; }
+.outbreak-form input[type="number"] { width: 6rem; }
+.outbreak-form input[type="search"], .outbreak-form input[type="text"] { width: min(100%, 26rem); }
+.start-found { list-style: none; padding: 0; }
+.spread-row { display: grid; grid-template-columns: minmax(10rem, 17rem) minmax(6rem, 1fr) 3rem 13rem; gap: 0.75rem; align-items: center; margin: 0.4rem 0; }
+.day-control { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem; margin-top: 1rem; }
+.day-control label { display: flex; flex: 1 1 14rem; align-items: center; gap: 0.6rem; }
+.day-control input { flex: 1; min-width: 0; max-width: none; }
+.day-control output { min-width: 2.5rem; font-weight: bold; }
+.state-counts { display: flex; flex-wrap: wrap; gap: 0.4rem 1.25rem; list-style: none; padding: 0; margin: 0.75rem 0; }
+.state { display: inline-block; padding-left: 0.5rem; border-left: 0.8rem solid #cbbf9f; }
+.state-incubating { border-color: #e0a030; }
+.state-ill { border-color: #cf4a2a; }
+.state-helpless { border-color: #8e1f16; }
+.state-recovered { border-color: #6f9a5b; }
+.state-dead { border-color: #2e2a33; }
+.state-curious { border-color: #d9b84a; }
+.state-member { border-color: #8f62b5; }
+.state-fanatic { border-color: #4b2276; }
+.state-left { border-color: #7fa08a; }
+.state-arrested { border-color: #4a5560; }
+.outbreak-curve { display: block; width: 100%; height: 11rem; border: 1px solid var(--muted); background: #f4eedf; cursor: pointer; }
+.outbreak-curve line { stroke: #000; stroke-width: 2px; vector-effect: non-scaling-stroke; }
+.outbreak-map { max-width: 60rem; margin: 1.25rem 0 0.5rem; }
+/* Pale, so that the affected houses stand out. */
+.outbreak-map.has-houses .map-building:not([style*="fill"]) { opacity: 0.45; }
+.outbreak-real { margin: 1.5rem 0; }
+@media (max-width: 45rem) { .spread-row { grid-template-columns: 1fr 3rem; } .spread-row label, .spread-row .muted { grid-column: 1 / -1; } }

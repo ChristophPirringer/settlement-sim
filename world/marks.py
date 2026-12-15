@@ -15,18 +15,19 @@ someone else's page; it stays in the owner's list, and finds its target
 again when a later generation brings it back.
 The copies in the owner's account (models.SavedEntry) remember whom they
 were saved from in the same way, and plot hooks (models.HookLink) whom and
-what they name.
+what they name, and outbreaks (models.Outbreak) where they start.
 """
 from collections import namedtuple
 
 from django.urls import reverse
 from django.utils.translation import gettext as _
 
-from .models import NOTE_LENGTH, Bookmark, Business, HookLink, MarkKind, Note, Person, SavedEntry
+from .models import NOTE_LENGTH, Bookmark, Business, HookLink, MarkKind, Note, Outbreak, Person, SavedEntry
 
 # url: where the target is shown; detail: a short line about it.
 Target = namedtuple("Target", "label trace url detail")
 
+MARK_FIELDS = ("pk", "settlement_id", "kind", "key", "label", "trace", "lost")
 MAP_KINDS = (MarkKind.BUILDING, MarkKind.PLACE)
 NOTE_KINDS = (MarkKind.PERSON, MarkKind.BUSINESS, MarkKind.HOOK)  # what a note can be written on
 LABEL_LENGTH = Bookmark._meta.get_field("label").max_length
@@ -137,6 +138,7 @@ def _all_marks(settlement, kinds):
              for mark in model.objects.filter(settlement=settlement, kind__in=kinds)]
     marks += SavedEntry.objects.filter(settlement=settlement, kind__in=kinds).defer("data")
     marks += HookLink.objects.filter(settlement=settlement, kind__in=kinds)
+    marks += Outbreak.objects.filter(settlement=settlement, kind__in=kinds).only(*MARK_FIELDS)
     return marks, find(settlement, {(mark.kind, mark.key) for mark in marks})
 
 
@@ -168,8 +170,8 @@ def settle(settlement, kinds):
         elif not mark.lost:
             type(mark).objects.filter(pk=mark.pk).update(lost=True)
     for mark, target in sorted(matching, key=lambda row: row[0].lost):
-        # Several hooks may name the same person or place.
-        spot = (type(mark), mark.kind, mark.key, mark.pk if isinstance(mark, HookLink) else None)
+        # Several hooks and outbreaks may name the same person or place.
+        spot = (type(mark), mark.kind, mark.key, mark.pk if isinstance(mark, (HookLink, Outbreak)) else None)
         if spot not in taken:
             taken.add(spot)
             _store(mark, target)

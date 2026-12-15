@@ -20,6 +20,7 @@
     {% endif %}
   </section>
 {% endif %}
+{% if outbreak_start %}<p><a href="{% url 'world:outbreak_create' settlement.pk %}?kind={{ bookmark.kind }}&amp;key={{ bookmark.key|urlencode }}">{% trans "Start an outbreak here" %}</a>{% if cult_start %} &middot; <a href="{% url 'world:cult_create' settlement.pk %}?kind={{ bookmark.kind }}&amp;key={{ bookmark.key|urlencode }}">{% trans "Start a cult here" %}</a>{% endif %}</p>{% endif %}
 {% if hooks %}
   <p>{% trans "Involved in" %}: {% for hook in hooks %}<a href="{% url 'world:hook_detail' settlement.pk hook.number %}">{{ hook.title }}</a>{% if not forloop.last %}, {% endif %}{% endfor %}</p>
 {% endif %}

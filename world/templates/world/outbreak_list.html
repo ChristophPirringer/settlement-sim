@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% load i18n versioned %}
+
+{% block title %}{% trans "Outbreaks and cults" %} | {{ settlement.name }} | Settlement Simulator{% endblock %}
+
+{% block content %}
+  <p><a href="{% url 'world:settlement_detail' settlement.pk %}">&larr; {{ settlement.name }}</a></p>
+  <h1>{% trans "Outbreaks and cults" %}</h1>
+  <p class="muted">{% trans "Let a disease loose and see whom it reaches day by day, or a cult and see whom it wins over week by week. This changes nothing in the settlement unless you make a day or week of it real, and you can undo that." %}</p>
+  {% if not possible %}
+    <p>{% trans "Generate the people first: there is nobody to reach yet." %}</p>
+  {% else %}
+    {% if not settlement.people_fingerprint %}<p class="muted">{% trans "The people of this settlement are not generated, so an outbreak or cult shows shares of each district and no names." %}</p>{% endif %}
+    <p class="actions"><a class="button" href="{% url 'world:outbreak_create' settlement.pk %}">{% trans "New outbreak" %}</a>
+      <a class="button" href="{% url 'world:cult_create' settlement.pk %}">{% trans "New cult" %}</a></p>
+    {% if outbreaks %}
+      <table>
+        <thead><tr><th>{% trans "Name" %}</th><th>{% trans "Disease or faith" %}</th><th>{% trans "Start" %}</th><th></th></tr></thead>
+        <tbody>{% for row in outbreaks %}
+          <tr><td><a href="{% url 'world:outbreak_detail' settlement.pk row.number %}" data-loading="{% if row.what == 'cult' %}{% trans 'The cult grows' %}{% else %}{% trans 'The disease spreads' %}{% endif %}">{{ row.name }}</a>{% if row.applied %} <span class="muted">({% trans "real in the settlement" %})</span>{% endif %}</td>
+          <td>{% if row.what == "cult" %}{% trans "Cult" %}: {{ row.cult.deity_name|default:row.cult.cause|default:"—" }} ({{ row.cult.alignment }}){% else %}{{ row.disease.name }}{% endif %}</td><td>{{ row.label }}{% if row.lost %} <span class="muted">({% trans "no longer there" %})</span>{% endif %}</td>
+          <td>{% if not row.applied %}<a href="{% url 'world:outbreak_edit' settlement.pk row.number %}">{% trans "Edit" %}</a>{% endif %}</td></tr>
+        {% endfor %}</tbody>
+      </table>
+    {% endif %}
+  {% endif %}
+  <p><a href="{% url 'rules:disease_list' %}">{% trans "Diseases, and how to add your own" %}</a></p>
+  <script src="{% versioned_static 'js/d20.js' %}" defer></script>
+  <script src="{% versioned_static 'js/loading.js' %}" defer></script>
+{% endblock %}

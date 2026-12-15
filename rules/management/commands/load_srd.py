@@ -33,6 +33,7 @@ from rules.models import (
     Feat,
     Item,
     PersonalItem,
+    Disease,
     Familiar,
     Guild,
     PersonalityType,
@@ -146,6 +147,7 @@ class Command(BaseCommand):
         self._load("guilds.json", Guild, sources, quiet=True)
         self._load("familiars.json", Familiar, sources, quiet=True)
         self._load("personalities.json", PersonalityType, sources, quiet=True)
+        self._load("diseases.json", Disease, sources, quiet=True)
         if self.reset:
             RulesSettings.objects.update_or_create(pk=1, defaults=field_defaults(RulesSettings))
         else:

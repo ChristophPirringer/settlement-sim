@@ -1,0 +1,81 @@
+{% extends "base.html" %}
+{% load i18n versioned %}
+
+{% block title %}{{ outbreak.name }} | {{ settlement.name }} | Settlement Simulator{% endblock %}
+{% block container_class %} container-wide{% endblock %}
+
+{% block content %}
+  <p><a href="{% url 'world:outbreak_list' settlement.pk %}">&larr; {% trans "Outbreaks and cults" %}</a></p>
+  <h1>{{ outbreak.name }}</h1>
+  {% if is_cult %}
+    <p>{% if outbreak.cult.deity %}{% blocktrans with deity=outbreak.cult.deity_name %}A cult of {{ deity }}, {{ alignment }}.{% endblocktrans %}{% else %}{% blocktrans %}A cult, {{ alignment }}.{% endblocktrans %}{% endif %}{% if outbreak.cult.cause %} {% trans "Its cause" %}: {{ outbreak.cult.cause }}.{% endif %}
+      {% if outbreak.kind == "person" %}{% trans "Its leader is" %}{% else %}{% trans "A preacher from elsewhere begins it:" %}{% endif %} {% if target %}<a href="{{ target.url }}">{{ target.label }}</a>{% else %}{{ outbreak.label }}{% endif %}.</p>
+    <p>{% blocktrans %}By week {{ days }}, it has reached {{ caught }} of {{ people }} adults; {{ last_count }} are members or fanatics then. It is largest in week {{ peak }}, with {{ peak_count }}.{% endblocktrans %}
+      {% if discovered is None %}{% trans "The watch does not learn of it." %}{% else %}{% blocktrans %}The watch learns of it in week {{ discovered }}.{% endblocktrans %}
+      {% for label, begin in measures %}{% blocktrans %}{{ label }}: {{ begin }} weeks later.{% endblocktrans %} {% endfor %}{% endif %}</p>
+    {% if caught < 10 %}<p class="muted">{% trans "It won over hardly anyone. Roll again, choose a more persuasive leader or another alignment, or make it spread more." %}</p>{% endif %}
+  {% else %}
+  <p>{% blocktrans with disease=disease.name dc=disease.dc damage=disease.damage|default:"—" %}{{ disease }}: Fortitude DC {{ dc }}, {{ damage }} per day.{% endblocktrans %}
+    {% trans "It starts with" %} {% if target %}<a href="{{ target.url }}">{{ target.label }}</a>{% else %}{{ outbreak.label }}{% endif %} <span class="muted">({{ start_kind }})</span>.
+    {% for label, begin in measures %}{% blocktrans %}{{ label }} from day {{ begin }}.{% endblocktrans %} {% endfor %}</p>
+  <p>{% blocktrans %}By day {{ days }}, {{ caught }} of {{ people }} people have been caught. The worst day is {{ peak }}, with {{ peak_count }} infected at once.{% endblocktrans %}</p>
+  {% if caught < 10 %}<p class="muted">{% trans "It died out early, as most outbreaks do. Roll again, start it where more people pass, or make it spread more." %}</p>{% endif %}
+  {% endif %}
+  {% if not generated %}<p class="muted">{% trans "Averages for each district: the people of this settlement are not generated, so there are no names." %}</p>{% endif %}
+
+  <div class="day-control">
+    <button type="button" class="button-small" data-step="-1" aria-label="{% if is_cult %}{% trans 'One week back' %}{% else %}{% trans 'One day back' %}{% endif %}">&minus;</button>
+    <label>{% if is_cult %}{% trans "Week" %}{% else %}{% trans "Day" %}{% endif %} <input type="range" id="o-day" min="0" max="{{ days }}" value="{{ day }}"> <output id="o-day-number">{{ day }}</output></label>
+    <button type="button" class="button-small" data-step="1" aria-label="{% if is_cult %}{% trans 'One week forward' %}{% else %}{% trans 'One day forward' %}{% endif %}">+</button>
+    <button type="button" class="button-small" data-play data-stop="{% trans 'Stop' %}">{% trans "Play" %}</button>
+  </div>
+  <ul class="state-counts">
+    <li><span class="state state-untouched">{% if is_cult %}{% trans "not reached" %}{% else %}{% trans "not infected" %}{% endif %}</span> <strong data-count="untouched"></strong></li>
+    {% for key, label in states %}<li><span class="state state-{{ key }}">{{ label }}</span> <strong data-count="{{ key }}"></strong></li>{% endfor %}
+  </ul>
+  <svg id="o-curve" class="outbreak-curve" viewBox="0 0 800 200" preserveAspectRatio="none" role="img" aria-label="{% if is_cult %}{% trans 'How many people are in each state in each week' %}{% else %}{% trans 'How many people are in each state on each day' %}{% endif %}"></svg>
+
+  {% if svg %}
+    <div class="map-frame outbreak-map{% if has_lots %} has-houses{% endif %}">
+      <div class="map-tools">
+        <button type="button" data-zoom="in" title="{% trans 'Zoom in' %}">+</button>
+        <button type="button" data-zoom="out" title="{% trans 'Zoom out' %}">&minus;</button>
+        <button type="button" data-zoom="reset" title="{% trans 'Show the whole map' %}">&#8634;</button>
+      </div>
+      {{ svg|safe }}
+    </div>
+    <p class="muted">{% if is_cult and has_lots %}{% trans "A house has the colour of the most devoted who live in it: fanatics, members, the curious, then the arrested and those who turned away." %}{% elif is_cult %}{% trans "The stronger the colour of a district, the larger the share of its inhabitants who are curious, members or fanatics." %}{% elif has_lots %}{% trans "A house has the colour of the worst off who live in it: ill or bedridden before incubating, then dead, then recovered." %}{% else %}{% trans "The redder a district, the larger the share of its inhabitants who are infected." %}{% endif %}</p>
+  {% endif %}
+
+  {% if generated %}
+    <section class="outbreak-real">
+      {% if outbreak.applied %}
+        <p><strong>{% if is_cult %}{% blocktrans with week=outbreak.applied.day count=outbreak.applied.count %}Week {{ week }} is real in the settlement. People who took the cult's faith or alignment: {{ count }}.{% endblocktrans %}{% else %}{% blocktrans with day=outbreak.applied.day dead=outbreak.applied.count %}The deaths up to day {{ day }} are real in the settlement: {{ dead }}.{% endblocktrans %}{% endif %}</strong></p>
+        <form method="post" action="{% url 'world:outbreak_change' settlement.pk outbreak.number %}" class="inline-form">{% csrf_token %}<button type="submit" name="do" value="undo">{% if is_cult %}{% trans "Undo: give them their old faith back" %}{% else %}{% trans "Undo: bring them back" %}{% endif %}</button></form>
+      {% elif blocking %}
+        <p class="muted">{% trans "Another outbreak or cult is real at the moment:" %} <a href="{% url 'world:outbreak_detail' settlement.pk blocking.number %}">{{ blocking.name }}</a>.</p>
+      {% else %}
+        <form method="post" action="{% url 'world:outbreak_change' settlement.pk outbreak.number %}" class="inline-form">{% csrf_token %}
+          <input type="hidden" name="day" value="{{ day }}" id="o-apply-day">
+          <button type="submit" name="do" value="apply">{% if is_cult %}{% trans "Make week" %}{% else %}{% trans "Make the deaths up to day" %}{% endif %} <span data-day-text>{{ day }}</span> {% trans "real" %}</button></form>
+        <p class="muted">{% if is_cult %}{% if outbreak.cult.deity %}{% blocktrans with deity=outbreak.cult.deity_name %}Members and fanatics of that week follow {{ deity }}, and fanatics take the cult's alignment.{% endblocktrans %}{% else %}{% trans "The fanatics of that week take the cult's alignment." %}{% endif %} {% trans "Clerics, paladins, druids and adepts keep their faith and alignment, and nobody takes an alignment their class forbids. The arrested are not changed. You can undo it at any time until you generate the people again." %}{% else %}{% trans "The dead leave their homes, offices and businesses, and their partners are widowed. You can undo it at any time until you generate the people again." %}{% endif %}</p>
+      {% endif %}
+    </section>
+  {% endif %}
+
+  {% if not outbreak.applied %}
+    <form method="post" action="{% url 'world:outbreak_change' settlement.pk outbreak.number %}" class="actions" data-loading="{% if is_cult %}{% trans 'The cult grows' %}{% else %}{% trans 'The disease spreads' %}{% endif %}">{% csrf_token %}
+      <a class="button" href="{% url 'world:outbreak_edit' settlement.pk outbreak.number %}">{% trans "Edit" %}</a>
+      <button type="submit" name="do" value="again" title="{% trans 'The same settings, other luck' %}">{% trans "Roll again" %}</button>
+      {% if generated %}<button type="submit" name="do" value="refresh" title="{% trans 'After you have edited people or businesses by hand' %}">{% trans "Work it out with today's people" %}</button>{% endif %}
+      <button type="submit" name="do" value="delete" class="button-danger">{% trans "Delete" %}</button>
+    </form>
+  {% endif %}
+
+  {% if generated %}<section id="o-people" data-url="{% url 'world:outbreak_people' settlement.pk outbreak.number %}">{% include "world/_outbreak_people.html" %}</section>{% endif %}
+
+  {{ data|json_script:"outbreak-data" }}
+  <script src="{% versioned_static 'js/d20.js' %}" defer></script>
+  <script src="{% versioned_static 'js/loading.js' %}" defer></script>
+  <script src="{% versioned_static 'js/outbreak.js' %}"></script>
+{% endblock %}

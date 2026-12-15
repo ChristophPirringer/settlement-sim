@@ -1,6 +1,6 @@
 from django.urls import path
 
-from . import district_views, hook_views, library_views, mark_views, marker_views, role_views, sheet_views, transfer_views, views
+from . import district_views, hook_views, library_views, mark_views, marker_views, outbreak_views, role_views, sheet_views, transfer_views, views
 
 app_name = "world"
 
@@ -46,6 +46,17 @@ urlpatterns = [
     path("<int:pk>/hooks/redraw/", hook_views.hooks_redraw, name="hooks_redraw"),
     path("<int:pk>/hooks/<int:number>/", hook_views.hook_detail, name="hook_detail"),
     path("<int:pk>/hooks/<int:number>/change/", hook_views.hook_change, name="hook_change"),
+    path("diseases/new/", outbreak_views.disease_create, name="disease_create"),
+    path("diseases/<int:disease_id>/", outbreak_views.disease_edit, name="disease_edit"),
+    path("diseases/<int:disease_id>/delete/", outbreak_views.disease_delete, name="disease_delete"),
+    path("<int:pk>/outbreaks/", outbreak_views.outbreak_list, name="outbreak_list"),
+    path("<int:pk>/outbreaks/new/", outbreak_views.outbreak_create, name="outbreak_create"),
+    path("<int:pk>/outbreaks/new-cult/", outbreak_views.cult_create, name="cult_create"),
+    path("<int:pk>/outbreaks/starts/", outbreak_views.start_search, name="outbreak_starts"),
+    path("<int:pk>/outbreaks/<int:number>/", outbreak_views.outbreak_detail, name="outbreak_detail"),
+    path("<int:pk>/outbreaks/<int:number>/edit/", outbreak_views.outbreak_edit, name="outbreak_edit"),
+    path("<int:pk>/outbreaks/<int:number>/people/", outbreak_views.outbreak_people, name="outbreak_people"),
+    path("<int:pk>/outbreaks/<int:number>/change/", outbreak_views.outbreak_change, name="outbreak_change"),
     path("<int:pk>/bookmarks/", mark_views.mark_list, name="mark_list"),
     path("<int:pk>/bookmarks/set/", mark_views.bookmark_set, name="bookmark_set"),
     path("<int:pk>/bookmarks/<str:what>/<int:mark_id>/", mark_views.mark_open, name="mark_open"),

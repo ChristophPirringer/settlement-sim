@@ -1690,6 +1690,129 @@ mixed order, without verdict or DC, for printing. A person's and a business's
 page say what they are "Involved in". All of it is for the owner only, and
 part of the settlement's ZIP.
 
+## Outbreaks
+Diseases, and cults as a second kind (`Outbreak.what`; "Cults" below).
+`engine/plague.py` (the spread), `world/outbreaks.py` (gathering, storing,
+making it real), `world/outbreak_views.py`, models `Outbreak` and
+`OwnDisease`, rules data `rules.Disease` (`rules/data/srd/diseases.json`).
+Decided with the user on 2026-12-15: a layer over the settlement that changes
+nothing until asked; a snapshot of any day, no changes by hand in between; up
+to 365 days; it does not feed the hooks. Not part of generation.
+
+**Diseases.** The ten of the SRD's table (the demon fever's and slimy doom's
+permanent drain and blinding sickness's blindness are only described, not
+simulated). The superadmin edits them in the rules editor; every user can add
+diseases of their own, which only they see. An outbreak keeps the numbers it
+was started with.
+
+**Start.** A person, who is certain to be infected; or a business, open place
+or district, where "source_people" are exposed on each of the first
+"source_days" (a corpse, a tainted well). Those who pass a place are its
+district's inhabitants, the main market everyone, a business its staff and
+customers (with its district where they are fewer than ten). Left empty, a
+start is drawn: an open place for ingested diseases and wounds, else an inn or
+shop. The start is followed like a bookmark; if it is lost, the owner chooses
+another.
+
+**Person by person** (`simulate`), as the SRD has it. Whoever is exposed makes
+a Fortitude save (class levels, Constitution, racial bonuses on all saves,
+divine grace; no feats, since those are made only when a sheet is opened) or is
+infected. After the incubation comes the first damage, then a save each day:
+failure means the damage again, the disease's number of successes in a row
+ends it. Lost Constitution lowers the next saves; Constitution 0 is death, 0 in
+another ability helpless (shown as bedridden). Paladins from 3rd and monks
+from 5th level are immune (monks not to magical diseases).
+Project decisions: children have 8 in everything and a base save of 0; nobody
+is caught twice; the helpless die with 2% a day (the owner can set 0, the rules
+as written); ability damage does not heal while ill.
+
+Whom a contagious person exposes goes by circles, each with a slider: for the
+household and close family elsewhere a chance per person and day, for work,
+the places they visit (one tavern, bath or shop, in their district if there is
+one, and a holy site of their deity), the district and the town a number of
+people per day. `SPREAD` has the usual numbers by kind of infection, tuned on
+a town of 8,000. Friends are not a circle: working out everyone's
+relationships takes too long (1 ms each). The helpless expose only their
+household. Measures, each from a day of choice: the sick stay at home (90%
+obey), venues close, districts close, healers care (a healer, by profession,
+has six patients, who may use 1d20+6 instead of a failed save), remove disease
+(slots of the town's clerics and druids from 5th and paladins from 6th level
+who are not ill). A new outbreak's form suggests the days (`usual_measures`,
+project decision): development decides how soon the town notices (day 12 down
+to 4, day 3 with the plague condition), healers and casters help if it has any,
+sooner with religiosity and magic; keeping the sick at home goes by order (the
+mean of militarization and development), closing venues needs order 35 and
+comes later in a trading town, closing districts needs militarization 60.
+
+**By district** (`simulate_districts`), where no people are generated: cities
+above 120,000, or any town before its people are. 600 ordinary people go
+through the same course; the shares of them in each state so many days after
+infection move averages for each district. No names, no chance, nothing to
+make real.
+
+**Making it real.** The dead of the chosen day become deceased (0 years ago),
+partners are widowed (courting ones single), offices fall vacant, businesses
+go to an adult of the household, else to the most experienced of the staff.
+The settlement's population figure, an input, stays. `Outbreak.applied` holds
+the old values of exactly what was changed; undo puts them back and leaves
+other edits alone. One outbreak at a time can be real, and it cannot be
+changed or deleted until undone. Generating the people again clears outcomes
+and applied deaths (`reset_outbreaks`). Outbreaks are not part of the ZIP
+export yet.
+
+### Cults
+`engine/cult.py` (how a cult grows) and `world/cults.py` (its faith, settings,
+leader and making it real); everything else is shared with the diseases. The
+fields named "days" hold weeks here, up to 52. Decided with the user on
+2026-12-15: by the week, adults only, any deity or cause and any alignment. All
+numbers are project decisions, at the top of `engine/cult.py`.
+
+**Start.** A person, who leads it as a fanatic; or a business, place or
+district where a preacher from elsewhere speaks to "source_people" in each of
+the first "source_days" weeks. Left empty, the leader is drawn from the ten
+with the highest half level + half Charisma among those nearest to the cult's
+alignment. The DC is 10 + half the leader's level + Charisma modifier (15 for
+a preacher from elsewhere) unless the owner sets one.
+
+**Stages.** Whoever is approached makes a Will save (class levels, Wisdom,
+racial bonuses on all saves, divine grace): failure makes them *curious*,
+success makes them harder to win the next time (+2). The curious save every
+week: failure makes them a *member*, the second success turns them away
+(*left*, final). Members turn away if they beat DC + 5; after four weeks a
+failed save makes them *fanatics*, who stay. *Arrested*: see below.
+
+**Who is open to it** (`openness`, a modifier on the save): each step between
+the alignments, from -2 for none to +6 for four; -4 for followers of its deity,
++1 for those of another, +2 if devout; -2 for the poor (wealth below 65 gp) and
+for the widowed; 1 each for intuitive (-) or sensing (+) and feeling (-) or
+thinking (+) personalities. Few friends are not a factor.
+
+**Whom a member approaches.** As for diseases, with friends as a circle of
+their own: close and amicable relationships, stored or as they would be made
+(`world/cults.py` `_friends`; only members need theirs, so it is fast enough,
+and above 20,000 inhabitants only the stored ones count). Everyone beyond
+household, family and friends is approached less often by a secret cult.
+
+**Discovery.** Whoever refuses or leaves may tell the watch (4% at secrecy 50,
+0 at 100, 8% at 0; more for lawful people, and for good ones if the cult is
+evil; less if it is not evil). Three reports and the watch knows; more in
+places above 8,000 inhabitants, with the square root of the population. From
+then on members approach strangers less (x 0.4), and the preacher is gone. The
+town's measures count from that week: arrests (the watch looks into a number of
+members a week; 30% are taken, fanatics 20%; without its leader the DC falls by
+4), sermons (+2 on every save), venues watched. `usual_measures` and
+`watch_strength` suggest them by militarization, development and religiosity.
+
+Tuned on a town of 8,000: an evil cult mostly stays below a hundred people and
+is broken up within the year, a neutral or good one can reach a third of the
+town. `simulate_districts` gives averages close to these.
+
+**Making it real** (`convert`). Members and fanatics of the chosen week follow
+the cult's deity, if it has one; fanatics also take its alignment, unless one
+of their classes forbids it. Clerics, paladins, druids and adepts keep both.
+The arrested are not changed, since the settlement has no prisoners. Undo as
+for diseases; one outbreak or cult at a time.
+
 ## Progress view
 `static/js/generate_progress.js`. The generate buttons send their form in
 the background; a dialog shows a progress bar, the current step and a
@@ -2570,16 +2693,9 @@ draws them.
 - Downloads show the symbols drawn at that moment and list only those; a
   legend longer than the map goes on in a second column.
 
-Still to come: office holders' homes; perhaps a canvas drawing for the
-largest cities.
+Still to come: perhaps a canvas drawing for the largest cities. Office
+holders' homes are not marked on the map (the user's decision, 2026-12-15).
 
 ## Planned
 - Physical traits and portraits: height, weight, looks and distinguishing
   marks, drawn from the seed, and a portrait.
-- Plague and cult simulator: the DM picks a person as the origin, adjusts
-  a few spread variables (closeness: household, family, workplace,
-  district, relationships; resistance from ability scores, e.g.
-  Constitution against a disease, Wisdom against a cult; a spread rate
-  per day or week) and sees how far it has spread after a chosen time:
-  who is reached, step by step, on the people list and the map. Seeded,
-  so the same settings give the same outbreak.

@@ -1,0 +1,21 @@
+{% load i18n %}
+<h2>{% if is_cult %}{% blocktrans with week=list_day %}Whom the cult has reached by week {{ week }}{% endblocktrans %}{% else %}{% blocktrans with day=list_day %}Who has been caught by day {{ day }}{% endblocktrans %}{% endif %}</h2>
+<p class="map-list-tools">
+  <a href="?day={{ list_day }}" data-state=""{% if not state %} aria-current="true"{% endif %}>{% trans "all" %}</a>
+  {% for key, label in states %}&middot; <a href="?day={{ list_day }}&amp;state={{ key }}" data-state="{{ key }}"{% if state == key %} aria-current="true"{% endif %}>{{ label }}</a> {% endfor %}
+</p>
+{% if rows %}
+  <div class="table-scroll"><table>
+    <thead><tr><th>{% trans "Person" %}</th><th>{% trans "State" %}</th><th class="number">{% if is_cult %}{% trans "Curious since week" %}{% else %}{% trans "Caught on day" %}{% endif %}</th><th>{% trans "How" %}</th><th>{% trans "From" %}</th><th>{% trans "District" %}</th></tr></thead>
+    <tbody>{% for row in rows %}
+      <tr><td>{% if row.person %}<a href="{% url 'world:person_detail' settlement.pk row.person.number %}">{{ row.person.full_name }}</a>{% else %}?{% endif %}</td>
+        <td><span class="state state-{{ row.state }}">{{ row.state_label }}</span></td><td class="number">{{ row.caught }}</td><td>{{ row.where }}</td>
+        <td>{% if row.source %}<a href="{% url 'world:person_detail' settlement.pk row.source.number %}">{{ row.source.full_name }}</a>{% endif %}</td>
+        <td>{{ row.person.district.name|default:"" }}</td></tr>
+    {% endfor %}</tbody>
+  </table></div>
+  {% if page.paginator.num_pages > 1 %}<p class="pages">
+    {% if page.has_previous %}<a href="?day={{ list_day }}&amp;state={{ state }}&amp;page={{ page.previous_page_number }}" data-page>&larr; {% trans "Later" %}</a>{% endif %}
+    {% blocktrans with number=page.number total=page.paginator.num_pages %}Page {{ number }} of {{ total }}{% endblocktrans %}
+    {% if page.has_next %}<a href="?day={{ list_day }}&amp;state={{ state }}&amp;page={{ page.next_page_number }}" data-page>{% trans "Earlier" %} &rarr;</a>{% endif %}</p>{% endif %}
+{% else %}<p class="muted">{% trans "Nobody." %}</p>{% endif %}

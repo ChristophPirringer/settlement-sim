@@ -92,6 +92,10 @@
         <li><a href="{% url 'rules:resource_list' %}"{% if here == 'resource_list' or here == 'resource_detail' %} aria-current="page"{% endif %}>{% trans "Resources" %}</a></li>
         <li><a href="{% url 'rules:district_type_list' %}"{% if here == 'district_type_list' or here == 'district_type_detail' %} aria-current="page"{% endif %}>{% trans "Districts" %}</a></li>
       </ul>
+      <h2>{% trans "Dangers" %}</h2>
+      <ul>
+        <li><a href="{% url 'rules:disease_list' %}"{% if here == 'disease_list' %} aria-current="page"{% endif %}>{% trans "Diseases" %}</a></li>
+      </ul>
       <h2>{% trans "Equipment" %}</h2>
       <ul>
         <li><a href="{% url 'rules:item_list' %}"{% if here == 'item_list' or here == 'item_detail' %} aria-current="page"{% endif %}>{% trans "Items" %}</a></li>

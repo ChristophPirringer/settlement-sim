@@ -522,6 +522,7 @@ def person_detail(request, pk, number):
         "equipment": equipment_summary(person) if person.is_resident else None,
         **page_marks(settlement, MarkKind.PERSON, str(person.number)),
         "hooks": involved_in(settlement, MarkKind.PERSON, str(person.number)),
+        "outbreak_start": person.presence in (Presence.RESIDENT, Presence.CHILD), "cult_start": person.is_resident,
         "saving": {"url": reverse("world:person_save", args=[settlement.pk, person.number]),
                    "on": saved_from(settlement, MarkKind.PERSON, str(person.number)).exists()}
         if person.is_resident and sheet else None,
@@ -696,6 +697,7 @@ def business_detail(request, pk, business_id):
         "guild": guild, "guild_office": guild_office,
         **page_marks(settlement, MarkKind.BUSINESS, business_mark_key(business)),
         "hooks": involved_in(settlement, MarkKind.BUSINESS, business_mark_key(business)),
+        "outbreak_start": True, "cult_start": True,
         "saving": {"url": reverse("world:business_save", args=[settlement.pk, business.pk]),
                    "on": saved_from(settlement, MarkKind.BUSINESS, business_mark_key(business)).exists()},
         "gp_limit": SIZE_GP_LIMIT[community_size(settlement.population)],

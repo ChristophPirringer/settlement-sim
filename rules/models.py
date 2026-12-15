@@ -1310,6 +1310,66 @@ class Familiar(RulesEntity):
             raise ValidationError(str(error))
 
 
+class Infection(models.TextChoices):
+    # The stored values must match engine/plague.py.
+    CONTACT = "contact", _("Contact")
+    INHALED = "inhaled", _("Inhaled")
+    INGESTED = "ingested", _("Ingested")
+    INJURY = "injury", _("Injury")
+
+
+class DiseaseNumbers(models.Model):
+    """What a disease does (engine/plague.py): shared by the rules' diseases
+    and those a user makes for themselves (world.OwnDisease)."""
+
+    infection = models.CharField(
+        _("Infection"), max_length=10, choices=Infection.choices, default=Infection.CONTACT,
+        help_text=_("How it is caught. It decides how the disease usually spreads."))
+    dc = models.PositiveSmallIntegerField(
+        _("Fortitude DC"), default=14, validators=[MinValueValidator(1), MaxValueValidator(60)])
+    incubation = models.CharField(
+        _("Incubation (days)"), max_length=20, default="1",
+        help_text=_('Dice or a number: "1d3", "1".'))
+    damage = models.CharField(
+        _("Ability damage per day"), max_length=100, blank=True, default="1d4 Con",
+        help_text=_('For example "1d4 Con" or "1d3 Dex, 1d3 Con". At Constitution 0 the victim dies; at 0 in '
+                    "another ability they are helpless."))
+    saves_to_recover = models.PositiveSmallIntegerField(
+        _("Saves in a row to recover"), default=2, validators=[MaxValueValidator(10)],
+        help_text=_("2 in the SRD. 0: saves prevent damage but never cure, only magic does."))
+    magical = models.BooleanField(
+        _("Magical"), default=False,
+        help_text=_("Monks are immune to other diseases from 5th level, but not to this one; paladins are to both."))
+    contagious_early = models.BooleanField(
+        _("Contagious during incubation"), default=False,
+        help_text=_("People pass it on before they feel ill."))
+
+    class Meta:
+        abstract = True
+
+    def numbers(self):
+        """As engine/plague.py takes it, and as an outbreak keeps it."""
+        return {"name": self.name, **{field.name: getattr(self, field.name)
+                                      for field in DiseaseNumbers._meta.get_fields()}}
+
+    def clean(self):
+        from engine.plague import validate_disease
+
+        super().clean()
+        try:
+            validate_disease({"infection": self.infection, "damage": self.damage, "incubation": self.incubation})
+        except ValueError as error:
+            raise ValidationError(_("The dice or the ability are not understood: %(error)s") % {"error": error})
+
+    @property
+    def recovery_label(self):
+        return self.saves_to_recover or _("only magic")
+
+
+class Disease(DiseaseNumbers, RulesEntity):
+    """A disease of the rules (SRD, Table: Diseases)."""
+
+
 class PersonalityType(RulesEntity):
     """One of sixteen personality types (engine/personality.py): a letter of
     each pair I/E, S/N, T/F, J/P. Every inhabitant has one, drawn by its

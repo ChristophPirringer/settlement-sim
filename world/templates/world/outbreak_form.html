@@ -1,0 +1,63 @@
+{% extends "base.html" %}
+{% load i18n versioned %}
+
+{% block title %}{% if outbreak.pk %}{{ outbreak.name }}{% else %}{% trans "New outbreak" %}{% endif %} | {{ settlement.name }} | Settlement Simulator{% endblock %}
+
+{% block content %}
+  <p><a href="{% if outbreak.pk and not outbreak.lost %}{% url 'world:outbreak_detail' settlement.pk outbreak.number %}{% else %}{% url 'world:outbreak_list' settlement.pk %}{% endif %}">&larr; {% if outbreak.pk and not outbreak.lost %}{{ outbreak.name }}{% else %}{% trans "Outbreaks and cults" %}{% endif %}</a></p>
+  <h1>{% if outbreak.pk %}{% trans "Edit the outbreak" %}{% else %}{% trans "New outbreak" %}{% endif %}</h1>
+  <form method="post" class="outbreak-form" data-loading="{% trans 'The disease spreads' %}" data-search-url="{% url 'world:outbreak_starts' settlement.pk %}" data-none="{% trans 'Nothing found.' %}">
+    {% csrf_token %}
+    <p><label for="o-name">{% trans "Name" %}</label><input id="o-name" type="text" name="name" maxlength="100" value="{{ values.name }}" placeholder="{% trans 'The name of the disease, if left empty' %}"></p>
+    <p><label for="o-disease">{% trans "Disease" %}</label>
+      <select id="o-disease" name="disease">
+        {% if outbreak.pk %}<option value="kept"{% if values.disease == "kept" %} selected{% endif %}>{{ outbreak.disease.name }} ({% trans "as it is now" %})</option>{% endif %}
+        {% for title, rows in diseases %}<optgroup label="{{ title }}">{% for key, name, numbers in rows %}<option value="{{ key }}"{% if values.disease == key %} selected{% endif %}>{{ name }} (DC {{ numbers.dc }}, {{ numbers.damage|default:"—" }})</option>{% endfor %}</optgroup>{% endfor %}
+      </select>
+      <a href="{% url 'world:disease_create' %}">{% trans "Add a disease of my own" %}</a></p>
+
+    <fieldset>
+      <legend>{% trans "Where it starts" %}</legend>
+      <p class="muted">{% if people %}{% trans "A person who falls ill first; or a business, place or district, where those who pass are exposed: a corpse on the square, a tainted well, spoiled meat. Left empty, a fitting start is drawn." %}{% else %}{% trans "A district, where those who pass are exposed. Left empty, one is drawn." %}{% endif %}</p>
+      {% include "world/_start_search.html" %}
+      <p><label>{% trans "People who come into contact with it per day" %} <input type="number" name="source_people" min="0" max="1000" step="0.5" value="{{ values.settings.source_people|stringformat:'g' }}"></label>
+      <label>{% trans "for so many days" %} <input type="number" name="source_days" min="1" max="{{ days_most }}" value="{{ values.settings.source_days }}"></label> <span class="muted">{% trans "(not for a person)" %}</span></p>
+    </fieldset>
+
+    <fieldset>
+      <legend>{% trans "How it spreads" %}</legend>
+      <p class="muted">{% trans "Whom one sick person exposes. Everyone exposed still makes a saving throw. The numbers follow the kind of disease until you change them." %}</p>
+      <p class="map-list-tools">{% trans "Set them to" %}
+        <button type="button" class="button-small" data-strength="0.5">{% trans "mild" %}</button>
+        <button type="button" class="button-small" data-strength="1">{% trans "usual" %}</button>
+        <button type="button" class="button-small" data-strength="2">{% trans "severe" %}</button></p>
+      {% for row in spread %}
+        <p class="spread-row"><label for="s-{{ row.name }}">{{ row.label }}</label>
+          <input id="s-{{ row.name }}" type="range" name="spread_{{ row.name }}" min="0" max="{{ row.most }}" step="{% if row.most == 100 %}0.5{% else %}0.01{% endif %}" value="{{ row.value|stringformat:'g' }}">
+          <output></output> <span class="muted">{{ row.unit }}</span></p>
+      {% endfor %}
+      <p><label>{% trans "Bedridden people who die per day, in percent" %} <input type="number" name="weak_die" min="0" max="100" step="0.5" value="{{ values.settings.weak_die|stringformat:'g' }}"></label><br>
+        <span class="muted">{% trans "Not in the rules: someone whose Strength or Wisdom is at 0 cannot look after themselves. 0 for the rules as written, where only Constitution 0 kills." %}</span></p>
+    </fieldset>
+
+    <fieldset>
+      <legend>{% trans "What the town does" %}</legend>
+      <p class="muted">{% trans "The day each measure begins, counted from the first infection; empty for never. Suggested for this settlement by its development, militarization, religiosity, magic and trade, and by whether it has healers and priests who can help." %}</p>
+      <p class="map-list-tools">{% trans "Set them to" %}
+        <button type="button" class="button-small" data-measures="usual">{% trans "as suggested" %}</button>
+        <button type="button" class="button-small" data-measures="none">{% trans "nothing" %}</button></p>
+      {% for row in measures %}
+        <p><label><input type="number" name="measure_{{ row.name }}" min="0" max="{{ days_most }}" value="{{ row.value|default_if_none:'' }}" class="day-input" data-usual="{{ row.usual|default_if_none:'' }}"> {{ row.label }}</label>{% if row.help %}<br><span class="muted">{{ row.help }}</span>{% endif %}</p>
+      {% endfor %}
+    </fieldset>
+
+    <p><label>{% trans "Days to follow" %} <input type="number" name="days" min="1" max="{{ days_most }}" value="{{ values.settings.days }}"></label> <span class="muted">{% trans "It ends earlier if nobody is ill any longer." %}</span></p>
+    <p class="actions"><button type="submit">{% if outbreak.pk %}{% trans "Save and work it out again" %}{% else %}{% trans "Let it spread" %}{% endif %}</button>
+      <a href="{% url 'world:outbreak_list' settlement.pk %}">{% trans "Cancel" %}</a></p>
+  </form>
+  {{ usual|json_script:"outbreak-usual" }}
+  {{ infections|json_script:"outbreak-infections" }}
+  <script src="{% versioned_static 'js/d20.js' %}" defer></script>
+  <script src="{% versioned_static 'js/loading.js' %}" defer></script>
+  <script src="{% versioned_static 'js/outbreak_form.js' %}"></script>
+{% endblock %}

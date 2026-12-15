@@ -1,0 +1,122 @@
+[
+  {
+    "name": "Blinding sickness",
+    "slug": "blinding-sickness",
+    "source": "SRD",
+    "infection": "ingested",
+    "dc": 16,
+    "incubation": "1d3",
+    "damage": "1d4 Str",
+    "saves_to_recover": 2,
+    "magical": false,
+    "description": "Spread by tainted water. Each time the victim takes 2 or more points of damage from the disease, they must make another Fortitude save or be permanently blinded."
+  },
+  {
+    "name": "Cackle fever",
+    "slug": "cackle-fever",
+    "source": "SRD",
+    "infection": "inhaled",
+    "dc": 16,
+    "incubation": "1",
+    "damage": "1d6 Wis",
+    "saves_to_recover": 2,
+    "magical": false,
+    "description": "Symptoms include high fever, disorientation, and frequent bouts of hideous laughter. Also known as “the shrieks.”"
+  },
+  {
+    "name": "Demon fever",
+    "slug": "demon-fever",
+    "source": "SRD",
+    "infection": "injury",
+    "dc": 18,
+    "incubation": "1",
+    "damage": "1d6 Con",
+    "saves_to_recover": 2,
+    "magical": false,
+    "description": "Night hags spread it. When damaged, the victim must succeed on another Fortitude save or 1 point of the damage is permanent drain instead."
+  },
+  {
+    "name": "Devil chills",
+    "slug": "devil-chills",
+    "source": "SRD",
+    "infection": "injury",
+    "dc": 14,
+    "incubation": "1d4",
+    "damage": "1d4 Str",
+    "saves_to_recover": 3,
+    "magical": false,
+    "description": "Barbazu and pit fiends spread it. It takes three, not two, successful saves in a row to recover from devil chills."
+  },
+  {
+    "name": "Filth fever",
+    "slug": "filth-fever",
+    "source": "SRD",
+    "infection": "injury",
+    "dc": 12,
+    "incubation": "1d3",
+    "damage": "1d3 Dex, 1d3 Con",
+    "saves_to_recover": 2,
+    "magical": false,
+    "description": "Dire rats and otyughs spread it. Those injured while in filthy surroundings might also catch it."
+  },
+  {
+    "name": "Mindfire",
+    "slug": "mindfire",
+    "source": "SRD",
+    "infection": "inhaled",
+    "dc": 12,
+    "incubation": "1",
+    "damage": "1d4 Int",
+    "saves_to_recover": 2,
+    "magical": false,
+    "description": "Feels like your brain is burning. Causes stupor."
+  },
+  {
+    "name": "Mummy rot",
+    "slug": "mummy-rot",
+    "source": "SRD",
+    "infection": "contact",
+    "dc": 20,
+    "incubation": "1",
+    "damage": "1d6 Con",
+    "saves_to_recover": 0,
+    "magical": true,
+    "description": "Spread by mummies. Successful saving throws do not allow the victim to recover, though they do prevent damage normally: only magical healing ends it."
+  },
+  {
+    "name": "Red ache",
+    "slug": "red-ache",
+    "source": "SRD",
+    "infection": "injury",
+    "dc": 15,
+    "incubation": "1d3",
+    "damage": "1d6 Str",
+    "saves_to_recover": 2,
+    "magical": false,
+    "description": "Skin turns red, bloated, and warm to the touch."
+  },
+  {
+    "name": "Shakes",
+    "slug": "shakes",
+    "source": "SRD",
+    "infection": "contact",
+    "dc": 13,
+    "incubation": "1",
+    "damage": "1d8 Dex",
+    "saves_to_recover": 2,
+    "magical": false,
+    "description": "Causes involuntary twitches, tremors, and fits."
+  },
+  {
+    "name": "Slimy doom",
+    "slug": "slimy-doom",
+    "source": "SRD",
+    "infection": "contact",
+    "dc": 14,
+    "incubation": "1",
+    "damage": "1d4 Con",
+    "saves_to_recover": 2,
+    "magical": false,
+    "description": "Victim turns into infectious goo from the inside out. When damaged, the victim must succeed on another Fortitude save or 1 point of the damage is permanent drain instead."
+  }
+]

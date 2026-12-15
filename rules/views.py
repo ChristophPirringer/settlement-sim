@@ -10,7 +10,7 @@ from engine.effects import describe_effect, summarize, target_label
 from .models import (
     Role, RoleCategory,
     BusinessType, CharacterClass, ClassType, Deity, DeityRank, Domain, Feat, Item, ItemCategory, PersonalItem,
-    Familiar, Guild, PersonalityType, PersonalItemCategory, Profession, Race, Resource, ResourceCategory, Spell,
+    Disease, Familiar, Guild, PersonalityType, PersonalItemCategory, Profession, Race, Resource, ResourceCategory, Spell,
 )
 from .srd_text import default_linker
 
@@ -565,6 +565,14 @@ def personality_list(request):
     for entry in types:
         entry.fits = [round(alignment_fit(entry.alignment_weights, a), 2) for a in alignments]
     return render(request, "rules/personality_list.html", {"types": types, "alignments": alignments})
+
+
+@login_required
+def disease_list(request):
+    """The diseases of the rules, and the user's own (world.OwnDisease)."""
+    return render(request, "rules/disease_list.html", {
+        "diseases": Disease.objects.filter(is_active=True).select_related("source"),
+        "own": request.user.owndiseases.all()})
 
 
 @login_required

@@ -13,7 +13,7 @@ from engine.parameters import (
     DERIVED_TAGS, MAX_POPULATION, MIN_POPULATION, TAG_GROUPS, TAGS, full_tags, shift_parameters, with_defaults,
 )
 from rules.map_symbols import symbol_choices
-from rules.models import Alignment, CharacterClass
+from rules.models import Alignment, CharacterClass, DiseaseNumbers
 
 # The largest seed we accept: it must fit in a PositiveIntegerField on every database.
 MAX_SEED = 2**31 - 1
@@ -842,6 +842,65 @@ class HookLink(models.Model):
 
     def __str__(self):
         return f"{self.role}: {self.label}"
+
+
+class OwnDisease(DiseaseNumbers):
+    """A disease a user made for themselves; only they see and use it."""
+
+    owner = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="owndiseases")
+    name = models.CharField(_("Name"), max_length=100)
+    description = models.TextField(_("Description"), blank=True, max_length=2000)
+
+    class Meta:
+        ordering = ["name", "pk"]
+
+    def __str__(self):
+        return self.name
+
+
+class Outbreak(models.Model):
+    """A plague or a cult in a settlement (world/outbreaks.py, world/cults.py):
+    where it starts, its settings and, once worked out, whom it reached when.
+    It changes nothing in the settlement until the owner applies a day (for a
+    cult: a week) of it."""
+
+    class What(models.TextChoices):
+        PLAGUE = "plague", _("Disease")
+        CULT = "cult", _("Cult")
+
+    what = models.CharField(max_length=6, choices=What.choices, default=What.PLAGUE)
+    settlement = models.ForeignKey(Settlement, on_delete=models.CASCADE, related_name="outbreaks")
+    number = models.PositiveIntegerField()
+    name = models.CharField(_("Name"), max_length=100)
+    # Where it starts, as a mark (world/marks.py): a person, business, place
+    # or district. Lost: it is no longer there, another has to be chosen.
+    kind = models.CharField(max_length=10, choices=MarkKind.choices)
+    key = models.CharField(max_length=120)
+    label = models.CharField(max_length=200)
+    trace = models.CharField(max_length=300, blank=True)
+    lost = models.BooleanField(default=False)
+    seed = models.PositiveIntegerField(default=generate_seed)
+    # The disease's numbers as they were when it was chosen
+    # (DiseaseNumbers.numbers, "choice": where they come from).
+    disease = models.JSONField(default=dict)
+    # A cult's faith: {"deity": slug or "", "deity_name", "cause", "alignment"}.
+    cult = models.JSONField(default=dict, blank=True)
+    # As simulate() of engine/plague.py or engine/cult.py takes them.
+    settings = models.JSONField(default=dict)
+    # The outcome as compressed JSON (world/outbreaks.py); empty: not worked
+    # out yet, or the people are no longer the same.
+    result = models.BinaryField(null=True, blank=True)
+    # The day that was made real, how many it concerned and what it changed:
+    # {"day", "count", "people", "offices", "businesses"}; empty: none.
+    applied = models.JSONField(default=dict, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["number"]
+        constraints = [models.UniqueConstraint(fields=["settlement", "number"], name="unique_outbreak_number")]
+
+    def __str__(self):
+        return f"{self.settlement}: {self.name}"
 
 
 class MapMarker(models.Model):
