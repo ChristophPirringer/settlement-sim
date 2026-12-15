@@ -9,6 +9,25 @@ existing settlements show as outdated until they are generated again.
 
 Versions up to 0.8.0 were put together afterwards from the commit history.
 
+## 0.16.0 (2026-12-15)
+
+### Added
+- Elves and half-elves have looks and portraits: pointed ears, their own eye
+  and hair colours, hairstyles and clothes. Half-elves take after both the
+  human and the elven side of their family.
+- Much more jewellery in portraits and descriptions: chains with eight kinds of
+  pendants, cords with a tooth, a shell or carved wood, beads, pearls, ribbons,
+  torcs, chains of office, six kinds of earrings, brooches and four kinds of
+  circlets. What someone wears goes with their wealth.
+
+### Changed
+- "Start an outbreak here", "Start a cult here" and "Edit character sheet" are
+  buttons beside "Save to my account" on a person's page. The first two are
+  buttons on the pages of businesses and districts too.
+- Because of the new jewellery, some humans wear different pieces than before,
+  and a few have different scars or dirt on their face. Their faces are the
+  same.
+
 ## 0.15.0 (2026-12-15)
 
 ### Added

@@ -6,10 +6,10 @@
 {% block content %}
   <p><a href="{% url 'world:person_list' settlement.pk %}">&larr; {% trans "People of" %} {{ settlement.name }}</a></p>
   <h1>#{{ person.number }} {{ person.full_name }}</h1>
+  {% if person.is_resident %}{% url 'world:person_edit' settlement.pk person.number as sheet_edit %}{% endif %}
   {% include "world/_marks.html" %}
   {% if person.is_resident %}
-    <p><a href="{% url 'world:person_edit' settlement.pk person.number %}">{% trans "Edit character sheet" %}</a>
-      {% if person.edited %}<span class="muted">&middot; {% trans "edited by hand" %}</span>{% endif %}</p>
+    {% if person.edited %}<p class="muted">{% trans "The character sheet was edited by hand." %}</p>{% endif %}
     {% include "world/_sheet_warnings.html" %}
   {% endif %}
   {% if person.birth_family_name and person.birth_family_name != person.family_name %}

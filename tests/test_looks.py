@@ -5,6 +5,7 @@ import pytest
 from django.urls import reverse
 
 from engine import looks as engine
+from engine.jewellery import PENDANTS, words
 from engine.portrait import TYPES, Face, portrait, smooth
 from world.looks import appearance, looks_of, portrait_svg
 from world.models import Person, Presence
@@ -40,7 +41,8 @@ def test_height_and_weight_stay_within_the_srd_table():
 
 
 def test_height_table_covers_every_throw():
-    assert [engine._two_d10(share) for share in (0, 0.5, 0.999999)] == [2, 11, 20]
+    assert [engine._two_dice(share) for share in (0, 0.5, 0.999999)] == [2, 11, 20]
+    assert [engine._two_dice(share, 6) for share in (0, 0.5, 0.999999)] == [2, 7, 12]
     assert engine.feet(67) == "5'7\""
 
 
@@ -112,11 +114,12 @@ def test_marks_follow_the_life_led():
 
 @pytest.mark.parametrize("field, values", [
     ("hairstyle", ["bald", "crown", "crop", "tousled", "swept", "tail", "shoulder", "bob", "long", "waves", "half_up", "braid", "bun", "curly", "curls",
-                   "parted", "topknot", "bowl", "fringe", "two_braids"]),
+                   "parted", "topknot", "bowl", "fringe", "two_braids", "temple_braids", "loose_back"]),
     ("beard", ["", "stubble", "short", "full", "long", "goatee", "moustache"]),
-    ("headgear", ["", "circlet", "coif", "scarf", "hat", "straw", "cap", "hood"]),
-    ("style", ["tunic", "shirt", "doublet", "gown", "robe", "mail", "plate", "apron", "cowl"]),
-    ("accessories", [["chain"], ["pearls"], ["holy"], ["earrings"]]),
+    ("headgear", ["", "coif", "scarf", "hat", "straw", "cap", "hood", "headband"]),
+    ("style", ["tunic", "shirt", "doublet", "gown", "robe", "mail", "plate", "apron", "cowl", "wrap", "high_collar"]),
+    ("point", [0, 0.5, 1]),
+    ("circlet", [{"kind": kind, "metal": "gold", "stone": "ruby"} for kind in ("circlet", "twisted", "diadem", "leaves")]),
     ("marks", [["freckles"], ["dirt"], ["soot"], ["scar_cheek"], ["scar_brow"], ["scar_lip"]]),
 ])
 def test_every_part_draws_on_thin_and_wide_faces(field, values):
@@ -127,6 +130,8 @@ def test_every_part_draws_on_thin_and_wide_faces(field, values):
                 found["clothes"] = {**found["clothes"], "style": value, "cloak": "#27406b"}
             else:
                 found[field] = value
+            if field == "circlet":
+                found["headgear"] = "circlet"
             picture = portrait(found)
             ET.fromstring(picture)
             assert "nan" not in picture
@@ -146,10 +151,10 @@ def test_types_of_the_parts_are_inherited_unchanged():
 def test_every_type_is_found_drawn_and_blended():
     found = [someone(i)["types"] for i in range(300)]
     for part, types in TYPES.items():
-        assert {one[part][0] for one in found} == set(types)
+        assert {one[part][0] for one in found} == set(types) - {"angular", "slanted"}  # those two are elven
         for kind in types:
             for share in (1, 0.75):
-                changed = {**someone(9), "types": {**someone(9)["types"], part: (kind, next(iter(types)), share)}}
+                changed = {**someone(9), "types": {**someone(9)["types"], part: (kind, next(iter(types)), share)}, "point": 1 if part == "pointed" else 0}
                 ET.fromstring(portrait(changed))
 
 
@@ -186,15 +191,84 @@ def test_clothes_cover_the_shoulders():
                         x += 2
 
 
+NECKLACES = ("holy", "chain", "layers", "cord", "beads", "pearls", "choker", "torc", "office")
+EARRINGS = ("ring", "stud", "drop", "pearl", "hoop", "cuff")
+BROOCHES = ("disc", "ring", "leaf", "bar")
+
+
+def jewel(slot, kind, **changes):
+    return {"slot": slot, "kind": kind, "metal": "gold", "stone": "ruby", "pendant": "gem", "strands": 1, "colours": "glass", **changes}
+
+
+def test_every_piece_of_jewellery_is_drawn_and_named():
+    pieces = [jewel("necklace", kind, strands=strands, metal=metal) for kind in NECKLACES for strands in (1, 2) for metal in ("gold", "wood")]
+    pieces += [jewel("necklace", kind, pendant=pendant) for pendant in (*PENDANTS, "tooth", "shell", "disc") for kind in ("chain", "cord")]
+    pieces += [jewel("earrings", kind) for kind in EARRINGS] + [jewel("brooch", kind) for kind in BROOCHES]
+    for style in ("gown", "doublet"):
+        for point in (0, 1):
+            one = {**someone(9), "point": point, "headgear": "", "accessories": []}
+            one["clothes"] = {**one["clothes"], "style": style, "cloak": ""}
+            bare = portrait(one)
+            for piece in pieces:
+                picture = portrait({**one, "accessories": [piece]})
+                ET.fromstring(picture)
+                assert picture != bare and "nan" not in picture, piece
+                assert words(piece) and "None" not in words(piece)
+    picture_of(portrait({**one, "accessories": pieces}, background=False), height=200)
+
+
+def test_jewellery_follows_wealth():
+    poor, rich = ([item for i in range(400) for item in someone(i, sex="female", wealth=wealth)["accessories"]] for wealth in (30, 9000))
+    assert len(rich) > 1.5 * len(poor)
+    assert not any(item["metal"] == "gold" for item in poor)
+    assert len({words(item) for item in rich}) > 60
+
+
+ELF = {"race": "elf", "ages": (110, 175, 263, 350), "age": 150}
+HALF = {"race": "half-elf", "ages": (20, 62, 93, 125), "age": 40}
+
+
+def test_elves_and_half_elves_stay_within_the_srd_table():
+    for base, sex, low, high, light, heavy in (
+            (ELF, "male", 55, 65, 87, 157), (ELF, "female", 55, 65, 82, 152), (HALF, "male", 57, 71, 104, 228), (HALF, "female", 55, 69, 84, 208)):
+        found = [someone(i, sex=sex, **base) for i in range(300)]
+        assert all(low <= one["inches"] <= high and light <= one["pounds"] <= heavy for one in found)
+        assert abs(sum(one["inches"] for one in found) / 300 - (low + high) / 2) < 1
+
+
+def test_elven_looks_only_with_elven_blood():
+    eyes, hair = {word for _colour, word in engine.ELF_EYES}, {word for _colour, word in engine.ELF_HAIR}
+    humans, elves, halves = ([someone(i, **base) for i in range(300)] for base in ({}, ELF, HALF))
+    assert not any(one["point"] or one["eye_word"] in eyes or one["hair_word"] in hair for one in humans)
+    assert all(one["point"] == 1 and not one["beard"] and one["hairstyle"] not in ("bald", "crown") for one in elves)
+    assert all(0 < one["point"] < 1 for one in halves) and any(one["beard"] for one in halves)
+    share = [sum(one["eye_word"] in eyes for one in group) / 300 for group in (elves, halves)]
+    assert share[0] > share[1] > 0.1
+    assert any(one["hair_word"] in hair for one in elves) and not any(one["hair_word"] in hair for one in halves)
+    for one in elves[:60] + halves[:60]:
+        text = engine.describe(one, "Ada", False)
+        assert "ears" in text and "None" not in text
+        ET.fromstring(portrait(one))
+
+
+def test_a_half_elf_takes_after_the_human_and_the_elf():
+    parents, races = {3: (1, 2)}, {1: "human", 2: "elf", 3: "half-elf"}
+    for seed in range(40):
+        genes = {i: engine.genes_of(seed, i, parents, None, races) for i in (1, 2, 3)}
+        assert genes[3]["elf_eyes"][0] == 0 and genes[3]["elf_eyes"][1] in genes[2]["elf_eyes"]
+        types = {i: engine.types_of(seed, i, parents, {}, None, races) for i in (1, 2, 3)}
+        assert all(types[3][part][0] in types[1][part] and types[3][part][1] in types[2][part] for part in TYPES)
+
+
 def test_necklaces_lie_under_collars_and_earrings_over_the_ears():
     """Reported by the user: a chain ended on the front of the collar."""
     gold = 'stroke="#c79d3d" stroke-width="2"'
     for style, above in (("doublet", "collar"), ("cowl", "cowl"), ("tunic", "cloakr")):
-        one = {**someone(9), "accessories": ["chain", "earrings"]}
+        one = {**someone(9), "accessories": [jewel("necklace", "chain"), jewel("earrings", "ring")]}
         one["clothes"] = {**one["clothes"], "style": style, "second": "#80602f", "cloak": "#27406b" if style == "tunic" else ""}
         picture = portrait(one).split("</defs>")[1]
         assert picture.index(gold) < picture.index(f"{above}g)")
-        assert picture.index('r="3.6" fill="none"') > picture.index("skin)")
+        assert picture.index('r="4" fill="none"') > picture.index("skin)")
 
 
 def test_every_drawn_look_has_words():
@@ -207,7 +281,7 @@ def test_every_drawn_look_has_words():
 def test_the_picture_for_the_pdf_is_cut_out():
     for style in ("doublet", "mail", "plate"):  # dashes, arcs, gradients
         one = someone(9)
-        picture = picture_of(portrait({**one, "accessories": ["chain"], "clothes": {**one["clothes"], "style": style}}, background=False), height=240)
+        picture = picture_of(portrait({**one, "accessories": [jewel("necklace", "chain"), jewel("brooch", "disc")], "clothes": {**one["clothes"], "style": style}}, background=False), height=240)
         alpha = picture.getchannel("A")
         assert picture.mode == "RGBA" and picture.width == 192
         assert alpha.getpixel((2, 2)) == 0 and alpha.getpixel((picture.width // 2, picture.height // 2)) == 255
@@ -257,6 +331,12 @@ def test_the_page_describes_and_draws_on_demand(owner_client, town):
     assert 'width="180" height="225"' in html  # as large as the placeholder
     answer = owner_client.get(picture)
     assert answer["Content-Type"] == "image/svg+xml" and answer.content.startswith(b"<svg")
+
+    # The actions stand in one row, as buttons.
+    row = html.split('<div class="mark-line">')[1].split("</div>")[0]
+    for name in ("person_edit", "outbreak_create", "cult_create"):
+        link = row.split(reverse(f"world:{name}", args=args if name == "person_edit" else args[:1]))[0]
+        assert link.endswith('<a class="button button-small" href="')
 
     owner_client.post(button, {"on": "0"})
     assert "Create portrait" in owner_client.get(page).content.decode()

@@ -927,6 +927,8 @@ table.leaders .line.muted { font-size: 0.9em; }
 .move-form select { max-width: 100%; }
 .move-form select, .move-form button { box-sizing: border-box; height: 2.25rem; margin: 0; padding-block: 0; }
 .mark-line { display: flex; flex-wrap: wrap; gap: 0.5rem 1rem; align-items: center; margin: 0 0 0.75rem; }
+/* Links and form buttons in the row look the same. */
+.mark-line .button-small, .note summary.button-small { display: inline-block; box-sizing: border-box; margin: 0; line-height: 1.4; text-decoration: none; }
 .note { max-width: 46rem; margin-bottom: 1rem; }
 .note summary { display: inline-block; cursor: pointer; border-radius: 4px; background: var(--accent); color: var(--bg); }
 .note form { margin-top: 0.75rem; }
