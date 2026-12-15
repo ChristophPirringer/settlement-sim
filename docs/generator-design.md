@@ -1737,7 +1737,10 @@ household. Measures, each from a day of choice: the sick stay at home (90%
 obey), venues close, districts close, healers care (a healer, by profession,
 has six patients, who may use 1d20+6 instead of a failed save), remove disease
 (slots of the town's clerics and druids from 5th and paladins from 6th level
-who are not ill). A new outbreak's form suggests the days (`usual_measures`,
+who are not ill). The form shows what
+the last two come to in this town (`relief`), and the owner can let fewer
+help: settings "healers" and "casters", None for all; the most able casters
+help first, and healthy ones stand in for those who fall ill. A new outbreak's form suggests the days (`usual_measures`,
 project decision): development decides how soon the town notices (day 12 down
 to 4, day 3 with the plague condition), healers and casters help if it has any,
 sooner with religiosity and magic; keeping the sick at home goes by order (the
@@ -1758,7 +1761,10 @@ the old values of exactly what was changed; undo puts them back and leaves
 other edits alone. One outbreak at a time can be real, and it cannot be
 changed or deleted until undone. Generating the people again clears outcomes
 and applied deaths (`reset_outbreaks`). Outbreaks are not part of the ZIP
-export yet.
+export yet. While an outbreak is real, everyone it has reached by that day has
+a note on their page (`status_note`): read from the outcome, not stored with
+the person, so undo removes it. It is not on the PDF character sheet, which
+may be handed to players.
 
 ### Cults
 `engine/cult.py` (how a cult grows) and `world/cults.py` (its faith, settings,
@@ -1800,7 +1806,9 @@ places above 8,000 inhabitants, with the square root of the population. From
 then on members approach strangers less (x 0.4), and the preacher is gone. The
 town's measures count from that week: arrests (the watch looks into a number of
 members a week; 30% are taken, fanatics 20%; without its leader the DC falls by
-4), sermons (+2 on every save), venues watched. `usual_measures` and
+4), sermons (+2 on the saves of those who hear
+them: the share of the town's holy sites that preach, setting "temples", None
+for all), venues watched. `usual_measures` and
 `watch_strength` suggest them by militarization, development and religiosity.
 
 Tuned on a town of 8,000: an evil cult mostly stays below a hundred people and
@@ -1810,7 +1818,7 @@ town. `simulate_districts` gives averages close to these.
 **Making it real** (`convert`). Members and fanatics of the chosen week follow
 the cult's deity, if it has one; fanatics also take its alignment, unless one
 of their classes forbids it. Clerics, paladins, druids and adepts keep both.
-The arrested are not changed, since the settlement has no prisoners. Undo as
+The arrested only get their note, since the settlement has no prisoners. Undo as
 for diseases; one outbreak or cult at a time.
 
 ## Progress view

@@ -14,8 +14,8 @@ from rules.reset import reset_to_standard
 from world.generation import generate_people
 from world.models import Business, MaritalStatus, Office, Outbreak, OwnDisease, Person, Presence, Settlement, Vacancy
 from world.outbreaks import (
-    apply_day, clean_settings, gather, next_number, on_day, outcome, search_starts, set_start, some_start, start_target,
-    suggested_measures, totals, undo,
+    apply_day, clean_settings, gather, next_number, on_day, outcome, relief, search_starts, set_start, some_start, start_target,
+    status_note, suggested_measures, totals, undo,
 )
 
 # --- The engine -------------------------------------------------------------------------
@@ -106,6 +106,20 @@ def test_every_measure_helps(measure):
         rows = [run(people, seed=seed, measures=measures)["events"] for seed in range(6)]
         return sum(len(events) for events in rows) + 2 * sum(event[7] == "dead" for events in rows for event in events)
     assert sum_of({measure: 0}) < sum_of({})
+
+
+def test_fewer_helpers_help_less():
+    people = crowd(800)
+    for i in range(0, 800, 20):
+        people[i].update(healer=True, magic=1, immune="all")
+
+    def caught(measure, **changes):
+        return [run(people, seed=seed, measures={measure: 0}, **changes)["events"] for seed in range(6)]
+    for measure, setting in (("care", "healers"), ("magic", "casters")):
+        assert caught(measure, **{setting: None}) == caught(measure, **{setting: 40})  # all there are
+        assert caught(measure, **{setting: 0}) == [run(people, seed=seed)["events"] for seed in range(6)]
+        assert (sum(map(len, caught(measure))) < sum(map(len, caught(measure, **{setting: 3})))
+                <= 1.1 * sum(map(len, caught(measure, **{setting: 0}))))
 
 
 def test_nobody_leaves_a_closed_district():
@@ -302,13 +316,53 @@ def test_the_deaths_can_be_made_real_and_undone(town):
 @pytest.mark.django_db
 def test_only_one_outbreak_is_real_at_a_time(town):
     first, second = outbreak(town), outbreak(town, seed=2)
-    assert apply_day(first, 0) == 0 and not first.applied  # nobody is dead yet
+    assert apply_day(first, 0) == 0 and first.applied  # nobody is dead yet, but some are infected
+    undo(first)
+    nobody = outbreak(town, source_people=0)
+    assert apply_day(nobody, 0) == 0 and not nobody.applied
     assert apply_day(first, 365)
     assert apply_day(second, 365) is None
     alive = town.people.count()
     undo(first)
     assert town.people.count() > alive
     assert apply_day(second, 365)
+
+
+@pytest.mark.django_db
+def test_everyone_reached_has_a_note_while_it_is_real(owner_client, town):
+    row = outbreak(town)
+    found = outcome(row)
+    day = max(range(found["days"] + 1), key=lambda d: sum(n > 0 for n in totals(found)[d]))
+    reached = {state: event for event, state in on_day(found, day)}
+    assert len(reached) >= 4
+    people = {p.index: p for p in Person.records.filter(settlement=town)}
+    assert status_note(people[found["events"][0][0]]) is None
+    apply_day(row, day)
+    words = {"incubating": "not ill yet", "ill": "Ill with Slimy doom since day", "helpless": "Bedridden",
+             "recovered": "Recovered from Slimy doom on day", "dead": "Died of Slimy doom on day"}
+    for state, event in reached.items():
+        note = status_note(people[event[0]])
+        assert note["state"] == state and words[state] in note["text"]
+        page = owner_client.get(url("person_detail", town, event[0] + 1)).content.decode()
+        assert words[state] in page and url("outbreak_detail", town, row.number) in page
+    caught = {event[0] for event, _state in on_day(found, day)}
+    assert status_note(next(p for index, p in people.items() if index not in caught)) is None
+    undo(row)
+    assert status_note(people[found["events"][0][0]]) is None
+
+
+@pytest.mark.django_db
+def test_the_town_chooses_how_many_help(owner_client, town):
+    able = relief(town)
+    data = {"disease": "rules:shakes", "measure_care": "3", "healers": "1", "measure_magic": "4", "casters": "9999"}
+    page = owner_client.get(url("outbreak_create", town)).content.decode()
+    assert f"of {able['healers']} healers help" in page
+    answer = owner_client.post(url("outbreak_create", town), data)
+    row = Outbreak.objects.get(settlement=town)
+    assert row.settings["healers"] == 1 and row.settings["casters"] is None
+    assert "Healers look after the sick (1 healers) from day 3" in owner_client.get(answer.url).content.decode()
+    rows = {r["name"]: r for r in owner_client.get(url("outbreak_edit", town, row.number)).context["measures"]}
+    assert rows["care"]["count"]["value"] == 1
 
 
 @pytest.mark.django_db
@@ -352,6 +406,10 @@ def test_from_the_form_to_the_outcome(owner_client, town):
     # The measures are filled in as this town would take them.
     suggested = suggested_measures(town)
     assert {row["name"]: row["value"] for row in page.context["measures"]} == suggested and suggested["sick_home"]
+    # And they say how much the town can do.
+    able = relief(town)
+    assert able["healers"] and able["patients"] == 6 * able["healers"]
+    assert f"at most {able['patients']} patients at a time" in page.content.decode()
     data = {"name": "", "disease": "rules:cackle-fever", "kind": "", "key": "", "days": "60", "weak_die": "0",
             "source_people": "30", "source_days": "5", "spread_household": "40", "measure_care": "10"}
     answer = owner_client.post(url("outbreak_create", town), data)

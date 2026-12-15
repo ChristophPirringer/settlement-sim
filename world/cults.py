@@ -10,7 +10,7 @@ from rules.models import Alignment, CharacterClass, Deity
 
 from .character_description import DEVOUT
 from .models import MarkKind, MaritalStatus, Outbreak, Person, Relationship
-from .outbreaks import begin, has_people, number, on_day, start_of
+from .outbreaks import HOLY, begin, has_people, number, on_day, start_of
 from .relationships import society
 
 FRIENDS = (Relationship.Category.CLOSE, Relationship.Category.AMICABLE)
@@ -36,6 +36,7 @@ def clean_settings(row):
     return {
         "weeks": int(number(row.get("weeks"), 52, 1, engine.WEEKS_MOST)), "dc": max(5, dc) if dc else None,
         "secrecy": number(row.get("secrecy"), 50, 0, 100), "watch": number(row.get("watch"), 2, 0, 1000),
+        "temples": begin(row.get("temples"), 1_000_000),  # how many preach against it, None: all
         "source_days": int(number(row.get("source_days"), 4, 1, engine.WEEKS_MOST)),
         "source_people": number(row.get("source_people"), 5, 0, 1000),
         "spread": {c: number(spread.get(c), engine.SPREAD[c], 0, 100 if c in engine.CLOSE_CIRCLES else 10)
@@ -43,10 +44,26 @@ def clean_settings(row):
         "measures": {m: begin(measures.get(m), engine.WEEKS_MOST) for m in engine.MEASURES}}
 
 
+def temples(settlement):
+    """How many shrines, chapels and temples there are; None where the people
+    and businesses are not generated."""
+    if not has_people(settlement):
+        return None
+    return settlement.businesses.filter(business_type__slug__in=HOLY).count()
+
+
+def engine_settings(outbreak):
+    """A cult's settings as the engine takes them: the temples that preach as
+    the share of the people who hear them."""
+    total, preaching = temples(outbreak.settlement), outbreak.settings.get("temples")
+    hearing = 1 if total is None else 0 if not total else 1 if preaching is None else min(1, preaching / total)
+    return {**outbreak.settings, "hearing": hearing}
+
+
 def suggested(settlement):
     """What this town would do of itself: {"measures", "watch"}."""
     values = settlement.effective_parameters
-    return {"measures": engine.usual_measures(values, settlement.tag_set),
+    return {"measures": engine.usual_measures(values, settlement.tag_set, temples(settlement) != 0),
             "watch": engine.watch_strength(settlement.population, values["militarization"])}
 
 
@@ -101,7 +118,7 @@ def simulate(outbreak, people):
             "bereaved": status == MaritalStatus.WIDOWED, "personality": code}
     for person in adults.values():
         person["family"] = [other for other in person["family"] if other in adults]
-    return adults, engine.simulate(outbreak.seed, adults, outbreak.cult, outbreak.settings,
+    return adults, engine.simulate(outbreak.seed, adults, outbreak.cult, engine_settings(outbreak),
                                    start_of(settlement, outbreak, adults), _friends(settlement))
 
 
@@ -111,11 +128,15 @@ def convert(outbreak, found, day):
     """Called by outbreaks.apply_day. Members and fanatics of that week follow
     the cult's deity, if it has one; fanatics also take its alignment, if
     their classes allow it. Clerics, paladins and others whose class powers
-    come from their faith keep both. Returns how many people changed."""
+    come from their faith keep both. Returns how many people changed; 0 also
+    if the cult has not reached anyone yet, and then it is not real."""
     settlement, cult = outbreak.settlement, outbreak.cult
     deity = Deity.objects.filter(slug=cult["deity"]).first() if cult["deity"] else None
     allowed = dict(CharacterClass.objects.values_list("slug", "allowed_alignments"))
-    states = {event[0]: state for event, state in on_day(found, day) if state in ("member", "fanatic")}
+    reached = on_day(found, day)
+    if not reached:
+        return 0
+    states = {event[0]: state for event, state in reached if state in ("member", "fanatic")}
     before, changed = {}, []
     for person in settlement.people.select_related("character_class").only(
             "pk", "index", "deity", "alignment", "class_levels", "character_class__slug"):
@@ -134,8 +155,6 @@ def convert(outbreak, found, day):
         if old:
             before[str(person.index)] = old
             changed.append(person)
-    if not changed:
-        return 0
     Person.records.bulk_update(changed, ["deity", "alignment"], batch_size=500)
     outbreak.applied = {"day": day, "count": len(changed), "people": before, "offices": {}, "businesses": {}}
     Outbreak.objects.filter(pk=outbreak.pk).update(applied=outbreak.applied)

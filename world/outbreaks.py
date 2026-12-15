@@ -17,7 +17,7 @@ from django.utils.translation import gettext as _, gettext_lazy
 from engine import cult as cult_engine
 from engine.multiclass import class_totals
 from engine.plague import (
-    ABILITIES, CHILD, CIRCLES, DAYS_MOST, MEASURES, SPREAD, STATES, daily_counts, simulate, simulate_districts, steps,
+    ABILITIES, CHILD, CIRCLES, DAYS_MOST, MEASURES, PATIENTS, SPREAD, STATES, daily_counts, simulate, simulate_districts, steps,
     usual_measures, validate_disease,
 )
 from engine.progression import base_save
@@ -259,19 +259,30 @@ def clean_settings(row):
         "days": int(number(row.get("days"), 120, 1, DAYS_MOST)), "weak_die": number(row.get("weak_die"), 2, 0, 100),
         "source_days": int(number(row.get("source_days"), 7, 1, DAYS_MOST)),
         "source_people": number(row.get("source_people"), 5, 0, 1000),
+        # How many of the town's healers and casters help, None: all.
+        "healers": begin(row.get("healers"), 1_000_000), "casters": begin(row.get("casters"), 1_000_000),
         "spread": {c: number(spread.get(c), usual[c], 0, 100 if c in ("household", "family") else 10) for c in CIRCLES},
         "measures": {m: begin((row.get("measures") or {}).get(m), DAYS_MOST) for m in MEASURES}}
 
 
 def suggested_measures(settlement):
     """What this town would do of itself (engine/plague.py usual_measures)."""
-    healers = casters = True  # a city without generated people has some
-    if has_people(settlement):
-        healers = settlement.people.filter(profession__category="healing").exists()
-        able = settlement.people.filter(Q(class_levels__icontains='"cleric"') | Q(class_levels__icontains='"druid"')
-                                        | Q(class_levels__icontains='"paladin"'))
-        casters = any(_magic(class_totals(levels)) for levels in able.values_list("class_levels", flat=True))
-    return usual_measures(settlement.effective_parameters, settlement.tag_set, settlement.districts.count(), healers, casters)
+    help_ = relief(settlement)  # a city without generated people has healers and casters
+    return usual_measures(settlement.effective_parameters, settlement.tag_set, settlement.districts.count(),
+                          help_ is None or help_["healers"] > 0, help_ is None or help_["casters"] > 0)
+
+
+def relief(settlement):
+    """Who can help the sick of the whole town while in good health: {"healers",
+    "patients" they can look after on any day, "casters" of remove disease,
+    "cures" a day, an average}. None without generated people."""
+    if not has_people(settlement):
+        return None
+    healers = settlement.people.filter(profession__category="healing").count()
+    able = settlement.people.filter(Q(class_levels__icontains='"cleric"') | Q(class_levels__icontains='"druid"')
+                                    | Q(class_levels__icontains='"paladin"'))
+    cures = [n for n in (_magic(class_totals(levels)) for levels in able.values_list("class_levels", flat=True)) if n]
+    return {"healers": healers, "patients": healers * PATIENTS, "casters": len(cures), "cures": sum(cures)}
 
 
 def next_number(settlement):
@@ -319,7 +330,7 @@ def work_out(outbreak):
         ensure_districts(settlement)
         sizes = dict(settlement.districts.values_list("number", "adults"))
         if outbreak.what == CULT:
-            found = cult_engine.simulate_districts(sizes, outbreak.cult, outbreak.settings, int(outbreak.key))
+            found = cult_engine.simulate_districts(sizes, outbreak.cult, cults.engine_settings(outbreak), int(outbreak.key))
         else:
             found = simulate_districts(outbreak.seed, sizes, outbreak.disease, outbreak.settings, int(outbreak.key))
         found["people"] = sum(sizes.values())
@@ -362,8 +373,10 @@ def apply_day(outbreak, day):
     partners are widowed (those who were courting are single again), their
     offices fall vacant and their businesses go to an adult of their
     household, else to the most experienced of the staff. Of a cult, the
-    faithful take its faith (world/cults.py). Returns how many it concerned;
-    None if an outbreak is real already."""
+    faithful take its faith (world/cults.py). Everyone reached has a note on
+    their page as long as it is real (status_note). Returns how many died or
+    changed their faith; None if an outbreak is real already. Where nobody is
+    reached yet, nothing is made real."""
     from . import cults
 
     settlement = Settlement.objects.select_for_update().get(pk=outbreak.settlement_id)
@@ -374,12 +387,13 @@ def apply_day(outbreak, day):
         return None
     if outbreak.what == CULT:
         return cults.convert(outbreak, found, day)
-    indexes = {event[0] for event, state in on_day(found, day) if state == "dead"}
+    reached = on_day(found, day)
+    if not reached:
+        return 0
+    indexes = {event[0] for event, state in reached if state == "dead"}
     records = {p.pk: p for p in Person.records.filter(settlement=settlement, presence__in=HERE).only(
         "pk", "index", "level", *[f.removesuffix("_id") for f in PERSON_FIELDS])}
     dead = {pk: p for pk, p in records.items() if p.index in indexes}
-    if not dead:
-        return 0
     before = {}
 
     def change(person, **fields):
@@ -459,6 +473,44 @@ def undo(outbreak):
     if settlement.districts.exists():
         recount(settlement)
     return True
+
+
+NOTES = {
+    "incubating": gettext_lazy("Infected with %(name)s on day %(day)s, but not ill yet."),
+    "ill": gettext_lazy("Ill with %(name)s since day %(day)s."),
+    "helpless": gettext_lazy("Bedridden with %(name)s since day %(day)s."),
+    "recovered": gettext_lazy("Recovered from %(name)s on day %(day)s."),
+    "dead": gettext_lazy("Died of %(name)s on day %(day)s."),
+    "curious": gettext_lazy("Curious about “%(name)s” since week %(day)s."),
+    "member": gettext_lazy("Member of “%(name)s” since week %(day)s."),
+    "fanatic": gettext_lazy("Fanatic of “%(name)s” since week %(day)s."),
+    "left": gettext_lazy("Turned away from “%(name)s” in week %(day)s."),
+    "arrested": gettext_lazy("Arrested in week %(day)s as a member of “%(name)s”."),
+}
+LEADER_NOTES = {"fanatic": gettext_lazy("Leader of “%(name)s”."),
+                "arrested": gettext_lazy("Arrested in week %(day)s as the leader of “%(name)s”.")}
+
+
+def status_note(person):
+    """What the outbreak that is real now means for a person: {"outbreak",
+    "state", "text", "source": the person it came from or None, "where"}.
+    None if it has not reached them. Read from the outcome, so it is gone as
+    soon as the outbreak is undone."""
+    outbreak = applied_outbreak(person.settlement)
+    if outbreak is None or not outbreak.result:
+        return None
+    found, day = outcome(outbreak), outbreak.applied["day"]
+    event = next((e for e in found["events"] if e[0] == person.index and e[1] <= day), None)
+    if event is None:
+        return None
+    since, number_ = [step for step in STEPS_OF[outbreak.what](event) if step[0] <= day][-1]
+    state = STATES_OF[outbreak.what][number_]
+    leads = outbreak.what == CULT and outbreak.kind == MarkKind.PERSON and event[3] == "start"
+    return {"outbreak": outbreak, "state": state, "is_cult": outbreak.what == CULT,
+            "text": (LEADER_NOTES if leads else NOTES)[state] % {
+                "name": outbreak.name if outbreak.what == CULT else outbreak.disease["name"], "day": since},
+            "source": Person.records.filter(settlement=person.settlement, index=event[2]).first()
+            if event[2] is not None else None, "where": CIRCLE_LABELS.get(event[3], "")}
 
 
 def reset_outbreaks(settlement):

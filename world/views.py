@@ -32,6 +32,7 @@ from .models import (
 from engine.demographics import community_size
 from engine.stock import SIZE_GP_LIMIT
 from .character_description import character_description
+from .outbreaks import status_note
 from .relationships import relationship_rows
 from .sheet import casting_entries, character_sheet, equipment_summary, prepare, sheet_warnings
 from .sheet_forms import MoveHouseholdForm
@@ -522,6 +523,7 @@ def person_detail(request, pk, number):
         "equipment": equipment_summary(person) if person.is_resident else None,
         **page_marks(settlement, MarkKind.PERSON, str(person.number)),
         "hooks": involved_in(settlement, MarkKind.PERSON, str(person.number)),
+        "outbreak_note": status_note(person),
         "outbreak_start": person.presence in (Presence.RESIDENT, Presence.CHILD), "cult_start": person.is_resident,
         "saving": {"url": reverse("world:person_save", args=[settlement.pk, person.number]),
                    "on": saved_from(settlement, MarkKind.PERSON, str(person.number)).exists()}

@@ -45,11 +45,23 @@
     });
   });
 
+  // What the town does: a measure that is not ticked is not sent.
+  var measures = Array.prototype.map.call(form.querySelectorAll(".measure"), function (row) {
+    var tick = row.querySelector("[data-measure]"), field = row.querySelector(".day-input");
+    var count = row.querySelector("[data-total]");
+    function follow() {
+      field.disabled = !tick.checked;
+      if (count) count.disabled = !tick.checked;
+      if (tick.checked && !field.value) field.value = field.dataset.usual || field.dataset.first;
+    }
+    tick.addEventListener("change", follow);
+    follow();
+    return function (value) { tick.checked = value !== ""; field.value = value; if (count) count.value = count.dataset.total; follow(); };
+  });
   form.querySelectorAll("[data-measures]").forEach(function (button) {
     button.addEventListener("click", function () {
-      form.querySelectorAll(".day-input").forEach(function (field) {
-        field.value = button.dataset.measures === "usual" ? field.dataset.usual : "";
-      });
+      var fields = form.querySelectorAll(".day-input");
+      measures.forEach(function (set, k) { set(button.dataset.measures === "usual" ? fields[k].dataset.usual : ""); });
     });
   });
 

@@ -1,0 +1,9 @@
+{% load i18n %}
+{# One measure of a form: whether the town takes it, from when, and with how many of its healers, casters or temples. row, most (the last day or week), weeks (a cult). #}
+<div class="measure">
+  <label><input type="checkbox" data-measure{% if row.value is not None %} checked{% endif %}> {{ row.label }}</label>
+  <label class="measure-begin">{% if not weeks %}{% trans "from day" %} {% endif %}<input type="number" name="measure_{{ row.name }}" min="0" max="{{ most }}" required value="{{ row.value|default_if_none:'' }}" class="day-input" data-usual="{{ row.usual|default_if_none:'' }}" data-first="{% if weeks %}4{% else %}14{% endif %}"{% if row.value is None %} disabled{% endif %}>{% if weeks %} {% trans "weeks after the watch learns of it" %}{% endif %}</label>
+  <span class="muted">{% if row.usual is None %}{% trans "not suggested here" %}{% else %}{% blocktrans with usual=row.usual %}suggested: {{ usual }}{% endblocktrans %}{% endif %}</span>
+  {% if row.count %}<label class="measure-count"><input type="number" name="{{ row.count.name }}" min="0" max="{{ row.count.total }}" required value="{{ row.count.value }}" data-total="{{ row.count.total }}"{% if row.value is None %} disabled{% endif %}> {{ row.count.words }}</label>{% endif %}
+  <p class="muted">{{ row.help }}{% if row.amount %} <strong>{{ row.amount }}</strong>{% endif %}</p>
+</div>

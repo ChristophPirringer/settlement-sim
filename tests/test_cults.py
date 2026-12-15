@@ -10,10 +10,12 @@ from engine.cult import (
 from engine.plague import daily_counts
 from rules.models import Deity
 from world.character_description import DEVOUT
-from world.cults import clean_cult, clean_settings, some_leader, suggested
+from world.cults import clean_cult, clean_settings, engine_settings, some_leader, suggested, temples
 from world.generation import generate_people
 from world.models import Outbreak, Person, Presence, Settlement
-from world.outbreaks import apply_day, gather, next_number, on_day, outcome, search_starts, set_start, start_target, totals, undo
+from world.outbreaks import (
+    apply_day, gather, next_number, on_day, outcome, search_starts, set_start, start_target, status_note, totals, undo,
+)
 
 # --- The engine -------------------------------------------------------------------------
 
@@ -98,6 +100,12 @@ def test_what_helps_and_what_hinders_it():
     assert not any(event[3] == "friends" for event in run(spread={**SPREAD, "friends": 0})["events"])
 
 
+def test_only_those_who_hear_the_sermons_are_warned():
+    def count(hearing):
+        return reached(measures={"sermons": 0}, secrecy=0, hearing=hearing)
+    assert count(1) < count(0.3) and count(0) == reached(secrecy=0)
+
+
 def test_a_secret_cult_is_found_later():
     assert run(secrecy=100)["discovered"] is None
     assert run(secrecy=0)["discovered"] is not None
@@ -135,6 +143,7 @@ def test_the_usual_measures_fit_the_town():
     assert plain["arrests"] is not None and plain["sermons"] is not None and plain["close_visits"] is None
     assert usual_measures({**middle, "militarization": 90}, ())["close_visits"]
     assert usual_measures({**middle, "religiosity": 10}, ())["sermons"] is None
+    assert usual_measures(middle, (), temples=False)["sermons"] is None
     assert usual_measures({**middle, "development": 5, "militarization": 5}, ())["arrests"] is None
     for value in (0, 100):
         for tags in ((), ("holy-city",)):
@@ -261,6 +270,41 @@ def test_the_faith_can_be_made_real_and_undone(town):
     assert kept and changed
     assert apply_day(cult(town, seed=2), 52) is None  # one at a time
     assert undo(Outbreak.objects.get(pk=row.pk)) and faiths(town) == before
+
+
+@pytest.mark.django_db
+def test_everyone_reached_has_a_note_while_it_is_real(owner_client, town):
+    row = cult(town, secrecy=0, watch=10, measures={"arrests": 0, "sermons": None, "close_visits": None})
+    found = outcome(row)
+    reached = {state: event for event, state in on_day(found, 52)}
+    assert set(reached) >= {"member", "fanatic", "left", "arrested"}
+    apply_day(row, 52)
+    words = {"curious": "Curious about", "member": "Member of", "fanatic": "Fanatic of", "left": "Turned away from",
+             "arrested": "Arrested in week"}
+    leader = found["events"][0][0]
+    for state, event in reached.items():
+        if event[0] == leader:
+            continue
+        page = owner_client.get(url("person_detail", town, event[0] + 1)).content.decode()
+        assert f"{words[state]}" in page and "Approached by" in page
+    assert "eader of “Test”" in status_note(Person.records.get(settlement=town, index=leader))["text"]
+    undo(row)
+    assert status_note(Person.records.get(settlement=town, index=leader)) is None
+
+
+@pytest.mark.django_db
+def test_the_town_chooses_how_many_temples_preach(owner_client, town):
+    total = temples(town)
+    assert total > 1
+    assert f"of {total} shrines, chapels and temples preach" in owner_client.get(url("cult_create", town)).content.decode()
+    data = {"deity": "pelor", "measure_sermons": "0", "temples": "1"}
+    answer = owner_client.post(url("cult_create", town), data)
+    row = Outbreak.objects.get(settlement=town)
+    assert row.settings["temples"] == 1 and engine_settings(row)["hearing"] == 1 / total
+    assert owner_client.get(answer.url).status_code == 200
+    owner_client.post(url("outbreak_edit", town, row.number), {**data, "temples": str(total)})
+    row.refresh_from_db()
+    assert row.settings["temples"] is None and engine_settings(row)["hearing"] == 1
 
 
 @pytest.mark.django_db

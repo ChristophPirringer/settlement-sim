@@ -42,12 +42,12 @@
 
     <fieldset>
       <legend>{% trans "What the town does" %}</legend>
-      <p class="muted">{% trans "The day each measure begins, counted from the first infection; empty for never. Suggested for this settlement by its development, militarization, religiosity, magic and trade, and by whether it has healers and priests who can help." %}</p>
+      <p class="muted">{% trans "Tick what the town does, and choose the day on which it begins: day 0 is the first infection. It then goes on until the end. The days are suggested for this settlement by its development, militarization, religiosity, magic and trade, and by whether it has healers and priests who can help." %}</p>
       <p class="map-list-tools">{% trans "Set them to" %}
         <button type="button" class="button-small" data-measures="usual">{% trans "as suggested" %}</button>
         <button type="button" class="button-small" data-measures="none">{% trans "nothing" %}</button></p>
       {% for row in measures %}
-        <p><label><input type="number" name="measure_{{ row.name }}" min="0" max="{{ days_most }}" value="{{ row.value|default_if_none:'' }}" class="day-input" data-usual="{{ row.usual|default_if_none:'' }}"> {{ row.label }}</label>{% if row.help %}<br><span class="muted">{{ row.help }}</span>{% endif %}</p>
+        {% include "world/_measure_row.html" with most=days_most %}
       {% endfor %}
     </fieldset>
 

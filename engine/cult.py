@@ -25,7 +25,7 @@ REPORT = 0.04          # chance that someone who refuses tells the watch
 REPORTS_NEEDED = 3     # before the watch believes it; more in a city (reports_needed)
 TOWN = 8000            # inhabitants the numbers here were tuned on
 HIDING = 0.4           # of the approaches beyond family and friends, once discovered
-SERMONS = 2            # on every save, once the temples preach against it
+SERMONS = 2            # on the saves of those who hear the temples preach against it
 HEADLESS = 4           # off the DC once the leader is arrested
 PATIENCE = 4           # weeks as a member before one may become a fanatic
 LEAVING = 5            # a member leaves who beats the DC by so much
@@ -79,7 +79,8 @@ def simulate(seed, people, cult, settings, start, friends=lambda index: ()):
     "deity"}. settings: {"weeks", "dc" (None: the leader's), "secrecy",
     "spread", "watch" (people the watch can look into per week), "measures":
     {name: weeks after the discovery or None}, "source_days" (weeks),
-    "source_people"}. start: {"person": index} (the leader) or {"pool":
+    "source_people", and optionally "hearing": the share of the people whom
+    the sermons reach}. start: {"person": index} (the leader) or {"pool":
     [indexes]} (a preacher from elsewhere). friends(index): those who are
     friends of a person.
 
@@ -99,12 +100,14 @@ def simulate(seed, people, cult, settings, start, friends=lambda index: ()):
     everyone = sorted(people)
     stubborn, state, since, row, events = {}, {}, {}, {}, {}
     reports, discovered, needed = 0, None, reports_needed(len(people))
-    resist = {}
+    resist, hears, hearing = {}, {}, settings.get("hearing", 1)
 
     def save(index, against):
         if index not in resist:
             resist[index] = people[index]["will"] + openness(people[index], cult)
-        return saves(rng, resist[index] + stubborn.get(index, 0) + preached, against)
+        if preached and index not in hears:
+            hears[index] = hearing >= 1 or rng.random() < hearing
+        return saves(rng, resist[index] + stubborn.get(index, 0) + (preached if hears.get(index) else 0), against)
 
     def enter(index, week, new):
         state[index], since[index], row[index] = new, week, 0
@@ -140,7 +143,7 @@ def simulate(seed, people, cult, settings, start, friends=lambda index: ()):
             discovered = week
         begun = {name for name, delay in settings["measures"].items()
                  if discovered is not None and delay is not None and week >= discovered + delay}
-        preached = SERMONS if "sermons" in begun else 0
+        preached = SERMONS if "sermons" in begun and hearing else 0
         if "pool" in start and week < settings["source_days"] and discovered is None:
             for _k in range(_amount(rng, settings["source_people"]) if start["pool"] else 0):
                 approach(start["pool"][int(rng.random() * len(start["pool"]))], week, None, "start")
@@ -208,14 +211,15 @@ def steps(event):
     return event[4]
 
 
-def usual_measures(values, tags):
+def usual_measures(values, tags, temples=True):
     """Weeks after the discovery a town like this begins each measure, None for
-    never. values and tags as in engine/plague.py usual_measures."""
+    never. values and tags as in engine/plague.py usual_measures; temples:
+    whether it has any."""
     order = (values["militarization"] + values["development"]) / 2
     late = -1 if "holy-city" in tags else 0
     return {
         "arrests": max(0, round(4 - order / 20)) if order >= 20 else None,
-        "sermons": max(0, round(4 - values["religiosity"] / 25) + late) if values["religiosity"] >= 20 else None,
+        "sermons": max(0, round(4 - values["religiosity"] / 25) + late) if temples and values["religiosity"] >= 20 else None,
         "close_visits": max(1, round(8 - order / 20)) if order >= 60 else None}
 
 
@@ -259,7 +263,7 @@ def simulate_districts(districts, cult, settings, start):
             discovered = week
         begun = {name for name, delay in settings["measures"].items()
                  if discovered is not None and delay is not None and week >= discovered + delay}
-        fails, leaving, told = _averages(cult, dc - (SERMONS if "sermons" in begun else 0), secrecy)
+        fails, leaving, told = _averages(cult, dc - (SERMONS * settings.get("hearing", 1) if "sermons" in begun else 0), secrecy)
         open_ = (1 - 0.6 * secrecy / 100) * (HIDING if discovered is not None else 1)
         faithful = {n: row[MEMBER] + row[FANATIC] for n, row in now.items()}
         everywhere = sum(faithful.values())

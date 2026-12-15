@@ -184,7 +184,8 @@ def simulate(seed, people, disease, settings, start):
     elsewhere], "work", "visits" [places], "district", "healer" (bool),
     "magic" (remove disease per day)}}. disease: the fields of rules.Disease.
     settings: {"days", "spread": {circle: number}, "weak_die" (percent a day),
-    "measures": {name: day or None}, "source_days", "source_people"}.
+    "measures": {name: day or None}, "source_days", "source_people", and
+    optionally "healers" and "casters": how many of them help (None: all)}.
     start: {"person": index} or {"place": key, "pool": [indexes]} (those who
     pass by the corpse, the well or through the business).
 
@@ -233,16 +234,20 @@ def simulate(seed, people, disease, settings, start):
         if not active and not feeding:
             break
         # Healers on their feet today, and the slots of those who cast.
-        hands = slots = 0
+        able, casting = 0, []
         for index in (everyone if day >= min(begins["care"], begins["magic"]) else ()):
             person = people[index]
             if not (person["healer"] or person["magic"]):
                 continue
             case = cases.get(index)
             if case is None or case.fate == "recovered" or (case.fate is None and day < case.ill):
-                hands += PATIENTS * person["healer"] * (day >= begins["care"])
+                able += person["healer"] and day >= begins["care"]
                 if day >= begins["magic"] and person["magic"]:
-                    slots += _amount(rng, person["magic"])
+                    casting.append(person["magic"])
+        # No more of them than the town calls on; the most able casters first.
+        most = settings.get("healers")
+        hands = PATIENTS * (able if most is None else min(able, most))
+        slots = sum(_amount(rng, magic) for magic in sorted(casting, reverse=True)[:settings.get("casters")])
         today = active[:]
         active.clear()  # those who are caught today join it through expose()
         for case in today:

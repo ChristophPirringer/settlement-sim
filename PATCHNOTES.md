@@ -9,6 +9,24 @@ existing settlements show as outdated until they are generated again.
 
 Versions up to 0.8.0 were put together afterwards from the commit history.
 
+## 0.13.0 (2026-12-15)
+
+### Added
+- When an outbreak or cult is made real, everyone it has reached has a note on
+  their page: ill since which day, recovered, died of it, member, fanatic,
+  leader, arrested and so on, and from whom they have it. Undoing it takes the
+  notes away. A day on which nobody has died yet can be made real too.
+- Choose how many of the town's healers look after the sick, how many casters
+  use remove disease, and how many shrines, chapels and temples preach against
+  a cult. All of them are the default.
+
+### Changed
+- On a person's page, moving the household is part of "Lives in", and its
+  button is as high as the field beside it.
+- What the town does against an outbreak or cult is easier to read: tick each
+  measure and choose the day or week it begins. Next to the healers and to
+  remove disease you now see how many patients and cures the town can manage.
+
 ## 0.12.0 (2026-12-15)
 
 ### Added

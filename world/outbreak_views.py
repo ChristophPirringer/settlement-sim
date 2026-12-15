@@ -11,7 +11,7 @@ from django.utils.translation import gettext as _, gettext_lazy, ngettext
 from django.views.decorators.http import require_POST
 
 from engine import cult as cult_engine
-from engine.plague import CIRCLES, CLOSE_CIRCLES, DAYS_MOST, MEASURES, SPREAD
+from engine.plague import CIRCLES, CITY_MAGIC, CLOSE_CIRCLES, DAYS_MOST, MEASURES, SPREAD
 from rules.models import Alignment, Deity
 
 from . import cults
@@ -19,8 +19,8 @@ from .districts import ensure_districts
 from .models import MarkKind, Outbreak, OwnDisease, Person, Settlement, generate_seed
 from .outbreaks import (
     CIRCLE_LABELS, CULT, OUTBREAKS_MOST, PLAGUE, START_KINDS, STATE_LABELS, STATES_OF, STEPS_OF, applied_outbreak,
-    apply_day, clean_settings, disease_choices, has_people, next_number, on_day, outcome, search_starts, set_start,
-    some_start, start_target, suggested_measures, totals, undo,
+    apply_day, clean_settings, disease_choices, has_people, next_number, on_day, outcome, relief, search_starts,
+    set_start, some_start, start_target, suggested_measures, totals, undo,
 )
 
 SPREAD_FIELDS = {
@@ -32,11 +32,11 @@ SPREAD_FIELDS = {
     "town": (gettext_lazy("Anywhere in town"), gettext_lazy("people exposed per day")),
 }
 MEASURE_FIELDS = {
-    "sick_home": (gettext_lazy("The sick stay at home"), gettext_lazy("Nine in ten obey; their household is still exposed.")),
-    "close_visits": (gettext_lazy("Taverns, baths, shops and temples close"), ""),
-    "close_districts": (gettext_lazy("Nobody leaves their district"), ""),
-    "care": (gettext_lazy("Healers look after the sick"), gettext_lazy("Each healer of the town has six patients, who get a second chance at every save.")),
-    "magic": (gettext_lazy("Remove disease is cast"), gettext_lazy("By the clerics, druids and paladins of the town who are able to.")),
+    "sick_home": (gettext_lazy("The sick stay at home"), gettext_lazy("Nine in ten of them obey and no longer infect anyone outside their household.")),
+    "close_visits": (gettext_lazy("Taverns, baths, shops and temples close"), gettext_lazy("All of them, in the whole town. Nobody is infected there any longer.")),
+    "close_districts": (gettext_lazy("Nobody leaves their district"), gettext_lazy("All districts are closed. The disease can no longer pass from one to another.")),
+    "care": (gettext_lazy("Healers look after the sick"), gettext_lazy("Each healer has up to six patients at a time, who get a second chance at every saving throw.")),
+    "magic": (gettext_lazy("Remove disease is cast"), gettext_lazy("The clerics, druids and paladins who help cast it as often as they can. Each casting cures one sick person.")),
 }
 PERCENT_WEEK, PEOPLE_WEEK = gettext_lazy("chance per week, in percent"), gettext_lazy("people approached per week")
 CULT_SPREAD_FIELDS = {
@@ -45,9 +45,17 @@ CULT_SPREAD_FIELDS = {
     "visits": (SPREAD_FIELDS["visits"][0], PEOPLE_WEEK), "district": (SPREAD_FIELDS["district"][0], PEOPLE_WEEK),
     "town": (SPREAD_FIELDS["town"][0], PEOPLE_WEEK)}
 CULT_MEASURE_FIELDS = {
-    "arrests": (gettext_lazy("The watch arrests members"), gettext_lazy("Without their leader, the cult persuades people less easily.")),
-    "sermons": (gettext_lazy("The temples preach against it"), gettext_lazy("Everyone gets +2 on their Will saves.")),
+    "arrests": (gettext_lazy("The watch arrests members"), gettext_lazy("About three in ten of those it looks into are arrested. Without its leader, the cult persuades people less easily.")),
+    "sermons": (gettext_lazy("The temples preach against it"), gettext_lazy("Whoever hears them gets +2 on their Will saves. Each shrine, chapel and temple reaches an equal share of the people.")),
     "close_visits": (gettext_lazy("Taverns, baths, shops and temples are watched"), gettext_lazy("Nobody is approached there any longer.")),
+}
+# Measures that take people or places: the setting with their number (None:
+# all), what the form and the outcome say of it.
+COUNTS = {
+    "care": ("healers", gettext_lazy("of %(total)s healers help"), gettext_lazy("%(count)s healers")),
+    "magic": ("casters", gettext_lazy("of %(total)s casters help, the most able first"), gettext_lazy("%(count)s casters")),
+    "sermons": ("temples", gettext_lazy("of %(total)s shrines, chapels and temples preach"),
+                gettext_lazy("%(count)s shrines, chapels and temples")),
 }
 MEASURES_OF = {PLAGUE: MEASURE_FIELDS, CULT: CULT_MEASURE_FIELDS}
 OUTDATED = gettext_lazy("This outbreak is real in the settlement at the moment. Undo that first.")
@@ -85,9 +93,75 @@ def _rows(fields, values, close):
             for c, (label, unit) in fields.items()]
 
 
-def _measure_rows(fields, values, suggested):
-    return [{"name": m, "label": label, "help": text, "value": values[m], "usual": suggested[m]}
-            for m, (label, text) in fields.items()]
+def _totals_of(settlement, what):
+    """{setting: how many there are} for COUNTS; empty without people."""
+    if not has_people(settlement):
+        return {}
+    if what == CULT:
+        return {"temples": cults.temples(settlement)}
+    help_ = relief(settlement)
+    return {"healers": help_["healers"], "casters": help_["casters"]}
+
+
+def _measure_rows(fields, settings, suggested, totals_, amounts):
+    """amounts: {measure: what it comes to in this town}."""
+    rows = []
+    for name, (label, text) in fields.items():
+        row = {"name": name, "label": label, "help": text, "value": settings["measures"][name], "usual": suggested[name],
+               "amount": amounts.get(name, "")}
+        if name in COUNTS and totals_.get(COUNTS[name][0]):
+            setting, words, _short = COUNTS[name]
+            total, chosen = totals_[setting], settings.get(setting)
+            row["count"] = {"name": setting, "total": total, "value": total if chosen is None else min(chosen, total),
+                            "words": words % {"total": total}}
+        rows.append(row)
+    return rows
+
+
+def _all_is_none(settings, totals_):
+    """All of them stays all, even if the town has more of them later."""
+    for setting, total in totals_.items():
+        if settings[setting] is not None and settings[setting] >= total:
+            settings[setting] = None
+    return settings
+
+
+def _measures_taken(outbreak):
+    """[(what the town does, when)] for the outcome."""
+    rows = []
+    for name, begins in outbreak.settings["measures"].items():
+        if begins is None:
+            continue
+        label = str(MEASURES_OF[outbreak.what][name][0])
+        count = outbreak.settings.get(COUNTS[name][0]) if name in COUNTS else None
+        if count is not None:
+            label += f" ({COUNTS[name][2] % {'count': count}})"
+        rows.append((label, begins))
+    return rows
+
+
+def _amounts(settlement):
+    """What the measures against a disease come to in this town."""
+    found = {}
+    if settlement.districts.count() < 2:
+        found["close_districts"] = _("This settlement has no separate districts, so it would change nothing.")
+    help_ = relief(settlement)
+    if help_ is None:
+        found["care"] = _("The people here are not generated: it is assumed that there are healers for everyone.")
+        found["magic"] = _("The people here are not generated: it is assumed that %(count)s sick people are cured per day.") % {
+            "count": max(1, round(settlement.population / CITY_MAGIC))}
+        return found
+    found["care"] = ngettext(
+        "This town has %(count)s healer: at most %(patients)s patients at a time if they help.",
+        "This town has %(count)s healers: at most %(patients)s patients at a time if all of them help.",
+        help_["healers"]) % {"count": help_["healers"], "patients": help_["patients"]} if help_["healers"] else _(
+        "This town has no healers, so it would change nothing.")
+    weekly = help_["cures"] < 1
+    found["magic"] = (_("%(count)s people here can cast it: at most about %(cures)s cured per week in the whole town.") if weekly else
+                      _("%(count)s people here can cast it: at most about %(cures)s cured per day in the whole town.")) % {
+        "count": help_["casters"], "cures": max(1, round(help_["cures"] * (7 if weekly else 1)))} if help_["casters"] else _(
+        "Nobody here can cast it, so it would change nothing.")
+    return found
 
 
 def _form(request, settlement, outbreak, values):
@@ -98,7 +172,7 @@ def _form(request, settlement, outbreak, values):
         "settlement": settlement, "outbreak": outbreak, "values": values, "diseases": disease_choices(request.user),
         "people": has_people(settlement), "days_most": DAYS_MOST,
         "spread": _rows(SPREAD_FIELDS, settings["spread"], CLOSE_CIRCLES),
-        "measures": _measure_rows(MEASURE_FIELDS, settings["measures"], suggested),
+        "measures": _measure_rows(MEASURE_FIELDS, settings, suggested, _totals_of(settlement, PLAGUE), _amounts(settlement)),
         "usual": SPREAD,
         "infections": {key: numbers["infection"] for _title, rows in disease_choices(request.user) for key, _n, numbers in rows}})
 
@@ -117,7 +191,8 @@ def _save(request, settlement, outbreak):
     settings = clean_settings({
         "infection": disease["infection"] if disease else None, "spread": {c: post.get(f"spread_{c}") for c in CIRCLES},
         "measures": {m: post.get(f"measure_{m}") for m in MEASURES},
-        **{f: post.get(f) for f in ("days", "weak_die", "source_days", "source_people")}})
+        **{f: post.get(f) for f in ("days", "weak_die", "source_days", "source_people", "healers", "casters")}})
+    _all_is_none(settings, _totals_of(settlement, PLAGUE))
     kind, key = post.get("kind", ""), post.get("key", "")
     seed = outbreak.seed or generate_seed()
     if disease and not kind:
@@ -149,7 +224,9 @@ def _cult_form(request, settlement, outbreak, values):
         "settlement": settlement, "outbreak": outbreak, "values": values, "people": has_people(settlement),
         "deities": Deity.objects.order_by("name"), "alignments": Alignment.choices, "weeks_most": cult_engine.WEEKS_MOST,
         "spread": _rows(CULT_SPREAD_FIELDS, settings["spread"], cult_engine.CLOSE_CIRCLES),
-        "measures": _measure_rows(CULT_MEASURE_FIELDS, settings["measures"], suggested["measures"]),
+        "measures": _measure_rows(
+            CULT_MEASURE_FIELDS, settings, suggested["measures"], _totals_of(settlement, CULT),
+            {"sermons": _("There are none here, so it would change nothing.")} if cults.temples(settlement) == 0 else {}),
         "usual": {"cult": cult_engine.SPREAD}})
 
 
@@ -160,7 +237,8 @@ def _cult_save(request, settlement, outbreak):
     settings = cults.clean_settings({
         "spread": {c: post.get(f"spread_{c}") for c in cult_engine.CIRCLES},
         "measures": {m: post.get(f"measure_{m}") for m in cult_engine.MEASURES},
-        **{f: post.get(f) for f in ("weeks", "dc", "secrecy", "watch", "source_days", "source_people")}})
+        **{f: post.get(f) for f in ("weeks", "dc", "secrecy", "watch", "source_days", "source_people", "temples")}})
+    _all_is_none(settings, _totals_of(settlement, CULT))
     kind, key = post.get("kind", ""), post.get("key", "")
     seed = outbreak.seed or generate_seed()
     if not kind:
@@ -299,7 +377,7 @@ def outbreak_detail(request, pk, number):
         "generated": has_people(settlement), "blocking": other if other and other.pk != outbreak.pk else None,
         "svg": picture["svg"] if picture else "",
         "states": _states(outbreak),
-        "measures": [(MEASURES_OF[outbreak.what][m][0], d) for m, d in outbreak.settings["measures"].items() if d is not None],
+        "measures": _measures_taken(outbreak),
         "has_lots": bool(lots),
         "data": {"totals": rows, "states": STATES_OF[outbreak.what], "people": found["people"],
                  "districts": {str(n): days for n, days in found["districts"].items() if n is not None},
@@ -348,8 +426,8 @@ def outbreak_change(request, pk, number):
     back = redirect("world:outbreak_detail", pk=pk, number=number)
     if what == "undo":
         if undo(outbreak):
-            messages.success(request, _("Everyone has the faith and alignment back that they had before.")
-                             if outbreak.what == CULT else _("Everyone who died in this outbreak lives again."))
+            messages.success(request, _("Everyone has the faith and alignment back that they had before, and the notes are gone.")
+                             if outbreak.what == CULT else _("Everyone who died in this outbreak lives again, and the notes are gone."))
         return back
     if outbreak.applied:
         messages.error(request, OUTDATED)
@@ -359,20 +437,15 @@ def outbreak_change(request, pk, number):
         died = apply_day(outbreak, int(value)) if value.isascii() and value.isdigit() and len(value) < 6 else None
         if died is None:
             messages.error(request, _("That was not possible: another outbreak or cult is real at the moment."))
-        elif outbreak.what == CULT:
-            if died:
-                messages.success(request, ngettext(
-                    "%(count)s person has taken the cult's faith or alignment. You can undo it here.",
-                    "%(count)s people have taken the cult's faith or alignment. You can undo it here.",
-                    died) % {"count": died})
-            else:
-                messages.info(request, _("The cult changes nobody's faith or alignment in that week, so nothing was changed."))
-        elif not died:
-            messages.info(request, _("Nobody has died by that day, so nothing was changed."))
+        elif not outbreak.applied:
+            messages.info(request, _("It has reached nobody by then, so nothing was changed."))
         else:
-            messages.success(request, ngettext("%(count)s person has died in the settlement. You can undo it here.",
-                                               "%(count)s people have died in the settlement. You can undo it here.",
-                                               died) % {"count": died})
+            done = ngettext("%(count)s person has taken the cult's faith or alignment.",
+                            "%(count)s people have taken the cult's faith or alignment.",
+                            died) if outbreak.what == CULT else ngettext(
+                "%(count)s person has died in the settlement.", "%(count)s people have died in the settlement.", died)
+            messages.success(request, " ".join([done % {"count": died}, _(
+                "Everyone it has reached has a note on their page. You can undo it here.")]))
         return redirect(f"{reverse('world:outbreak_detail', args=[pk, number])}?day={value}" if died is not None else back.url)
     if what in ("again", "refresh"):
         outbreak.result = None

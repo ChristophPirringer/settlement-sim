@@ -53,14 +53,14 @@
 
     <fieldset>
       <legend>{% trans "What the town does" %}</legend>
-      <p class="muted">{% trans "How many weeks after the watch learned of the cult each measure begins; empty for never. Suggested for this settlement by its development, militarization and religiosity." %}</p>
+      <p class="muted">{% trans "Tick what the town does, and choose how long it takes to begin once the watch has learned of the cult. It then goes on until the end. The weeks are suggested for this settlement by its development, militarization and religiosity." %}</p>
       <p class="map-list-tools">{% trans "Set them to" %}
         <button type="button" class="button-small" data-measures="usual">{% trans "as suggested" %}</button>
         <button type="button" class="button-small" data-measures="none">{% trans "nothing" %}</button></p>
       {% for row in measures %}
-        <p><label><input type="number" name="measure_{{ row.name }}" min="0" max="{{ weeks_most }}" value="{{ row.value|default_if_none:'' }}" class="day-input" data-usual="{{ row.usual|default_if_none:'' }}"> {{ row.label }}</label>{% if row.help %}<br><span class="muted">{{ row.help }}</span>{% endif %}</p>
+        {% include "world/_measure_row.html" with most=weeks_most weeks=1 %}
       {% endfor %}
-      <p><label>{% trans "Suspects the watch can look into per week" %} <input type="number" name="watch" min="0" max="1000" step="0.1" value="{{ values.settings.watch|stringformat:'g' }}"></label></p>
+      <p><label>{% trans "Members the watch looks into per week, once it makes arrests" %} <input type="number" name="watch" min="0" max="1000" step="0.1" value="{{ values.settings.watch|stringformat:'g' }}"></label></p>
     </fieldset>
 
     <p><label>{% trans "Weeks to follow" %} <input type="number" name="weeks" min="1" max="{{ weeks_most }}" value="{{ values.settings.weeks }}"></label> <span class="muted">{% trans "It ends earlier if the cult has nobody left." %}</span></p>
