@@ -25,7 +25,7 @@ def _parents(person):
 
 
 def has_looks(person):
-    """Living adult inhabitants of a race that has looks (so far, humans, elves and half-elves)."""
+    """Living adult inhabitants of a race that has looks (all of the Player's Handbook)."""
     return person.is_resident and person.race.slug in engine.RACES
 
 

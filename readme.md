@@ -8,8 +8,8 @@ from a seed: the same inputs always give the same town.
   points, skills, feats, spells, alignment, faith, languages, wealth,
   equipment and personal items. Includes families over several generations,
   couples and the dead. Everyone has a personality, described in a short
-  text. Humans, elves and half-elves also have looks they share with
-  their family, and a drawn portrait when you ask for one. Wizards, sorcerers and adepts may have a familiar.
+  text. Everyone also has looks they share with their family, and a
+  drawn portrait when you ask for one. Wizards, sorcerers and adepts may have a familiar.
 - **Character sheets**: dice buttons for every roll and damage, hand editing
   with rules warnings, export as the official PDF sheet or CSV.
 - **Economy**: businesses and holy sites with owners and staff, the goods they

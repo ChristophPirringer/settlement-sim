@@ -27,26 +27,34 @@ TYPES = {
         "square": {"skull": 1, "cheek": 0, "jaw": 9, "chin": 8, "length": -2, "jaw_y": 6},
         "heart": {"skull": 5, "cheek": 3, "jaw": -5, "chin": -9, "length": 1, "jaw_y": -2},
         "long": {"skull": -5, "cheek": -6, "jaw": -1, "chin": 0, "length": 12, "jaw_y": 5},
-        "angular": {"skull": -1, "cheek": 3, "jaw": -5, "chin": -7, "length": 7, "jaw_y": 1}},
+        "angular": {"skull": -1, "cheek": 3, "jaw": -5, "chin": -7, "length": 7, "jaw_y": 1},
+        "broad": {"skull": 4, "cheek": 7, "jaw": 8, "chin": 8, "length": -6, "jaw_y": 2},
+        "small": {"skull": 5, "cheek": 5, "jaw": -3, "chin": -5, "length": -9, "jaw_y": -1},
+        "heavy-jawed": {"skull": -3, "cheek": 3, "jaw": 10, "chin": 10, "length": 4, "jaw_y": 5}},
     "nose": {
         "straight": {},
         "hooked": {"length": 4, "tip": 4.5, "hump": 1, "bridge": 1.2, "wide": -0.8},
         "snub": {"length": -6, "tip": -3, "ball": 1, "bridge": -0.6, "nostril": 0.8},
         "broad": {"wide": 5, "bridge": 2.2, "ball": 1.6, "nostril": 0.4},
         "flat": {"wide": 3.6, "bridge": 0.6, "length": -3, "ridge": -0.6, "tip": -1.5, "nostril": 0.6},
-        "narrow": {"wide": -3, "bridge": -1.8, "length": 2, "ridge": 0.2}},
+        "narrow": {"wide": -3, "bridge": -1.8, "length": 2, "ridge": 0.2},
+        "bulbous": {"wide": 3, "ball": 2.6, "length": 3, "bridge": 0.6, "nostril": 0.2, "tip": 1},
+        "upturned": {"wide": 4.6, "length": -7, "tip": -4, "bridge": 3, "nostril": 1.9, "ridge": -0.3}},
     "eyes": {
         "almond": {"tilt": 1},
         "round": {"open": 1.9, "half": -1.4, "lift": 0.6},
         "hooded": {"open": -0.6, "hood": 1},
         "narrow": {"open": -1.9, "half": 1, "lift": -0.6},
         "downturned": {"tilt": -3.2, "half": 0.5},
-        "slanted": {"tilt": 4.2, "half": 2, "open": 0.4, "lift": 0.4}},
+        "slanted": {"tilt": 4.2, "half": 2, "open": 0.4, "lift": 0.4},
+        "deep-set": {"open": -0.9, "half": -0.6, "hood": 0.7, "lift": -0.8},
+        "big": {"open": 2.4, "half": 1.4, "lift": 0.8}},
     "mouth": {
         "even": {},
         "curved": {"wide": -3, "up": 1.6, "bow": 1, "low": 0.8},
         "wide": {"wide": 5, "up": -0.6, "low": -0.4},
-        "full": {"wide": -1, "up": -0.4, "low": 3}},
+        "full": {"wide": -1, "up": -0.4, "low": 3},
+        "heavy": {"wide": 5, "up": 0.4, "low": 2.4}},
     "ears": {
         "plain": [(0, -19), (6, -25), (13, -21), (15, -9), (12, 6), (8, 18), (3, 23), (0, 17)],
         "attached": [(0, -19), (6, -24), (12, -20), (14, -9), (11, 5), (6, 13), (1, 17), (-1, 15)],
@@ -54,12 +62,14 @@ TYPES = {
         "standing out": [(0, -17), (10, -25), (18, -22), (20, -9), (16, 5), (10, 16), (4, 21), (0, 16)],
         "long-lobed": [(0, -19), (6, -24), (13, -20), (14, -9), (12, 5), (12, 20), (5, 29), (0, 19)]},
     # Pointed ears: the third point is the tip. looks["point"] says how far
-    # someone's ears go this way: 1 for elves, less for half-elves.
+    # someone's ears go this way: 1 for elves, less for half-elves, 0 for humans.
     "pointed": {
         "upright": [(0, -16), (9, -31), (23, -56), (20, -24), (14, -2), (8, 12), (3, 18), (0, 14)],
         "swept": [(0, -17), (15, -29), (41, -48), (27, -17), (15, 2), (8, 13), (3, 18), (0, 14)],
         "leaf-shaped": [(0, -18), (10, -32), (19, -46), (23, -21), (17, 0), (9, 14), (3, 20), (0, 15)],
-        "sideways": [(0, -14), (18, -22), (47, -31), (28, -9), (15, 5), (8, 13), (3, 17), (0, 13)]},
+        "sideways": [(0, -14), (18, -22), (47, -31), (28, -9), (15, 5), (8, 13), (3, 17), (0, 13)],
+        "broad": [(0, -17), (14, -29), (32, -41), (28, -18), (20, 2), (11, 14), (4, 20), (0, 15)],
+        "short": [(0, -18), (8, -26), (18, -34), (17, -17), (14, -2), (9, 11), (4, 18), (0, 15)]},
 }
 
 
@@ -117,6 +127,11 @@ class Face:
         self.neck = (43 if male else 32) + 7 * muscle + 8 * plump - 3 * gaunt
         self.shoulder = (164 if male else 134) + 12 * muscle + 10 * plump - 6 * gaunt
         self.neck_y = 349 + (3 if male else 0) + 5 * s["face_length"] + 0.7 * head("length") - 5 * plump - 4 * muscle
+        # Other races: broader or slighter than humans, with a shorter neck.
+        shoulder, neck, lower = looks.get("frame") or (0, 0, 0)
+        self.shoulder, self.neck, self.neck_y = self.shoulder + shoulder, self.neck + neck, self.neck_y + lower
+        # Grown women: 0 for everyone else and for anyone under 18.
+        self.bust = 0 if male else looks.get("bust") or 0
         n, base, out = self.neck, self.neck_y, self.shoulder
         # The right edge of the neck and shoulder, and the line clothes lie on.
         self.neck_side = [(n - 1, self.chin - 46), (n - 0.5, self.chin + 2), (n + 4, base - 27), (n + 15, base - 9), (n + 44, base + 8), (out * 0.86, base + 34),
@@ -192,7 +207,9 @@ class _Sheet:
 
 
 # Hair that hangs loose beside the face; a covered head hides it.
-LOOSE = ("long", "waves", "shoulder", "bob", "half_up", "fringe", "temple_braids", "loose_back")
+LOOSE = ("long", "waves", "shoulder", "bob", "half_up", "fringe", "temple_braids", "loose_back", "locks")
+# Hair that a hat or a hood presses flat.
+PRESSED = {"wild": "tousled", "shaved": "crop", "crown_braid": "swept"}
 
 
 # --- Hair ------------------------------------------------------------------------------------
@@ -314,7 +331,7 @@ def _both(sheet, guides, count, colours, **more):
 def _hair_back(sheet, style, colours):
     face = sheet.face
     x = face.skull
-    if style in ("long", "waves", "shoulder", "half_up", "fringe", "temple_braids", "loose_back"):
+    if style in ("long", "waves", "shoulder", "half_up", "fringe", "temple_braids", "loose_back", "locks"):
         bottom = 352 if style == "shoulder" else 415
         wide = {"waves": 16, "shoulder": 4}.get(style, 6)
         guides = []
@@ -435,10 +452,65 @@ def _hair_front(sheet, style, colours):
         _curls(sheet, colours, 13, recede=recede)
     elif style == "curls":
         _curls(sheet, colours, 24, drop=95)
-    elif style == "bun":
+    elif style in ("bun", "crown_braid"):
         _both(sheet, temple, 40, colours, ends=0.15)
         _hair_cap(sheet, colours, out=8, recede=recede, sweep=1, count=340)
         _both(sheet, over, 34, colours, ends=0.55, width=0.9, fill=False, opacity=0.8)
+        if style == "crown_braid":
+            _plait(sheet, colours, [(CX + x * 1.02 * k / 6, face.crown + 44 - 27 * (1 - (k / 6) ** 2)) for k in range(-6, 7)])
+    elif style == "wild":  # standing up in all directions
+        _both(sheet, temple, 50, colours, ends=0.4, loose=3)
+        line, top = _hairline(face, recede), _scalp(face, 27)
+        guides = []
+        for k in range(13):
+            (a, b), (c, d) = _along(line, k / 12), _along(top, k / 12)
+            c, d = c + sheet.wobble(7), d + sheet.wobble(5)
+            guides.append([(a, b), ((a + c) / 2, (b + d) / 2 - 3), (c, d)])
+        _hair_cap(sheet, colours, out=10, recede=recede, sweep=1, count=160)
+        _strands(sheet, guides, 420, colours, loose=4, ends=0.5, fill=False)
+        _both(sheet, over, 34, colours, ends=0.55, width=0.9, fill=False, opacity=0.8)
+    elif style == "shaved":  # stubble at the sides, a strip left on top
+        line, top = _hairline(face, recede), _scalp(face, 2)
+        sheet.path(smooth(top + line[::-1], True), fill=colours["dark"], opacity=0.34, blur=2)
+        dots = []
+        for _k in range(420):
+            share = sheet.rng.random()
+            a, b = _blend(_along(line, share), _along(top, share), sheet.rng.random())
+            dots.append(f"M{_f(a)} {_f(b)}l{_f(sheet.wobble(0.8))} -1.8")
+        sheet.path("".join(dots), stroke=colours["dark"], width=0.8, opacity=0.6)
+        crest = _scalp(face, 21)
+        guides = []
+        for k in range(7):
+            (a, b), (c, d) = _along(line, 0.30 + 0.40 * k / 6), _along(crest, 0.33 + 0.34 * k / 6)
+            guides.append([(a, b), ((a + c) / 2, (b + d) / 2 - 4), (c, d)])
+        _strands(sheet, guides, 210, colours, loose=1.8, ends=0.12)
+    elif style == "locks":  # thick twisted cords
+        _hair_cap(sheet, colours, out=10, recede=recede, sweep=1, count=300)
+        for side in (-1, 1):
+            for k in (3, 2, 1, 0):
+                a, low = x * (0.80 + 0.07 * k), 372 + 14 * ((k * 2 + (side > 0)) % 3)
+                cord = [(CX + side * a, face.crown + 46 + 7 * k), (CX + side * (x + 1 + 5 * k), face.eye_y + 2), (CX + side * (x + 2 + 6 * k), face.chin - 10), (CX + side * (x - 3 + 8 * k), low)]
+                left, right = [(a - 4.6, b) for a, b in cord], [(a + 4.6, b) for a, b in cord]
+                _strands(sheet, [left, right], 18, colours, loose=0.8)
+                sheet.path(smooth(left) + smooth(right), stroke=colours["ink"], width=0.9, opacity=0.7)
+                turns = "".join(f"M{_f(a - 4)} {_f(b)}q4 4 8 1" for a, b in (_along(cord, 0.12 + 0.055 * j) for j in range(16)))
+                sheet.path(turns, stroke=colours["ink"], width=0.8, opacity=0.5)
+
+
+def _plait(sheet, colours, line, size=8):
+    """A braid lying along a line."""
+    points = [_along(line, k / 22) for k in range(23)]
+    sheet.path(smooth(points[2:-2]), stroke=colours["dark"], width=size * 2)
+    for k, ((a, b), (c, d)) in enumerate(zip(points, points[1:])):
+        long = math.dist((a, b), (c, d)) or 1
+        tx, ty = (c - a) / long, (d - b) / long
+        side = 1 if k % 2 else -1
+
+        def at(along_, out):
+            return a + tx * along_ - ty * out * side, b + ty * along_ + tx * out * side
+        guides = [[at(-3, -size), at(3, -size * 0.2), at(5, size * 0.8)], [at(long, -size), at(long + 4, -size * 0.1), at(long + 4, size)]]
+        _strands(sheet, guides, 9, colours, loose=0.3)
+        sheet.path(smooth(guides[0]), stroke=colours["ink"], width=0.8, opacity=0.6)
 
 
 def _fringe(sheet, colours):
@@ -743,6 +815,18 @@ def _mouth(sheet):
         s.spot(CX + side * (wide + 2), corner + 0.5, 3, 4, s.deep, 0.5, 2)
 
 
+def _tusks(sheet, size):
+    """The lower canines, standing up over the upper lip."""
+    s, f = sheet, sheet.face
+    tall = 6 + 9 * size
+    for side in (-1, 1):
+        x, y = CX + side * (15.5 + 0.8 * f.s["mouth_width"]), f.mouth_y + 2.5
+        s.spot(x + 1, y + 1, 5, 3.5, s.deep, 0.5, 2)
+        s.path(f"M{_f(x - 3.4)} {_f(y)}Q{_f(x - 2.6 + side)} {_f(y - tall * 0.6)} {_f(x + side * 2.2)} {_f(y - tall)}Q{_f(x + 3.4 + side)} {_f(y - tall * 0.5)} {_f(x + 3.4)} {_f(y)}Q{_f(x)} {_f(y + 2.4)} {_f(x - 3.4)} {_f(y)}Z",
+               fill="#e2d6b6", stroke=s.ink, width=1)
+        s.path(f"M{_f(x - 1)} {_f(y - 2)}Q{_f(x - 0.8 + side)} {_f(y - tall * 0.5)} {_f(x + side * 1.6)} {_f(y - tall * 0.8)}", stroke="#fbf5e2", width=1.1, opacity=0.8)
+
+
 def _age_lines(sheet):
     s, f, age = sheet, sheet.face, sheet.face.age
     strong = max(0.0, (age - 0.18) / 0.82)
@@ -796,8 +880,13 @@ def _beard(sheet, style, colours):
             s.path("".join(parts), stroke=colour, width=0.7, opacity=0.55)
         s.end()
         return
-    long_ = {"short": 5, "full": 24, "long": 92, "goatee": 18, "moustache": 0}[style]
-    if style in ("short", "full", "long"):
+    if style == "sideburns":
+        half = [[(f.edge(f.eye_y + 8) + 1, f.eye_y + 8), (f.cheek + 1, f.nose_y), (jaw + 3, f.jaw_y - 2), (jaw * 0.86, f.jaw_y + 13)],
+                [(f.edge(f.eye_y + 8) - 9, f.eye_y + 10), (f.cheek - 17, f.nose_y + 4), (jaw - 22, f.jaw_y - 6), (jaw * 0.60, f.jaw_y + 8)]]
+        _both(s, [[(CX + a, b) for a, b in guide] for guide in half], 130, colours, width=1.0, loose=2.2, fill=False, ends=0.4, opacity=0.85)
+        return
+    long_ = {"short": 5, "full": 24, "long": 92, "goatee": 18, "moustache": 0, "pointed": 40, "braided": 34, "braids": 30, "forked": 30}[style]
+    if style not in ("goatee", "moustache"):
         bottom = chin + long_
         half = [
             [(f.edge(f.eye_y + 18) + 1, f.eye_y + 18), (f.cheek + 2, f.nose_y + 2), (jaw + 4 + long_ * 0.10, f.jaw_y + 12), (f.chin_x + 10 + long_ * 0.06, bottom - 5)],
@@ -806,6 +895,8 @@ def _beard(sheet, style, colours):
             [(33, y - 7), (33, y + 8), (21, chin - 8), (f.chin_x * 0.35, bottom + 4)],
             [(12, y + 14), (12, y + 20), (9, chin - 4), (5, bottom + 5)],
             [(-1, y + 12), (-1, y + 20), (-1, chin - 4), (-1, bottom + 6)]]
+        if style == "pointed":  # the tips drawn together
+            half = [guide[:-1] + [(guide[-1][0] * 0.25, guide[-1][1] - 14 * k / 5 + 8)] for k, guide in enumerate(half[::-1])][::-1]
         right = [[(CX + a, b) for a, b in guide] for guide in half]
         both = right[:5] + [mirror(g) for g in right[4::-1]]
         s.path(smooth([g[0] for g in both[:4]] + [(CX + 14, y + 13), (CX - 14, y + 13)] + [g[0] for g in both[6:]]
@@ -813,12 +904,27 @@ def _beard(sheet, style, colours):
         _strands(s, right, 230 if long_ > 10 else 260, colours, width=1.0, loose=2.4 if long_ > 10 else 1.2, fill=False, ends=0.45, opacity=0.85)
         _strands(s, [mirror(g) for g in right], 230 if long_ > 10 else 260, colours, width=1.0, loose=2.4 if long_ > 10 else 1.2, fill=False, ends=0.45, opacity=0.85)
         s.spot(CX, y + 13, 9, 3, colours["dark"], 0.7, 2)
+        metal = "#c79d3d" if s.looks["clothes"]["wealth"] >= 2 else "#96683a"
+        if style == "braided":
+            _braid(s, colours, CX, bottom - 8, bottom + 52, size=15)
+        elif style == "braids":
+            for side in (-1, 1):
+                _braid(s, colours, CX + side * 19, bottom - 8, bottom + 44, size=10)
+        elif style == "forked":  # two tails, each held by a ring
+            for side in (-1, 1):
+                tail = [[(CX + side * 2, bottom - 16), (CX + side * 8, bottom + 22), (CX + side * 15, bottom + 62)], [(CX + side * 33, bottom - 18), (CX + side * 27, bottom + 20), (CX + side * 19, bottom + 64)]]
+                _strands(s, tail, 60, colours, loose=1.6, ends=0.12)
+                a, b = _along(tail[0], 0.6)
+                c, d = _along(tail[1], 0.6)
+                for colour, width in ((tint(metal, 0.3), 9), (metal, 6.5)):
+                    s.path(f"M{_f(a)} {_f(b)}L{_f(c)} {_f(d)}", stroke=colour, width=width)
+                s.path(f"M{_f(a)} {_f(b - 1.5)}L{_f((a + c) / 2)} {_f((b + d) / 2 - 1.5)}", stroke=mix(metal, "#ffffff", 0.5), width=1.2)
     elif style == "goatee":
         right = [[(CX + 25, y + 4), (CX + 23, chin - 12), (CX + 12, chin + long_ - 6)], [(CX + 8, y + 14), (CX + 8, chin - 8), (CX + 2, chin + long_)]]
         s.path(smooth(right[0] + mirror(right[0])[::-1] + [(CX - 10, y + 14), (CX + 10, y + 14)], True), fill=colours["dark"], opacity=0.75, blur=2)
         _both(s, right, 80, colours, fill=False, ends=0.3, loose=1.5)
     # The moustache
-    drop = {"moustache": 8, "goatee": 8, "short": 6, "full": 12, "long": 16}[style]
+    drop = {"moustache": 8, "goatee": 8, "short": 6, "full": 12, "long": 16}.get(style, 15)
     guides = [[(CX + 1, f.nose_y + 5), (CX + 13, f.nose_y + 7), (CX + 27, y - 3), (CX + 33, y + drop)],
               [(CX + 1, y - 5), (CX + 12, y - 2.5), (CX + 23, y + 1), (CX + 29, y + drop + 2)]]
     s.path(smooth(guides[0] + guides[1][::-1], True) + smooth(mirror(guides[0]) + mirror(guides[1])[::-1], True), fill=colours["dark"], opacity=0.75, blur=1)
@@ -846,6 +952,11 @@ def _neck(sheet):
                opacity=0.42 - 0.2 * f.plump, blur=2)
         s.path(smooth([(CX + side * 11, base + 12), (CX + side * 40, base + 9), (CX + side * 74, base + 2)]), stroke=s.light, width=2.5, opacity=0.4, blur=2)
     s.spot(CX, base + 14, 6, 7, s.deep, 0.45, 3)
+    if f.bust:
+        for side in (-1, 1):
+            s.spot(CX + side * 27, base + 74, 22, 17, s.light, 0.35 * f.bust, 7)
+            s.path(smooth([(CX + side * 13, base + 64), (CX + side * 4, base + 80), (CX + side * 3, base + 112)]), stroke=s.deep, width=5, opacity=0.28 * f.bust, blur=3)
+        s.path(smooth([(CX, base + 70), (CX + 0.5, base + 86), (CX, base + 112)]), stroke=s.deep, width=2.6, opacity=0.55 * f.bust, blur=1)
     if f.male:
         s.spot(CX + 3, f.chin + 34, 5, 7, s.deep, 0.35, 3)
         s.spot(CX - 3, f.chin + 31, 4, 5, s.light, 0.35, 3)
@@ -906,6 +1017,214 @@ def _folds(sheet, *rows):
     return out
 
 
+BASIC = ("smock", "band_tunic", "laced_shirt", "vest", "shawl", "kirtle", "low_gown", "fur")
+LINEN = ("#cfc4a8", "#d9cfb8", "#ece5d3", "#f0eadb")  # by wealth
+
+
+def _bust(s, name, colour, top=0):
+    """Light and shade on the cloth over the bust. name: the clip."""
+    f, base = s.face, s.face.neck_y + top
+    s.group(name)
+    for side in (-1, 1):
+        wide = f.shoulder * 0.60
+        s.path(smooth([(CX + side * (f.neck + 20), base + 34), (CX + side * 50, base + 66), (CX + side * 42, base + 96)]), stroke=mix(colour, "#fff3da", 0.28), width=26,
+               opacity=(0.40 if side < 0 else 0.24) * f.bust, blur=9)
+        edge = [(CX + side * (wide - 3), base + 62), (CX + side * (wide + 2), base + 92), (CX + side * (wide - 9), base + 118), (CX + side * (wide - 34), HEIGHT + 12)]
+        s.path(smooth(edge), stroke=tint(colour, 0.38), width=10, opacity=0.50 * f.bust, blur=5)
+        s.path(smooth(edge), stroke=tint(colour, 0.28), width=1.1, opacity=0.40 * f.bust)
+    s.path(smooth([(CX, base + 78), (CX, base + 104), (CX, HEIGHT + 4)]), stroke=tint(colour, 0.40), width=12, opacity=0.48 * f.bust, blur=5)
+    s.end()
+
+
+def _weave(s, garment, name="cloth"):
+    """Stripes, checks and patches of a garment."""
+    colour, second, pattern = garment["colour"], garment["second"], garment.get("pattern")
+    thread = mix(colour, second, 0.75) if pattern else ""
+    s.group(name)
+    if pattern in ("stripes", "checks"):
+        s.path("".join(f"M{CX + 15 * k} 290Q{CX + 17 * k} 390 {CX + 18 * k} {HEIGHT}" for k in range(-13, 14)), stroke=thread, width=3.4, opacity=0.5)
+    if pattern == "checks":
+        s.path("".join(f"M0 {300 + 17 * k}Q{CX} {322 + 17 * k} {WIDTH} {300 + 17 * k}" for k in range(12)), stroke=thread, width=3.4, opacity=0.42)
+    if garment.get("patch"):
+        side = garment["patch"]
+        x, y = CX + side * s.face.shoulder * 0.60, s.face.neck_y + 66
+        patch = [(x - 13, y - 11), (x + 12, y - 14), (x + 14, y + 12), (x - 11, y + 14)]
+        d = "M" + "L".join(f"{_f(a)} {_f(b)}" for a, b in patch) + "Z"
+        s.path(d, fill=mix(second, colour, 0.35), stroke=tint(colour, 0.4), width=1)
+        s.path(d, stroke=mix(second, "#e8dcc0", 0.5), width=1.5, extra=' stroke-dasharray="2.5 4"')
+    s.end()
+
+
+def _kerchief(s, colour):
+    """A cloth knotted round the neck."""
+    f = s.face
+    n, base = f.neck, f.neck_y
+    for side in (-1, 1):
+        tail = [(CX, base + 14), (CX + side * 12, base + 24), (CX + side * 19, base + 48), (CX + side * 5, base + 42)]
+        _cloth(s, smooth(tail, True), tint(colour, 0.9), f"tail{'r' if side > 0 else 'l'}", rough=False)
+    ring = [(n + 12, base - 15), (n * 0.75, base + 12), (0, base + 23), (0, base + 6), (n * 0.7, base - 4), (n + 4, base - 27)]
+    right = [(CX + x, y) for x, y in ring]
+    _cloth(s, smooth(mirror(right[:3]) + right[:2][::-1]) + "L" + smooth(right[3:][::-1] + mirror(right[4:]))[1:] + "Z", colour, "kerchief", rough=False,
+           folds=_folds(s, [(n * 0.8, base - 4), (n * 0.4, base + 9), (4, base + 14)]))
+    s.add(f'<ellipse cx="{CX}" cy="{_f(base + 16)}" rx="7.5" ry="7" fill="{colour}" stroke="{tint(colour, 0.3)}" stroke-width="1.2"/>')
+
+
+def _basic_clothes(s, garment, items, hang):
+    """Everyday clothes, the fur collar and the gown with a low neckline."""
+    f = s.face
+    style, colour, second, wealth = garment["style"], garment["colour"], garment["second"], garment["wealth"]
+    base, n, out = f.neck_y, f.neck, f.shoulder
+    linen, low = LINEN[wealth], bool(garment.get("low") and f.bust)
+    if style == "smock":  # gathered at the neckband
+        right, d = _body(s, 6, 16)
+        _cloth(s, d, colour, "cloth", folds=hang)
+        _weave(s, garment)
+        if f.bust:
+            _bust(s, "cloth", colour)
+        band = mirror(right[:4])[::-1][:-1] + right[:4]
+        gathers = []
+        for k in range(1, 22):
+            x, y = _along(band, k / 22)
+            lean = (x - CX) * 0.16
+            gathers.append(f"M{_f(x)} {_f(y + 3)}q{_f(lean * 0.4)} 12 {_f(lean)} {_f(22 + 8 * s.rng.random())}")
+        s.path("".join(gathers), stroke=tint(colour, 0.4), width=1.3, opacity=0.6)
+        s.path(smooth(band), stroke=tint(colour, 0.35), width=8)
+        s.path(smooth(band), stroke=mix(colour, "#fff3da", 0.22), width=6)
+        y = right[0][1]
+        for side in (-1, 1):  # the drawstring
+            s.path(f"M{CX} {_f(y)}q{side * 13} -5 {side * 12} 5q{side * -2} 7 {side * -12} -4M{CX} {_f(y + 1)}q{side * 4} 10 {side * 7} 22", stroke=tint(second, 0.45), width=2.6)
+            s.path(f"M{CX} {_f(y)}q{side * 13} -5 {side * 12} 5q{side * -2} 7 {side * -12} -4M{CX} {_f(y + 1)}q{side * 4} 10 {side * 7} 22", stroke=mix(second, "#e8dcc0", 0.3), width=1.4)
+    elif style == "band_tunic":  # a wide border round the neck and a slit
+        right, d = _body(s, 5, 14)
+        _cloth(s, d, colour, "cloth", folds=hang)
+        _weave(s, garment)
+        if f.bust:
+            _bust(s, "cloth", colour)
+        slit = f"M{CX - 8} {_f(base + 20)}L{CX} {_f(base + 50)}L{CX + 8} {_f(base + 20)}Z"
+        s.path(slit, stroke=tint(second, 0.3), width=16)
+        s.path(slit, fill=mix(s.skin, s.shade, 0.6), stroke=second, width=13.5)
+        s.path(f"M{CX - 5} {_f(base + 14)}L{CX} {_f(base + 42)}L{CX + 5} {_f(base + 14)}Z", fill=mix(s.skin, s.shade, 0.7), stroke=tint(second, 0.35), width=1.2)
+        band = [(x, y + 3) for x, y in mirror(right[:4])[::-1][:-1] + right[:4]]
+        s.path(smooth(band), stroke=tint(second, 0.3), width=14)
+        s.path(smooth(band), stroke=second, width=11.5)
+        s.path(smooth(band), stroke=mix(second, "#fff0c0", 0.5), width=2.2, opacity=0.8, extra=' stroke-dasharray="2 5"')
+        s.path(smooth([(x, y - 5) for x, y in band]), stroke=tint(second, 0.5), width=1, opacity=0.7)
+    elif style == "laced_shirt":  # linen, open at the throat, with a soft collar
+        deep = 60 if f.male else 66 if low else 40
+        _right, d = _body(s, 4, 14)
+        shirt = mix(linen, colour, 0.22)
+        _cloth(s, d, shirt, "cloth", folds=hang)
+        _weave(s, {**garment, "colour": shirt})
+        if f.bust:
+            _bust(s, "cloth", shirt)
+        gap = [(CX - n * 0.62, base - 4), (CX - 13, base + 22), (CX, base + deep), (CX + 13, base + 22), (CX + n * 0.62, base - 4)]
+        d = "M" + "L".join(f"{_f(x)} {_f(y)}" for x, y in gap) + "Z"
+        s.clip("gap", d)
+        s.group("gap")
+        s.spot(CX, base + 46, 30, 30, mix(s.skin, s.shade, 0.22), 1, 5)
+        s.spot(CX, base + 14, 6, 7, s.deep, 0.4, 3)
+        s.path(f"M{CX} {_f(base + 30)}V{_f(base + deep)}", stroke=s.deep, width=3, opacity=0.4, blur=2)
+        s.end()
+        s.path("M" + "L".join(f"{_f(x)} {_f(y)}" for x, y in gap), stroke=tint(shirt, 0.35), width=1.6)
+        for k in range(int((deep - 22) / 11)):
+            y, w = base + 24 + 11 * k, 12 * (1 - 11 * k / (deep - 16)) + 2
+            s.path(f"M{_f(CX - w)} {_f(y)}L{_f(CX + w - 1)} {_f(y + 10)}M{_f(CX + w)} {_f(y)}L{_f(CX - w + 1)} {_f(y + 10)}", stroke="#5a3a26", width=1.7)
+        for side, name in ((1, "flapr"), (-1, "flapl")):
+            flap = [(CX + side * x, y) for x, y in ((n + 8, base - 24), (n * 0.62, base - 5), (12, base + 20), (n * 0.62, base + 31), (n + 14, base + 14), (n + 20, base - 8))]
+            _cloth(s, "M" + "L".join(f"{_f(x)} {_f(y)}" for x, y in flap) + "Z", mix(shirt, "#ffffff", 0.12), name, rough=False)
+    elif style == "vest":  # buttoned over a shirt
+        right, d = _body(s, 4, 10)
+        _cloth(s, d, linen, "shirt", folds=hang[4:])
+        s.path(smooth(mirror(right[:4])[::-1][:-1] + right[:4]), stroke=tint(linen, 0.75), width=5)
+        s.path(f"M{CX} {_f(base + 10)}V{_f(base + 60)}", stroke=tint(linen, 0.6), width=1.2)
+        half = [(0, base + 56), (14, base + 34), (n + 10, base + 4), (n + 22, base - 5), (n + 46, base + 6), (out * 0.74, base + 26), (out * 0.68, base + 66), (out * 0.72, HEIGHT + 10)]
+        edge = [(CX + x, y) for x, y in half]
+        _cloth(s, smooth(mirror(edge)[::-1][:-1] + edge) + "Z", colour, "vest", rough=wealth < 2, folds=_folds(s, [(n + 24, base + 34), (n + 22, base + 80), (n + 24, HEIGHT)]))
+        _weave(s, {**garment, "patch": 0}, "vest")
+        if f.bust:
+            _bust(s, "vest", colour)
+        s.path(smooth([(x, y + 4) for x, y in mirror(edge[:4])[::-1][:-1] + edge[:4]]), stroke=mix(second, colour, 0.3), width=2.6)
+        s.path(f"M{CX} {_f(base + 56)}V{HEIGHT}", stroke=tint(colour, 0.25), width=1.6)
+        for k in range(4):
+            s.add(f'<circle cx="{CX + 6}" cy="{_f(base + 68 + 18 * k)}" r="3.4" fill="{second}" stroke="{tint(second, 0.35)}" stroke-width="0.9"/>')
+    elif style == "shawl":
+        _right, d = _body(s, 8, 24)
+        dress = mix(colour, linen, 0.25)
+        _cloth(s, d, dress, "cloth", folds=hang[2:4])
+        s.path(smooth(mirror(_right[:4])[::-1][:-1] + _right[:4]), stroke=linen, width=4)
+        draw_necklaces(s, items, n + 10, base - 20)
+        for side, name in ((-1, "shawll"), (1, "shawlr")):
+            inner = [(n + 9, base - 21), (n * 0.85, base + 22), (12, base + 66), (-30, HEIGHT + 10)]
+            outer = [(out + 8, HEIGHT + 10), (out + 10, base + 80), (out * 0.98, base + 42), (out * 0.80, base + 18), (n + 40, base - 1), (n + 18, base - 18)]
+            d = smooth([(CX + side * x, y) for x, y in inner]) + "L" + smooth([(CX + side * x, y) for x, y in outer])[1:] + "Z"
+            _cloth(s, d, second, name, folds=[[(CX + side * x, y) for x, y in row] for row in (
+                ((n + 24, base - 4), (n + 14, base + 40), (24, HEIGHT)), ((n + 54, base + 10), (n + 44, base + 60), (n + 26, HEIGHT)), ((out * 0.86, base + 40), (out * 0.78, base + 84), (out * 0.66, HEIGHT)))])
+            s.group(name)
+            s.path("".join(f"M{_f(CX + side * (20 + 11 * k))} {_f(base - 24)}l{side * -70} 170" for k in range(22)), stroke=mix(second, "#fff0d0", 0.4), width=1, opacity=0.35)
+            s.end()
+            s.path(smooth([(CX + side * (x + 5), y + 2) for x, y in inner]), stroke=mix(second, "#fff0d0", 0.45), width=2.2, opacity=0.8, extra=' stroke-dasharray="1.5 4"')
+    elif style == "kirtle":  # a laced bodice over a linen shift
+        dip = 68 if low else 30
+        right, d = _body(s, 30 if low else 22, dip, bare=True)
+        _cloth(s, d, linen, "shift", folds=hang[4:])
+        band = mirror(right[:3])[::-1][:-1] + right[:3]
+        gathers = "".join(f"M{_f(x)} {_f(y + 2)}l{_f((x - CX) * 0.05)} {_f(9 + 5 * s.rng.random())}" for x, y in (_along(band, k / 26) for k in range(1, 26)))
+        s.path(gathers, stroke=tint(linen, 0.5), width=1.1, opacity=0.6)
+        s.path(smooth(band), stroke=tint(linen, 0.6), width=4.6)
+        s.path(smooth(band), stroke=mix(linen, "#ffffff", 0.4), width=3)
+        top = base + max(dip + 12, 56)
+        half = [(0, top + 2), (34, top - 2), (n + 24, top - 12), (n + 34, base + 34), (n + 38, base + 3), (n + 62, base + 13), (out * 0.76, base + 44), (out * 0.70, base + 84), (out * 0.66, HEIGHT + 10)]
+        edge = [(CX + x, y) for x, y in half]
+        _cloth(s, smooth(mirror(edge)[::-1][:-1] + edge) + "Z", colour, "bodice", rough=wealth < 2, folds=_folds(s, [(n + 48, base + 16), (n + 42, base + 60), (n + 24, HEIGHT)]))
+        _weave(s, {**garment, "patch": 0}, "bodice")
+        if f.bust:
+            _bust(s, "bodice", colour)
+        s.path(smooth([(x, y + 3) for x, y in mirror(edge[:4])[::-1][:-1] + edge[:4]]), stroke=second, width=2.6)
+        for side in (-1, 1):
+            s.path(f"M{CX + side * 9} {_f(top + 4)}V{HEIGHT}", stroke=tint(colour, 0.4), width=1.4)
+        for k in range(7):
+            y = top + 8 + 11 * k
+            s.path(f"M{CX - 8} {_f(y)}L{CX + 8} {_f(y + 9)}M{CX + 8} {_f(y)}L{CX - 8} {_f(y + 9)}", stroke=tint(second, 0.35), width=2.8)
+            s.path(f"M{CX - 8} {_f(y)}L{CX + 8} {_f(y + 9)}M{CX + 8} {_f(y)}L{CX - 8} {_f(y + 9)}", stroke=mix(second, "#e8dcc0", 0.5), width=1.5)
+    elif style == "low_gown":  # a wide, low neckline with a fitted bodice
+        right, d = _body(s, 46, 84 if low else 46, bare=True)
+        _cloth(s, d, colour, "cloth", rough=wealth < 2, folds=hang[4:])
+        if f.bust:
+            _bust(s, "cloth", colour, 8)
+        band = mirror(right[:3])[::-1][:-1] + right[:3]
+        for side in (-1, 1):  # seams of the bodice and the sleeves
+            s.path(smooth([(CX + side * 52, base + 78), (CX + side * 56, base + 100), (CX + side * 42, HEIGHT)]), stroke=tint(colour, 0.35), width=1.3, opacity=0.7)
+            s.path(smooth([(CX + side * out * 0.80, base + 20), (CX + side * out * 0.74, base + 54), (CX + side * out * 0.70, base + 92)]), stroke=tint(colour, 0.3), width=1.6, opacity=0.8)
+        s.path(smooth(band), stroke=tint(second, 0.35), width=8.4)
+        s.path(smooth(band), stroke=second, width=6.4)
+        s.path(smooth(band), stroke=mix(second, "#fff0c0", 0.55), width=1.8, opacity=0.9, extra=' stroke-dasharray="1.5 4"')
+    elif style == "fur":  # a broad fur collar over a tunic
+        _right, d = _body(s, 5, 22)
+        _cloth(s, d, colour, "cloth", folds=hang)
+        _weave(s, garment)
+        if f.bust:
+            _bust(s, "cloth", colour)
+        draw_necklaces(s, items, n + 20, base - 10, 44)
+        fur = garment.get("fur") or "#5d4630"
+        low_, rim = [(0, base + 58), (n + 6, base + 50), (n + 54, base + 34), (n + 70, base + 16), (n + 40, base - 8), (n + 12, base - 30)], [(0, base + 14), (n * 0.62, base + 5), (n + 4, base - 22)]
+        right, edge = [(CX + x, y) for x, y in low_], [(CX + x, y) for x, y in rim]
+        outer, inner = mirror(right)[::-1][:-1] + right, mirror(edge)[::-1][:-1] + edge
+        s.path(smooth(outer) + "L" + smooth(inner[::-1])[1:] + "Z", fill=tint(fur, 0.55))
+        hairs = {}
+        for k in range(760):
+            share, deep = s.rng.random(), s.rng.random()
+            (a, b), (c, d) = _along(inner, share), _along(outer, share)
+            x, y, long = a + (c - a) * deep, b + (d - b) * deep, 7 + 6 * s.rng.random()
+            way = math.atan2(d - b + 14, c - a) + s.wobble(0.35)
+            tone = s.rng.random() - (x - CX) / 420
+            shade = tint(fur, 0.6) if tone < 0.25 else fur if tone < 0.65 else mix(fur, "#e9dcc0", 0.35)
+            hairs.setdefault(shade, []).append(f"M{_f(x)} {_f(y)}q{_f(math.cos(way) * long * 0.5 + s.wobble(1.5))} {_f(math.sin(way) * long * 0.5)} {_f(math.cos(way) * long)} {_f(math.sin(way) * long)}")
+        for shade, lines in hairs.items():
+            s.path("".join(lines), stroke=shade, width=1.5, opacity=0.9)
+    if garment.get("kerchief"):
+        _kerchief(s, garment["kerchief"])
+
+
 def _clothes(sheet, garment, items=()):
     """The garment, and the necklaces among the items at the right layer: under
     a standing collar, a hood on the shoulders and a cloak."""
@@ -914,9 +1233,15 @@ def _clothes(sheet, garment, items=()):
     base, n = f.neck_y, f.neck
     hang = _folds(s, [(n + 30, base + 22), (n + 42, base + 60), (n + 38, HEIGHT)], [(26, base + 40), (32, base + 80), (28, HEIGHT)],
                   [(f.shoulder - 14, base + 46), (f.shoulder - 22, base + 80), (f.shoulder - 20, HEIGHT)])
-    if style == "tunic":
+    if f.bust:  # the cloth falls from the shoulder to the bust and in beside the arm
+        hang = _folds(s, [(n + 36, base + 24), (n + 38, base + 48), (n + 32, base + 72)], [(44, base + 104), (38, base + 118), (33, HEIGHT + 4)],
+                      [(f.shoulder * 0.74, base + 50), (f.shoulder * 0.73, base + 88), (f.shoulder * 0.64, HEIGHT)])
+    if style in BASIC:
+        _basic_clothes(s, garment, items, hang)
+    elif style == "tunic":
         right, d = _body(s, 5, 22)
         _cloth(s, d, colour, "cloth", folds=hang)
+        _weave(s, garment)
         slit = f"M{CX - 5} {_f(base + 20)}L{CX} {_f(base + 56)}L{CX + 5} {_f(base + 20)}Z"
         s.path(slit, fill=s.shade, stroke=tint(colour, 0.25), width=1.2)
         for k in range(3):
@@ -1016,7 +1341,7 @@ def _clothes(sheet, garment, items=()):
         _cloth(s, d, "#83878c", "cloth", rough=False, folds=hang[:2])
         s.group("cloth")
         rings = []
-        for row in range(29):
+        for row in range(34):
             y = base - 24 + row * 5
             rings += [f"M{_f(2 + col * 7 + (row % 2) * 3.5)} {_f(y)}a3 3 0 1 0 5.6 0" for col in range(57)]
         s.path("".join(rings), stroke="#34373b", width=0.9, opacity=0.75)
@@ -1038,9 +1363,11 @@ def _clothes(sheet, garment, items=()):
         s.path(smooth(gorget[1:4]), stroke=second, width=3)
         s.path(f"M{CX} {_f(base + 42)}V{HEIGHT}", stroke="#4b5157", width=1.2)
         s.path(f"M{CX - 46} {_f(base + 62)}Q{CX - 30} {_f(base + 90)} {CX - 40} {HEIGHT}", stroke="#f1f5f8", width=7, opacity=0.5, blur=4)
-    if style == "gown":  # on the bare skin
+    if f.bust and style not in ("plate", "mail", "robe", "shirt", "apron", "cowl", *BASIC):
+        _bust(s, "cloth", colour)
+    if style in ("gown", "low_gown", "kirtle"):  # on the bare skin
         draw_necklaces(s, items, n + 6, base - 21)
-    elif style not in ("doublet", "cowl", "high_collar"):
+    elif style not in ("doublet", "cowl", "high_collar", "fur", "shawl"):
         draw_necklaces(s, items, f.collar_x, f.collar_y + 1)
     draw_brooches(s, items)
     if garment.get("cloak"):
@@ -1061,7 +1388,7 @@ def _clothes(sheet, garment, items=()):
 def _round_the_head(s):
     """A line from one edge of the hair to the other, lower in front."""
     f = s.face
-    thick = {"crop": 4, "bun": 7, "braid": 8, "two_braids": 8, "waves": 12, "curly": 11, "curls": 16}.get(s.looks["hairstyle"], 9)
+    thick = {"crop": 4, "bun": 7, "braid": 8, "two_braids": 8, "waves": 12, "curly": 11, "curls": 16, "shaved": 3, "wild": 12}.get(s.looks["hairstyle"], 9)
     wide = f.skull * 0.945 + thick * 0.9
     return [(CX + wide * k / 6, f.crown + 57 - 11 * (k / 6) ** 2) for k in range(-6, 7)]
 
@@ -1075,8 +1402,42 @@ def _headgear(sheet, item, colour):
         s.path(smooth(line), stroke=colour, width=8.5)
         s.path(smooth(line), stroke=mix(colour, "#fff0c0", 0.5), width=1.2, opacity=0.8, extra=' stroke-dasharray="3 4"')
         return
+    if item == "goggles":  # pushed up on the forehead
+        line = [(x, y + 2) for x, y in _round_the_head(s)]
+        for tone, width in ((tint(colour, 0.25), 9), (colour, 7)):
+            s.path(smooth(line), stroke=tone, width=width)
+        for side in (-1, 1):
+            x, y = CX + side * 20, f.crown + 58
+            s.spot(x + 2, y + 9, 17, 10, s.deep, 0.45, 4)
+            s.add(f'<circle cx="{x}" cy="{_f(y)}" r="16" fill="#a87f35" stroke="#4d3812" stroke-width="1.4"/><circle cx="{x}" cy="{_f(y)}" r="11.5" fill="#39484a" stroke="#5f4718" stroke-width="1.4"/>'
+                  f'<circle cx="{x - 4}" cy="{_f(y - 4)}" r="3" fill="#c9dcd8" opacity="0.8"/>')
+            s.path(f"M{x - 13} {_f(y - 4)}q3 -9 11 -10", stroke="#e6c981", width=1.6, opacity=0.8)
+        return
     top = _scalp(f, 13)
-    if item == "circlet":
+    if item == "helmet":  # an open helmet with a nose guard
+        w, y = f.skull, f.crown
+        steel, trim = "#8d949b", colour or "#96683a"
+        rim = [(CX - w - 9, f.eye_y - 14), (CX - w * 0.9, y + 66), (CX - w * 0.5, y + 53), (CX, y + 49), (CX + w * 0.5, y + 53), (CX + w * 0.9, y + 66), (CX + w + 9, f.eye_y - 14)]
+        _cloth(s, smooth([(CX - w - 13, f.eye_y - 14)] + top[1:-1] + [(CX + w + 13, f.eye_y - 14)]) + "L" + smooth(rim[::-1])[1:] + "Z", steel, "helmet", rough=False)
+        s.path(smooth([(CX - 40, y + 38), (CX - 36, y + 22), (CX - 24, y + 11)]), stroke="#eef2f5", width=8, opacity=0.5, blur=4)
+        s.path(smooth(rim), stroke=tint(trim, 0.3), width=13)
+        s.path(smooth(rim), stroke=trim, width=10.5)
+        s.path(smooth([(CX, y - 13), (CX, y + 20), (CX, y + 48)]), stroke=tint(trim, 0.3), width=12)
+        s.path(smooth([(CX, y - 13), (CX, y + 20), (CX, y + 48)]), stroke=trim, width=9.5)
+        guard = [(CX - 6, y + 46), (CX - 5, f.eye_y + 6), (CX - 8, f.nose_y - 19), (CX, f.nose_y - 13), (CX + 8, f.nose_y - 19), (CX + 5, f.eye_y + 6), (CX + 6, y + 46)]
+        _cloth(s, "M" + "L".join(f"{_f(a)} {_f(b)}" for a, b in guard) + "Z", trim, "guard", rough=False)
+        for a, b in (_along(rim, k / 8) for k in range(1, 8)):
+            s.add(f'<circle cx="{_f(a)}" cy="{_f(b)}" r="2.2" fill="{mix(trim, "#ffffff", 0.45)}" stroke="{tint(trim, 0.3)}" stroke-width="0.7"/>')
+    elif item == "pointed_cap":  # felt, its tip fallen to one side
+        w, y = f.skull, f.crown
+        body = [(CX - w - 7, y + 46), (CX - w - 6, y + 12), (CX - w * 0.55, y - 22), (CX - 4, y - 46), (CX + 40, y - 56), (CX + w + 6, y - 36), (CX + w + 34, y + 4), (CX + w + 12, y - 8), (CX + w * 0.86, y - 8),
+                (CX + w + 4, y + 18), (CX + w + 7, y + 46), (CX, y + 30)]
+        _cloth(s, smooth(body, True), colour, "cap", rough=True, folds=[[(CX + 6, y - 34), (CX + 34, y - 24), (CX + w * 0.8, y - 10)], [(CX - 40, y + 22), (CX - 42, y - 2), (CX - 22, y - 20)]])
+        band = [(CX - w - 7, y + 50), (CX - w * 0.6, y + 36), (CX, y + 31), (CX + w * 0.6, y + 36), (CX + w + 7, y + 50)]
+        s.path(smooth(band), stroke=tint(colour, 0.25), width=14)
+        s.path(smooth(band), stroke=mix(colour, "#e8dcc0", 0.45), width=11.5)
+        s.spot(CX, y + 54, w * 0.9, 6, s.deep, 0.4, 4)
+    elif item == "circlet":
         chosen = s.looks.get("circlet") or {"kind": "circlet", "metal": "gold", "stone": "sapphire"}
         draw_circlet(s, chosen["kind"], chosen["metal"], chosen["stone"], _round_the_head(s))
     elif item == "coif":  # a linen cap tied under the chin
@@ -1184,7 +1545,9 @@ def portrait(looks, title="", background=True):
     s = _Sheet(looks)
     colours = hair_colours(looks)
     style = looks["hairstyle"]
-    covered, hat = looks["headgear"] in ("scarf", "coif", "hood"), looks["headgear"] in ("hat", "straw", "cap")
+    covered, hat = looks["headgear"] in ("scarf", "coif", "hood"), looks["headgear"] in ("hat", "straw", "cap", "helmet", "pointed_cap")
+    if covered or hat:
+        style = PRESSED.get(style, style)
     s.defs.append(f'<radialGradient id="{s.id}back" cx="0.42" cy="0.36" r="0.8"><stop offset="0" stop-color="#d8ccb0"/>'
                   f'<stop offset="0.55" stop-color="#b3a281"/><stop offset="1" stop-color="#6d5d43"/></radialGradient>')
     if background:
@@ -1215,6 +1578,8 @@ def portrait(looks, title="", background=True):
     for side in (-1, 1):
         _brow(s, side, CX + side * (32.5 + 2.5 * s.face.s["eye_spacing"]), colours)
     _beard(s, looks["beard"], colours)
+    if looks.get("tusks"):
+        _tusks(s, looks["tusks"])
     _hair_front(s, "swept" if covered and style in LOOSE + ("bowl", "curls") else style, colours)
     if pointed and not covered:
         _ears(s)

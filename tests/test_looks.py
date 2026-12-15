@@ -6,7 +6,7 @@ from django.urls import reverse
 
 from engine import looks as engine
 from engine.jewellery import PENDANTS, words
-from engine.portrait import TYPES, Face, portrait, smooth
+from engine.portrait import BASIC, TYPES, Face, portrait, smooth
 from world.looks import appearance, looks_of, portrait_svg
 from world.models import Person, Presence
 from world.portrait_image import lines_of, picture_of
@@ -28,8 +28,8 @@ def test_same_person_same_looks():
     assert someone(4) != someone(4, seed=8)
 
 
-def test_other_races_have_no_looks_yet():
-    assert someone(race="dwarf") is None
+def test_a_race_without_a_row_has_no_looks():
+    assert someone(race="lizardfolk") is None
 
 
 def test_height_and_weight_stay_within_the_srd_table():
@@ -100,7 +100,7 @@ def test_clothes_follow_armour_profession_and_wealth():
     assert plate.count("plate") > 35
     assert all(someone(i, category="religious")["clothes"]["style"] == "robe" for i in range(20))
     assert all(someone(i, wealth=9000)["clothes"]["style"] == "doublet" for i in range(20))
-    assert all(someone(i, wealth=9000, sex="female")["clothes"]["style"] == "gown" for i in range(20))
+    assert all(someone(i, wealth=9000, sex="female")["clothes"]["style"] in ("gown", "low_gown") for i in range(20))
 
 
 def test_marks_follow_the_life_led():
@@ -114,10 +114,13 @@ def test_marks_follow_the_life_led():
 
 @pytest.mark.parametrize("field, values", [
     ("hairstyle", ["bald", "crown", "crop", "tousled", "swept", "tail", "shoulder", "bob", "long", "waves", "half_up", "braid", "bun", "curly", "curls",
-                   "parted", "topknot", "bowl", "fringe", "two_braids", "temple_braids", "loose_back"]),
-    ("beard", ["", "stubble", "short", "full", "long", "goatee", "moustache"]),
-    ("headgear", ["", "coif", "scarf", "hat", "straw", "cap", "hood", "headband"]),
-    ("style", ["tunic", "shirt", "doublet", "gown", "robe", "mail", "plate", "apron", "cowl", "wrap", "high_collar"]),
+                   "parted", "topknot", "bowl", "fringe", "two_braids", "temple_braids", "loose_back", "crown_braid", "wild", "shaved", "locks"]),
+    ("beard", ["", "stubble", "short", "full", "long", "goatee", "moustache", "pointed", "braided", "braids", "forked", "sideburns"]),
+    ("headgear", ["", "coif", "scarf", "hat", "straw", "cap", "hood", "headband", "helmet", "goggles", "pointed_cap"]),
+    ("style", ["tunic", "shirt", "doublet", "gown", "robe", "mail", "plate", "apron", "cowl", "wrap", "high_collar", *BASIC]),
+    ("tusks", [0.3, 1]),
+    ("frame", [(14, 10, -10), (-24, -5, -5)]),
+    ("bust", [0, 0.4, 1]),
     ("point", [0, 0.5, 1]),
     ("circlet", [{"kind": kind, "metal": "gold", "stone": "ruby"} for kind in ("circlet", "twisted", "diadem", "leaves")]),
     ("marks", [["freckles"], ["dirt"], ["soot"], ["scar_cheek"], ["scar_brow"], ["scar_lip"]]),
@@ -150,8 +153,10 @@ def test_types_of_the_parts_are_inherited_unchanged():
 
 def test_every_type_is_found_drawn_and_blended():
     found = [someone(i)["types"] for i in range(300)]
+    foreign = {"head": {"angular", "broad", "small", "heavy-jawed"}, "nose": {"bulbous", "upturned"}, "eyes": {"slanted", "deep-set", "big"},
+               "mouth": {"heavy"}, "pointed": {"broad", "short"}}  # not among humans
     for part, types in TYPES.items():
-        assert {one[part][0] for one in found} == set(types) - {"angular", "slanted"}  # those two are elven
+        assert {one[part][0] for one in found} == set(types) - foreign.get(part, set())
         for kind in types:
             for share in (1, 0.75):
                 changed = {**someone(9), "types": {**someone(9)["types"], part: (kind, next(iter(types)), share)}, "point": 1 if part == "pointed" else 0}
@@ -189,6 +194,10 @@ def test_clothes_cover_the_shoulders():
                     while x < face.shoulder * 0.97:
                         assert height_at(cloth, x) < height_at(neck, x), (sex, fullness, muscle, x)
                         x += 2
+                    for frame in ((12, 10, -10), (-24, -5, -5), (14, 9, -8)):
+                        other = Face({**one, "fullness": fullness, "muscle": muscle, "frame": frame})
+                        neck, cloth = curve(other.neck_side), curve(other.over_shoulder())
+                        assert all(height_at(cloth, x) < height_at(neck, x) for x in range(int(other.collar_x) + 1, int(other.shoulder * 0.97), 3)), (frame, fullness, muscle)
 
 
 NECKLACES = ("holy", "chain", "layers", "cord", "beads", "pearls", "choker", "torc", "office")
@@ -251,6 +260,60 @@ def test_elven_looks_only_with_elven_blood():
         ET.fromstring(portrait(one))
 
 
+KIN = {"dwarf": ((40, 125, 188, 250), 60), "gnome": ((40, 100, 150, 200), 60), "halfling": ((20, 50, 75, 100), 30), "half-orc": ((14, 30, 45, 60), 25)}
+
+
+def test_the_other_races_stay_within_the_srd_table():
+    for race, sex, low, high, light, heavy in (
+            ("dwarf", "male", 47, 53, 134, 226), ("dwarf", "female", 45, 51, 104, 196), ("gnome", "male", 38, 44, 42, 48), ("gnome", "female", 36, 42, 37, 43),
+            ("halfling", "male", 34, 40, 32, 38), ("halfling", "female", 32, 38, 27, 33), ("half-orc", "male", 60, 82, 154, 438), ("half-orc", "female", 55, 77, 114, 398)):
+        ages, age = KIN[race]
+        found = [someone(i, race=race, sex=sex, ages=ages, age=age) for i in range(250)]
+        assert all(low <= one["inches"] <= high and light <= one["pounds"] <= heavy for one in found)
+        assert abs(sum(one["inches"] for one in found) / 250 - (low + high) / 2) < 1
+        assert len({engine.build_word(one) for one in found}) > 4
+
+
+def test_what_each_race_has_of_its_own():
+    def group(race, sex):
+        ages, age = KIN[race]
+        return [someone(i, race=race, sex=sex, ages=ages, age=age) for i in range(150)]
+    assert all(one["beard"] for one in group("dwarf", "male")) and not any(one["beard"] for one in group("dwarf", "female"))
+    assert all(one["point"] == 0 for one in group("dwarf", "male"))
+    assert sum(one["hairstyle"] == "wild" for one in group("gnome", "male")) > 20
+    assert {one["beard"] for one in group("halfling", "male")} == {"", "sideburns"}
+    orcs = group("half-orc", "male") + group("half-orc", "female")
+    assert all(one["tusks"] >= 0.25 and one["types"]["pointed"][0] == "short" and "gre" in one["skin_word"] for one in orcs)
+    assert not any(someone(i)["tusks"] or someone(i)["frame"] for i in range(50))
+    for race in KIN:
+        for one in group(race, "female")[:12] + group(race, "male")[:12]:
+            text = engine.describe(one, "Ada", False)
+            assert "None" not in text
+            ET.fromstring(portrait(one))
+
+
+def test_everyday_clothes_vary():
+    for sex in ("male", "female"):
+        assert len({someone(i, sex=sex, wealth=100)["clothes"]["style"] for i in range(200)}) >= 7
+    found = [someone(i, wealth=30)["clothes"] for i in range(200)]
+    assert any(one.get("patch") for one in found) and any(one.get("pattern") for one in found) and any(one.get("kerchief") for one in found)
+
+
+def test_low_necklines_and_figures_only_from_18():
+    """Humans count as adults at 15, half-orcs at 14."""
+    for race, ages in (("human", PLAIN["ages"]), ("half-orc", (14, 30, 45, 60))):
+        for wealth in (100, 900, 9000):
+            for age in (14, 15, 17):
+                for one in (someone(i, race=race, ages=ages, sex="female", age=age, wealth=wealth) for i in range(80)):
+                    assert one["bust"] == 0 and not one["clothes"].get("low")
+            grown = [someone(i, race=race, ages=ages, sex="female", age=24, wealth=wealth) for i in range(80)]
+            assert all(one["bust"] > 0 for one in grown) and any(one["clothes"].get("low") for one in grown)
+    assert not any(someone(i)["bust"] for i in range(50))
+    # The drawing keeps to it too.
+    one = {**someone(9, sex="female"), "bust": 0}
+    assert portrait({**one, "clothes": {**one["clothes"], "style": "low_gown", "low": True}}) == portrait({**one, "clothes": {**one["clothes"], "style": "low_gown", "low": False}})
+
+
 def test_a_half_elf_takes_after_the_human_and_the_elf():
     parents, races = {3: (1, 2)}, {1: "human", 2: "elf", 3: "half-elf"}
     for seed in range(40):
@@ -279,7 +342,7 @@ def test_every_drawn_look_has_words():
 
 
 def test_the_picture_for_the_pdf_is_cut_out():
-    for style in ("doublet", "mail", "plate"):  # dashes, arcs, gradients
+    for style in ("doublet", "mail", "plate", "fur", "kirtle"):  # dashes, arcs, gradients
         one = someone(9)
         picture = picture_of(portrait({**one, "accessories": [jewel("necklace", "chain"), jewel("brooch", "disc")], "clothes": {**one["clothes"], "style": style}}, background=False), height=240)
         alpha = picture.getchannel("A")
@@ -350,10 +413,14 @@ def test_only_the_owner_gets_a_portrait(member_client, town):
     assert member_client.get(reverse("world:person_portrait_svg", args=args)).status_code == 404
 
 
-def test_other_races_children_and_the_dead_keep_the_placeholder(owner_client, town):
+def test_every_race_of_the_rules_has_looks(town):
     from rules.models import Race
+    assert set(Race.objects.values_list("slug", flat=True)) <= set(engine.RACES)
+
+
+def test_other_races_children_and_the_dead_keep_the_placeholder(owner_client, town, monkeypatch):
     person = human(town)
-    Person.objects.filter(pk=person.pk).update(race=Race.objects.get(slug="dwarf"))
+    monkeypatch.setattr(engine, "RACES", {"elf": engine.RACES["elf"]})
     html = owner_client.get(reverse("world:person_detail", args=[town.pk, person.number])).content.decode()
     assert "Create portrait" not in html and "later version" in html
     owner_client.post(reverse("world:person_portrait", args=[town.pk, person.number]), {"on": "1"})

@@ -1583,7 +1583,8 @@ page of every adult inhabitant: the text, and "All traits" below it.
   contradict (a spouse, a child, a shop).
 
 ## Looks and portraits
-Decided with the user (2026-12-15); humans first, then elves and half-elves.
+Decided with the user (2026-12-15); all seven races
+of the Player's Handbook.
 `engine/looks.py` (what someone looks like), `engine/portrait.py` (the
 drawing), `engine/jewellery.py` (what jewellery they wear, its drawing and
 words), `engine/drawing.py` (colours and curves for both), `world/looks.py` (gathers the facts). Only living adult inhabitants
@@ -1631,9 +1632,27 @@ of a race in `looks.RACES` have looks; the others keep the placeholder.
   both parents carry it. The race comes from the sheet, so a person whose race
   is changed by hand keeps the family's features under the new race's ears and
   height.
+- Dwarves, gnomes, halflings and half-orcs (project decisions; `looks.KIN`,
+  `RARE_EYES`, `RARE_HAIR`, `_kin_style`): skin runs over the whole range in all
+  of them. Each has usual hair and eye colours and one or two rare ones (a rare
+  eye colour needs one value, rare hair both), head, nose, eye and ear types of
+  its own, and a `frame` (shoulders, neck, how low the neck sits).
+  Dwarves: broad faces, short thick necks, every man bearded (full, long,
+  braided, two braids, forked with rings), women without beards (off by default;
+  a switch may come). Gnomes: small faces, big eyes and noses, large pointed
+  ears, fair hair standing up, pointed beards, vests, pointed caps, goggles for
+  those in fine crafts. Halflings: small round faces, curls, small pointed ears,
+  sideburns only, vests. Half-orcs: one value of each trait from a human and one
+  from an orc if the parents are unknown; heavy jaw and brow, tusks, small
+  pointed ears, skin mixed with grey or grey-green by an inherited trait
+  (`cast`) that a human parent halves; shaved sides, locks, fur.
+  The weight of the small races hardly differs in the SRD, so how slim or stout
+  they look is drawn separately.
 - Height and weight: SRD, "Random Height and Weight". The height trait decides
-  how high the 2d10 falls (elves 2d6, half-elves 2d8), so tall parents have
-  tall children; 2d4 (elves 1d6) are thrown for the weight. Build (gaunt to very fat) follows from weight for height,
+  how high the 2d10 falls (elves 2d6, half-elves 2d8,
+  half-orcs 2d12, the others 2d4), so tall parents have
+  tall children; 2d4 (elves 1d6, dwarves and half-orcs 2d6,
+  gnomes and halflings x 1) are thrown for the weight. Build (gaunt to very fat) follows from weight for height,
   strength, wealth and bodily work.
 - Age: 0 at adulthood, 0.3 at middle age, 0.65 when old, 1 when venerable.
   It brings lines, grey hair from an inherited onset, and balding in men. Hair
@@ -1643,6 +1662,17 @@ of a race in `looks.RACES` have looks; the others keep the placeholder.
   work, an apron for crafts and kitchens (leather for smiths and the like), a
   hood on the shoulders for some outdoor workers, doublet or gown for the rich and for those who own fine outfits, tunic,
   gown or shirt with jerkin for the rest. Colours and trim go with wealth.
+- Everyday clothes (`looks._everyday`, the user's wish): tunic, jerkin and
+  plain gown are only the first choice; a generator of its own then picks the
+  cut (smock, bordered tunic, laced shirt, vest, for women also kirtle and
+  shawl; a gown with a wide neckline for the rich), undyed linen, stripes or
+  checks (30%), patches for the poor and kerchiefs.
+- Women's figure (the user's wish): `bust`, from build, shades the cloth, and
+  about half of the kirtles, laced shirts and wide gowns have a low neckline
+  (fewer with age and for religious and healing work, more for performers).
+  Both only from 18 years on, although humans count as adults at 15 and
+  half-orcs at 14 here: `looks` gives younger ones neither, the drawing
+  ignores a low neckline without `bust`, and a test holds both.
 - Jewellery (`jewellery.choose`): one necklace at most, earrings, a brooch, each
   with a chance that grows with wealth. A holy symbol if one is owned, a chain
   of office for office holders; else chain (1 or 2) with one of 8 pendants
@@ -1663,11 +1693,11 @@ of a race in `looks.RACES` have looks; the others keep the placeholder.
   `Face.over_shoulder`, the line of neck and shoulder a little higher, so no
   skin shows beside a collar. Necklaces are laid with the garment: they pass
   behind the neck, under a standing collar, a hood and a cloak. The picture is cut to 4:5, the placeholder's
-  shape. 22 hairstyles, 11 kinds of clothes, 8 of headgear. Pointed ears lie
+  shape. 26 hairstyles, 19 kinds of clothes, 11 of headgear, 11 of beards. Pointed ears lie
   over the hair; hoods, headscarves and linen caps cover them. Style: inked
   outlines with shading and single strands of hair, not a cartoon (the user's
   wish; may still change after feedback).
-- Not yet: dwarves, gnomes, halflings and half-orcs, palettes in the rules editor, editing looks by hand.
+- Not yet: palettes in the rules editor, editing looks by hand.
 
 ## Bookmarks and notes
 `world/marks.py`, `world/mark_views.py`, models `Bookmark` and `Note`. The
@@ -2798,9 +2828,11 @@ Still to come: perhaps a canvas drawing for the largest cities. Office
 holders' homes are not marked on the map (the user's decision, 2026-12-15).
 
 ## Planned
-- Looks and portraits of the other races, and the palettes per race in the
-  rules editor (see "Looks and portraits"; humans, elves and half-elves are
-  built).
+- The palettes per race in the rules editor (see "Looks and portraits"), with
+  a switch for bearded dwarven women.
+- Armour and equipment in portraits by class: more kinds of armour, and weapons,
+  shields, holy symbols, spell books, instruments and the like that fit the
+  class and what the person owns (the user's wish, 2026-12-15).
 - A banner (heraldry) for each settlement, generated from its location and
   resources (the user's wish, 2026-12-15).
 - Upload an image of one's own as a person's portrait.

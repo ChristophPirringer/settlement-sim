@@ -9,6 +9,23 @@ existing settlements show as outdated until they are generated again.
 
 Versions up to 0.8.0 were put together afterwards from the commit history.
 
+## 0.17.0 (2026-12-15)
+
+### Added
+- Dwarves, gnomes, halflings and half-orcs have looks and portraits too, so now
+  every race has them. Dwarven men wear braided, forked or long beards, gnomes
+  have large ears, wild hair and sometimes goggles, halflings curls and
+  sideburns, half-orcs tusks and grey or greenish skin.
+- Many more everyday clothes: smocks, tunics with a border, laced shirts, vests,
+  kirtles, shawls and fur collars, some striped, checked or patched, some with
+  a kerchief.
+- Women of 18 and over have a womanlier figure in portraits, and some wear
+  gowns, kirtles or shirts with a lower neckline.
+
+### Changed
+- Many people wear different clothes in their portrait and description than
+  before. Their faces are the same.
+
 ## 0.16.0 (2026-12-15)
 
 ### Added
