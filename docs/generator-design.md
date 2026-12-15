@@ -2351,7 +2351,24 @@ homes; label placement that avoids overlaps; perhaps a canvas drawing for
 the largest cities.
 
 ## Planned
-- Race affinity rules (a deity or class depends on the settlement's races).
-- Building types with requirements (a basilica needs a large settlement).
-- Worship sites in two tiers: shrines and temples, depending on settlement
-  size and religiosity.
+- A minimum settlement size for business types (a basilica only in a
+  large settlement). Tag requirements exist already; size works only
+  through the support value, so a village of 300 still gets a bank in about
+  2 seeds out of 100. (Race affinity and the tiers of worship sites, once
+  listed here, are done: see "Race affinity" and the holy sites.)
+- Hooks and rumours: a few plot hooks per town drawn from what is already
+  there (hostile relationships, vacant seats, a temple without guards, a
+  scarce resource), so a generated town turns into adventures.
+- Notes on characters: the owner writes notes on a person that stay with
+  the settlement.
+- Bookmarks: an owner marks people, businesses, buildings and other places
+  and finds them again in one list.
+- Physical traits and portraits: height, weight, looks and distinguishing
+  marks, drawn from the seed, and a portrait.
+- Plague and cult simulator: the DM picks a person as the origin, adjusts
+  a few spread variables (closeness: household, family, workplace,
+  district, relationships; resistance from ability scores, e.g.
+  Constitution against a disease, Wisdom against a cult; a spread rate
+  per day or week) and sees how far it has spread after a chosen time:
+  who is reached, step by step, on the people list and the map. Seeded,
+  so the same settings give the same outbreak.

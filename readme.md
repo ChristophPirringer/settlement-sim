@@ -12,6 +12,9 @@ from a seed: the same inputs always give the same town.
   with rules warnings, export as the official PDF sheet or CSV.
 - **Economy**: businesses and holy sites with owners and staff, the goods they
   sell and their prices, local resources and needs, and guilds.
+- **Town map**: districts, streets, walls, water, blocks and buildings,
+  gardens, open places and landmarks, seats of power; click anything for a
+  description; download as PNG or PDF with its legend.
 - **Government**: settlement roles and offices from village to metropolis,
   the garrison and guards.
 - **Terrain and character**: climate, terrain, water and conditions (port,
@@ -21,7 +24,9 @@ from a seed: the same inputs always give the same town.
   feats, spells, deities, businesses, roles, resources, guilds, familiars)
   and reset it to the SRD.
 
-Settlements of up to 10,000 inhabitants can be generated. Notable people
+Settlements of up to 120,000 inhabitants can be generated; above 10,000 they
+are built in the background, and the page shows the progress when opened
+again (closing the browser does not stop it). Notable people
 (owners, office holders, the highest levels of each class) are stored in
 full. Everyone else gets their character sheet worked out the first time
 it is opened.
@@ -63,16 +68,15 @@ process: `python -m pytest -n 0 tests/test_roles.py`.
 | `engine/` | The rules and generation maths in plain Python, seeded randomness only |
 | `rules/` | Rules data (`rules/data/srd/*.json`), reference pages, the rules editor |
 | `world/` | Settlements, people, businesses, roles; generation and character sheets |
-| `accounts/`, `core/`, `config/` | Accounts and settings, the landing page, Django configuration |
+| `accounts/`, `core/`, `config/` | Accounts, the landing page, Django configuration |
 | `templates/`, `static/` | Shared page layout, styles and scripts |
 | `docs/` | How generation works and why (`generator-design.md`), a Django primer, the security checklist |
 
 ## Credits and licence
 The program is free software under the GNU General Public License,
-version 3 (`LICENSE`). The town map generator (planned) builds on the
-Medieval Fantasy City Generator by Oleg Dolya (watabou,
-github.com/watabou/TownGeneratorOS, GPL-3.0); it will be credited in the
-page footer once it is in the project.
+version 3 (`LICENSE`). The town map builds on the Medieval Fantasy City
+Generator by Oleg Dolya (watabou, github.com/watabou/TownGeneratorOS,
+GPL-3.0), credited in the page footer.
 
 Rules data comes from the System Reference Document 3.5 under the Open Game
 License (linked in the footer of every page). Business-density
