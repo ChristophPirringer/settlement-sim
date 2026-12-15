@@ -344,18 +344,34 @@ def _hair_back(sheet, style, colours):
         guides = [[(CX + at * x * 0.8, face.crown + 60), (CX + at * (face.neck + 9), face.chin - 10), (CX + at * (face.neck + 5), 385)]
                   for at in (-1, -0.4, 0.4, 1)]
         _strands(sheet, guides, 90, colours, width=1.3, light=0.12)
+        # Gathered behind the ear and down into the braid.
+        for side in {"two_braids": (-1, 1), "braid": (1,)}.get(style, ()):
+            at, low = _braid_at(face, style), face.chin + 8
+            gathered = [[(x * 0.60, face.eye_y - 6), (face.jaw_x * 0.80, face.nose_y), (at - 12, face.chin - 22), (at - 7, low)],
+                        [(x * 0.84, face.eye_y - 14), (x * 0.92, face.nose_y - 4), (at - 1, face.chin - 22), (at, low)],
+                        [(x * 0.98, face.eye_y - 14), (x + 5, face.eye_y + 26), (at + 13, face.chin - 24), (at + 7, low)]]
+            _strands(sheet, [[(CX + side * a, b) for a, b in guide] for guide in gathered], 80, colours, width=1.2, loose=1.0, light=0.62 if side < 0 else 0.38)
+
+
+def _braid_at(face, style):
+    """How far from the middle a braid hangs over the shoulder."""
+    return face.neck + (24 if style == "two_braids" else 22)
 
 
 def _braid(sheet, colours, x, top, bottom, size=13):
-    """A plait hanging down at x."""
+    """A plait hanging down at x: strands laid from either side to the middle
+    in turn, over a dark ground."""
     y, side = top, 1
+    start, end = top + size * 0.9, bottom + size * 0.6
+    sheet.path(f"M{_f(x)} {_f(start - size * 0.4)}L{_f(x + size * 0.5)} {_f(start)}L{_f(x + size * 0.35)} {_f(end)}L{_f(x - size * 0.35)} {_f(end)}L{_f(x - size * 0.5)} {_f(start)}Z", fill=colours["dark"])
     while y < bottom:
-        w = size * (1 - 0.35 * (y - top) / max(1, bottom - top))
-        guides = [[(x - side * w, y - 2), (x - side * w * 0.1, y + w * 0.1), (x + side * w * 0.85, y + w * 1.05)],
-                  [(x - side * w * 1.05, y + w * 0.7), (x - side * w * 0.4, y + w * 1.2), (x + side * w * 0.3, y + w * 1.7)]]
-        _strands(sheet, guides, 16, colours, width=1.1, loose=0.3, light=0.65 if side < 0 else 0.4)
-        sheet.path(smooth(guides[0]), stroke=colours["ink"], width=0.8, opacity=0.6)
-        y, side = y + w * 0.82, -side
+        w = size * (1 - 0.30 * (y - top) / max(1, bottom - top))
+        inner = [(x + side * w * 0.50, y - w * 0.40), (x + side * w * 0.34, y + w * 0.20), (x - side * w * 0.16, y + w * 0.72)]
+        outer = [(x + side * w * 0.80, y - w * 0.20), (x + side * w * 1.02, y + w * 0.50), (x - side * w * 0.10, y + w * 1.30)]
+        _strands(sheet, [inner, outer], 14, colours, width=1.1, loose=0.2, light=0.75 if side < 0 else 0.45)
+        sheet.path(smooth(outer), stroke=colours["ink"], width=1, opacity=0.75)
+        y, side = y + w * 0.52, -side
+    y += size * 0.3
     _strands(sheet, [[(x - 4, y), (x - 6, y + 18)], [(x + 4, y), (x + 5, y + 20)]], 16, colours, ends=0.3)
     sheet.path(f"M{_f(x - 5)} {_f(y)}L{_f(x + 5)} {_f(y + 1)}", stroke="#5a3a26", width=4)
 
@@ -1589,9 +1605,9 @@ def portrait(looks, title="", background=True):
             _braid(s, colours, CX + side * (s.face.edge(s.face.eye_y) + 1), s.face.eye_y - 34, s.face.neck_y + 40, size=6)
     if style == "two_braids" and looks["headgear"] not in ("scarf", "hood"):
         for side in (-1, 1):
-            _braid(s, colours, CX + side * (s.face.neck + 24), s.face.chin - 10, 425, size=11)
+            _braid(s, colours, CX + side * _braid_at(s.face, style), s.face.chin + 4, 425, size=12)
     if style == "braid" and looks["headgear"] not in ("scarf", "hood"):
-        _braid(s, colours, CX + s.face.neck + 22, s.face.chin - 6, 440)
+        _braid(s, colours, CX + _braid_at(s.face, style), s.face.chin + 4, 440)
     if looks["headgear"]:
         _headgear(s, looks["headgear"], looks["headgear_colour"])
     blurs = "".join(f'<filter id="{s.id}b{size}" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="{size * 0.8:.1f}"/></filter>'

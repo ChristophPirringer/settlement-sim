@@ -2830,6 +2830,10 @@ holders' homes are not marked on the map (the user's decision, 2026-12-15).
 ## Planned
 - The palettes per race in the rules editor (see "Looks and portraits"), with
   a switch for bearded dwarven women.
+- More hairstyles and headdresses in portraits (the user's wish, 2026-12-15).
+  Men's styles first: about a third are drawn combed back, and cropped hair
+  looks like it too; ideas are a real crop, a short fringe, a buzz cut, a
+  centre parting and inherited hairlines.
 - Armour and equipment in portraits by class: more kinds of armour, and weapons,
   shields, holy symbols, spell books, instruments and the like that fit the
   class and what the person owns (the user's wish, 2026-12-15).

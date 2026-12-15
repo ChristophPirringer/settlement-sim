@@ -9,6 +9,12 @@ existing settlements show as outdated until they are generated again.
 
 Versions up to 0.8.0 were put together afterwards from the commit history.
 
+## 0.17.1 (2026-12-15)
+
+### Fixed
+- Braids in portraits grow out of the hair instead of hanging beside the neck,
+  and look plaited.
+
 ## 0.17.0 (2026-12-15)
 
 ### Added
