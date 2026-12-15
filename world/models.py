@@ -356,6 +356,9 @@ class Person(models.Model):
     # Changed by hand on the character sheet (world/sheet.py). Generating the
     # settlement's people again asks first, because it replaces them.
     edited = models.BooleanField(default=False)
+    # The owner had the portrait drawn (world/looks.py); the picture itself
+    # follows from the seed and is not stored.
+    has_portrait = models.BooleanField(default=False)
 
     def save(self, *args, **kwargs):
         # What follows from class, level and scores is not stored: class

@@ -1,0 +1,263 @@
+"""Looks and portraits (engine/looks.py, engine/portrait.py, world/looks.py)."""
+import xml.etree.ElementTree as ET
+
+import pytest
+from django.urls import reverse
+
+from engine import looks as engine
+from engine.portrait import TYPES, Face, portrait, smooth
+from world.looks import appearance, looks_of, portrait_svg
+from world.models import Person, Presence
+
+pytestmark = pytest.mark.django_db
+
+PLAIN = {"race": "human", "sex": "male", "age": 25, "ages": (15, 35, 53, 70), "str": 11, "class": "commoner", "level": 1, "category": "craft",
+         "profession": "cooper", "wealth": 150, "items": frozenset(), "office": False}
+
+
+def someone(index=1, parents=None, seed=7, **changes):
+    return engine.looks(seed, index, {**PLAIN, **changes}, parents or {})
+
+
+def test_same_person_same_looks():
+    assert someone(4) == someone(4)
+    assert portrait(someone(4)) == portrait(someone(4))
+    assert someone(4) != someone(5)
+    assert someone(4) != someone(4, seed=8)
+
+
+def test_other_races_have_no_looks_yet():
+    assert someone(race="dwarf") is None
+
+
+def test_height_and_weight_stay_within_the_srd_table():
+    for sex, low, high, light, heavy in (("male", 60, 78, 124, 280), ("female", 55, 73, 89, 245)):
+        found = [someone(i, sex=sex) for i in range(400)]
+        assert all(low <= one["inches"] <= high and light <= one["pounds"] <= heavy for one in found)
+        mean = sum(one["inches"] for one in found) / len(found)
+        assert abs(mean - (low + high) / 2) < 1
+
+
+def test_height_table_covers_every_throw():
+    assert [engine._two_d10(share) for share in (0, 0.5, 0.999999)] == [2, 11, 20]
+    assert engine.feet(67) == "5'7\""
+
+
+def tones(seed):
+    """Tones of a mother (1), father (2) and their children (3 to 8)."""
+    parents = {i: (1, 2) for i in range(3, 9)}
+    known = {}
+    return [engine.shown(seed, i, engine.genes_of(seed, i, parents, known)) for i in range(1, 9)]
+
+
+def test_children_take_after_their_parents_without_being_copies():
+    between = strangers = 0
+    for seed in range(60):
+        mother, father, *children = tones(seed)
+        for child in children:
+            middle = (mother["tone"] + father["tone"]) / 2
+            between += abs(child["tone"] - middle)
+            strangers += abs(tones(seed + 1000)[0]["tone"] - middle)
+            assert min(mother["tone"], father["tone"]) - 0.2 < child["tone"] < max(mother["tone"], father["tone"]) + 0.2
+        assert len({round(child["nose_width"], 4) for child in children}) == len(children)
+    assert between < strangers / 2
+
+
+def test_a_child_has_one_value_from_each_parent():
+    genes = {i: engine.genes_of(3, i, {3: (1, 2)}) for i in (1, 2, 3)}
+    for trait in engine.TRAITS:
+        if trait in ("tone", "red"):
+            continue
+        for side, parent in enumerate((1, 2)):
+            assert min(abs(genes[3][trait][side] - value) for value in genes[parent][trait]) < 0.25
+
+
+def test_red_hair_takes_both_parents():
+    red = [one for one in (someone(i) for i in range(3000)) if "red" in one["hair_word"] or one["hair_word"] == "auburn"]
+    assert 0 < len(red) < 150
+
+
+def test_wide_range_of_skin_tones():
+    assert {someone(i)["skin_word"] for i in range(600)} == set(engine.SKIN_WORDS)
+
+
+def test_age_greys_and_balds():
+    young = [someone(i, age=20) for i in range(150)]
+    old = [someone(i, age=72) for i in range(150)]
+    assert all(one["grey"] == 0 for one in young)
+    assert all(one["grey"] > 0.6 for one in old)
+    assert sum(one["hairstyle"] in ("bald", "crown") for one in old) > 3 * sum(one["hairstyle"] in ("bald", "crown") for one in young)
+    assert all(one["bald"] == 0 and not one["beard"] for one in (someone(i, sex="female", age=72) for i in range(50)))
+    assert [one["inches"] for one in young] == [one["inches"] for one in old]
+    assert all(engine.age_share(a, PLAIN["ages"]) <= engine.age_share(a + 1, PLAIN["ages"]) for a in range(15, 100))
+
+
+def test_clothes_follow_armour_profession_and_wealth():
+    plate = [someone(i, items={"full-plate"}, **{"class": "fighter"})["clothes"]["style"] for i in range(60)]
+    assert plate.count("plate") > 35
+    assert all(someone(i, category="religious")["clothes"]["style"] == "robe" for i in range(20))
+    assert all(someone(i, wealth=9000)["clothes"]["style"] == "doublet" for i in range(20))
+    assert all(someone(i, wealth=9000, sex="female")["clothes"]["style"] == "gown" for i in range(20))
+
+
+def test_marks_follow_the_life_led():
+    def share(words, **changes):
+        return sum(any(word in mark for mark in someone(i, **changes)["marks"] for word in words) for i in range(300)) / 300
+    assert share(["scar"], level=8, **{"class": "fighter"}) > 0.5 > 0.1 > share(["scar"])
+    assert share(["dirt"], category="farming", wealth=40) > 0.4
+    assert share(["dirt"], wealth=5000) == 0
+    assert share(["soot"], profession="blacksmith") > 0.5
+
+
+@pytest.mark.parametrize("field, values", [
+    ("hairstyle", ["bald", "crown", "crop", "tousled", "swept", "tail", "shoulder", "bob", "long", "waves", "half_up", "braid", "bun", "curly", "curls",
+                   "parted", "topknot", "bowl", "fringe", "two_braids"]),
+    ("beard", ["", "stubble", "short", "full", "long", "goatee", "moustache"]),
+    ("headgear", ["", "circlet", "coif", "scarf", "hat", "straw", "cap", "hood"]),
+    ("style", ["tunic", "shirt", "doublet", "gown", "robe", "mail", "plate", "apron", "cowl"]),
+    ("accessories", [["chain"], ["pearls"], ["holy"], ["earrings"]]),
+    ("marks", [["freckles"], ["dirt"], ["soot"], ["scar_cheek"], ["scar_brow"], ["scar_lip"]]),
+])
+def test_every_part_draws_on_thin_and_wide_faces(field, values):
+    for value in values:
+        for fullness, age in ((-1, 0), (1, 1)):
+            found = {**someone(9), "fullness": fullness, "age": age, "headgear_colour": "#6b5a3c"}
+            if field == "style":
+                found["clothes"] = {**found["clothes"], "style": value, "cloak": "#27406b"}
+            else:
+                found[field] = value
+            picture = portrait(found)
+            ET.fromstring(picture)
+            assert "nan" not in picture
+
+
+def test_types_of_the_parts_are_inherited_unchanged():
+    parents = {i: (1, 2) for i in range(3, 30)}
+    for seed in range(20):
+        types, genes = {}, {}
+        for i in range(1, 30):
+            engine.types_of(seed, i, parents, genes, types)
+        for child in range(3, 30):
+            for part in TYPES:
+                assert types[child][part][0] in types[1][part] and types[child][part][1] in types[2][part]
+
+
+def test_every_type_is_found_drawn_and_blended():
+    found = [someone(i)["types"] for i in range(300)]
+    for part, types in TYPES.items():
+        assert {one[part][0] for one in found} == set(types)
+        for kind in types:
+            for share in (1, 0.75):
+                changed = {**someone(9), "types": {**someone(9)["types"], part: (kind, next(iter(types)), share)}}
+                ET.fromstring(portrait(changed))
+
+
+def curve(points):
+    """Points along the curve the drawing makes of them."""
+    numbers = [float(n) for n in smooth(points).replace("M", " ").replace("C", " ").split()]
+    at = list(zip(numbers[::2], numbers[1::2]))
+    out = []
+    for k in range(0, len(at) - 1, 3):
+        a, b, c, d = at[k:k + 4]
+        for t in (j / 12 for j in range(13)):
+            out.append(tuple((1 - t) ** 3 * p + 3 * (1 - t) ** 2 * t * q + 3 * (1 - t) * t * t * r + t ** 3 * s for p, q, r, s in zip(a, b, c, d)))
+    return out
+
+
+def height_at(line, x):
+    for (x1, y1), (x2, y2) in zip(line, line[1:]):
+        if x1 <= x <= x2 and x2 > x1:
+            return y1 + (y2 - y1) * (x - x1) / (x2 - x1)
+
+
+def test_clothes_cover_the_shoulders():
+    """Reported by the user: skin showed between the neck and the collar."""
+    for sex in ("male", "female"):
+        for fullness in (-1, -0.5, 0, 0.5, 1):
+            for muscle in (-1, 0, 1):
+                for length in (-1, 1):
+                    one = someone(9, sex=sex)
+                    face = Face({**one, "fullness": fullness, "muscle": muscle, "shape": {**one["shape"], "face_length": length}})
+                    neck, cloth = curve(face.neck_side), curve(face.over_shoulder())
+                    x = face.collar_x + 0.5
+                    while x < face.shoulder * 0.97:
+                        assert height_at(cloth, x) < height_at(neck, x), (sex, fullness, muscle, x)
+                        x += 2
+
+
+def test_every_drawn_look_has_words():
+    for i in range(300):
+        for sex in ("male", "female"):
+            text = engine.describe(someone(i, sex=sex, age=15 + i % 70, wealth=40 + 20 * i), "Ada", sex == "male")
+            assert text.startswith("Ada is ") and text.endswith(".") and "None" not in text
+
+
+# --- The page --------------------------------------------------------------------------------
+
+@pytest.fixture(scope="module")
+def town(make_town):
+    return make_town("Facefield", 400, 12, parameters={"homogeneity": 100})
+
+
+@pytest.fixture
+def owner_client(client, module_owner):
+    client.force_login(module_owner)
+    return client
+
+
+def human(town):
+    return Person.objects.filter(settlement=town, race__slug="human", mother__isnull=False).select_related("race", "settlement").first()
+
+
+def test_the_page_describes_and_draws_on_demand(owner_client, town):
+    person = human(town)
+    args = [town.pk, person.number]
+    page, picture, button = (reverse(f"world:{name}", args=args) for name in ("person_detail", "person_portrait_svg", "person_portrait"))
+    html = owner_client.get(page).content.decode()
+    assert "Create portrait" in html and "Appearance" in html and picture not in html
+    assert " cm)" in html and " kg)" in html
+    assert owner_client.get(picture).status_code == 404  # not asked for yet
+
+    assert owner_client.get(button).status_code == 405
+    assert owner_client.post(button, {"on": "1"}).status_code == 302
+    html = owner_client.get(page).content.decode()
+    assert picture in html and "Remove portrait" in html and "Create portrait" not in html
+    assert 'width="180" height="225"' in html  # as large as the placeholder
+    answer = owner_client.get(picture)
+    assert answer["Content-Type"] == "image/svg+xml" and answer.content.startswith(b"<svg")
+
+    owner_client.post(button, {"on": "0"})
+    assert "Create portrait" in owner_client.get(page).content.decode()
+
+
+def test_only_the_owner_gets_a_portrait(member_client, town):
+    person = human(town)
+    Person.objects.filter(pk=person.pk).update(has_portrait=True)
+    args = [town.pk, person.number]
+    assert member_client.post(reverse("world:person_portrait", args=args)).status_code == 404
+    assert member_client.get(reverse("world:person_portrait_svg", args=args)).status_code == 404
+
+
+def test_other_races_children_and_the_dead_keep_the_placeholder(owner_client, town):
+    from rules.models import Race
+    person = human(town)
+    Person.objects.filter(pk=person.pk).update(race=Race.objects.get(slug="dwarf"))
+    html = owner_client.get(reverse("world:person_detail", args=[town.pk, person.number])).content.decode()
+    assert "Create portrait" not in html and "later version" in html
+    owner_client.post(reverse("world:person_portrait", args=[town.pk, person.number]), {"on": "1"})
+    assert not Person.objects.get(pk=person.pk).has_portrait
+
+    for other in Person.records.filter(settlement=town).exclude(presence=Presence.RESIDENT).select_related("race", "settlement")[:5]:
+        assert appearance(other) is None and portrait_svg(other) is None
+
+
+def test_parents_shape_the_looks_in_a_town(town):
+    """The family tree of the database reaches the engine."""
+    person = human(town)
+    before = looks_of(person)
+    Person.objects.filter(pk=person.pk).update(mother=None, father=None)
+    assert looks_of(human_by(person.pk))["shape"] != before["shape"]
+
+
+def human_by(pk):
+    return Person.objects.select_related("race", "settlement").get(pk=pk)

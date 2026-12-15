@@ -1576,6 +1576,65 @@ page of every adult inhabitant: the text, and "All traits" below it.
 - New phrases must be plain and claim nothing the settlement may
   contradict (a spouse, a child, a shop).
 
+## Looks and portraits
+Decided with the user (2026-12-15); humans first, to see how it works.
+`engine/looks.py` (what someone looks like), `engine/portrait.py` (the
+drawing), `world/looks.py` (gathers the facts). Only living adult inhabitants
+of a race in `looks.RACES` have looks; the others keep the placeholder.
+
+- Nothing is stored but `Person.has_portrait`, which says that the owner
+  pressed "Create portrait" (the user's wish, for speed: no portraits are made
+  up front). Looks follow from the seed, the person's number, their ancestors
+  and what is on their sheet, so `GENERATION_VERSION` stays and existing
+  settlements have looks too. A person added to another settlement looks
+  different there. Changing the order of random draws in `looks.py` changes
+  everybody's looks: give new traits a generator of their own.
+- Inheritance: every trait has two values. A child gets one of the mother's
+  two and one of the father's, each hardly changed (spread 0.04), and shows a
+  mixture that leans to either side (8 to 92%). So siblings differ, some take
+  after one parent, and a grandparent's nose can come back. Skin tone stands
+  for many small traits, so a parent passes on a mixture of its two values
+  (20 to 80%) and the child's lean is smaller; with a plain choice two dark
+  parents could have a pale child. Red hair needs a red value from both. Dark
+  eyes prevail. Parents who are dead or live elsewhere count like the others;
+  an unknown parent is drawn.
+- Types (the user's wish, 2026-12-15, for more variety): head (oval, round,
+  square, heart, long), nose (straight, hooked, snub, broad, flat, narrow),
+  eyes (almond, round, hooded, narrow, downturned), mouth (even, curved, wide,
+  full) and ears (plain, attached, narrow, standing out, long-lobed), in
+  `portrait.TYPES`. Everyone has two of each, one from each parent, unchanged.
+  One is shown, with up to 25% of the other mixed in, and the sliding shape
+  traits come on top. They have random generators of their own.
+- People without known parents: skin tone over the whole range (beta 1.5,
+  1.9), hair, eyes, curls, nose and lips loosely with it.
+- Height and weight: SRD, "Random Height and Weight". The height trait decides
+  how high the 2d10 falls, so tall parents have tall children; 2d4 are thrown
+  for the weight. Build (gaunt to very fat) follows from weight for height,
+  strength, wealth and bodily work.
+- Age: 0 at adulthood, 0.3 at middle age, 0.65 when old, 1 when venerable.
+  It brings lines, grey hair from an inherited onset, and balding in men. Hair
+  styles for old women are mostly buns and braids. Just grown up: at most
+  stubble.
+- Clothes: the armour they own (mostly), else robes for religious and magical
+  work, an apron for crafts and kitchens (leather for smiths and the like), a
+  hood on the shoulders for some outdoor workers, doublet or gown for the rich and for those who own fine outfits, tunic,
+  gown or shirt with jerkin for the rest. Colours and trim go with wealth.
+  Accessories: holy symbol if owned, chains for office holders and the rich,
+  pearls, earrings.
+- Marks: freckles (inherited), scars by level for martial people, dirt for the
+  poor and those who work outdoors, soot for smiths and the like.
+- The drawing is an SVG of 400 x 480 (about 220 KB, 25 ms), put together from
+  parts: background, hair behind, neck, clothes, ears, head, eyes, nose, mouth,
+  lines of age, marks, brows, beard, hair, headgear. `Face` works out
+  measurements from the shape traits, fullness, strength and age, and every
+  part is placed by them, so all parts fit thin and wide faces. Clothes follow
+  `Face.over_shoulder`, the line of neck and shoulder a little higher, so no
+  skin shows beside a collar. The picture is cut to 4:5, the placeholder's
+  shape. 20 hairstyles, 9 kinds of clothes, 7 of headgear. Style: inked
+  outlines with shading and single strands of hair, not a cartoon (the user's
+  wish; may still change after feedback).
+- Not yet: other races, palettes in the rules editor, editing looks by hand.
+
 ## Bookmarks and notes
 `world/marks.py`, `world/mark_views.py`, models `Bookmark` and `Note`. The
 owner bookmarks people, businesses, districts, buildings and open places
@@ -2705,5 +2764,9 @@ Still to come: perhaps a canvas drawing for the largest cities. Office
 holders' homes are not marked on the map (the user's decision, 2026-12-15).
 
 ## Planned
-- Physical traits and portraits: height, weight, looks and distinguishing
-  marks, drawn from the seed, and a portrait.
+- Looks and portraits of the other races, and the palettes per race in the
+  rules editor (see "Looks and portraits"; humans are built).
+- A banner (heraldry) for each settlement, generated from its location and
+  resources (the user's wish, 2026-12-15).
+- Upload an image of one's own as a person's portrait.
+- Marks an outbreak leaves on those who survive it, such as pockmarks.

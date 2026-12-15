@@ -42,12 +42,34 @@
           <dt>{% trans "Familiar" %}</dt><dd class="muted">{% trans "none: could call a familiar, but has not" %}</dd>
         {% endif %}
         <dt>{% trans "Wealth" %}</dt><dd>{{ person.wealth_gp|floatformat:"0g" }} gp <span class="muted">({% trans "gear, goods and savings" %})</span></dd>
-        <dt>{% trans "Height, weight, eyes, hair, skin" %}</dt><dd class="muted">{% trans "not described yet" %}</dd>
+        {% if looks %}
+          <dt>{% trans "Height" %}</dt><dd>{{ looks.height }}</dd>
+          <dt>{% trans "Weight" %}</dt><dd>{{ looks.weight }}</dd>
+          <dt>{% trans "Eyes" %}</dt><dd>{{ looks.eyes }}</dd>
+          <dt>{% trans "Hair" %}</dt><dd>{{ looks.hair }}</dd>
+          <dt>{% trans "Skin" %}</dt><dd>{{ looks.skin }}</dd>
+        {% else %}
+          <dt>{% trans "Height, weight, eyes, hair, skin" %}</dt><dd class="muted">{% trans "not described yet for this race" %}</dd>
+        {% endif %}
       {% endif %}
     </dl>
     <figure class="portrait">
-      <img src="{% static 'img/portrait-placeholder.svg' %}" alt="{% trans 'Portrait placeholder' %}" width="180" height="225">
-      <figcaption class="muted">{% trans "Portrait: coming in a later version" %}</figcaption>
+      {% if looks and person.has_portrait %}
+        <a href="{% url 'world:person_portrait_svg' settlement.pk person.number %}" title="{% trans 'Show the portrait large' %}"><img src="{% url 'world:person_portrait_svg' settlement.pk person.number %}" alt="{% blocktrans with name=person.full_name %}Portrait of {{ name }}{% endblocktrans %}" width="180" height="225"></a>
+        <form method="post" action="{% url 'world:person_portrait' settlement.pk person.number %}">{% csrf_token %}
+          <button class="button-small" name="on" value="0">{% trans "Remove portrait" %}</button>
+        </form>
+      {% else %}
+        <div class="portrait-empty">
+          <img src="{% static 'img/portrait-placeholder.svg' %}" alt="{% trans 'Portrait placeholder' %}" width="180" height="225">
+          {% if looks %}
+            <form method="post" action="{% url 'world:person_portrait' settlement.pk person.number %}">{% csrf_token %}
+              <button class="button" name="on" value="1">{% trans "Create portrait" %}</button>
+            </form>
+          {% endif %}
+        </div>
+        {% if person.is_resident and not looks %}<figcaption class="muted">{% trans "Portraits of this race come in a later version" %}</figcaption>{% endif %}
+      {% endif %}
     </figure>
   </div>
   {% if person.is_resident and sheet %}
@@ -55,6 +77,13 @@
       <a class="button" href="{% url 'world:person_sheet_pdf' settlement.pk person.number %}">{% trans "Character sheet (PDF)" %}</a>
       <a class="button" href="{% url 'world:person_export' settlement.pk person.number %}">{% trans "Export (CSV)" %}</a>
     </p>
+  {% endif %}
+
+  {% if looks %}
+    <section class="character">
+      <h2>{% trans "Appearance" %}</h2>
+      <p>{{ looks.text }}</p>
+    </section>
   {% endif %}
 
   {% if character %}

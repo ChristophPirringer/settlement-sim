@@ -708,7 +708,12 @@ tfoot td {
 .sheet-header .facts { flex: 1 1 min(100%, 22rem); min-width: 0; }
 .portrait { margin: 0; text-align: center; }
 .portrait img { display: block; border: 1px solid var(--muted); border-radius: 4px; }
+.portrait a img { max-width: 100%; height: auto; }
+.portrait form { margin: 0.3rem 0 0; }
 .portrait figcaption { font-size: 0.8rem; max-width: 180px; }
+/* The button to draw a portrait lies on the placeholder. */
+.portrait-empty { position: relative; width: max-content; }
+.portrait-empty form { position: absolute; inset: auto 0 0.8rem; margin: 0; }
 .sheet-grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr));

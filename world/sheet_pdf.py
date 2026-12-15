@@ -6,8 +6,7 @@ lines (measured from the PDF) on a second, transparent PDF that is laid over
 the sheet. Coordinates below are PDF points from the top left of a page; the
 drawing turns them around (PDF counts from the bottom).
 
-Left empty on purpose: the player, height, weight, eyes, hair and skin (not
-generated yet), wounds and nonlethal damage, temporary scores.
+Left empty on purpose: the player, wounds and nonlethal damage, temporary scores.
 """
 import io
 from pathlib import Path
@@ -81,14 +80,15 @@ def _number(number):
     return "" if number is None else str(number)
 
 
-def render_sheet(person, sheet, feats, magic, equipment, settlement_name):
-    """The filled-in sheet as PDF bytes. Raises SheetMissing without the blank sheet."""
+def render_sheet(person, sheet, feats, magic, equipment, settlement_name, looks=None):
+    """The filled-in sheet as PDF bytes. looks: world/looks.appearance,
+    for height, weight, eyes, hair and skin. Raises SheetMissing without the blank sheet."""
     path = template_path()
     if not path.is_file():
         raise SheetMissing(str(path))
     overlay = io.BytesIO()
     pdf = canvas.Canvas(overlay, pagesize=(702, PAGE_HEIGHT))
-    _page_one(_Page(pdf), person, sheet)
+    _page_one(_Page(pdf), person, sheet, looks)
     pdf.showPage()
     _page_two(_Page(pdf), person, sheet, feats, magic, equipment, settlement_name)
     pdf.showPage()
@@ -106,7 +106,7 @@ def render_sheet(person, sheet, feats, magic, equipment, settlement_name):
     return out.getvalue()
 
 
-def _page_one(page, person, sheet):
+def _page_one(page, person, sheet, looks=None):
     # Header: name, class and level, race, alignment, deity, size, age, gender.
     page.text(80, 115.8, person.full_name, 9, width=163)
     page.text(80, 135.2, person.class_label, 8, width=165)
@@ -116,6 +116,9 @@ def _page_one(page, person, sheet):
     page.text(80, 154.6, person.race.get_size_display(), 7, width=36)
     page.text(121, 154.6, person.age, 7, width=34)
     page.text(163, 154.6, person.get_sex_display(), 7, width=36)
+    if looks:
+        for x, width, key in ((205, 42, "height_ft"), (252, 37, "weight_lb"), (293, 41, "eyes"), (338, 41, "hair_word"), (382.5, 38, "skin")):
+            page.text(x, 154.6, looks[key], 7, width=width)
 
     # Abilities: score and modifier; with magic items, the temporary columns.
     for row, ability in zip((185.9, 202.5, 219.1, 235.8, 252.4, 269.0), sheet["abilities"]):

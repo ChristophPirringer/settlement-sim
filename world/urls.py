@@ -29,6 +29,8 @@ urlpatterns = [
     # One person by their number (index + 1), light records included.
     path("<int:pk>/people/<int:number>/", views.person_detail, name="person_detail"),
     path("<int:pk>/people/<int:number>/edit/", sheet_views.person_edit, name="person_edit"),
+    path("<int:pk>/people/<int:number>/portrait/", views.person_portrait, name="person_portrait"),
+    path("<int:pk>/people/<int:number>/portrait.svg", views.person_portrait_svg, name="person_portrait_svg"),
     path("<int:pk>/people/<int:number>/sheet.pdf", views.person_sheet_pdf, name="person_sheet_pdf"),
     path("<int:pk>/people/<int:number>/export/", transfer_views.person_export, name="person_export"),
     path("<int:pk>/map/", district_views.town_map, name="town_map"),

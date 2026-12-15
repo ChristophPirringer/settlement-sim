@@ -25,6 +25,7 @@ from . import jobs
 from .generation import GENERATION_LIMIT, GENERATION_MAX, GenerationError, generate_people, people_status
 from .hooks import involved_in
 from .library import saved_from
+from .looks import appearance, has_looks, portrait_svg
 from .marks import business_mark_key, mark_count, page_marks
 from .models import (
     AgeGroup, Business, MaritalStatus, MarkKind, Person, Presence, Settlement, Sex, StockEntry,
@@ -509,6 +510,7 @@ def person_detail(request, pk, number):
     return render(request, "world/person_detail.html", {
         "settlement": settlement, "person": person, "family": family, "household": household,
         "character": character_description(person, relationships, offices),
+        "looks": appearance(person),
         "move_form": MoveHouseholdForm(settlement=settlement, initial={"district": person.district_id})
         if person.household and person.district_id else None,
         "sheet": sheet, "status": life_status(person),
@@ -533,6 +535,31 @@ def person_detail(request, pk, number):
 
 
 @login_required
+@require_POST
+def person_portrait(request, pk, number):
+    """Have the portrait drawn (on=1) or put the placeholder back (on=0)."""
+    settlement = get_object_or_404(Settlement, pk=pk, owner=request.user)
+    person = get_object_or_404(Person.objects.select_related("race", "settlement"), settlement=settlement, index=number - 1)
+    if has_looks(person):
+        Person.objects.filter(pk=person.pk).update(has_portrait=request.POST.get("on") != "0")
+    return redirect("world:person_detail", pk=settlement.pk, number=number)
+
+
+@login_required
+def person_portrait_svg(request, pk, number):
+    """The portrait as an SVG picture, drawn when asked for."""
+    settlement = get_object_or_404(Settlement, pk=pk, owner=request.user)
+    person = get_object_or_404(Person.objects.select_related("race", "settlement", "profession", "character_class"),
+                               settlement=settlement, index=number - 1, has_portrait=True)
+    person.settlement = settlement
+    prepare(person)  # for what they own: it decides the clothes
+    picture = portrait_svg(person)
+    if picture is None:
+        raise Http404("This person has no portrait.")
+    return HttpResponse(picture, content_type="image/svg+xml")
+
+
+@login_required
 def person_sheet_pdf(request, pk, number):
     """The person as a filled-in D&D 3.5 character record sheet (PDF)."""
     settlement = get_object_or_404(Settlement, pk=pk, owner=request.user)
@@ -547,7 +574,7 @@ def person_sheet_pdf(request, pk, number):
     try:
         data = render_sheet(person, sheet, feat_rows(person.feats or [], person.race),
                             magic_view(person.spellcasting or {}), equipment_summary(person),
-                            settlement.name)
+                            settlement.name, appearance(person))
     except SheetMissing as missing:
         return render(request, "world/sheet_missing.html",
                       {"settlement": settlement, "person": person, "path": str(missing)}, status=503)

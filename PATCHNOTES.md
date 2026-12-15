@@ -9,6 +9,18 @@ existing settlements show as outdated until they are generated again.
 
 Versions up to 0.8.0 were put together afterwards from the commit history.
 
+## 0.14.0 (2026-12-15)
+
+### Added
+- People have looks, starting with humans: height and weight (feet and pounds,
+  and metric), eyes, hair and skin, and a short description of their
+  appearance on their page. Children take after their parents.
+- "Create portrait" on a person's page draws their portrait: their own face,
+  hair, beard and age, the clothes or armour they own, and scars, dirt or soot
+  from the life they lead. "Remove portrait" puts the placeholder back.
+- The PDF character sheet has height, weight, eyes, hair and skin filled in
+  for humans.
+
 ## 0.13.1 (2026-12-15)
 
 ### Added
