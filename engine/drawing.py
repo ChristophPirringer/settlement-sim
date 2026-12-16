@@ -151,3 +151,25 @@ def compact(d):
             write(kind.lower(), [v for px, py in points for v in (px - x, py - y)])
             x, y = points[-1]
     return "".join(out)
+
+
+def buckle(s, line, share, width, metal="#a8904f"):
+    """A buckle on a strap: a small frame across it, turned along the strap
+    at share of the way along line, and its prong. Drawn as plain paths (the
+    PDF portraits turn nothing)."""
+    import math
+
+    (x0, y0), (x1, y1) = along(line, max(0.0, share - 0.02)), along(line, min(1.0, share + 0.02))
+    angle = math.atan2(y1 - y0, x1 - x0)
+    x, y = along(line, share)
+    c, n = (math.cos(angle), math.sin(angle)), (-math.sin(angle), math.cos(angle))
+
+    def at(a, b):  # a along the strap, b across it
+        return f"{f_(x + a * c[0] + b * n[0])} {f_(y + a * c[1] + b * n[1])}"
+
+    a, b = width * 0.42, width * 0.72
+    frame = f"M{at(-a, -b)}L{at(a, -b)}L{at(a, b)}L{at(-a, b)}Z"
+    s.path(frame, stroke=tint(metal, 0.35), width=3.2)
+    s.path(frame, stroke=metal, width=1.7)
+    s.path(f"M{at(-a, 0)}L{at(a + 1.5, 0)}", stroke=tint(metal, 0.35), width=2.4)
+    s.path(f"M{at(-a, 0)}L{at(a + 1.5, 0)}", stroke=mix(metal, "#fff3da", 0.3), width=1.1)

@@ -9,7 +9,7 @@ own; the necklaces are laid over it afterwards like over any garment.
 import math
 
 from .cloth import body, cloth, folds
-from .drawing import CX, HEIGHT, along, evenly, f_, mirror, mix, smooth, tint
+from .drawing import CX, HEIGHT, along, buckle, evenly, f_, mirror, mix, smooth, tint
 
 # The armour someone owns, heaviest first: the first one owned is worn.
 WORN = {"full-plate": "plate", "half-plate": "half_plate", "banded-mail": "banded", "splint-mail": "splint", "breastplate": "breastplate",
@@ -81,8 +81,19 @@ def _inset(points, by):
     return [(x + (mx - x) * by, y + (my - y) * by) for x, y in points]
 
 
+def under(s):
+    """What lies under the shoulder plates (the town's tabard), once: set by
+    engine/portrait.py as s.under."""
+    job = getattr(s, "under", None)
+    if job:
+        s.under = None
+        job()
+
+
 def _pauldrons(s, colour, layers=3, edge=None, name="pauldron"):
-    """Layered plates over the shoulders, the top one last."""
+    """Layered plates over the shoulders, the top one last. edge: a trim of
+    that colour along the rim, inside the plate's own outline."""
+    under(s)
     f = s.face
     n, base = f.neck, f.neck_y
     shapes = {}
@@ -91,9 +102,12 @@ def _pauldrons(s, colour, layers=3, edge=None, name="pauldron"):
             shape = [(CX + side * (n + 22 + 12 * k), base + 10 + 12 * k), (CX + side * (f.shoulder * 0.8 + 4 * k), base + 12 + 13 * k), (CX + side * (f.shoulder + 14), base + 44 + 22 * k),
                      (CX + side * (f.shoulder + 8), base + 72 + 22 * k), (CX + side * (f.shoulder * 0.66), base + 46 + 19 * k), (CX + side * (n + 24 + 12 * k), base + 34 + 13 * k)]
             label = f"{name}{'r' if side > 0 else 'l'}{k}"
-            cloth(s, smooth(shape, True), mix(colour, BRIGHT, 0.5 - 0.15 * k), label, rough=False)
-            if edge:
-                s.path(smooth(shape[1:4]), stroke=edge, width=2.2, opacity=0.9)
+            d = smooth(shape, True)
+            cloth(s, d, mix(colour, BRIGHT, 0.5 - 0.15 * k), label, rough=False)
+            if edge:  # half of a broad stroke along the outline, kept inside it
+                s.path(d, stroke=tint(edge, 0.55), width=8, clip=label)
+                s.path(d, stroke=edge, width=6, clip=label)
+                s.path(d, stroke=tint(colour, 0.25), width=1.4, opacity=0.9)
             shapes[(side, k)] = shape
     return shapes
 
@@ -120,11 +134,10 @@ def _breastplate(s, wide=0.62, top=14, name="breast", colour=STEEL):
     return right
 
 
-def _strap(s, a, b, colour="#5d3d24", width=9, buckle=0.5):
+def _strap(s, a, b, colour="#5d3d24", width=9, at=0.5):
     s.path(smooth([a, b]), stroke=tint(colour, 0.5), width=width + 2)
     s.path(smooth([a, b]), stroke=colour, width=width)
-    x, y = along([a, b], buckle)
-    s.path(f"M{f_(x - width * 0.6)} {f_(y - width * 0.55)}h{f_(width * 1.2)}v{f_(width * 1.1)}h{f_(-width * 1.2)}Z", stroke="#b8a06a", width=1.6)
+    buckle(s, [a, b], at, width)
 
 
 def _padded_collar(s, colour):
@@ -141,9 +154,11 @@ def _padded_collar(s, colour):
 
 # --- The armours --------------------------------------------------------------------------
 
-def draw(s, garment):
+def draw(s, garment, necklaces=None):
     """The armour in place of the garment: garment["style"] is one of STYLES,
-    "colour" the surcoat or cloth, "leather" the leather and "metal" the scales."""
+    "colour" the surcoat or cloth, "leather" the leather and "metal" the scales.
+    necklaces: draws them; full plate lays them under its gorget and says
+    so by returning True."""
     f = s.face
     style, colour, second = garment["style"], garment["colour"], garment["second"]
     leather = garment.get("leather") or LEATHERS[0]
@@ -270,7 +285,7 @@ def draw(s, garment):
         right = _breastplate(s)
         for side in (-1, 1):
             a = (CX + side * (n + 30), base - 8)
-            _strap(s, a, (CX + side * (n + 26), base + 22), leather, width=8, buckle=0.6)
+            _strap(s, a, (CX + side * (n + 26), base + 22), leather, width=8, at=0.6)
         _rivets(s, [right[3], mirror(right[3:4])[0]], size=2.6)
     elif style == "splint":  # upright steel strips riveted to leather, mail at the neck
         _mail_body(s, wide=5)
@@ -319,14 +334,18 @@ def draw(s, garment):
         _right, d = body(s, 4, 10, wide=6)
         cloth(s, d, STEEL, "cloth", rough=False)
         _shine(s, "cloth", base + 30, strength=0.4)
+        s.path(f"M{CX} {f_(base + 42)}V{HEIGHT}", stroke=DARK, width=1.2)
+        s.path(f"M{CX - 46} {f_(base + 62)}Q{CX - 30} {f_(base + 90)} {CX - 40} {HEIGHT}", stroke="#f1f5f8", width=7, opacity=0.5, blur=4)
         shapes = _pauldrons(s, STEEL, layers=3, name="pauldron")
         for (side, k), shape in shapes.items():
             if k == 0:
                 _rivets(s, evenly(_inset(shape[:4], 0.2), 4)[1:-1], size=2)
+        under(s)
+        if necklaces:  # the chain under the gorget, the pendant below it
+            necklaces()
         gorget = [(CX - n - 21, base - 4), (CX - n - 7, base - 33), (CX, base - 12), (CX + n + 7, base - 33), (CX + n + 21, base - 4), (CX + 26, base + 34), (CX, base + 42),
                   (CX - 26, base + 34)]
         cloth(s, smooth(gorget, True), "#a3abb3", "gorget", rough=False)
         s.path(smooth(gorget[1:4]), stroke=second, width=3)
         _rivets(s, [(CX - n - 10, base + 2), (CX + n + 10, base + 2)], size=2.2)
-        s.path(f"M{CX} {f_(base + 42)}V{HEIGHT}", stroke=DARK, width=1.2)
-        s.path(f"M{CX - 46} {f_(base + 62)}Q{CX - 30} {f_(base + 90)} {CX - 40} {HEIGHT}", stroke="#f1f5f8", width=7, opacity=0.5, blur=4)
+        return bool(necklaces)

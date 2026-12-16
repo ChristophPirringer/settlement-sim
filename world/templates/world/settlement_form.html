@@ -45,6 +45,7 @@
     {{ form.chosen_resources.errors }}
     <p class="muted">{{ form.chosen_resources.help_text }}</p>
     <div class="field">{{ form.resources_only.as_field_group }}</div>
+    <div class="field">{{ form.criminal_groups.as_field_group }}</div>
     <details class="resource-picker"{% if form.chosen_resources.value %} open{% endif %}>
       <summary>{% trans "Pick resources by hand" %}</summary>
       <div class="resource-groups">

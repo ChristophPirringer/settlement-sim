@@ -35,6 +35,8 @@ from .models import (
 from engine.demographics import community_size
 from engine.stock import SIZE_GP_LIMIT
 from .character_description import character_description
+from .business_looks import premises
+from .organizations import rank_label
 from .outbreaks import status_note
 from .relationships import relationship_rows
 from .sheet import casting_entries, character_sheet, equipment_summary, prepare, sheet_warnings
@@ -224,6 +226,7 @@ def settlement_detail(request, pk):
         "deities_without_followers": len(possible) - len(deity_rows),
         "people_count": people_count,
         "mark_count": mark_count(settlement),
+        "organization_count": settlement.organizations.count(),
         "people_status": people_status(settlement, people_count),
         "generation_limit": GENERATION_MAX,
         "can_generate": bool(dominant_slugs) and population <= GENERATION_MAX,
@@ -530,6 +533,7 @@ def person_detail(request, pk, number):
         **page_marks(settlement, MarkKind.PERSON, str(person.number)),
         "hooks": involved_in(settlement, MarkKind.PERSON, str(person.number)),
         "outbreak_note": status_note(person),
+        "organization_rank": rank_label(person.organization_rank) if person.organization_id else "",
         "outbreak_start": person.presence in (Presence.RESIDENT, Presence.CHILD), "cult_start": person.is_resident,
         "saving": {"url": reverse("world:person_save", args=[settlement.pk, person.number]),
                    "on": saved_from(settlement, MarkKind.PERSON, str(person.number)).exists()}
@@ -729,7 +733,8 @@ def business_detail(request, pk, business_id):
     guild, guild_office = settlement_guilds(settlement).get(business.business_type.slug, (None, None))
     return render(request, "world/business_detail.html", {
         "settlement": settlement, "business": business, "staff": staff, "stock": stock,
-        "guild": guild, "guild_office": guild_office,
+        "guild": guild, "guild_office": guild_office, "premises": premises(business),
+        "organizations": list(business.organizations.all()),
         **page_marks(settlement, MarkKind.BUSINESS, business_mark_key(business)),
         "hooks": involved_in(settlement, MarkKind.BUSINESS, business_mark_key(business)),
         "outbreak_start": True, "cult_start": True,

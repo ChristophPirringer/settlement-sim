@@ -35,6 +35,7 @@
         <dt>{% trans "Marital status" %}</dt><dd>{% if person.marital_status == "married" and person.partner %}{% trans "Married to" %} <a href="{% url 'world:person_detail' settlement.pk person.partner.number %}">{{ person.partner.full_name }}</a>{% else %}{{ person.get_marital_status_display }}{% endif %}</dd>
         <dt>{% trans "Profession" %}</dt><dd>{{ person.profession.name|default:"—" }}</dd>
         {% if offices or former_offices %}<dt>{% trans "Roles" %}</dt><dd>{% for office in offices %}<a href="{% url 'world:role_list' settlement.pk %}" title="{{ office.role.description }}">{{ office.title }}</a>{% if not forloop.last %}, {% endif %}{% endfor %}{% for office in former_offices %}{% if forloop.first and offices %}; {% endif %}{% blocktrans with role=office.title %}formerly {{ role }} (the seat is vacant){% endblocktrans %}{% if not forloop.last %}, {% endif %}{% endfor %}</dd>{% endif %}
+        {% if person.organization %}<dt>{% trans "Organization" %}</dt><dd>{{ organization_rank }}, <a href="{% url 'world:organization_detail' settlement.pk person.organization.number %}">{{ person.organization.name }}</a> <span class="muted">({{ person.organization.get_kind_display }})</span></dd>{% endif %}
         <dt>{% trans "Workplace" %}</dt><dd>{% if person.workplace %}<a href="{% url 'world:business_detail' settlement.pk person.workplace.pk %}">{{ person.workplace }}</a>{% else %}—{% endif %}</dd>
         {% if sheet.familiar %}
           <dt>{% trans "Familiar" %}</dt><dd><a href="#familiar">{{ sheet.familiar.name }}</a></dd>

@@ -68,9 +68,9 @@ def plan(settlement, type_counts=None):
         return layout, districts, {}
     if type_counts is None:
         type_counts = business_type_counts(settlement)
-    trades = {slug: {"group": group, "nuisance": nuisance, "street": street}
-              for slug, group, nuisance, street in BusinessType.objects.values_list(
-                  "slug", "trade_group", "nuisance", "street")}
+    trades = {slug: {"group": group, "nuisance": nuisance, "street": street, "placement": placement}
+              for slug, group, nuisance, street, placement in BusinessType.objects.values_list(
+                  "slug", "trade_group", "nuisance", "street", "placement")}
     guild_types = {slug for guild in Guild.objects.filter(is_active=True) for slug in guild.businesses or ()}
     placed = place_businesses(settlement.seed, districts, type_counts, trades, catalog, layout,
                               parameters.get("development", 50), guild_types)

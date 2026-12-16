@@ -42,7 +42,7 @@ from engine.wealth import roll_wealth
 from engine.households import form_households, place_households
 from engine.guilds import active_guilds, choose_masters, guild_of_types
 from engine.resources import needs_and_surplus, price_rules
-from engine.stock import business_fortune, stock_for
+from engine.stock import business_fortune, business_standing, stock_for
 from engine.business_names import business_name
 from rules.models import (
     BusinessType, CharacterClass, Deity, Guild, Item, PersonalityType, Profession, Race, Role, RoleCategory,
@@ -57,6 +57,7 @@ from .districts import place_rows, store_districts
 from .relationships import make_relationships, society
 from .hooks import reset_hooks
 from .outbreaks import reset_outbreaks
+from .organizations import store as store_organizations
 from .marks import refresh as refresh_marks, settle as settle_marks
 from .models import (
     Business, District, MaritalStatus, MarkKind, Office, Person, Presence, Settlement, StockEntry, Vacancy,
@@ -79,7 +80,7 @@ SAVE_BATCH = 1000               # people stored per batch
 # Raise this number whenever a change to the engine makes the people of
 # existing settlements different. Their stored fingerprints then no longer
 # match, and the page marks them as outdated.
-GENERATION_VERSION = 34
+GENERATION_VERSION = 35
 
 
 class GenerationError(Exception):
@@ -107,6 +108,8 @@ def settlement_fingerprint(settlement):
     if settlement.layout_options:
         # Only when chosen, so settlements without choices keep their prints.
         data["layout_options"] = settlement.layout_options
+    if settlement.criminal_groups:  # the same
+        data["criminal_groups"] = True
     text = json.dumps(data, sort_keys=True)
     return hashlib.sha256(text.encode("utf-8")).hexdigest()
 
@@ -549,6 +552,7 @@ def generate_people(settlement, progress=None):
         # The owner's bookmarks and notes stay (world/marks.py).
         refresh_marks(settlement, [MarkKind.PERSON, MarkKind.BUSINESS])
         settlement.offices.all().delete()
+        settlement.organizations.all().delete()
         settlement.businesses.all().delete()
         Person.records.filter(settlement=settlement).delete()
         # The districts and their streets first (world/districts.py), so each
@@ -563,16 +567,20 @@ def generate_people(settlement, progress=None):
         stored = {}
         new_businesses = []
         names = plan_business_names(settlement, businesses, owners, fields, families)
+        wealth_at = {key: district.wealth if district else parameters["wealth"]
+                     for key, (district, _street) in ((key, places.get(key, (None, None))) for key in businesses)}
         for key, (business_type, deity) in businesses.items():
             district, street = places.get(key, (None, None))
             business = Business(settlement=settlement, business_type=business_type,
                                 number=key[1], deity=deities.get(deity), name=names.get(key, ""),
-                                fortune=fortunes.get(key, 0), district=district, street=street)
+                                fortune=fortunes.get(key, 0), district=district, street=street,
+                                standing=business_standing(make_rng(seed, "standing", *key), wealth_at[key],
+                                                           fortunes.get(key, 0)))
             stored[key] = business
             new_businesses.append(business)
         Business.objects.bulk_create(new_businesses, batch_size=1000)
         # Step 16: what each business has for sale (engine/stock.py).
-        stock = plan_stock(settlement, parameters, businesses, fortunes, catalog)
+        stock = plan_stock(settlement, parameters, businesses, fortunes, catalog, wealth_at)
         item_ids = dict(Item.objects.filter(slug__in={r["item"] for rows in stock.values()
                                                       for r in rows if r["item"]}).values_list("slug", "id"))
         StockEntry.objects.bulk_create([
@@ -638,6 +646,22 @@ def generate_people(settlement, progress=None):
             for seat, (slug, master) in enumerate(guild_masters.items(), 1)
             if GUILDMASTER in role_entries
         ], batch_size=1000)
+
+        # Organized groups (engine/organizations.py): companies, the watch,
+        # criminal organizations (opt-in) and adventuring parties, of the
+        # people who live here.
+        holders = {holder for _slug, _seat, holder, _vacancy, _pred in office_seats if holder is not None}
+        holders.update(master for master in guild_masters.values() if master is not None)
+        staff_of = {}
+        for index, job in jobs.items():
+            staff_of.setdefault(job[0], []).append(index)
+        store_organizations(
+            settlement,
+            {index: {"class": class_of[index], "level": level_of[index], "alignment": alignment_of[index],
+                     "age_group": traits[index][2], "work": jobs[index][0] if index in jobs else None,
+                     "busy": index in owner_indexes or index in holders, "family": family_names[index]}
+             for index in range(len(traits))},
+            {key: {"type": key[0], "staff": staff_of.get(key, [])} for key in businesses}, saved, stored)
 
         # Relationships of the people with details (engine/relationships.py);
         # everyone else's come with their details.
@@ -738,17 +762,19 @@ STOCK_FIELDS = ("name", "description", "tier", "kind", "unit", "price_cp", "quan
                 "origin")
 
 
-def plan_stock(settlement, parameters, businesses, fortunes, catalog):
+def plan_stock(settlement, parameters, businesses, fortunes, catalog, wealth_at=None):
     """The stock of every business (engine/stock.py): {key: rows}. Each
     business has its own random generator, so one business's stock does not
-    move when another changes."""
+    move when another changes. wealth_at: {key: the wealth of its district}
+    (what it carries and its prices follow it); else the settlement's."""
     size = community_size(settlement.population)
     prices = stock_price_rules(settlement, parameters, businesses)
     local = set(settlement_resources(settlement, resource_catalog()))
     stock = {}
     for key, (business_type, _deity) in businesses.items():
         stock[key] = stock_for(make_rng(settlement.seed, "stock", *key), business_type.stock or [], catalog, size,
-                               parameters["wealth"], parameters["magic"], fortunes.get(key, 0), prices, local)
+                               (wealth_at or {}).get(key, parameters["wealth"]), parameters["magic"], fortunes.get(key, 0),
+                               prices, local)
     return stock
 
 

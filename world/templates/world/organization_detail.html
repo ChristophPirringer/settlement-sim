@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% load i18n %}
+
+{% block title %}{{ organization.name }} | {{ settlement.name }} | Settlement Simulator{% endblock %}
+
+{% block content %}
+  <p><a href="{% url 'world:organization_list' settlement.pk %}">&larr; {% trans "Organizations in" %} {{ settlement.name }}</a></p>
+  <h1>{{ organization.name }}</h1>
+  <p><a href="{% url 'world:organization_edit' settlement.pk organization.number %}">{% trans "Edit" %}</a>{% if organization.edited %} <span class="muted">({% trans "edited" %})</span>{% endif %}</p>
+  <dl class="facts">
+    <dt>{% trans "Kind" %}</dt><dd>{{ organization.get_kind_display }}</dd>
+    <dt>{% trans "Led by" %}</dt><dd>{% if leader %}<a href="{% url 'world:person_detail' settlement.pk leader.number %}">{{ leader.full_name }}</a>{% else %}—{% endif %}</dd>
+    <dt>{% trans "Based at" %}</dt><dd>{% if organization.base %}<a href="{% url 'world:business_detail' settlement.pk organization.base.pk %}">{{ organization.base }}</a>{% else %}—{% endif %}</dd>
+    <dt>{% trans "Members" %}</dt><dd>{{ members|length }}</dd>
+  </dl>
+  <div class="table-scroll">
+    <table>
+      <thead><tr><th>{% trans "Rank" %}</th><th>{% trans "Member" %}</th><th>{% trans "Class" %}</th><th>{% trans "Race" %}</th><th>{% trans "Alignment" %}</th><th>{% trans "Profession" %}</th></tr></thead>
+      <tbody>
+        {% for person, rank in members %}
+          <tr>
+            <td>{{ rank }}</td>
+            <td><a href="{% url 'world:person_detail' settlement.pk person.number %}">#{{ person.number }} {{ person.full_name }}</a></td>
+            <td>{{ person.class_label }}</td>
+            <td>{{ person.race.name }}</td>
+            <td>{{ person.alignment }}</td>
+            <td>{{ person.profession.name|default:"—" }}</td>
+          </tr>
+        {% empty %}
+          <tr><td colspan="6" class="muted">{% trans "Nobody belongs to it any longer." %}</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+{% endblock %}

@@ -81,6 +81,16 @@ def business_fortune(rng, wealth, staffing):
     return 2
 
 
+def business_standing(rng, wealth, fortune):
+    """Who a business is for: -2 (humble) to +2 (splendid), mostly from the
+    wealth of its district (0-100), a little from how well it does."""
+    score = (wealth - 50) / 30 + 0.25 * fortune + rng.gauss(0, 0.5)
+    for limit, standing in ((-1.5, -2), (-0.5, -1), (0.5, 0), (1.5, 1)):
+        if score < limit:
+            return standing
+    return 2
+
+
 def tier_chances(size, wealth, fortune):
     """The chance each tier's fixed entries are carried."""
     rank = SIZE_ORDER.index(size)

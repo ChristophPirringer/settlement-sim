@@ -513,6 +513,23 @@ def status_note(person):
             if event[2] is not None else None, "where": CIRCLE_LABELS.get(event[3], "")}
 
 
+def illness(person):
+    """For the portrait (engine/looks.py): {"disease": the rules' slug or
+    None, "infection", "state"} if the disease that is real now has reached
+    the person, else None."""
+    outbreak = applied_outbreak(person.settlement)
+    if outbreak is None or outbreak.what != PLAGUE or not outbreak.result:
+        return None
+    found, day = outcome(outbreak), outbreak.applied["day"]
+    event = next((e for e in found["events"] if e[0] == person.index and e[1] <= day), None)
+    if event is None:
+        return None
+    state = STATES[[number_ for since, number_ in steps(event) if since <= day][-1]]
+    choice = outbreak.disease.get("choice") or ""
+    return {"disease": choice[len("rules:"):] if choice.startswith("rules:") else None,
+            "infection": outbreak.disease.get("infection"), "state": state}
+
+
 def reset_outbreaks(settlement):
     """After the people were generated again: the outcomes are of others, and
     the deaths made real are gone with them."""

@@ -5,6 +5,7 @@ from engine import looks as engine
 from engine.portrait import portrait as draw
 
 from .models import Person
+from .outbreaks import illness
 
 
 def _parents(person):
@@ -39,6 +40,24 @@ def has_looks(person):
     return person.is_resident and person.race.slug in engine.RACES
 
 
+def livery(person):
+    """{"arms", "rank"} for a member of the town's watch (engine/livery.py),
+    else None. The arms are worked out once per settlement object."""
+    if not person.organization_id:
+        return None
+    from .models import Organization
+
+    group = person.organization
+    if group.kind != Organization.Kind.WATCH:
+        return None
+    settlement = person.settlement
+    if getattr(settlement, "_livery_arms", None) is None:
+        from .heraldry import arms_of
+
+        settlement._livery_arms = arms_of(settlement)
+    return {"arms": settlement._livery_arms, "rank": person.organization_rank}
+
+
 def looks_of(person, known=None):
     """engine/looks.looks of a living adult inhabitant, else None (also for
     races that have no looks yet)."""
@@ -53,7 +72,7 @@ def looks_of(person, known=None):
         "category": job.category if job else None, "profession": job.slug if job else None, "wealth": person.wealth_gp,
         "items": {entry["slug"] for entry in person.equipment or ()}, "office": person.offices.exists(),
         "deity": {"slug": person.deity.slug, "name": person.deity.name} if person.deity_id else None,
-        "perform": _perform(person)}, parents, known, races)
+        "perform": _perform(person), "illness": illness(person), "livery": livery(person)}, parents, known, races)
 
 
 def appearance(person):

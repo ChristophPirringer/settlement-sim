@@ -9,7 +9,7 @@ across the chest, under the necklaces.
 """
 import math
 
-from .drawing import CX, HEIGHT, along, f_, mix, smooth, tint
+from .drawing import CX, HEIGHT, along, buckle, f_, mix, smooth, tint
 
 # Owned weapons in the order they are shown; one of each group at most.
 BOWS = ("longbow-composite", "longbow", "shortbow-composite", "shortbow", "crossbow-repeating-heavy", "crossbow-heavy", "crossbow-repeating-light",
@@ -336,8 +336,7 @@ def _strap(s, side, colour=STRAP, width=10):
     s.path(smooth(line), stroke=tint(colour, 0.45), width=width + 2.4)
     s.path(smooth(line), stroke=colour, width=width)
     s.path(smooth([(x - side * 3, y) for x, y in line]), stroke=mix(colour, "#e8dcc0", 0.45), width=0.9, opacity=0.7, extra=' stroke-dasharray="3 2.5"')
-    x, y = along(line, 0.32)
-    s.path(f"M{f_(x - 6)} {f_(y - 7)}h12v14h-12Z", stroke="#b8a06a", width=2)
+    buckle(s, line, 0.3, width)
 
 
 def draw_front(s, gear, quiver=False):

@@ -15,7 +15,7 @@ from engine.parameters import PARAMETERS, TAGS
 from engine.roles import validate_role_data
 from engine.stock import validate_stock
 from engine.business_names import validate_naming
-from engine.districts import TRADE_GROUPS, validate_district_type
+from engine.districts import PLACEMENTS, TRADE_GROUPS, validate_district_type
 from engine.skills import validate_class_skills, validate_profession_data
 from engine.weights import Rule
 
@@ -704,6 +704,18 @@ class TradeGroup(models.TextChoices):
 assert tuple(TradeGroup.values) == TRADE_GROUPS, "TradeGroup and engine.districts.TRADE_GROUPS disagree"
 
 
+class Placement(models.TextChoices):
+    """How a business type spreads over the districts (engine/districts.py,
+    PLACEMENTS)."""
+
+    QUARTER = "quarter", _("In its trade's quarters")
+    NEIGHBOURHOOD = "neighbourhood", _("In every neighbourhood")
+    TRAVELLERS = "travellers", _("At the market and the gates")
+
+
+assert tuple(Placement.values) == PLACEMENTS, "Placement and engine.districts.PLACEMENTS disagree"
+
+
 class BusinessType(RulesEntity):
     """A kind of business: shoemaker, inn, blacksmith, ..."""
 
@@ -771,6 +783,12 @@ class BusinessType(RulesEntity):
         default=False,
         help_text=_("Smelly, smoky or dangerous (tanners, dyers, smelters): kept to the outer districts "
                     "and downstream."))
+    # How it spreads over the districts (engine/districts.py).
+    placement = models.CharField(
+        max_length=20, choices=Placement.choices, default=Placement.QUARTER,
+        help_text=_("In its trade's quarters: where the district types draw its trade group, clustering. In every "
+                    "neighbourhood: with the people, as everyday places are (taverns, bakers, chapels, theatres). "
+                    "At the market and the gates: where travellers arrive (inns, stables)."))
     # Streets where its businesses cluster are named after it ("Cooper":
     # Cooper Street, Cooper Lane).
     street = models.CharField(

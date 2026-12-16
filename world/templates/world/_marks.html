@@ -1,16 +1,16 @@
 {% load i18n %}
 {# Under the title of a person, business or district: the buttons to bookmark it and to keep a copy in the account, the note, and the plot hooks it is part of. #}
 <div class="mark-line">{% include "world/_bookmark_button.html" %}{% if saving %}{% include "world/_save_button.html" %}{% endif %}
-  {% if outbreak_start %}<a class="button button-small" href="{% url 'world:outbreak_create' settlement.pk %}?kind={{ bookmark.kind }}&amp;key={{ bookmark.key|urlencode }}">{% trans "Start an outbreak here" %}</a>
-    {% if cult_start %}<a class="button button-small" href="{% url 'world:cult_create' settlement.pk %}?kind={{ bookmark.kind }}&amp;key={{ bookmark.key|urlencode }}">{% trans "Start a cult here" %}</a>{% endif %}{% endif %}
-  {% if sheet_edit %}<a class="button button-small" href="{{ sheet_edit }}">{% trans "Edit character sheet" %}</a>{% endif %}</div>
+  {% if outbreak_start %}<a class="button button-small" href="{% url 'world:outbreak_create' settlement.pk %}?kind={{ bookmark.kind }}&amp;key={{ bookmark.key|urlencode }}"><span aria-hidden="true">&#9763;&#xFE0E;</span> {% trans "Start an outbreak here" %}</a>
+    {% if cult_start %}<a class="button button-small" href="{% url 'world:cult_create' settlement.pk %}?kind={{ bookmark.kind }}&amp;key={{ bookmark.key|urlencode }}"><span aria-hidden="true">&#9789;&#xFE0E;</span> {% trans "Start a cult here" %}</a>{% endif %}{% endif %}
+  {% if sheet_edit %}<a class="button button-small" href="{{ sheet_edit }}"><span aria-hidden="true">&#9998;&#xFE0E;</span> {% trans "Edit character sheet" %}</a>{% endif %}</div>
 {% if note_length %}
   <section class="note" id="note" aria-label="{% trans 'Your note' %}">
     {% if note %}
       {% include "world/_note.html" %}
     {% else %}
       <details>
-        <summary class="button-small">&#9998; {% trans "Write a note" %}</summary>
+        <summary class="button-small"><span class="icon-note" aria-hidden="true"></span>{% trans "Write a note" %}</summary>
         <form method="post" action="{% url 'world:note_save' settlement.pk %}">
           {% csrf_token %}
           <input type="hidden" name="kind" value="{{ bookmark.kind }}">

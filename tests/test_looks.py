@@ -581,3 +581,74 @@ def test_slung_weapons_are_drawn_near_life_size_within_the_picture():
             for side in (-1, 1):
                 left, right, top, _ = extent(kind, side, one)
                 assert left >= 0 and right <= 400 and top >= 0, (kind, side, left, right, top)
+
+
+def test_the_sick_show_their_disease_and_nothing_else_changes():
+    well = someone(4)
+    for disease, infection, sign in (("filth-fever", "injury", "pustules"), ("red-ache", "injury", "rash"), (None, "contact", "pustules"),
+                                     (None, "ingested", "pallor")):
+        sick = someone(4, illness={"disease": disease, "infection": infection, "state": "ill"})
+        assert sign in sick["sickness"]["signs"] and not sick["sickness"]["bedridden"]
+        assert {k: v for k, v in sick.items() if k not in ("sickness", "skin")} == {k: v for k, v in well.items() if k not in ("sickness", "skin")}
+        assert "looks ill" in engine.describe(sick, "Ada", False)
+        assert len(portrait(sick)) > len(portrait(well))
+    bedridden = someone(4, illness={"disease": "mummy-rot", "infection": "contact", "state": "helpless"})
+    assert bedridden["sickness"]["bedridden"] and bedridden["skin"] != well["skin"] and "lies ill in bed" in engine.describe(bedridden, "Ada", False)
+    assert someone(4, illness={"disease": "filth-fever", "infection": "injury", "state": "incubating"}) == well
+    healed = someone(4, illness={"disease": "filth-fever", "infection": "injury", "state": "recovered"})
+    assert healed["marks"] == well["marks"] + ["pockmarks"] and "pockmarks" in engine.describe(healed, "Ada", False)
+    assert "pockmarks" not in someone(4, illness={"disease": "shakes", "infection": "contact", "state": "recovered"})["marks"]
+
+
+TOWN_ARMS = {"field": "azure", "ordinary": "fess", "ordinary_tincture": "or", "charge": "star", "tincture": "or"}
+
+
+def test_the_watch_wears_the_town_colours_and_officers_a_gilt_edge():
+    from engine import livery
+
+    assert livery.colours(TOWN_ARMS) == ("azure", "or")
+    plain = someone(5, items=frozenset({"full-plate"}), **{"class": "fighter"})
+    watchman = someone(5, items=frozenset({"full-plate"}), livery={"arms": TOWN_ARMS, "rank": "sergeant"}, **{"class": "fighter"})
+    captain = someone(5, items=frozenset({"full-plate"}), livery={"arms": TOWN_ARMS, "rank": "captain"}, **{"class": "fighter"})
+    sleuth = someone(5, livery={"arms": TOWN_ARMS, "rank": "investigator"})
+    assert {k: v for k, v in watchman.items() if k != "livery"} == {k: v for k, v in plain.items() if k != "livery"}
+    assert "blue and gold tabard with the town's arms" in engine.describe(watchman, "Ada", False)
+    assert "edged in gilt" in engine.describe(captain, "Ada", False) and "edged in gilt" not in engine.describe(watchman, "Ada", False)
+    assert "small badge with the town's arms" in engine.describe(sleuth, "Ada", False)
+    drawn, officer = portrait(watchman), portrait(captain)
+    assert livery.CLOTH["azure"] in drawn and livery.CLOTH["azure"] not in portrait(plain)
+    assert livery.GILT in officer and livery.GILT not in drawn
+    assert "badgesh" in portrait(sleuth) and livery.CLOTH["azure"] not in portrait(sleuth).replace(livery.CLOTH["azure"], "", 0)
+    picture_of(drawn)  # the PDF sheet can draw it
+
+
+def test_a_chain_on_full_plate_lies_under_the_gorget():
+    from engine import jewellery
+
+    for index in range(1, 400):
+        found = someone(index, items=frozenset({"full-plate"}), wealth=4000, **{"class": "fighter"})
+        if found["clothes"]["style"] == "plate" and any(item["slot"] == "necklace" for item in found["accessories"]):
+            break
+    else:
+        pytest.skip("nobody in plate with a necklace")
+    drawn = portrait(found)
+    gorget = drawn.index('gorgetg)"')  # where the gorget is filled
+    metal = jewellery.METALS[next(item for item in found["accessories"] if item["slot"] == "necklace")["metal"]]
+    assert drawn.index(f'stroke="{metal}"') < gorget  # drawn first, so the gorget covers the chain
+
+
+def test_buckles_turn_with_their_strap():
+    from engine.drawing import buckle
+
+    class Sheet:
+        def __init__(self):
+            self.paths = []
+
+        def path(self, d, **_more):
+            self.paths.append(d)
+
+    s = Sheet()
+    buckle(s, [(0, 0), (100, 100)], 0.5, 10)
+    numbers = [float(v) for v in s.paths[0].replace("M", " ").replace("L", " ").replace("Z", " ").split()]
+    (x0, y0), (x1, y1) = numbers[0:2], numbers[2:4]
+    assert abs((x1 - x0) - (y1 - y0)) < 0.2  # the frame's side runs along the strap, at 45 degrees

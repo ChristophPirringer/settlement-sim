@@ -219,6 +219,31 @@ def test_the_business_page_shows_the_stock(owner_client, town):
     assert business.stock.first().name in html
 
 
+def test_standing_follows_the_district_and_shapes_the_description(owner_client, town):
+    from django.utils.html import escape
+
+    from world.business_looks import premises
+
+    rows = list(Business.objects.filter(settlement=town, district__isnull=False).select_related(
+        "district", "business_type", "settlement"))
+    wealths = sorted({b.district.wealth for b in rows})
+    assert len(wealths) > 1
+    rich = [b.standing for b in rows if b.district.wealth == wealths[-1]]
+    poor = [b.standing for b in rows if b.district.wealth == wealths[0]]
+    assert mean(rich) > mean(poor)
+    business = next(b for b in rows if not b.business_type.holy_site and b.business_type.trade_group == "food")
+    words = set()
+    for standing in (-2, 0, 2):
+        business.standing = standing
+        words.add(premises(business))
+    assert len(words) == 3
+    business.standing = 2
+    assert "fine fare" in premises(business)
+    business.refresh_from_db()
+    html = owner_client.get(reverse("world:business_detail", args=[town.pk, business.pk])).content.decode()
+    assert escape(premises(business)) in html and business.get_standing_display() in html
+
+
 def test_fees_are_the_same_at_every_office_of_a_kind(owner_client, town):
     fees = StockEntry.objects.filter(business__settlement=town, kind="fee").select_related(
         "business__business_type")

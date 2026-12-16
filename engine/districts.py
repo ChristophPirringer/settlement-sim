@@ -428,6 +428,16 @@ POOR_GROUPS = ("crime",)                        # drawn to poor ones
 WEALTH_PULL = 1.5                 # (wealth / 50) ** this
 CLUSTERING = 1.0                  # Dirichlet concentration per district
 GUILD_CLUSTERING = 0.5            # x this for trades with a guild: they keep together
+# How a trade spreads over the districts (BusinessType.placement):
+# "quarter" by the district types' trade weights, clustering; "neighbourhood"
+# with the people, as everyday places do (taverns, bakers, chapels,
+# theatres), the type's weight adding only a little; "travellers" at the
+# market, the gates and outside the walls (inns, stables, caravanserais).
+PLACEMENTS = ("quarter", "neighbourhood", "travellers")
+NEIGHBOURHOOD_WEIGHT = 0.25       # how much the district type's weight still adds
+NEIGHBOURHOOD_SPREAD = 6.0        # x the concentration: they hardly clump
+TRAVELLERS_RING = {CENTRE: 1.2, INNER: 0.7, OUTER: 1.5, OUTSIDE: 2.0}
+TRAVELLERS_SPREAD = 4.0
 STREET_SHARE = (0.45, 0.85)       # the chance of each business to lie on its trade's street
 # Street names (street_candidates): suffixes, endings and words a little
 # like real medieval ones; themes by trade group, so a street of tailors may
@@ -466,8 +476,17 @@ def business_pull(district, t, info, layout):
     """How strongly one district draws one trade: its type's weight for the
     trade group (plus a little for every district) x its size x where it
     lies (nuisance trades: outward and downstream) x its wealth (luxury
-    trades: rich districts; crime: poor ones)."""
-    pull = (t.get("trades", {}).get(info["group"], 0) + BASE_PULL) * district["adults"]
+    trades: rich districts; crime: poor ones). By the trade's placement
+    (PLACEMENTS): everyday places follow the people, travellers' ones the
+    market and the gates."""
+    weight = t.get("trades", {}).get(info["group"], 0)
+    placement = info.get("placement") or "quarter"
+    if placement == "neighbourhood":
+        pull = (1 + NEIGHBOURHOOD_WEIGHT * weight) * district["adults"]
+    elif placement == "travellers":
+        pull = (0.6 + 0.5 * weight) * district["adults"] * TRAVELLERS_RING[district["ring"]]
+    else:
+        pull = (weight + BASE_PULL) * district["adults"]
     if info.get("nuisance"):
         pull *= NUISANCE_RING[district["ring"]]
         if layout.get("river") is not None and district["ring"] != CENTRE:
@@ -503,7 +522,7 @@ def place_businesses(seed, districts, type_counts, info, catalog, layout, develo
     a trade clump into a few districts, a high one spreads it by pull alone;
     the concentration rises with development and is lower for guild trades.
 
-    info: {type slug: {"group", "nuisance"}}; catalog: the district types."""
+    info: {type slug: {"group", "nuisance", "placement"}}; catalog: the district types."""
     result = [{} for _ in districts]
     if not districts:
         return result
@@ -515,7 +534,9 @@ def place_businesses(seed, districts, type_counts, info, catalog, layout, develo
         rng = make_rng(seed, "district businesses", slug)
         pulls = [business_pull(d, catalog[d["type"]], info.get(slug, {"group": ""}), layout) for d in districts]
         whole = sum(pulls)
-        concentration = spread * (GUILD_CLUSTERING if slug in guild_types else 1)
+        placement = info.get(slug, {}).get("placement") or "quarter"
+        concentration = spread * (GUILD_CLUSTERING if slug in guild_types else 1) * (
+            NEIGHBOURHOOD_SPREAD if placement == "neighbourhood" else TRAVELLERS_SPREAD if placement == "travellers" else 1)
         shares = [rng.gammavariate(concentration * p / whole, 1) if p > 0 else 0.0 for p in pulls]
         if sum(shares) <= 0:  # every draw underflowed: the strongest pull takes them
             shares = [1.0 if p == max(pulls) else 0.0 for p in pulls]

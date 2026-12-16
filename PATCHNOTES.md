@@ -9,6 +9,52 @@ existing settlements show as outdated until they are generated again.
 
 Versions up to 0.8.0 were put together afterwards from the commit history.
 
+## 0.19.0 (2026-12-17)
+
+Generation 35.
+
+### Added
+- While a disease outbreak is made real, the sick show it in their portraits and
+  descriptions: pustules, rashes, sores, fever flush, sweat, pallor, dark rings or
+  clouded eyes, depending on the disease, and more strongly when bedridden.
+  Some who recover keep pockmarks.
+- Businesses have a standing, from humble to splendid, after the wealth of
+  their district: a theatre in a poor quarter is a plain one, in a rich one
+  a splendid one. What they sell and their prices follow their district too.
+  The standing shows on the business page and list and can be edited, and
+  the page describes the place by it: its building, who comes, how fine its
+  wares are and how business goes.
+- Small cities and larger have organizations: the city watch, mercenary
+  companies and adventuring parties, made of people who already live there,
+  with ranks that fit their size, class and level (captain, chaplain,
+  quartermaster, sergeant; commander, investigator; leader). Criminal
+  organizations (thieves' guilds, assassins, smugglers, with a boss,
+  spymaster, fence and enforcers) come only when "Criminal organizations" is
+  ticked for the settlement. Each has a page; its members show it on theirs,
+  and the owner can rename them and change their members and ranks.
+- Five new kinds of story hooks about these groups: an unpaid company,
+  deserters, a war between gangs, a bought watch officer and a party that
+  never came back.
+- The city watch wears the town's colours: a tabard in the two colours of
+  the settlement's coat of arms, with the arms on the chest; commanders and
+  captains have a gilt edge, investigators only a small badge.
+- Buttons for starting an outbreak or a cult and for editing a character
+  sheet have icons, and "Write a note" has its own sticky-note icon.
+
+### Fixed
+- Necklaces worn over full plate pass under the gorget instead of lying
+  across it.
+- The gilt edge of shoulder plates follows their outline, and the buckles on
+  straps lie along the strap instead of standing as upright squares.
+
+### Changed
+- Everyday places (taverns, bakers, barbers, chapels, theatres and the like)
+  are found in every neighbourhood instead of crowding into the districts of
+  their trade. Inns, stables and caravanserais lie at the market, by the
+  gates and outside the walls.
+- Watch houses are more common where monsters threaten, on the frontier and
+  in bandit country.
+
 ## 0.18.0 (2026-12-16)
 
 Generation 34.

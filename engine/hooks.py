@@ -62,13 +62,17 @@ class Town:
     "owner", "staff" [index], "fortune", "deity" (name), "district",
     "guild", "master" (index of the guild's master)}}; offices: [{"name",
     "category", "importance", "holder", "vacancy", "predecessor"}]; places:
-    [{"key", "name"}]; needs: [{"name", "users" [business types]}].
+    [{"key", "name"}]; needs: [{"name", "users" [business types]}];
+    organizations: [{"kind", "name", "base" (business key or None),
+    "members": {index: rank}, "leader": index or None}] (engine/organizations.py).
     mind(index) gives {"moral": [trait slugs of their alignment], "families":
     [trait families, their strongest first], "hidden": bool, "secrets":
     [text]}; ties(index) gives [(index, category, source)]."""
 
-    def __init__(self, seed, name, size, tags, people, dead, businesses, offices, places, needs, mind, ties):
+    def __init__(self, seed, name, size, tags, people, dead, businesses, offices, places, needs, mind, ties,
+                 organizations=()):
         self.seed, self.name, self.size, self.tags = seed, name, size, set(tags)
+        self.organizations = list(organizations)
         self.people, self.dead, self.businesses, self.offices = people, dead, businesses, offices
         self.places, self.needs, self.mind, self.ties = places, needs, mind, ties
         self.children, self.homes = {}, {}
@@ -156,10 +160,15 @@ class Caster:
     def holders(self, fits=lambda office: True):
         return [(o["holder"], o) for o in self.town.offices if self.is_free(o["holder"]) and fits(o)]
 
+    def groups(self, kind):
+        return [g for g in self.town.organizations if g["kind"] == kind and g["members"]]
+
     def guard(self):
-        """Someone whose business crime is: an officer of the law, else any
-        office holder."""
+        """Someone whose business crime is: an officer of the law or of the
+        watch, else any office holder."""
         law = [holder for holder, _o in self.holders(lambda o: o["category"] in WATCH)]
+        law += [i for g in self.groups("watch") for i, rank in g["members"].items()
+                if rank in ("commander", "captain") and self.is_free(i)]
         return self.decent(law or [holder for holder, _o in self.holders()])
 
     def everyone(self):
@@ -523,6 +532,53 @@ def _magic(c):
     return _result({"culprit": culprit, "seeker": c.decent(near)}, district=district)
 
 
+def _group(c, kind):
+    """A group of the kind whose leader is free."""
+    return c.pick([g for g in c.groups(kind) if c.is_free(g["leader"])])
+
+
+def _unpaid_company(c):
+    company = _group(c, "mercenaries")
+    culprit = c.take(company["leader"])
+    seeker = c.decent([holder for holder, _o in c.holders(lambda o: o["category"] in ("government", "trade", "law"))]
+                      or c.everyone())
+    return _result({"culprit": culprit, "seeker": seeker}, company=company["name"])
+
+
+def _deserters(c):
+    company = _group(c, "mercenaries")
+    seeker = c.take(company["leader"])
+    culprit = c.culprit([i for i in company["members"] if i != seeker])
+    return _result({"seeker": seeker, "culprit": culprit}, company=company["name"])
+
+
+def _gang_war(c):
+    gangs = [g for g in c.groups("criminals") if c.is_free(g["leader"])]
+    if len(gangs) < 2:
+        raise NoCast
+    one, other = c.rng.sample(gangs, 2)
+    culprit, rival = c.take(one["leader"]), c.take(other["leader"])
+    return _result({"culprit": culprit, "rival": rival, "seeker": c.guard()}, gang=one["name"], gang2=other["name"])
+
+
+def _rotten_watch(c):
+    watch = c.pick(c.groups("watch"))
+    heads = [i for i, rank in watch["members"].items() if rank in ("commander", "captain", "investigator")]
+    seeker = c.decent(heads or c.everyone())
+    culprit = c.culprit([i for i, rank in watch["members"].items() if rank in ("sergeant", "watchman") and i != seeker])
+    return _result({"seeker": seeker, "culprit": culprit}, watch=watch["name"])
+
+
+def _lost_party(c):
+    party = _group(c, "adventurers")
+    victim = c.take(party["leader"])
+    others = [i for i in party["members"] if i != victim]
+    family = [i for i in c.family(victim) if c.is_free(i)]
+    seeker = c.decent(family or others)
+    return _result({"victim": victim, "seeker": seeker, "culprit": c.culprit(others or c.suspects(victim))},
+                   party=party["name"])
+
+
 # {kind: (casting, weight, {condition: weight there})}
 CASTING = {
     "vacant-seat": (_vacant_seat, 3, {}), "suspicious-death": (_suspicious_death, 2.5, {}),
@@ -542,6 +598,10 @@ CASTING = {
     "sickness": (_sickness, 1, {"plague": 6, "polluted": 5}), "informer": (_informer, 3, {"war-torn": 6, "occupied": 6}),
     "mine": (_mine, 1.5, {"mining-town": 6}), "cargo": (_cargo, 1.5, {"port": 4}),
     "magic": (_magic, 1, {"magical-nexus": 6}),
+    "unpaid-company": (_unpaid_company, 2, {"war-torn": 4, "declining": 3}),
+    "deserters": (_deserters, 1.5, {"war-torn": 3}),
+    "gang-war": (_gang_war, 3, {}), "rotten-watch": (_rotten_watch, 2, {}),
+    "lost-party": (_lost_party, 2, {"monster-threatened": 3, "frontier": 2}),
 }
 
 

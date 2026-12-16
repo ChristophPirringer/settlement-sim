@@ -8,7 +8,7 @@ Files
   workplace to a business by "<business type>#<number>". "relationships"
   (optional) is JSON: [[key, category, source]], how the person sees others.
 - businesses.csv: one row per business: key, type, number, deity, owner,
-  fortune and name (optional: older files have none).
+  fortune, name and standing (optional: older files have none).
 - stock.csv (business and settlement ZIPs, optional): one row per thing a
   business has for sale; "business" is the business's key, "item" the
   slug of the SRD item it came from (if any).
@@ -24,6 +24,9 @@ Files
   cast: [[role, kind, key, label, short, trace, lost]]).
 - roles.csv (settlement ZIP only): one row per seat of a settlement role:
   role slug, seat, holder and predecessor (person keys), vacancy.
+- organizations.csv (settlement ZIP only, optional): one row per organized
+  group: number, kind, name, base (business key), edited, members (JSON:
+  [[person key, rank]]).
 
 A single person or a list of people is exported as people.csv; businesses as
 a ZIP with businesses.csv and the people.csv of their owners and staff; a
@@ -63,7 +66,8 @@ from .marks import (
     LABEL_LENGTH, NOTE_KINDS, TRACE_LENGTH, bring_up_to_date, refresh as refresh_marks, settle as settle_marks,
 )
 from .models import (
-    MARKERS_MOST, NOTE_LENGTH, AgeGroup, Bookmark, Business, Hook, HookLink, MapMarker, MaritalStatus, MarkKind, Note, Office, Person, Presence, Relationship, Settlement, Sex, StockEntry,
+    MARKERS_MOST, NOTE_LENGTH, AgeGroup, Bookmark, Business, Hook, HookLink, MapMarker, MaritalStatus, MarkKind, Note, Office, Organization, Person, Presence, Relationship, Settlement, Sex,
+    StockEntry,
     Vacancy,
 )
 
@@ -85,7 +89,7 @@ JSON_COLUMNS = {"skills": dict, "feats": list, "class_features": list, "spellcas
 PEOPLE_OPTIONAL = ["familiar", "detailed", "class_levels", "personality", "relationships"]
 BUSINESS_COLUMNS = ["key", "business_type", "number", "deity", "owner"]
 # Read when present, not required: files from before they existed import too.
-BUSINESS_OPTIONAL = ["fortune", "name"]
+BUSINESS_OPTIONAL = ["fortune", "name", "standing"]
 # Written for reading only, ignored on import: where it was (district
 # number and name, street). An imported business has no district.
 BUSINESS_PLACE = ["district", "street"]
@@ -98,13 +102,14 @@ MARK_OPTIONAL = ["created"]
 HOOK_COLUMNS = ["number", "draw", "kind", "used", "title", "situation", "truth", "clue", "stakes", "rumours", "cast"]
 HOOKS_MOST = 60  # as in world/hooks.py
 MARKER_COLUMNS = ["name", "symbol", "text", "x", "y", "map"]
+ORGANIZATION_COLUMNS = ["number", "kind", "name", "base", "edited", "members"]
 STOCK_COLUMNS = ["business", "name", "description", "tier", "kind", "unit", "price_cp", "quantity",
                  "skill", "dc", "masterwork", "item"]
 SETTLEMENT_COLUMNS = ["name", "population", "seed", "tags", "parameters", "dominant_races",
                       "people_fingerprint"]
 # Read when present (files from before they existed import too).
 STOCK_OPTIONAL = ["origin"]
-SETTLEMENT_OPTIONAL = ["resources", "resources_only", "layout_options", "arms"]
+SETTLEMENT_OPTIONAL = ["resources", "resources_only", "layout_options", "arms", "criminal_groups"]
 MAX_UPLOAD_BYTES = 20 * 1024 * 1024
 MAX_ROWS = 20000
 
@@ -185,7 +190,7 @@ def businesses_csv(businesses):
     return _csv(BUSINESS_COLUMNS + BUSINESS_OPTIONAL + BUSINESS_PLACE, [{
         "key": business_key(b), "business_type": b.business_type.slug, "number": b.number,
         "deity": b.deity.slug if b.deity else "", "owner": b.owner.number if b.owner else "",
-        "fortune": b.fortune, "name": b.name,
+        "fortune": b.fortune, "name": b.name, "standing": b.standing,
         "district": f"{b.district.number} {b.district.name}" if b.district else "",
         "street": b.street.name if b.street else "",
     } for b in businesses])
@@ -231,6 +236,7 @@ def settlement_zip(settlement):
         "people_fingerprint": settlement.people_fingerprint,
         "resources": " ".join(settlement.chosen_resources.values_list("slug", flat=True)),
         "resources_only": int(settlement.resources_only),
+        "criminal_groups": int(settlement.criminal_groups),
         "layout_options": json.dumps(settlement.layout_options or {}, ensure_ascii=False),
         "arms": json.dumps(settlement.arms or {}, ensure_ascii=False),
     }
@@ -256,6 +262,11 @@ def settlement_zip(settlement):
             "lost": int(mark.lost), "text": mark.text if what == "note" else "",
             "created": mark.created_at.isoformat(),
         } for what, mark in marks]),
+        "organizations.csv": _csv(ORGANIZATION_COLUMNS, [{
+            "number": group.number, "kind": group.kind, "name": group.name,
+            "base": business_key(group.base) if group.base_id else "", "edited": int(group.edited),
+            "members": json.dumps([[person.number, person.organization_rank] for person in group.members.order_by("index")]),
+        } for group in settlement.organizations.select_related("base__business_type")]),
         "hooks.csv": _csv(HOOK_COLUMNS, [{
             **{field: getattr(hook, field) for field in HOOK_COLUMNS if field not in ("used", "rumours", "cast")},
             "used": int(hook.used), "rumours": json.dumps(hook.rumours, ensure_ascii=False),
@@ -311,6 +322,9 @@ def read_upload(upload):
                 content["marks"] = _read_csv(archive.read("marks.csv"), MARK_COLUMNS, "marks.csv")
             if "hooks.csv" in names:
                 content["hooks"] = _read_csv(archive.read("hooks.csv"), HOOK_COLUMNS, "hooks.csv")
+            if "organizations.csv" in names:
+                content["organizations"] = _read_csv(archive.read("organizations.csv"), ORGANIZATION_COLUMNS,
+                                                     "organizations.csv")
             if "markers.csv" in names:
                 content["markers"] = _read_csv(archive.read("markers.csv"), MARKER_COLUMNS, "markers.csv")
             if "settlement.csv" in names:
@@ -401,7 +415,7 @@ def import_into(settlement, content, lookup=None):
         businesses[row["key"]] = (Business.objects.create(
             settlement=settlement, business_type=business_type, number=number, deity=deity,
             fortune=_int(row.get("fortune"), 0, -2, 2), name=(row.get("name") or "")[:120],
-            edited=True), row["owner"])
+            standing=_int(row.get("standing"), 0, -2, 2), edited=True), row["owner"])
 
     # Their stock: rows for businesses not in the file are left out.
     items = dict(Item.objects.values_list("slug", "id"))
@@ -537,7 +551,7 @@ def import_settlement(owner, content):
         population=_int(row["population"], 100, 1, 10**7), seed=_int(row["seed"], 1),
         tags=_json(row["tags"], list), parameters=_json(row["parameters"], dict),
         people_fingerprint=row["people_fingerprint"][:64],
-        resources_only=row.get("resources_only") == "1",
+        resources_only=row.get("resources_only") == "1", criminal_groups=row.get("criminal_groups") == "1",
         layout_options=_layout_options(row.get("layout_options")),
         arms=imported_arms(_json(row.get("arms") or "{}", dict)),
     )
@@ -569,10 +583,36 @@ def import_settlement(owner, content):
     # A whole settlement comes as it was: not marked as edited by hand.
     Person.records.filter(settlement=settlement).update(edited=False)
     settlement.businesses.update(edited=False)
+    _import_organizations(settlement, content.get("organizations") or [], created, business_keys)
     _import_hooks(settlement, content.get("hooks") or [], created, business_keys)
     _import_marks(settlement, content.get("marks") or [], created, business_keys)
     _import_markers(settlement, content.get("markers") or [])
     return settlement, report
+
+
+def _import_organizations(settlement, rows, created, business_keys):
+    """The organized groups of a settlement ZIP; members who are not in the
+    file are left out."""
+    from .organizations import RANK_ORDER
+
+    kinds = set(Organization.Kind.values)
+    by_key = {business_key(b): b for b in settlement.businesses.select_related("business_type")}
+    numbers = set()
+    for row in rows:
+        number = _int(row["number"], 0, 1, 10**6)
+        if row["kind"] not in kinds or not number or number in numbers:
+            continue
+        numbers.add(number)
+        group = Organization.objects.create(
+            settlement=settlement, number=number, kind=row["kind"], name=(row["name"] or row["kind"])[:120],
+            base=by_key.get(business_keys.get(row["base"], "")), edited=row["edited"] == "1")
+        for entry in _json(row["members"], list):
+            if not isinstance(entry, list) or len(entry) != 2:
+                continue
+            person = created.get(str(entry[0]))
+            rank = entry[1] if entry[1] in RANK_ORDER else RANK_ORDER[-1]
+            if person is not None:
+                Person.records.filter(pk=person.pk).update(organization=group, organization_rank=rank)
 
 
 def _import_hooks(settlement, rows, created, business_keys):

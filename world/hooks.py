@@ -25,6 +25,7 @@ from .marks import LABEL_LENGTH, TRACE_LENGTH, bring_up_to_date, business_mark_k
 from .models import (
     AgeGroup, Bookmark, Business, Hook, HookLink, MarkKind, Note, Person, Presence, Relationship, Settlement,
 )
+from .organizations import rank_key
 from .relationships import society
 
 GROUPS = {"power": gettext_lazy("Power"), "people": gettext_lazy("People"), "trade": gettext_lazy("Trade"),
@@ -137,9 +138,21 @@ def gather(settlement):
         places = [{"key": str(number), "name": place["name"]}
                   for number, place in enumerate(open_places(settlement, data, district_rows(settlement)))]
     mind, ties = _Minds(settlement, people).both()
+    groups = {}
+    for organization in settlement.organizations.select_related("base__business_type").order_by("number"):
+        groups[organization.pk] = {"kind": organization.kind, "name": organization.name, "members": {}, "leader": None,
+                                   "base": key_of.get(organization.base_id)}
+    for pk, group_id, rank in Person.objects.filter(settlement=settlement, organization__isnull=False).order_by(
+            "index").values_list("pk", "organization_id", "organization_rank"):
+        if pk in index_of and group_id in groups:
+            groups[group_id]["members"][index_of[pk]] = rank
+    for group in groups.values():
+        ranked = sorted(group["members"], key=lambda i: (rank_key(group["members"][i]), -people[i]["level"], i))
+        group["leader"] = ranked[0] if ranked else None
     return Town(settlement.seed, settlement.name, community_size(settlement.population), settlement.tag_set, people, dead,
                 businesses, offices, places,
-                [{"name": catalog[slug]["name"], "users": list(catalog[slug]["users"])} for slug in needs], mind, ties)
+                [{"name": catalog[slug]["name"], "users": list(catalog[slug]["users"])} for slug in needs], mind, ties,
+                list(groups.values()))
 
 
 class _Minds:

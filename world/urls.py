@@ -1,6 +1,9 @@
 from django.urls import path
 
-from . import district_views, heraldry_views, hook_views, library_views, mark_views, marker_views, outbreak_views, role_views, sheet_views, transfer_views, views
+from . import (
+    district_views, heraldry_views, hook_views, library_views, mark_views, marker_views, organization_views, outbreak_views,
+    role_views, sheet_views, transfer_views, views,
+)
 
 app_name = "world"
 
@@ -71,6 +74,9 @@ urlpatterns = [
     path("<int:pk>/notes/save/", mark_views.note_save, name="note_save"),
     path("<int:pk>/roles/", role_views.role_list, name="role_list"),
     path("<int:pk>/roles/<int:office_id>/edit/", role_views.office_edit, name="office_edit"),
+    path("<int:pk>/organizations/", organization_views.organization_list, name="organization_list"),
+    path("<int:pk>/organizations/<int:number>/", organization_views.organization_detail, name="organization_detail"),
+    path("<int:pk>/organizations/<int:number>/edit/", organization_views.organization_edit, name="organization_edit"),
     path("<int:pk>/businesses/", views.business_list, name="business_list"),
     path("<int:pk>/businesses/export/", transfer_views.businesses_export, name="businesses_export"),
     path("<int:pk>/businesses/<int:business_id>/", views.business_detail, name="business_detail"),

@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% load i18n %}
+
+{% block title %}{% trans "Organizations" %} | {{ settlement.name }} | Settlement Simulator{% endblock %}
+
+{% block content %}
+  <p><a href="{% url 'world:settlement_detail' settlement.pk %}">&larr; {{ settlement.name }}</a></p>
+  <h1>{% trans "Organizations in" %} {{ settlement.name }}</h1>
+  <p class="muted">{% blocktrans %}Mercenary companies, the city watch, adventuring parties and, if chosen for the settlement, criminal organizations. Their members are inhabitants; ranks go by the size of a group and to those whose class and level suit them.{% endblocktrans %}</p>
+  {% if rows %}
+    <div class="table-scroll">
+      <table>
+        <thead><tr><th>{% trans "Organization" %}</th><th>{% trans "Kind" %}</th><th>{% trans "Led by" %}</th><th class="number">{% trans "Members" %}</th><th>{% trans "Based at" %}</th></tr></thead>
+        <tbody>
+          {% for row in rows %}
+            <tr>
+              <td><a href="{% url 'world:organization_detail' settlement.pk row.organization.number %}">{{ row.organization.name }}</a>{% if row.organization.edited %} <span class="muted">({% trans "edited" %})</span>{% endif %}</td>
+              <td>{{ row.organization.get_kind_display }}</td>
+              <td>{% if row.leader %}<a href="{% url 'world:person_detail' settlement.pk row.leader.number %}">{{ row.leader.full_name }}</a> <span class="muted">({{ row.rank }}, {{ row.leader.class_label }})</span>{% else %}—{% endif %}</td>
+              <td class="number">{{ row.size }}</td>
+              <td>{% if row.organization.base %}<a href="{% url 'world:business_detail' settlement.pk row.organization.base.pk %}">{{ row.organization.base }}</a>{% else %}—{% endif %}</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% elif has_groups %}
+    <p>{% trans "This settlement has no organized groups. Generate its people again to draw them." %}</p>
+  {% else %}
+    <p>{% blocktrans with size=size_name %}A {{ size }} has no organized groups: they start at a small city.{% endblocktrans %}</p>
+  {% endif %}
+{% endblock %}

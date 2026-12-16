@@ -55,7 +55,8 @@
     "trades": {
       "civic": 4,
       "military": 3,
-      "luxury": 1
+      "luxury": 1,
+      "lodging": 0.5
     },
     "names": [
       "Castle Ward",
@@ -189,7 +190,8 @@
       "building": 3,
       "food": 1,
       "luxury": 1,
-      "service": 1
+      "service": 1,
+      "lodging": 1
     },
     "names": [
       "Craftsmen's Quarter",

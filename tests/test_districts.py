@@ -311,6 +311,37 @@ def test_trades_clump_more_with_low_development_and_guilds():
     assert top_share(50, {"bakers"}) > top_share(50)
 
 
+def test_everyday_places_follow_the_people_and_inns_the_gates():
+    """A district type that does not draw a trade group still has its
+    taverns and theatres; travellers' places lie at the market and the gates."""
+    districts = [dict(d, type=kind) for d, kind in zip(_districts([0, 1, 2, 3]), ("market", "castle", "craft", "craft"))]
+    catalog = {"market": {"trades": {"lodging": 2}}, "castle": {"trades": {}}, "craft": {"trades": {"cloth": 3}}}
+    tavern = {"group": "lodging", "placement": "neighbourhood"}
+    inn = {"group": "lodging", "placement": "travellers"}
+    quarter = {"group": "lodging"}
+    castle, centre, outside = districts[1], districts[0], districts[3]
+    assert business_pull(castle, catalog["castle"], tavern, {}) > 0.4 * business_pull(centre, catalog["market"], tavern, {})
+    assert business_pull(castle, catalog["castle"], quarter, {}) < 0.1 * business_pull(centre, catalog["market"], quarter, {})
+    assert business_pull(outside, catalog["craft"], inn, {}) > business_pull(castle, catalog["castle"], inn, {})
+    trades = {"taverns": tavern, "quarter-taverns": quarter}
+    empty = {"taverns": 0, "quarter-taverns": 0}
+    for seed in range(20):
+        placed = place_businesses(seed, districts, {"taverns": 40, "quarter-taverns": 40}, trades, catalog, {})
+        for slug in empty:
+            empty[slug] += sum(d.get(slug, 0) == 0 for d in placed)
+    assert empty["taverns"] == 0 and empty["quarter-taverns"] > 20
+
+
+def test_standing_follows_the_wealth_of_the_district():
+    from engine.rng import make_rng
+    from engine.stock import business_standing
+
+    poor = [business_standing(make_rng(1, "s", i), 15, 0) for i in range(200)]
+    rich = [business_standing(make_rng(1, "s", i), 90, 0) for i in range(200)]
+    assert sum(poor) / 200 < -0.8 and sum(rich) / 200 > 0.8
+    assert set(poor) | set(rich) <= {-2, -1, 0, 1, 2} and 2 in rich and -2 in poor
+
+
 def test_streets_need_a_few_businesses_and_have_unique_names():
     districts = _districts([1, 2, 2])
     placed = [{"bakers": 5, "tanners": 2}, {"bakers": 3}, {"bakers": 18, "fences": 4}]

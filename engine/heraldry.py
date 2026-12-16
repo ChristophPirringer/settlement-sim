@@ -1005,3 +1005,45 @@ def svg(arms, banner=False, prefix="arms", width=None):
                    for b in (4, 18)) + "".join(s.defs)
     return (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="{" ".join(f_(v) for v in box)}"{size} fill="none" '
             f'stroke-linecap="round" stroke-linejoin="round"><defs>{defs}</defs>{"".join(s.out)}</svg>')
+
+
+class _Moved:
+    """Draws on another sheet (a portrait's), the shield's units moved to x, y
+    and grown k times: the arms small on a tabard or a badge."""
+
+    def __init__(self, sheet, x, y, k, name):
+        self.sheet, self.x, self.y, self.k, self.name = sheet, x, y, k, name
+        self.id = sheet.id
+
+    def path(self, d, fill="none", stroke=None, width=1.0, opacity=1.0, blur=0, clip=None):
+        self.sheet.path(transform(d, self.x, self.y, self.k), fill=fill, stroke=stroke, width=width * self.k, opacity=opacity,
+                        clip=self.name + clip if clip else None)
+
+    def add(self, text):
+        pass  # ermine's tails and the gloss: too fine at this size
+
+    def clip(self, name, d):
+        self.sheet.clip(self.name + name, transform(d, self.x, self.y, self.k))
+
+    def group(self, clip):
+        self.sheet.group(self.name + clip)
+
+    def end(self):
+        self.sheet.end()
+
+
+def badge(sheet, arms, x, y, height, name="town"):
+    """The arms drawn small on another sheet: the shield, its field and
+    charges, without crown, branches or what lies behind. x, y: the middle of
+    the shield's top edge; height: the shield's height."""
+    arms = clean(arms)
+    k = height / H
+    s = _Moved(sheet, x - 100 * k, y, k, name)
+    points = outline(arms["shape"])
+    s.clip("sh", _path(points))
+    s.group("sh")
+    _field(s, arms, points)
+    if arms["bordure"]:
+        _bordure(s, arms, points)
+    s.end()
+    s.path(_path(points), stroke=INK, width=5)

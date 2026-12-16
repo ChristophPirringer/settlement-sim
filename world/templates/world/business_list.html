@@ -27,6 +27,7 @@
             <th>{% trans "Where" %}</th>
             <th>{% trans "Owner" %}</th>
             <th>{% trans "Fortune" %}</th>
+            <th>{% trans "Standing" %}</th>
             <th class="number">{% trans "Staff" %}</th>
             <th>{% trans "Staff (profession, class and level)" %}</th>
           </tr>
@@ -39,6 +40,7 @@
               <td>{% if business.district %}{% if business.street %}{{ business.street.name }}<br>{% endif %}<a href="{% url 'world:district_detail' settlement.pk business.district.number %}" class="muted">{{ business.district.name }}</a>{% else %}—{% endif %}</td>
               <td>{% if business.owner %}<a href="{% url 'world:person_detail' settlement.pk business.owner.number %}">#{{ business.owner.number }} {{ business.owner.full_name }}</a> <span class="muted">({{ business.owner.profession.name }})</span>{% else %}—{% endif %}</td>
               <td>{{ business.get_fortune_display }}</td>
+              <td>{{ business.get_standing_display }}</td>
               <td class="number">{{ business.staff_count }}</td>
               <td>
                 {% for person in staff %}<a href="{% url 'world:person_detail' settlement.pk person.number %}">#{{ person.number }}</a> {{ person.profession.name }} <span class="muted">({{ person.class_label }})</span>{% if not forloop.last %}, {% endif %}{% empty %}—{% endfor %}

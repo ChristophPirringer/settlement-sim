@@ -63,8 +63,20 @@ def small_town(alignment=None, tags=("war-torn",), offices=True):
         side = people[index]["alignment"][-1]
         return {"moral": [moral] if side in slug else [], "families": sorted(hook_people.ASKING)[:2],
                 "hidden": side in slug, "secrets": ["keeps a ledger nobody has seen"] if side in slug else []}
+    groups = [  # members of people otherwise unused, so that every group kind can be cast
+        {"kind": "mercenaries", "name": "The Iron Company", "base": None, "leader": 100,
+         "members": {100: "captain", 101: "second", 102: "mercenary", 103: "mercenary", 104: "mercenary"}},
+        {"kind": "watch", "name": "The Testford Watch", "base": None, "leader": 105,
+         "members": {105: "commander", 106: "captain", 107: "sergeant", 108: "watchman", 109: "watchman"}},
+        {"kind": "criminals", "name": "The Black Hand", "base": None, "leader": 110,
+         "members": {110: "boss", 111: "enforcer", 112: "member"}},
+        {"kind": "criminals", "name": "The Grey Rats", "base": None, "leader": 113,
+         "members": {113: "boss", 114: "enforcer", 115: "member"}},
+        {"kind": "adventurers", "name": "The Bold Lanterns", "base": None, "leader": 116,
+         "members": {116: "leader", 117: "healer", 118: "scout", 119: "arcanist"}}]
     return Town(7, "Testford", "Small town", tags, people, dead, businesses, posts if offices else [],
-                [{"key": "0", "name": "Well Square"}], [{"name": "Salt", "users": ["bakers"]}], mind, ties.__getitem__)
+                [{"key": "0", "name": "Well Square"}], [{"name": "Salt", "users": ["bakers"]}], mind, ties.__getitem__,
+                groups)
 
 
 def cast(town, key, number=0):

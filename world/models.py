@@ -66,6 +66,9 @@ class Settlement(models.Model):
         "rules.Resource", blank=True, related_name="chosen_by"
     )
     resources_only = models.BooleanField(default=False)
+    # The owner's opt-in: criminal organizations among the groups
+    # (engine/organizations.py).
+    criminal_groups = models.BooleanField(default=False)
 
     # A fingerprint of the inputs the stored people were generated from.
     # If the inputs change, the people are outdated (see world/generation.py).
@@ -348,6 +351,12 @@ class Person(models.Model):
         related_name="people")
     workplace = models.ForeignKey(
         "Business", null=True, blank=True, on_delete=models.SET_NULL, related_name="staff")
+    # The organized group they belong to (engine/organizations.py), and
+    # their rank in it (engine.organizations.RANKS keys, or a plain
+    # member's word).
+    organization = models.ForeignKey(
+        "Organization", null=True, blank=True, on_delete=models.SET_NULL, related_name="members")
+    organization_rank = models.CharField(max_length=30, blank=True)
 
     # Where they live (engine/households.py): their household (a number per
     # settlement; children living here share their parents') and its
@@ -572,6 +581,11 @@ class Business(models.Model):
     # How well it does (engine/stock.py): -2 failing to +2 thriving.
     fortune = models.SmallIntegerField(default=0, choices=[
         (-2, _("Failing")), (-1, _("Struggling")), (0, _("Getting by")), (1, _("Doing well")), (2, _("Thriving"))])
+    # Who it is for (engine/stock.py, business_standing): mostly its
+    # district's wealth, so a theatre is a plain one in a poor quarter and a
+    # splendid one in a rich one.
+    standing = models.SmallIntegerField(default=0, choices=[
+        (-2, _("Humble")), (-1, _("Plain")), (0, _("Respectable")), (1, _("Fine")), (2, _("Splendid"))])
     # Changed by hand (see Person.edited).
     edited = models.BooleanField(default=False)
     # Where it is (world/districts.py): its district and, where its trade
@@ -688,6 +702,37 @@ class Office(models.Model):
         """The role's name, with the guild for a guildmaster: "Guildmaster
         (Smiths' Guild)"."""
         return f"{self.role.name} ({self.guild.name})" if self.guild_id else self.role.name
+
+
+class Organization(models.Model):
+    """An organized group of the settlement (engine/organizations.py): a
+    mercenary company, the city watch, a criminal organization or an
+    adventuring party. Its members are people of the settlement
+    (Person.organization, with their rank). Generated with the people."""
+
+    class Kind(models.TextChoices):
+        MERCENARIES = "mercenaries", _("Mercenary company")
+        WATCH = "watch", _("City watch")
+        CRIMINALS = "criminals", _("Criminal organization")
+        ADVENTURERS = "adventurers", _("Adventuring party")
+
+    settlement = models.ForeignKey(Settlement, on_delete=models.CASCADE, related_name="organizations")
+    # 1, 2, 3, ... in the settlement.
+    number = models.PositiveIntegerField()
+    kind = models.CharField(max_length=20, choices=Kind.choices)
+    name = models.CharField(max_length=120)
+    # Where it is based: its business (a company's, the watch house, a
+    # party's inn or tavern), if any.
+    base = models.ForeignKey(Business, null=True, blank=True, on_delete=models.SET_NULL, related_name="organizations")
+    # Changed by hand (see Person.edited).
+    edited = models.BooleanField(default=False)
+
+    class Meta:
+        ordering = ["kind", "number"]
+        constraints = [models.UniqueConstraint(fields=["settlement", "number"], name="unique_organization_number")]
+
+    def __str__(self):
+        return self.name
 
 
 class Relationship(models.Model):

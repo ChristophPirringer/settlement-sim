@@ -10,6 +10,7 @@
   <p><a href="{% url 'world:business_edit' settlement.pk business.pk %}">{% trans "Edit" %}</a>{% if business.edited %} <span class="muted">({% trans "edited" %})</span>{% endif %}
     &middot; <a href="{% url 'world:business_export' settlement.pk business.pk %}">{% trans "Export with its people (ZIP)" %}</a></p>
 
+  <p class="premises">{{ premises }}</p>
   {{ business.business_type.description|linebreaks }}
 
   <dl class="facts">
@@ -27,6 +28,8 @@
     {% endif %}
     <dt>{% trans "Fortune" %}</dt>
     <dd>{{ business.get_fortune_display }}</dd>
+    <dt>{% trans "Standing" %}</dt>
+    <dd>{{ business.get_standing_display }}</dd>
     <dt>{% trans "Guild" %}</dt>
     <dd>{% if guild %}<a href="{% url 'rules:guild_list' %}" title="{{ guild.description }}">{{ guild.name }}</a>{% if guild_office.holder %} &middot; {% trans "Guildmaster" %}: <a href="{% url 'world:person_detail' settlement.pk guild_office.holder.number %}">{{ guild_office.holder.full_name }}</a>{% elif guild_office %} &middot; {% trans "the guildmaster's seat is vacant" %}{% endif %}{% else %}<span class="muted">{% trans "none" %}</span>{% endif %}</dd>
     <dt>{% trans "Owner" %}</dt>
@@ -69,6 +72,10 @@
     {% endfor %}
   {% else %}
     <p class="muted">{% trans "Nothing for sale." %}</p>
+  {% endif %}
+
+  {% if organizations %}
+    <p class="organizations">{% trans "Home of" %} {% for organization in organizations %}<a href="{% url 'world:organization_detail' settlement.pk organization.number %}">{{ organization.name }}</a>{% if not forloop.last %}, {% endif %}{% endfor %}.</p>
   {% endif %}
 
   <h2>{% trans "Staff" %}</h2>

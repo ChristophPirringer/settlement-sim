@@ -13,7 +13,8 @@ import math
 
 from .drawing import CX, HEIGHT, WIDTH, compact, mirror, mix, smooth, tint
 from .drawing import along as _along, f_ as _f, rgb as _rgb
-from .armour import STYLES as ARMOUR, draw as draw_armour
+from .armour import STYLES as ARMOUR, draw as draw_armour, under as _under
+from .livery import draw as _livery
 from .cloth import body as _body, cloth as _cloth, folds as _folds
 from .jewellery import draw_brooches, draw_circlet, draw_earrings, leaf
 from .jewellery import draw_necklaces as _draw_necklaces
@@ -1202,7 +1203,9 @@ def _basic_clothes(s, garment, items, hang):
 
 
 def draw_necklaces(s, items, reach, top, lower=0):
-    """The necklaces, and before them, once, the straps of slung weapons."""
+    """The necklaces, and before them, once, the town's tabard and the straps
+    of slung weapons."""
+    _under(s)
     _straps(s)
     _draw_necklaces(s, items, reach, top, lower)
 
@@ -1325,12 +1328,13 @@ def _clothes(sheet, garment, items=()):
             _cloth(s, smooth(wing, True), tint(colour, 0.85), name, rough=False)
             s.path(smooth(wing[1:5]), stroke=second, width=3.4)
     elif style in ARMOUR:
-        draw_armour(s, garment)
+        laid = draw_armour(s, garment, lambda: draw_necklaces(s, items, f.collar_x, f.collar_y + 1, 18))
+        _under(s)
     if f.bust and style not in (*ARMOUR, "robe", "shirt", "apron", "cowl", *BASIC):
         _bust(s, "cloth", colour)
     if style in ("gown", "low_gown", "kirtle"):  # on the bare skin
         draw_necklaces(s, items, n + 6, base - 21)
-    elif style not in ("doublet", "cowl", "high_collar", "fur", "shawl"):
+    elif style not in ("doublet", "cowl", "high_collar", "fur", "shawl") and not (style in ARMOUR and laid):
         draw_necklaces(s, items, f.collar_x, f.collar_y + 1)
     draw_brooches(s, items)
     if garment.get("cloak"):
@@ -1474,6 +1478,12 @@ def _overlays(sheet, marks):
         elif mark == "soot":
             for x, y, w in ((-40, 30, 20), (34, -44, 18), (44, 42, 13), (-8, -50, 12)):
                 s.spot(CX + x, f.eye_y + y, w, 6, "#211d1b", 0.34, 4, s.wobble(40))
+        elif mark == "pockmarks":  # its own random numbers, so the rest of the portrait stays
+            pits = make_rng(s.looks["seed"], "pockmarks")
+            for x, y in _skin_spots(f, pits, 30, ("cheeks", "cheeks", "forehead", "chin")):
+                r = 0.9 + 0.9 * pits.random()
+                s.add(f'<circle cx="{_f(x)}" cy="{_f(y)}" r="{_f(r)}" fill="{s.deep}" opacity="0.30"/>')
+                s.path(f"M{_f(x - r)} {_f(y + r * 0.6)}Q{_f(x)} {_f(y + r * 1.6)} {_f(x + r)} {_f(y + r * 0.6)}", stroke=s.light, width=0.6, opacity=0.6)
         elif mark in ("scar_cheek", "scar_brow", "scar_lip"):
             side = -1 if rng.random() < 0.5 else 1
             if mark == "scar_cheek":
@@ -1489,6 +1499,117 @@ def _overlays(sheet, marks):
             if mark == "scar_cheek":
                 ticks = "".join(f"M{_f(x - 3)} {_f(y - side)}l6 {_f(side * 2)}" for x, y in (_along(line, t) for t in (0.25, 0.5, 0.75)))
                 s.path(ticks, stroke=s.deep, width=0.8, opacity=0.6)
+    s.end()
+
+
+def _skin_spots(face, rng, count, places=("cheeks", "forehead", "chin", "temples")):
+    """Points on the skin of the face, away from the eyes and the mouth."""
+    f, found, tries = face, [], 0
+    while len(found) < count and tries < count * 30:
+        tries += 1
+        place = rng.choice(places)
+        if place == "forehead":
+            y = f.brow_y - 44 + rng.random() * 34
+            x = CX + (rng.random() * 2 - 1) * (f.edge(y) - 16) * 0.8
+        elif place == "cheeks":
+            y = f.eye_y + 16 + rng.random() * (f.nose_y - f.eye_y)
+            x = CX + rng.choice((-1, 1)) * (20 + rng.random() * (f.edge(y) - 32))
+        elif place == "chin":
+            y = f.mouth_y + 14 + rng.random() * max(4.0, f.chin - f.mouth_y - 22)
+            x = CX + (rng.random() * 2 - 1) * max(6.0, f.edge(y) - 14)
+        else:
+            y = f.brow_y - 12 + rng.random() * (f.eye_y - f.brow_y + 16)
+            x = CX + rng.choice((-1, 1)) * (f.edge(y) - 8 - rng.random() * 12)
+        eye = min(((x - (CX + side * 36)) / 24) ** 2 + ((y - f.eye_y) / 13) ** 2 for side in (-1, 1))
+        mouth = ((x - CX) / 32) ** 2 + ((y - f.mouth_y) / 13) ** 2
+        if eye > 1 and mouth > 1:
+            found.append((x, y))
+    return found
+
+
+def _sickness(sheet, sickness):
+    """What an illness shows on the face (engine/looks.SIGNS), more strongly
+    in bed. Its own random numbers, so the rest of the portrait stays."""
+    s, f, signs, k = sheet, sheet.face, sickness["signs"], sickness["strength"]
+    rng = make_rng(sheet.looks["seed"], "sickness")
+    eyes = [CX + side * (32.5 + 2.5 * f.s["eye_spacing"] + 0.8 * f.s["face_width"]) for side in (-1, 1)]
+    if "clouded" in signs:  # a milky film over the eyes
+        for name, ex in zip(("eyel", "eyer"), eyes):
+            s.group(name)
+            s.add(f'<circle cx="{_f(ex - 0.4)}" cy="{_f(f.eye_y - 0.9)}" r="7.2" fill="#e6ecec" opacity="{0.3 + 0.25 * k:.2f}"/>')
+            s.end()
+    if "bloodshot" in signs:  # red veins over the whites, the rims reddened
+        for name, ex in zip(("eyel", "eyer"), eyes):
+            s.group(name)
+            s.spot(ex, f.eye_y, 16, 7, "#c8453c", 0.22 + 0.15 * k, 2)
+            veins = ""
+            for side in (-1, 1):
+                for _k in range(4):
+                    x, y = ex + side * (16 - rng.random() * 3), f.eye_y + rng.uniform(-3, 3)
+                    veins += f"M{_f(x)} {_f(y)}q{_f(-side * 3)} {_f(rng.uniform(-2, 2))} {_f(-side * (5 + rng.random() * 3))} {_f(rng.uniform(-2, 2))}"
+            s.path(veins, stroke="#b02a26", width=0.6, opacity=0.8)
+            s.end()
+    s.group("head")
+    if "sunken" in signs:  # hollow cheeks and temples, dark sockets
+        for side in (-1, 1):
+            s.spot(CX + side * (f.edge(f.nose_y) - 16), f.nose_y + 2, 13, 26, s.deep, 0.30 * k + 0.12, 7)
+            s.spot(CX + side * (f.edge(f.brow_y) - 8), f.brow_y - 4, 9, 18, s.deep, 0.22 * k + 0.08, 5)
+        for ex in eyes:
+            s.spot(ex, f.eye_y + 2, 21, 13, s.ink, 0.22 * k + 0.08, 5)
+    if "burning" in signs:  # the brow and temples glow
+        s.spot(CX, f.brow_y - 24, 52, 18, "#d0281e", 0.30 * k + 0.12, 9)
+        for side in (-1, 1):
+            s.spot(CX + side * (f.edge(f.brow_y) - 12), f.brow_y - 2, 14, 18, "#d0281e", 0.28 * k + 0.1, 7)
+            s.spot(CX + side * 46, f.eye_y + 36, 22, 13, "#c4302a", 0.22 * k + 0.06, 9)
+    if "rings" in signs:
+        for ex in eyes:
+            s.spot(ex, f.eye_y + 13, 16, 6, mix(s.deep, "#3c2f4a", 0.35), 0.40 * k + 0.15, 3)
+    if "flush" in signs:
+        for side in (-1, 1):
+            s.spot(CX + side * 46, f.eye_y + 36, 24, 15, "#c4302a", 0.30 * k + 0.08, 9)
+        s.spot(CX, f.brow_y - 26, 40, 12, "#c4302a", 0.12 * k + 0.04, 9)
+        s.spot(CX, f.nose_y - 4, 9, 7, "#c4302a", 0.20 * k, 4)
+    if "blue_lips" in signs:
+        s.spot(CX, f.mouth_y + 2, 26, 7, "#56638f", 0.32 * k + 0.1, 2)
+    if "veins" in signs:
+        for side in (-1, 1):
+            x0, y0 = CX + side * (f.edge(f.brow_y) - 6), f.brow_y - 6
+            for turn in (-0.5, 0.2, 0.8):
+                line = [(x0, y0)]
+                for _k in range(4):
+                    x, y = line[-1]
+                    line.append((x - side * (5 + rng.random() * 4), y + 9 * math.sin(turn + rng.uniform(-0.4, 0.4))))
+                s.path(smooth(line), stroke="#3e2c4c", width=1.0, opacity=0.30 * k + 0.1)
+    if "rash" in signs:
+        for x, y in _skin_spots(f, rng, round(40 + 50 * k)):
+            s.spot(x, y, 2.5 + 3.5 * rng.random(), 2 + 3 * rng.random(), "#c23a30", 0.18 + 0.22 * rng.random() * k + 0.08, 2)
+    if "cracks" in signs:
+        for x, y in _skin_spots(f, rng, round(9 + 9 * k)):
+            s.spot(x, y, 11 + 7 * rng.random(), 7 + 5 * rng.random(), "#7d705a", 0.45 * k + 0.15, 4, rng.uniform(-40, 40))
+            for _flake in range(3):  # pale flakes lifting at the edges
+                fx, fy = x + rng.uniform(-9, 9), y + rng.uniform(-5, 5)
+                s.path(f"M{_f(fx)} {_f(fy)}l{_f(rng.uniform(2, 4))} {_f(rng.uniform(-1.5, 1.5))}", stroke="#e4dccb", width=1.2, opacity=0.7)
+            line = [(x - 8, y + rng.uniform(-2, 2)), (x - 2, y + rng.uniform(-3, 3)), (x + 4, y + rng.uniform(-3, 3)), (x + 9, y + rng.uniform(-2, 2))]
+            s.path("M" + "L".join(f"{_f(a)} {_f(b)}" for a, b in line) + f"M{_f(line[1][0])} {_f(line[1][1])}l{_f(rng.uniform(-3, 3))} {_f(rng.uniform(3, 6))}",
+                   stroke=s.ink, width=1.1, opacity=0.8)
+    if "sores" in signs:
+        for x, y in _skin_spots(f, rng, round(3 + 4 * k), ("cheeks", "chin", "forehead")):
+            rx = 4 + 3.5 * rng.random()
+            s.spot(x, y, rx + 3, rx + 2, "#8e2e26", 0.45, 2)
+            s.add(f'<ellipse cx="{_f(x)}" cy="{_f(y)}" rx="{_f(rx)}" ry="{_f(rx * 0.75)}" fill="#a9443a" stroke="#6e2420" stroke-width="0.6"/>')
+            s.add(f'<ellipse cx="{_f(x)}" cy="{_f(y + 0.5)}" rx="{_f(rx * 0.6)}" ry="{_f(rx * 0.4)}" fill="#d6b56a" opacity="0.75"/>')
+            s.add(f'<circle cx="{_f(x - rx * 0.3)}" cy="{_f(y - rx * 0.3)}" r="1.1" fill="#fffdf2" opacity="0.85"/>')
+    if "pustules" in signs:
+        for x, y in _skin_spots(f, rng, round(14 + 18 * k)):
+            r = 1.4 + 1.2 * rng.random()
+            s.spot(x, y, r + 2.2, r + 2.0, "#b8443a", 0.55, 1)
+            s.add(f'<circle cx="{_f(x)}" cy="{_f(y)}" r="{_f(r)}" fill="#eed58a" stroke="#a5553a" stroke-width="0.4"/>')
+            s.add(f'<circle cx="{_f(x - r * 0.35)}" cy="{_f(y - r * 0.4)}" r="{_f(r * 0.35)}" fill="#fffbea" opacity="0.9"/>')
+    if "sweat" in signs:
+        s.spot(CX - 8, f.brow_y - 28, 34, 9, "#ffffff", 0.16 + 0.1 * k, 5)
+        for x, y in _skin_spots(f, rng, round(5 + 6 * k), ("forehead", "temples")):
+            s.add(f'<ellipse cx="{_f(x)}" cy="{_f(y)}" rx="1.2" ry="1.8" fill="#fffdf6" opacity="0.5"/>')
+            s.path(f"M{_f(x - 1.3)} {_f(y + 1.2)}Q{_f(x)} {_f(y + 2.8)} {_f(x + 1.3)} {_f(y + 1.2)}", stroke=s.deep, width=0.5, opacity=0.5)
     s.end()
 
 
@@ -1524,7 +1645,10 @@ def portrait(looks, title="", background=True):
     if style in ("bun", "topknot") and not covered and not hat:
         _bun(s, colours)
     _neck(s)
+    livery = looks.get("livery")
+    s.under = (lambda: _livery(s, livery)) if livery else None
     _clothes(s, looks["clothes"], looks["accessories"])
+    _under(s)  # garments that drew no necklaces
     _straps(s)  # garments that have no necklaces drawn
     pointed = s.face.point > 0.2  # these are drawn over the hair
     if not pointed:
@@ -1540,6 +1664,8 @@ def portrait(looks, title="", background=True):
     _mouth(s)
     _age_lines(s)
     _overlays(s, looks["marks"])
+    if looks.get("sickness"):
+        _sickness(s, looks["sickness"])
     for side in (-1, 1):
         _brow(s, side, CX + side * (32.5 + 2.5 * s.face.s["eye_spacing"]), colours)
     _beard(s, looks["beard"], colours)

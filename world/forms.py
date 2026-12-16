@@ -35,7 +35,7 @@ class SettlementForm(forms.ModelForm):
         model = Settlement
         # An explicit list: only these fields can ever be set from a form.
         # "owner" is deliberately absent; the server sets it.
-        fields = ["name", "population", "seed", "dominant_races", "chosen_resources", "resources_only"]
+        fields = ["name", "population", "seed", "dominant_races", "chosen_resources", "resources_only", "criminal_groups"]
         labels = {
             "name": _("Name"),
             "population": _("Population"),
@@ -43,6 +43,7 @@ class SettlementForm(forms.ModelForm):
             "dominant_races": _("Dominant race(s)"),
             "chosen_resources": _("Local resources"),
             "resources_only": _("Only these resources"),
+            "criminal_groups": _("Criminal organizations"),
         }
         help_texts = {
             "population": _("Between %(low)s and %(high)s inhabitants.") % {
@@ -56,6 +57,8 @@ class SettlementForm(forms.ModelForm):
                                   "drawn by size, terrain and climate. Greyed ones do not fit the "
                                   "terrain and climate chosen above, but can still be picked."),
             "resources_only": _("Draw no other resources than the ones ticked."),
+            "criminal_groups": _("From a small city up: thieves' guilds, assassins and smugglers form organizations "
+                                 "with bosses and members among the inhabitants."),
         }
         widgets = {"dominant_races": forms.CheckboxSelectMultiple,
                    "chosen_resources": forms.CheckboxSelectMultiple}

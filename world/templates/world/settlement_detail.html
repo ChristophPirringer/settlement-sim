@@ -21,6 +21,7 @@
   <p class="actions">
     <a class="button" href="{% url 'world:settlement_edit' settlement.pk %}">{% trans "Edit" %}</a>
     {% if people_count %}<a class="button" href="{% url 'world:role_list' settlement.pk %}">{% trans "Roles" %}</a>{% endif %}
+    {% if people_count and organization_count %}<a class="button" href="{% url 'world:organization_list' settlement.pk %}">{% trans "Organizations" %} ({{ organization_count }})</a>{% endif %}
     <a class="button" href="{% url 'world:town_map' settlement.pk %}" data-loading="{% trans 'Drawing the map' %}">{% trans "Map" %}</a>
     {% if people_count %}<a class="button" href="{% url 'world:hook_list' settlement.pk %}" data-loading="{% trans 'Looking for trouble' %}">{% trans "Hooks and rumours" %}</a>{% endif %}
     <a class="button" href="{% url 'world:outbreak_list' settlement.pk %}">{% trans "Outbreaks and cults" %}</a>

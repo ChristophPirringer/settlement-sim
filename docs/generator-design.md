@@ -1749,6 +1749,43 @@ of a race in `looks.RACES` have looks; the others keep the placeholder.
   deity ("a silver holy symbol of Pelor").
 - Marks: freckles (inherited), scars by level for martial people, dirt for the
   poor and those who work outdoors, soot for smiths and the like.
+- Sickness (the user's wish, 2026-12-16): while a disease outbreak is real
+  (applied, see "Outbreaks"), those it has made ill show it on the face, more
+  strongly when bedridden; incubating shows nothing. `world/outbreaks.illness`
+  reads the person's state from the outcome, `looks.SIGNS` says what each of
+  the rules' diseases shows (project decisions after the SRD texts): filth
+  fever flush, sweat and pustules; red ache flush and a red rash; slimy doom
+  pallor and weeping sores; mummy rot ashen grey-brown skin, sunken cheeks
+  and sockets and dry, cracking, flaking skin;
+  blinding sickness pallor, dark rings and clouded eyes; devil chills pallor,
+  blue lips and rings; demon fever flush, sweat, dark veins at the temples
+  and rings; mindfire a burning red brow and temples, bloodshot eyes and
+  sweat; cackle fever flush and sweat;
+  the shakes pallor, rings and sweat. Diseases of one's own show what goes
+  with how they are caught (`SIGNS_BY_INFECTION`: contact flush and
+  pustules, injury also sweat, inhaled flush, sweat and rings, ingested
+  pallor and rings). Pallor mixes the skin colour with grey, the word for the
+  skin stays. Those who recovered from a disease with pustules or sores keep
+  pockmarks. The description says it ("She looks ill: flushed with fever
+  and sweating, with pustules on the face."). Signs and pockmarks have random
+  generators of their own, so nothing else in the portrait changes; undoing
+  the outbreak takes them away.
+- The town's colours on its watch (the user's wish, 2026-12-17;
+  `engine/livery.py`): members of the watch (see "Organizations") wear a
+  tabard over garment or armour, in the two tinctures of the settlement's
+  arms (the field, and the ordinary or else the charge), the second as a
+  band along its edge, with the arms small on the chest
+  (`heraldry.badge`: field, divisions, ordinary and charges, drawn straight
+  into the portrait as paths, so the PDF sheet can draw them too; no crown,
+  branches or what lies behind). Commanders and captains have a gilt line
+  inside the band (silver on a gold tabard); investigators wear their own
+  clothes with only a badge of the arms. The tabard lies under shoulder
+  plates, gorget, weapon straps, necklaces, cloaks and hair. Derived from
+  the arms when drawn, so editing the arms changes the tabards; no
+  `GENERATION_VERSION`. Officials with offices are still to come.
+- Armour details: on full plate the necklaces pass under the gorget and the
+  pendant hangs below it; the gilt edge of half-plate's shoulder plates
+  follows their outline; buckles lie across their strap, turned with it.
 - The drawing is an SVG of 400 x 480 (about 160 KB, up to 300 KB in mail; 40 ms;
   sent gzipped, about a quarter of that). Paths are written short
   (`drawing.compact`: relative coordinates in tenths, so no error adds up;
@@ -1819,7 +1856,7 @@ of making a second one.
 
 ## Hooks and rumours
 `engine/hooks.py` (casting, drawing, putting the text together),
-`engine/hook_wording.py` (the 33 kinds and their sentences),
+`engine/hook_wording.py` (the 38 kinds and their sentences),
 `engine/hook_people.py` (sentences chosen by character),
 `world/hooks.py` (gathering the town, storing, showing),
 `world/hook_views.py`, models `Hook` and `HookLink`. Not part of generation:
@@ -1880,6 +1917,64 @@ bookmark or note a single one. "Rumours for the players": the rumours alone in
 mixed order, without verdict or DC, for printing. A person's and a business's
 page say what they are "Involved in". All of it is for the owner only, and
 part of the settlement's ZIP.
+
+**Groups in hooks.** Five kinds need an organization (see "Organizations"):
+a mercenary company unpaid by its last employer, deserters from a company,
+a war between two criminal groups (needs two), a watch officer in the pay
+of a criminal group, an adventuring party that has not come back. A town
+without such groups never draws them.
+
+## Organizations
+`engine/organizations.py` (plan and ranks), `world/organizations.py`
+(storing, rank names), `world/organization_views.py`, model `Organization`,
+`Person.organization` and `Person.organization_rank`. Part of generation
+(`GENERATION_VERSION` 35).
+
+**Where.** Only from a small city upwards (decided with the user): smaller
+places have watchmen and a few sell-swords, but no groups with ranks. Every
+member is an inhabitant who already exists; nobody is made for a group.
+
+**Which groups.**
+- *The watch*, one for the town: the staff of all watch houses and
+  gatehouses, based in the first watch house. Its size follows those
+  businesses, which are weighted by militarization and are more common where
+  monsters threaten (1.5), on the frontier (1.3) and in bandit country (1.3).
+- *Mercenary companies*, one per mercenary company business: its staff plus
+  free fighters, barbarians, rangers, paladins, warriors, adepts and clerics
+  (5-15 in a small city, 10-30 in a large one, 15-45 in a metropolis).
+- *Criminal groups*, only when the owner ticks "Criminal organizations" on the
+  settlement form: one per thieves' guild, assassins' or smugglers' business,
+  staff plus free rogues, bards, warriors, experts and the like who are not
+  lawful (3-10, 5-20, 10-40; assassins and smugglers a third of that).
+- *Adventuring parties* (2, 4 or 8): free people of an adventuring class at
+  level 2 or more, 3 to 6, no more than 2 levels apart from the first, whose
+  alignments are at most one step apart on each axis; they prefer roles they
+  lack (front, skill, arcane, divine). They meet at an inn or tavern.
+"Free" means without a job, a business of their own or an office, adult or
+middle-aged. Nobody is in two groups.
+
+**Ranks.** Like a small town government: who leads, a few specialists, and
+ranks that grow with the group. Mercenaries: captain; from 60 members a
+chaplain, a scout captain, a paymaster and two lieutenants; from 15 a healer,
+a quartermaster and a sergeant per 10; below 15 a second. The watch:
+commander, an investigator per 30, a captain per watch house when there are
+two or more, a sergeant per 8 from 6 members. Criminals: boss, spymaster,
+treasurer, from 8 a fence, a lieutenant per 15 (a second below 15), an
+enforcer per 5. Parties: a leader; the others are named by role. Ranks are
+filled in that order, each by the member whose class fits it best (a cleric
+for chaplain, a ranger or rogue for scout captain, an expert for paymaster)
+and then by level; a rank no class fits goes to the highest level left. The
+rest are members.
+
+**Names.** Drawn from patterns and word lists by kind ("The Iron Company",
+"The <town> Watch", "The Crooked Knives", "The Lucky Pathfinders", or after
+the leader's family: "<family>'s Blades").
+
+**Pages.** "Organizations" on the settlement page lists them; each has a page
+with its members by rank, linked from the members' pages and from its base.
+The owner can rename a group, move its base, change ranks, drop members and
+add inhabitants. Part of the settlement's ZIP (`organizations.csv`).
+Generating the people again replaces them.
 
 ## Outbreaks
 Diseases, and cults as a second kind (`Outbreak.what`; "Cults" below).
@@ -2395,6 +2490,41 @@ makes. For each business type:
   Holy sites, town halls, courts and garrisons follow from the trade
   weights of the district types (temple quarter: religious x5; castle:
   government x4, market x2; garrison: military x5).
+- Placement (`BusinessType.placement`, the user's wish, 2026-12-16: in a town
+  of three districts all inns lay in the market, and a weight of 0 seldom
+  fits a trade that serves everyone). Three kinds, `engine.districts.PLACEMENTS`:
+  - in its trade's quarters (the default): as above;
+  - in every neighbourhood: everyday places that serve the people around
+    them (taverns, beer and wine sellers, bakers, street vendors, general
+    stores, chandlers, barbers, bathers, laundries, midwives, nurses,
+    herbalists, apothecaries, doctors, shoemakers, tailors, schools, shrines,
+    chapels, almshouses, undertakers, theatres, music halls, gambling halls,
+    vice houses, watch houses, fences, moneylenders ...): pull = (1 + 0.25 x
+    the type's weight) x adults, and x6 the concentration, so they hardly
+    clump;
+  - at the market and the gates: where travellers arrive (inns, livery
+    stables, caravanserais, carriage services, hay merchants, guides,
+    couriers, adventurers' outfitters, pilgrim hospices, toll houses,
+    gatehouses): pull = (0.6 + 0.5 x weight) x adults x by ring (centre 1.2,
+    inner 0.7, outer 1.5, outside the walls 2), x4 the concentration.
+  The wealth and nuisance factors apply to all three. Also: the craft
+  quarter draws lodging (1) and the castle a little (0.5).
+- Standing (`Business.standing`, `engine.stock.business_standing`): who a
+  business is for, humble, plain, respectable, fine or splendid; mostly
+  the wealth of its district ((wealth - 50) / 30), a little its fortune
+  (x0.25), noise 0.5. So a theatre is a plain one in a poor quarter and a
+  splendid one in a rich one. Its stock and prices follow the wealth of its
+  district too (`plan_stock`), instead of the settlement's. Shown on the
+  business page and list, editable, exported.
+- The business page describes the place by its standing
+  (`world/business_looks.py`, the user's wish): its building (by the kind
+  of building its trade group keeps: shop, workshop, house, hall, holy
+  site, yard, office or den; five steps from a sagging timber house to a
+  carved stone front with coloured glass), who comes (the faithful of a
+  holy site; nobody for government and military places), its wares (by
+  trade group, coarse, good or fine) and how business goes (its fortune;
+  offerings for a holy site). Whole sentences, translatable; derived each
+  time, never stored, so it follows a hand-edited standing.
 - The count is split over the districts by a Dirichlet-multinomial draw
   (a Pólya urn, `make_rng(seed, "district businesses", type)`): shares
   from Dirichlet(concentration x pull / total pull), then the businesses by
@@ -2990,11 +3120,17 @@ things in plain words.
   values and saves nothing).
 
 ## Planned
-- The palettes per race in the rules editor (see "Looks and portraits"), with
-  a switch for bearded dwarven women.
+- The palettes per race in the rules editor (see "Looks and portraits").
 - More hairstyles and headdresses in portraits (the user's wish, 2026-12-15).
   Men's styles first: about a third are drawn combed back, and cropped hair
   looks like it too; ideas are a real crop, a short fringe, a buzz cut, a
   centre parting and inherited hairlines.
 - Upload an image of one's own as a person's portrait.
-- Marks an outbreak leaves on those who survive it, such as pockmarks.
+- Simplified heraldry for mercenary companies, adventuring parties and
+  criminal organizations (the user's wish, 2026-12-16): a plain device each,
+  after the settlement's arms (`engine/heraldry.py`).
+- The settlement's colours or arms on holders of its offices (not every
+  leading figure, only official positions), in portraits: a sash, a badge,
+  a chain of office or a robe in the colours, by the settlement's size and
+  wealth (the user's wish, 2026-12-16). The watch has them since 2026-12-17
+  (see "Looks and portraits").

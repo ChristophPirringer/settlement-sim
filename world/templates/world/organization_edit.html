@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% load i18n %}
+
+{% block title %}{% trans "Edit" %} {{ organization.name }} | Settlement Simulator{% endblock %}
+
+{% block content %}
+  <p><a href="{% url 'world:organization_detail' settlement.pk organization.number %}">&larr; {{ organization.name }}</a></p>
+  <h1>{% trans "Edit" %} {{ organization.name }}</h1>
+  <form method="post">
+    {% csrf_token %}
+    {{ form.non_field_errors }}
+    <div class="field">{{ form.name.as_field_group }}</div>
+    <div class="field">{{ form.base.as_field_group }}</div>
+    <h2>{% trans "Members" %}</h2>
+    <div class="table-scroll">
+      <table>
+        <thead><tr><th>{% trans "Member" %}</th><th>{% trans "Rank" %}</th><th>{% trans "Leaves" %}</th></tr></thead>
+        <tbody>
+          {% for person, rank, drop in form.member_fields %}
+            <tr>
+              <td>#{{ person.number }} {{ person.full_name }} <span class="muted">({{ person.class_label }})</span></td>
+              <td>{{ rank }}</td>
+              <td>{{ drop }}</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    <h2>{% trans "A new member" %}</h2>
+    <p class="muted">{% trans "Someone who joins leaves the group they were in." %}</p>
+    <div class="field">{{ form.add.as_field_group }}</div>
+    <div class="field">{{ form.add_rank.as_field_group }}</div>
+    <p><button type="submit">{% trans "Save" %}</button></p>
+  </form>
+{% endblock %}

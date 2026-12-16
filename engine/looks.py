@@ -15,6 +15,7 @@ from . import armour as armours
 from .character_description import POOR, RICH
 from .drawing import mix
 from .jewellery import choose, words
+from .livery import words as livery_words
 from .portrait import TYPES
 from .weapons import WORDS as WEAPON_WORDS, slung
 from .rng import make_rng
@@ -73,6 +74,18 @@ RARE_HAIR = {"dwarf": (("#b5441c", "fiery red"), ("#7d8388", "steel grey")), "gn
              "halfling": (("#8a3f1f", "chestnut"), ("#d9b25f", "golden"))}
 
 MARTIAL = {"fighter", "barbarian", "paladin", "ranger", "warrior"}
+
+# What a disease shows on the face while it lasts, after the SRD's descriptions
+# where they give any (project decisions, docs/generator-design.md, "Looks and
+# portraits"). Diseases of one's own show what goes with how they are caught.
+SIGNS = {"blinding-sickness": ("pallor", "rings", "clouded"), "cackle-fever": ("flush", "sweat"),
+         "demon-fever": ("flush", "sweat", "veins", "rings"), "devil-chills": ("pallor", "blue_lips", "rings"),
+         "filth-fever": ("flush", "sweat", "pustules"), "mindfire": ("burning", "bloodshot", "sweat"), "mummy-rot": ("ashen", "sunken", "cracks"),
+         "red-ache": ("flush", "rash"), "shakes": ("pallor", "rings", "sweat"), "slimy-doom": ("pallor", "sores")}
+SIGNS_BY_INFECTION = {"contact": ("flush", "pustules"), "injury": ("flush", "sweat", "pustules"),
+                      "inhaled": ("flush", "sweat", "rings"), "ingested": ("pallor", "rings")}
+SICK = {"ill": 0.65, "helpless": 1.0}  # how strongly the signs show, by the state of the illness
+SCARRING = {"pustules", "sores"}  # signs that leave pockmarks on those who recover
 ARMOUR = armours.STYLES
 DIRTY = {"farming", "labour", "animal", "wilderness"}
 SMITHS = ("smith", "founder", "armorer", "farrier", "charcoal", "kiln", "chimney", "coal")
@@ -300,8 +313,11 @@ def looks(seed, index, person, parents, known=None, races=None):
     """The looks of a person, for describe() and engine/portrait.portrait.
     person: {"race", "sex", "age", "ages" (the race's), "str", "class",
     "level", "category" and "profession" (slugs or None), "wealth", "items"
-    (slugs owned), "office" (bool), "deity" ({"slug", "name"} or None), "perform" (the subject of the best Perform
-    skill, "string", "wind", ..., or None)}. races: {index: race} of the ancestors. None if the race has no looks yet."""
+    (slugs owned), "office" (bool), "livery" (optional: {"arms", "rank"} of a member of the watch, engine/livery.py), "deity" ({"slug", "name"} or None), "perform" (the subject of the best Perform
+    skill, "string", "wind", ..., or None), "illness" (optional: {"disease": the rules'
+    slug or None, "infection", "state": "incubating", "ill", "helpless" or
+    "recovered"}, from the outbreak that is real now)}. races: {index: race}
+    of the ancestors. None if the race has no looks yet."""
     race = RACES.get(person["race"])
     if race is None:
         return None
@@ -328,6 +344,11 @@ def looks(seed, index, person, parents, known=None, races=None):
 
     tone = clamp(value["tone"], 0, 1)
     skin = _ramp(SKIN, tone + (0.05 if labour else 0))
+    sickness = sickness_of(person.get("illness"))
+    if sickness and "pallor" in sickness["signs"]:  # the word for the skin stays: it is their own
+        skin = mix(skin, "#d8d6cc", 0.28 * sickness["strength"])
+    if sickness and "ashen" in sickness["signs"]:  # dry, grey-brown, like old parchment
+        skin = mix(skin, "#9c9080", 0.45 * sickness["strength"])
     skin_word = _nearest(SKIN_WORDS, tone)
     if person["race"] == "half-orc":  # grey or greenish
         green, cast = value["warm"] > -0.15, clamp(value["cast"], 0.30, 0.85)
@@ -396,7 +417,25 @@ def looks(seed, index, person, parents, known=None, races=None):
         "eyes": eye, "eye_word": eye_word, "types": types, "shape": {trait: clamp((0.85 if trait == "jaw" else 1.2) * value[trait]) for trait in SHAPE},
         "clothes": outfit, "slung": gear, "quiver": quiver, "headgear": headgear, "headgear_colour": headgear_colour, "circlet": circlet,
         "accessories": choose(jewels, male, wealth, person, cut, elven),
-        "marks": _marks(make_rng(seed, "marks", index), value, tone, red, wealth, labour, person)}
+        "marks": _marks(make_rng(seed, "marks", index), value, tone, red, wealth, labour, person) + _pockmarks(person.get("illness")),
+        "sickness": sickness, "livery": person.get("livery")}
+
+
+def signs_of(illness):
+    """What the disease of an illness shows: SIGNS for the rules' diseases,
+    else by how it is caught."""
+    return SIGNS.get(illness.get("disease") or "", SIGNS_BY_INFECTION.get(illness.get("infection"), ("flush", "sweat")))
+
+
+def sickness_of(illness):
+    """{"signs", "strength", "bedridden"} while someone is ill, else None."""
+    if not illness or illness.get("state") not in SICK:
+        return None
+    return {"signs": list(signs_of(illness)), "strength": SICK[illness["state"]], "bedridden": illness["state"] == "helpless"}
+
+
+def _pockmarks(illness):
+    return ["pockmarks"] if illness and illness.get("state") == "recovered" and SCARRING & set(signs_of(illness)) else []
 
 
 # --- Hair and beard ----------------------------------------------------------------------------
@@ -641,7 +680,11 @@ TYPE_WORDS = {
 # The part a feature belongs to: at most one is named of each.
 PARTS = {"nose_length": "nose", "nose_width": "nose", "nose_bend": "nose", "jaw": "head", "cheekbones": "cheeks", "lips": "mouth", "brows": "brows", "ears": "ears",
          "eye_spacing": "eyes", "eye_size": "eyes", "face_length": "head", "chin": "head"}
-MARKS = {"freckles": "freckles", "scar_cheek": "a scar on the cheek", "scar_brow": "a scar through one eyebrow", "scar_lip": "a scar across the lips"}
+MARKS = {"freckles": "freckles", "pockmarks": "pockmarks from an illness", "scar_cheek": "a scar on the cheek", "scar_brow": "a scar through one eyebrow", "scar_lip": "a scar across the lips"}
+SIGN_WORDS = {"ashen": "ashen and withered", "burning": "with a burning red brow", "bloodshot": "with bloodshot eyes",
+              "sunken": "with sunken cheeks", "pallor": "pale and grey", "flush": "flushed with fever", "sweat": "sweating", "rings": "with dark rings under the eyes",
+              "clouded": "with clouded eyes", "blue_lips": "with blue lips", "veins": "with dark veins at the temples",
+              "pustules": "with pustules on the face", "rash": "with a red rash", "sores": "with weeping sores", "cracks": "with dry, cracking skin"}
 GARMENTS = {"smock": "a linen smock", "band_tunic": "a tunic with a wide border", "laced_shirt": "a laced linen shirt", "vest": "a buttoned vest over a shirt", "shawl": "a woollen shawl over a dress",
             "kirtle": "a laced kirtle over a linen shift", "low_gown": "a gown with a wide neckline", "fur": "a tunic with a fur collar", "tunic": "a laced tunic", "shirt": "an open jerkin over a shirt", "doublet": "a buttoned doublet", "gown": "a gown", "apron": "an apron over a shirt", "wrap": "a wrapped tunic with embroidered edges", "high_collar": "a robe with a high open collar", "cowl": "a tunic with a hood", "robe": "a robe",
             **armours.WORDS}
@@ -717,10 +760,18 @@ def describe(found, name, male):
     if found["headgear"]:
         worn.append(_circlet_words(found["circlet"]) if found["headgear"] == "circlet" else HEADGEAR[found["headgear"]])
     worn += [words(item) for item in found["accessories"]]
+    if livery_words(found.get("livery")):
+        worn.append(livery_words(found["livery"]))
     text.append(f"{he} wears {_join(worn)}.")
     if found.get("slung"):
         carried = [WEAPON_WORDS[item["kind"]] for item in found["slung"]] + (["a quiver of arrows"] if found.get("quiver") else [])
         text.append(f"{he} carries {_join(carried)} over {his.lower()} shoulder{'s' if len(carried) > 1 else ''}.")
+    sickness = found.get("sickness")
+    if sickness:
+        signs = [SIGN_WORDS[sign] for sign in sickness["signs"] if sign in SIGN_WORDS]
+        plain, having = [w for w in signs if not w.startswith("with ")], [w[len("with "):] for w in signs if w.startswith("with ")]
+        said = ", ".join(part for part in (_join(plain) if plain else "", f"with {_join(having)}" if having else "") if part)
+        text.append(f"{he} {'lies ill in bed' if sickness['bedridden'] else 'looks ill'}: {said}.")
     if "soot" in found["marks"]:
         text.append(f"There is soot on {his.lower()} face from work.")
     elif "dirt" in found["marks"]:

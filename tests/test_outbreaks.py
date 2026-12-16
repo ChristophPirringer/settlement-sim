@@ -199,7 +199,7 @@ def url(name, town, *args):
 
 def outbreak(town, slug="slimy-doom", start=None, seed=1, **changes):
     disease = Disease.objects.get(slug=slug)
-    row = Outbreak(settlement=town, number=next_number(town), name="Test", seed=seed, disease=disease.numbers(),
+    row = Outbreak(settlement=town, number=next_number(town), name="Test", seed=seed, disease={**disease.numbers(), "choice": f"rules:{slug}"},
                    settings={**clean_settings({"infection": disease.infection, "source_people": 20}), **changes})
     kind, key = start or some_start(town, disease.infection, seed)
     set_start(row, kind, key, start_target(town, kind, key))
@@ -349,6 +349,33 @@ def test_everyone_reached_has_a_note_while_it_is_real(owner_client, town):
     assert status_note(next(p for index, p in people.items() if index not in caught)) is None
     undo(row)
     assert status_note(people[found["events"][0][0]]) is None
+
+
+@pytest.mark.django_db
+def test_the_sick_look_ill_and_some_who_recover_keep_pockmarks(town):
+    from world.looks import looks_of
+    from world.outbreaks import illness
+
+    row = outbreak(town)
+    found = outcome(row)
+    day = max(range(found["days"] + 1), key=lambda d: sum(n > 0 for n in totals(found)[d]))
+    reached = {state: event for event, state in on_day(found, day)}
+    people = {p.index: p for p in Person.records.filter(settlement=town).select_related("race", "profession", "character_class")}
+    apply_day(row, day)
+    for state in ("ill", "helpless", "recovered"):
+        if state not in reached:
+            continue
+        person = people[reached[state][0]]
+        assert illness(person) == {"disease": "slimy-doom", "infection": "contact", "state": state}
+        found_looks = looks_of(person)
+        if found_looks is None:  # a race without looks
+            continue
+        if state == "recovered":
+            assert found_looks["sickness"] is None and "pockmarks" in found_looks["marks"]
+        else:
+            assert "sores" in found_looks["sickness"]["signs"]
+    undo(row)
+    assert illness(people[found["events"][0][0]]) is None
 
 
 @pytest.mark.django_db
