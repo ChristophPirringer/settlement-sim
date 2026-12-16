@@ -9,6 +9,52 @@ existing settlements show as outdated until they are generated again.
 
 Versions up to 0.8.0 were put together afterwards from the commit history.
 
+## 0.18.0 (2026-12-16)
+
+Generation 34.
+
+### Added
+- Portraits show every kind of armour: padded, leather, studded leather, hide,
+  chain shirt, chainmail, scale mail, breastplate, splint mail, banded mail,
+  half-plate and full plate each look different. Before, only mail and plate
+  showed.
+- Everyone who owns armour now wears it in the portrait. Before, about one in
+  five did not.
+- Spears, polearms, bows and crossbows that people own are slung over their
+  shoulder in the portrait, with a strap or the bowstring across the chest,
+  and archers with arrows carry a quiver. The description names them.
+- Bards and others who own a musical instrument carry it on their back in the
+  portrait: a lute, bagpipes or a drum, after the instrument they play best.
+- From 3rd level, everyone whose class can wear armour owns some, and
+  adventurers spend most of their wealth on gear, keeping 10% (at 3rd level)
+  to 20% (from 15th) in coin. Archers carry a buckler. Settlements show as
+  outdated (generation 34); generate them again to apply this.
+- Holy symbols show their deity's emblem, such as Pelor's sun face or Moradin's
+  hammer and anvil. The holy symbol hangs on its own chain below any other
+  necklace, so people can wear both, and the description names the deity.
+
+- Every settlement has a coat of arms, drawn by the rules of heraldry from what
+  the settlement is known for, its land, water, people and main faith. Larger
+  and richer towns get more elaborate arms: divided fields, borders and bands,
+  a wall crown with more towers, branches and crossed swords or keys around the
+  shield. Holy cities and pilgrimage sites always bear their god's emblem.
+  "Draw another" makes new arms, and the arms can be edited by hand, with the
+  picture following each change. Figures never overlap the lines, bands,
+  borders or other figures around them, and keep a margin from them. The shield is on the settlement page, and a
+  banner of the arms hangs in the corner of the map and its downloads.
+- Necklaces and pendants show over armour too.
+- Slung weapons and instruments in portraits are drawn close to life size
+  against the head and shoulders, yet stay within the picture. Before, a
+  crossbow looked like a toy. Spears, polearms and longbows reach up to the
+  top of the picture, and a crossbow is slung across the back with its prod
+  behind the shoulder.
+
+### Changed
+- People who own armour, weapons or a holy symbol may look a little different
+  from before. Their faces are the same.
+- Portraits load faster: their files are about a third smaller and are sent
+  compressed, at about a quarter of their size. They look the same.
+
 ## 0.17.1 (2026-12-15)
 
 ### Fixed

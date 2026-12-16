@@ -245,3 +245,75 @@ class MarkerForm(forms.ModelForm):
         if x is not None and y is not None and x * x + y * y > self.radius ** 2:
             raise forms.ValidationError(_("This spot is not on the map."))
         return data
+
+
+class ArmsForm(forms.Form):
+    """The coat of arms edited by hand (engine/heraldry.py): every field a
+    choice from a fixed list."""
+
+    def __init__(self, *args, deities=(), **kwargs):
+        from engine import heraldry as h
+        from . import heraldry as words
+
+        super().__init__(*args, **kwargs)
+
+        def pick(name, values, labels, label, required=False):
+            choices = [(str(value), labels[value]) for value in values]
+            self.fields[name] = forms.ChoiceField(label=label, choices=choices, required=required)
+
+        tinctures = list(h.TINCTURES)
+        plain = [t for t in tinctures if t != "ermine"]
+        none = {"": _("None"), **words.TINCTURE_LABELS}
+        variants = {v: str(v + 1) for v in range(h.VARIANTS)}
+        pick("shape", h.SHAPES, words.SHAPE_LABELS, _("Shape"), True)
+        pick("division", h.DIVISIONS, words.DIVISION_LABELS, _("Field"), True)
+        pick("line", h.LINES, words.LINE_LABELS, _("Dividing line"), True)
+        pick("field", tinctures, words.TINCTURE_LABELS, _("Colour of the field"), True)
+        pick("field2", tinctures, words.TINCTURE_LABELS, _("Second colour of the field"), True)
+        pick("ordinary", h.ORDINARIES, words.ORDINARY_LABELS, _("Band"))
+        pick("ordinary_tincture", tinctures, words.TINCTURE_LABELS, _("Colour of the band"), True)
+        pick("charge", h.CHARGES, words.CHARGE_LABELS, _("Main figure"), True)
+        pick("variant", range(h.VARIANTS), variants, _("Drawing"), True)
+        pick("tincture", plain, words.TINCTURE_LABELS, _("Colour of the figures"), True)
+        pick("count", (1, 2, 3), {1: "1", 2: "2", 3: "3"}, _("How many (on a plain field)"), True)
+        pick("second", h.CHARGES, words.CHARGE_LABELS, _("Second figure"), True)
+        pick("second_variant", range(h.VARIANTS), variants, _("Drawing"), True)
+        pick("chief", [""] + tinctures, none, _("Band at the top"))
+        pick("chief_count", (0, 1, 2, 3), {0: "0", 1: "1", 2: "2", 3: "3"}, _("Figures on it"), True)
+        pick("bordure", [""] + tinctures, none, _("Border"))
+        self.fields["roundels"] = forms.BooleanField(label=_("Coins on the border"), required=False)
+        pick("canton", [""] + tinctures, none, _("Square in the top corner"))
+        pick("escutcheon", [""] + tinctures, none, _("Small shield in the middle"))
+        pick("holy", h.HOLY_PLACES, words.HOLY_LABELS, _("Holy symbol"))
+        self.fields["deity"] = forms.ChoiceField(label=_("Of the god"), required=False,
+                                                 choices=[("", _("None"))] + list(deities))
+        self.fields["diaper"] = forms.BooleanField(label=_("Patterned background"), required=False)
+        pick("crown", h.CROWNS, words.CROWN_LABELS, _("Wall crown"), True)
+        self.fields["crown_gold"] = forms.BooleanField(label=_("Gold crown"), required=False)
+        pick("branches", h.BRANCHES, words.BRANCH_LABELS, _("Branches"))
+        pick("behind", h.BEHIND, words.BEHIND_LABELS, _("Behind the shield"))
+
+    GROUPS = (("shape", "division", "line", "field", "field2", "diaper"),
+              ("charge", "variant", "tincture", "count", "second", "second_variant"),
+              ("ordinary", "ordinary_tincture", "chief", "chief_count", "bordure", "roundels", "canton", "escutcheon"),
+              ("holy", "deity"),
+              ("crown", "crown_gold", "branches", "behind"))
+
+    @property
+    def field_groups(self):
+        """The fields in the editor's groups (GROUPS)."""
+        return [[self[name] for name in group] for group in self.GROUPS]
+
+    def arms(self):
+        """The cleaned values as a design (engine/heraldry.py)."""
+        from engine.heraldry import clean
+
+        data = dict(self.cleaned_data)
+        for key in ("variant", "count", "second_variant", "chief_count", "crown"):
+            data[key] = int(data[key])
+        return clean(data)
+
+
+def arms_initial(arms):
+    """A design as the form's starting values."""
+    return {key: (value if isinstance(value, bool) else str(value)) for key, value in arms.items()}

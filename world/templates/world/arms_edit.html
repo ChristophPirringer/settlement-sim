@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+{% load i18n versioned %}
+
+{% block title %}{% trans "Coat of arms" %} | {{ settlement.name }} | Settlement Simulator{% endblock %}
+
+{% block content %}
+  <p><a href="{% url 'world:settlement_detail' settlement.pk %}">&larr; {{ settlement.name }}</a></p>
+  <h1>{% blocktrans with name=settlement.name %}Coat of arms of {{ name }}{% endblocktrans %}</h1>
+  <p class="muted">{% if edited %}{% trans "Edited by hand. Draw another, or go back to the arms drawn from the settlement, to let the settlement decide again." %}{% else %}{% trans "Drawn from the settlement: its size and wealth, what it is known for, its land, water and people, and its main faith. Change anything below; the picture follows." %}{% endif %}</p>
+
+  <div class="arms-editor">
+    <figure class="arms-preview">
+      <img id="arms-preview" src="{% url 'world:arms_svg' settlement.pk %}" data-url="{% url 'world:arms_svg' settlement.pk %}" alt="{% trans 'The coat of arms as edited' %}" width="296" height="346">
+      <img id="arms-banner" src="{% url 'world:arms_svg' settlement.pk %}?banner=1" data-url="{% url 'world:arms_svg' settlement.pk %}" alt="{% trans 'The banner on the map' %}" width="124" height="155">
+    </figure>
+
+    <form method="post" class="arms-form" id="arms-form">{% csrf_token %}
+      {% if form.non_field_errors %}{{ form.non_field_errors }}{% endif %}
+      <fieldset>
+        <legend>{% trans "Shield and field" %}</legend>
+        {% include "world/_arms_fields.html" with fields=form.field_groups.0 %}
+      </fieldset>
+      <fieldset>
+        <legend>{% trans "Figures" %}</legend>
+        {% include "world/_arms_fields.html" with fields=form.field_groups.1 %}
+      </fieldset>
+      <fieldset>
+        <legend>{% trans "Bands and borders" %}</legend>
+        {% include "world/_arms_fields.html" with fields=form.field_groups.2 %}
+      </fieldset>
+      <fieldset>
+        <legend>{% trans "Holy symbol" %}</legend>
+        {% include "world/_arms_fields.html" with fields=form.field_groups.3 %}
+      </fieldset>
+      <fieldset>
+        <legend>{% trans "Around the shield" %}</legend>
+        {% include "world/_arms_fields.html" with fields=form.field_groups.4 %}
+      </fieldset>
+      <p class="actions">
+        <button type="submit" class="button">{% trans "Save" %}</button>
+        {% if edited %}<button type="submit" class="button" name="action" value="reset" formnovalidate>{% trans "Back to the drawn arms" %}</button>{% endif %}
+      </p>
+    </form>
+    <form method="post" action="{% url 'world:arms_redraw' settlement.pk %}" class="arms-redraw">{% csrf_token %}
+      <input type="hidden" name="next" value="edit">
+      <button class="button">{% trans "Draw another" %}</button>
+    </form>
+  </div>
+  <script src="{% versioned_static 'js/arms.js' %}" defer></script>
+{% endblock %}

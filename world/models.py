@@ -88,6 +88,9 @@ class Settlement(models.Model):
     # How often plot hooks were drawn since the people were generated
     # (world/hooks.py); 0: not yet.
     hook_draws = models.PositiveIntegerField(default=0)
+    # The coat of arms (world/heraldry.py): {"draw": n}, and "design" once
+    # edited by hand.
+    arms = models.JSONField(default=dict, blank=True)
 
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)

@@ -58,6 +58,7 @@ from rules.models import (
     BusinessType, CharacterClass, Deity, Guild, Item, PersonalityType, Profession, Race, Resource, Role,
 )
 
+from .heraldry import imported as imported_arms
 from .marks import (
     LABEL_LENGTH, NOTE_KINDS, TRACE_LENGTH, bring_up_to_date, refresh as refresh_marks, settle as settle_marks,
 )
@@ -103,7 +104,7 @@ SETTLEMENT_COLUMNS = ["name", "population", "seed", "tags", "parameters", "domin
                       "people_fingerprint"]
 # Read when present (files from before they existed import too).
 STOCK_OPTIONAL = ["origin"]
-SETTLEMENT_OPTIONAL = ["resources", "resources_only", "layout_options"]
+SETTLEMENT_OPTIONAL = ["resources", "resources_only", "layout_options", "arms"]
 MAX_UPLOAD_BYTES = 20 * 1024 * 1024
 MAX_ROWS = 20000
 
@@ -231,6 +232,7 @@ def settlement_zip(settlement):
         "resources": " ".join(settlement.chosen_resources.values_list("slug", flat=True)),
         "resources_only": int(settlement.resources_only),
         "layout_options": json.dumps(settlement.layout_options or {}, ensure_ascii=False),
+        "arms": json.dumps(settlement.arms or {}, ensure_ascii=False),
     }
     businesses = list(settlement.businesses.select_related("business_type", "deity", "owner"))
     # Names changed by hand since a mark was made belong in the file too.
@@ -537,6 +539,7 @@ def import_settlement(owner, content):
         people_fingerprint=row["people_fingerprint"][:64],
         resources_only=row.get("resources_only") == "1",
         layout_options=_layout_options(row.get("layout_options")),
+        arms=imported_arms(_json(row.get("arms") or "{}", dict)),
     )
     races = [lookup.races[slug] for slug in row["dominant_races"].split() if slug in lookup.races]
     settlement.dominant_races.set(races)

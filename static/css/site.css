@@ -1133,3 +1133,27 @@ table.leaders .line.muted { font-size: 0.9em; }
 .outbreak-map.has-houses .map-building:not([style*="fill"]) { opacity: 0.45; }
 .outbreak-real { margin: 1.5rem 0; }
 @media (max-width: 45rem) { .spread-row { grid-template-columns: 1fr 3rem; } .spread-row label, .spread-row .muted { grid-column: 1 / -1; } }
+
+/* The coat of arms (world/heraldry.py): beside the settlement's name, in
+   its editor and as a banner on the map. */
+.settlement-arms { flex: 0 0 auto; margin: 0.4rem 0 0; text-align: center; }
+.settlement-arms img { display: block; width: 132px; height: auto; }
+.settlement-arms form { margin-top: 0.25rem; }
+.arms-editor { display: grid; grid-template-columns: minmax(16rem, 20rem) 1fr; gap: 1rem 2rem; align-items: start; }
+.arms-preview { position: sticky; top: 1rem; margin: 0; display: flex; align-items: flex-end; gap: 0.75rem; }
+.arms-preview #arms-preview { width: 100%; max-width: 15rem; height: auto; }
+.arms-preview #arms-banner { width: 4.5rem; height: auto; }
+.arms-form fieldset { margin: 0 0 1rem; }
+.arms-fields { display: grid; grid-template-columns: repeat(auto-fill, minmax(13rem, 1fr)); gap: 0 1rem; }
+.arms-fields p { margin: 0.35rem 0; }
+.arms-fields select { width: 100%; }
+.arms-fields .arms-check { align-self: end; }
+.arms-redraw { grid-column: 2; }
+@media (max-width: 760px) {
+  .arms-editor { grid-template-columns: 1fr; }
+  .arms-preview { position: static; }
+  .arms-redraw { grid-column: 1; }
+}
+.map-banner { position: absolute; top: 0.4rem; right: 0.6rem; width: 64px; z-index: 1;
+  filter: drop-shadow(0 2px 2px rgba(0, 0, 0, 0.3)); }
+.map-banner svg { display: block; width: 100%; height: auto; }

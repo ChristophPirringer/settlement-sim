@@ -272,3 +272,46 @@ def test_the_spouse_language_is_allowed_off_the_bonus_list():
     # Elven (the spouse's) comes in though the dwarf list lacks it; a
     # prominent race's language and Druidic do not.
     assert learned == {"Elven", "Giant", "Orc"}
+
+
+def _profile(cls, level, wealth, **changes):
+    return {"class": cls, "level": level, "alignment": "N", "wealth_gp": wealth, "owner": False, "size": "medium", "race": "human",
+            "sex": "male", "age_group": "adult", "str_mod": 1, "str_score": 13, "dex_mod": 2, "category": "", "profession": "",
+            "profession_name": "", "skills": [], "tools": [], "deity": "", "deity_weapon": None, "focus_weapons": [], "race_weapons": [],
+            "married": False, "widowed": False, "partner": "", "spellcaster": False, "magic": {"kind": None, "castable": []},
+            "key_ability": None, **changes}
+
+
+def test_from_third_level_armor_is_certain_and_little_coin_is_left(srd_loaded):
+    from engine.equipment import choose_equipment, entry_value_cp, kept_share
+    from engine.rng import make_rng
+    from engine.wealth import gear_value
+    from rules.models import CharacterClass
+    catalog = item_catalog()
+    settings = {c.slug: c.equipment or {} for c in CharacterClass.objects.all()}
+    assert kept_share(3) == pytest.approx(0.10) and kept_share(15) == kept_share(20) == pytest.approx(0.20)
+    for cls in ("warrior", "ranger", "bard", "cleric", "rogue"):
+        for level in (3, 7, 15):
+            for i in range(25):
+                wealth = gear_value(level)
+                items = choose_equipment(make_rng(i, "equipment", level), _profile(cls, level, wealth), settings[cls], catalog)
+                assert any(catalog[e["slug"]]["category"] == "armor" for e in items), (cls, level, i)
+                left = 1 - sum(entry_value_cp(e, catalog[e["slug"]]) for e in items) / (wealth * 100)
+                assert kept_share(level) - 0.001 <= left <= kept_share(level) + 0.1, (cls, level, left)
+    # At 1st level, and for merchants and courtiers, armor stays a matter of chance.
+    for cls, level in (("ranger", 1), ("expert", 5), ("aristocrat", 5)):
+        armored = sum(any(catalog[e["slug"]]["category"] == "armor" for e in choose_equipment(
+            make_rng(i, "equipment", 1), _profile(cls, level, gear_value(level)), settings[cls], catalog)) for i in range(200))
+        assert armored < 190, cls
+
+
+def test_archers_carry_a_buckler(srd_loaded):
+    from engine.equipment import choose_equipment
+    from engine.rng import make_rng
+    catalog = item_catalog()
+    from rules.models import CharacterClass
+    ranger = {**CharacterClass.objects.get(slug="ranger").equipment, "preferred": {"longbow": 1}}  # a bow as the main weapon
+    found = [choose_equipment(make_rng(i, "equipment", 0), _profile("ranger", 5, 4300), ranger, catalog) for i in range(60)]
+    archers = [items for items in found if next(e["slug"] for e in items if catalog[e["slug"]]["category"] == "weapon") == "longbow"]  # the main weapon
+    assert archers and sum(any(e["slug"] == "buckler" for e in items) for items in archers) > len(archers) / 2
+    assert not any(e["slug"].startswith("shield-") for items in archers for e in items)

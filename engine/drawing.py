@@ -1,6 +1,7 @@
 """Colours, paths and lines for the portraits (engine/portrait.py,
 engine/jewellery.py). Pure Python."""
 import math
+import re
 
 WIDTH, HEIGHT = 400, 480
 CX = 200
@@ -68,3 +69,85 @@ def evenly(line, count):
         t = min(1.0, (k * step - gone) / lengths[i])
         out.append((line[i][0] + (line[i + 1][0] - line[i][0]) * t, line[i][1] + (line[i + 1][1] - line[i][1]) * t))
     return out
+
+
+# --- Compact paths ------------------------------------------------------------------------
+
+_TOKENS = re.compile(r"[A-Za-z]|-?(?:\d+\.?\d*|\.\d+)")
+_SIZES = {"M": 2, "L": 2, "H": 1, "V": 1, "C": 6, "S": 4, "Q": 4, "T": 2, "A": 7, "Z": 0}
+
+
+def _tenths(value):
+    return round(float(value) * 10)
+
+
+def _number(tenths):
+    """-12.3, .5, 7: as short as SVG allows."""
+    sign, tenths = ("-" if tenths < 0 else ""), abs(tenths)
+    whole, tenth = divmod(tenths, 10)
+    if not tenth:
+        return f"{sign}{whole}"
+    return f"{sign}{whole or ''}.{tenth}"
+
+
+def compact(d):
+    """The same path, shorter: relative coordinates in tenths (so no error
+    adds up), no separators SVG can do without, no repeated commands. Reads
+    absolute and relative commands; numbers are rounded to tenths, as f_ does."""
+    tokens, i = _TOKENS.findall(d), 0
+    out, last_command, last_number = [], "", ""
+    x = y = start_x = start_y = 0  # in tenths
+
+    def write(command, numbers):
+        nonlocal last_command, last_number
+        if command != last_command or command in "mM":
+            out.append(command)
+            last_number = ""
+        for k, number in enumerate(numbers):
+            text = _number(number) if not isinstance(number, str) else number
+            if last_number and not text.startswith("-") and not (text.startswith(".") and "." in last_number):
+                out.append(" ")
+            out.append(text)
+            last_number = text
+        last_command = command
+
+    command = "M"
+    while i < len(tokens):
+        if tokens[i].isalpha():
+            command = tokens[i]
+            i += 1
+            if command in "Zz":
+                out.append("z")
+                last_command, last_number = "z", ""
+                x, y = start_x, start_y
+                continue
+        kind, relative = command.upper(), command.islower()
+        values = tokens[i:i + _SIZES[kind]]
+        i += _SIZES[kind]
+        if kind == "A":
+            rx, ry, turn, large, sweep, ex, ey = values
+            ex, ey = _tenths(ex) + (x if relative else 0), _tenths(ey) + (y if relative else 0)
+            write("a", [_tenths(rx), _tenths(ry), _tenths(turn), str(int(float(large))), str(int(float(sweep))), ex - x, ey - y])
+            x, y = ex, ey
+        elif kind == "H":
+            nx = _tenths(values[0]) + (x if relative else 0)
+            write("h", [nx - x])
+            x = nx
+        elif kind == "V":
+            ny = _tenths(values[0]) + (y if relative else 0)
+            write("v", [ny - y])
+            y = ny
+        else:
+            points = [(_tenths(a) + (x if relative else 0), _tenths(b) + (y if relative else 0)) for a, b in zip(values[::2], values[1::2])]
+            if kind == "M":
+                if not out:
+                    out.append("M" + _number(points[0][0]) + ("" if points[0][1] < 0 else " ") + _number(points[0][1]))
+                    last_command, last_number = "M", _number(points[0][1])
+                else:
+                    write("m", [points[0][0] - x, points[0][1] - y])
+                x, y = start_x, start_y = points[0]
+                command = "l" if relative else "L"
+                continue
+            write(kind.lower(), [v for px, py in points for v in (px - x, py - y)])
+            x, y = points[-1]
+    return "".join(out)

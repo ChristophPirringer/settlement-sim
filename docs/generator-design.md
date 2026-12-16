@@ -879,7 +879,8 @@ masterwork) chosen from the items, in their own random stream
   Focus weapon, a race's familiar weapons, then the class's preferred
   ones), a ranged weapon with ammunition, a dagger as sidearm, the best
   armor the person can wear (armor bonus plus Dex up to the maximum), a
-  shield only beside a one-handed weapon, a mount, travel gear, alchemical
+  shield only beside a one-handed weapon, a buckler beside a bow or
+  crossbow as the main weapon (3.5 lets archers shoot with one), a mount, travel gear, alchemical
   items (adventuring classes from 2nd level), poison (never for good
   people), a cart or wagon for farming and trade owners, and masterwork
   upgrades from 3rd level.
@@ -888,6 +889,17 @@ masterwork) chosen from the items, in their own random stream
   use all the wealth; the rest only a budget: wealth x the class's share x
   exp(gauss(0, 0.25)), at most 90 %. What is not spent is coins and
   savings, shown on the sheet.
+- From 3rd level (the user's wish, 2026-12-16; `GENERATION_VERSION` 34):
+  - Everyone whose class is proficient with armor owns some, as far as the
+    money goes; the class's chance (`armored`) counts at 1st and 2nd level
+    only. Experts and aristocrats (merchants, courtiers) keep the chance.
+  - Adventurers (the PC classes and warriors) spend all but a reserve: 10 %
+    of their wealth at 3rd level, rising evenly to 20 % at 15th
+    (`equipment.kept_share`). The magic upgrades then go on without the
+    chance to stop until nothing more fits, followed by up to twelve rings
+    and wondrous items of their tier (two rings at most, no item over half
+    the wealth). In practice 11 to 20 % stays in coin. The other classes
+    keep their shares: their wealth is mostly stock, goods and savings.
 - Job tools: a profession's own list (`Profession.tools`) if it has one;
   otherwise from its first two skills and every Craft skill (artisan's
   tools, a healer's kit for Heal, ink and pen for scribes, a miner's pick,
@@ -1587,7 +1599,9 @@ Decided with the user (2026-12-15); all seven races
 of the Player's Handbook.
 `engine/looks.py` (what someone looks like), `engine/portrait.py` (the
 drawing), `engine/jewellery.py` (what jewellery they wear, its drawing and
-words), `engine/drawing.py` (colours and curves for both), `world/looks.py` (gathers the facts). Only living adult inhabitants
+words), `engine/armour.py`, `engine/weapons.py` and `engine/holy_symbols.py` (the
+same for armour, slung weapons and holy symbols), `engine/cloth.py` (garment outlines and folds),
+`engine/drawing.py` (colours and curves for all), `world/looks.py` (gathers the facts). Only living adult inhabitants
 of a race in `looks.RACES` have looks; the others keep the placeholder.
 
 - Nothing is stored but `Person.has_portrait`, which says that the owner
@@ -1658,10 +1672,52 @@ of a race in `looks.RACES` have looks; the others keep the placeholder.
   It brings lines, grey hair from an inherited onset, and balding in men. Hair
   styles for old women are mostly buns and braids. Just grown up: at most
   stubble.
-- Clothes: the armour they own (mostly), else robes for religious and magical
+- Clothes: the armour they own (always, the user's wish, 2026-12-16), else robes for religious and magical
   work, an apron for crafts and kitchens (leather for smiths and the like), a
   hood on the shoulders for some outdoor workers, doublet or gown for the rich and for those who own fine outfits, tunic,
   gown or shirt with jerkin for the rest. Colours and trim go with wealth.
+- Armour (`engine/armour.py`, the user's wish, 2026-12-16): every armour of the
+  SRD has a drawing of its own: a coat quilted in diamonds (padded), a leather
+  cuirass with shoulder caps (leather, with rivets for studded), hides with a fur
+  mantle, a chain shirt over a quilted collar, mail under a surcoat
+  (chainmail), scale mail in steel or bronze, a breastplate on straps over an
+  arming coat, splint and banded mail over mail, half-plate (breastplate and
+  shoulder plates over mail) and full plate. Someone who owns several wears
+  the heaviest (`armour.WORN`, in that order). Its leather, the scales' metal and the colour of quilts and hides
+  come from a generator of their own. Necklaces and pendants are worn over
+  armour, as over clothes (the user's wish, 2026-12-16; before, only a holy
+  symbol was), and no hat.
+- Slung weapons (`engine/weapons.py`, the user's wish): an owned spear or
+  polearm (shortspear, spear, longspear, javelins in threes, trident, halberd,
+  glaive, guisarme, ranseur) and an owned bow or crossbow (short, long and
+  composite bows; light, heavy and repeating crossbows) are always shown,
+  one of each kind at most (the first in `BOWS` and `SPEARS`), on opposite
+  shoulders; a generator of its own picks the side. They are drawn behind
+  the hair and body, so only what rises above the shoulder shows. They rise
+  far enough out to stand beside hair that falls to the shoulders (which
+  reaches up to 37 beyond the skull); a strap crosses the chest, for a bow
+  its string.
+  Near life size, within the picture (the user's wishes, 2026-12-16: a
+  crossbow looked like a toy, then at full life size long weapons left the
+  picture by far): about 6.5 picture units to the centimetre (`weapons.SIZE`),
+  a little under the 7.5 of the head and shoulders: spear shafts some 2.5 cm
+  thick, spearheads 15 to 25 cm, a light crossbow's prod some 40 cm across
+  and a heavy one's 50 (two thirds of life), a lute's body 35 cm across.
+  Everything slung stays within the picture: a spear's or polearm's shaft
+  ends where its head (`HEADS`) reaches just under the top (`TOP`), a longbow
+  reaches there too, and a polearm with a wide head (`WIDE`, blades facing
+  outwards) rises close enough to the head to keep its blade within the
+  sides (`EDGE`); a lute and bagpipes likewise. A crossbow is slung across
+  the back as it is carried: the stock rises from the other hip, leaning 24
+  degrees out, and the prod lies behind the shoulder, tilted with it, its
+  inner arm hidden behind the head. A bow with arrows and no spear
+  brings a quiver over the other shoulder. Lances and hand crossbows are not
+  slung, nor are shields (not drawn: hardly seen in a bust).
+- Instruments (the user's wish): an owned musical instrument goes on a
+  shoulder that weapons leave free, chosen by the subject of the person's
+  best Perform skill: a lute for string instruments (and for any other
+  subject, or none), bagpipes for wind, a frame drum for percussion. A
+  quiver needs the other shoulder free of instruments too.
 - Everyday clothes (`looks._everyday`, the user's wish): tunic, jerkin and
   plain gown are only the first choice; a generator of its own then picks the
   cut (smock, bordered tunic, laced shirt, vest, for women also kirtle and
@@ -1674,7 +1730,7 @@ of a race in `looks.RACES` have looks; the others keep the placeholder.
   half-orcs at 14 here: `looks` gives younger ones neither, the drawing
   ignores a low neckline without `bust`, and a test holds both.
 - Jewellery (`jewellery.choose`): one necklace at most, earrings, a brooch, each
-  with a chance that grows with wealth. A holy symbol if one is owned, a chain
+  with a chance that grows with wealth, and a holy symbol besides if one is owned. A chain
   of office for office holders; else chain (1 or 2) with one of 8 pendants
   (gem, drop, medallion, crescent, star, locket, key, leaf), pearls, ribbon
   round the neck, torc or beads for the well-off, and beads or a cord with a
@@ -1683,9 +1739,21 @@ of a race in `looks.RACES` have looks; the others keep the placeholder.
   wealth: copper and bronze for the poor, no gold below 300 gp. The pieces are not
   on the equipment list. Jewellery and marks have random generators of their
   own.
+- Holy symbols (`engine/holy_symbols.py`, the user's wish, 2026-12-16): each of
+  the 38 deities of the rules data has an emblem after its "symbol" (Pelor's
+  sun face, Moradin's hammer and anvil...), in silver or wood after the item,
+  with coloured inlays where the symbol names colours. It hangs on a chain of
+  its own (a thong for wood) below where any other pendant hangs, so both can
+  be worn without overlapping. A deity added in the rules editor, or a
+  symbol owned without a deity, shows a plain sun disc. The words name the
+  deity ("a silver holy symbol of Pelor").
 - Marks: freckles (inherited), scars by level for martial people, dirt for the
   poor and those who work outdoors, soot for smiths and the like.
-- The drawing is an SVG of 400 x 480 (about 220 KB, 25 ms), put together from
+- The drawing is an SVG of 400 x 480 (about 160 KB, up to 300 KB in mail; 40 ms;
+  sent gzipped, about a quarter of that). Paths are written short
+  (`drawing.compact`: relative coordinates in tenths, so no error adds up;
+  no separators or repeated commands SVG can do without), round caps and
+  joins and `fill="none"` are set once on the picture, put together from
   parts: background, hair behind, neck, clothes, ears, head, eyes, nose, mouth,
   lines of age, marks, brows, beard, hair, headgear. `Face` works out
   measurements from the shape traits, fullness, strength and age, and every
@@ -1693,7 +1761,7 @@ of a race in `looks.RACES` have looks; the others keep the placeholder.
   `Face.over_shoulder`, the line of neck and shoulder a little higher, so no
   skin shows beside a collar. Necklaces are laid with the garment: they pass
   behind the neck, under a standing collar, a hood and a cloak. The picture is cut to 4:5, the placeholder's
-  shape. 26 hairstyles, 19 kinds of clothes, 11 of headgear, 11 of beards. Pointed ears lie
+  shape. 26 hairstyles, 19 kinds of clothes and 12 of armour, 11 of headgear, 11 of beards. Pointed ears lie
   over the hair; hoods, headscarves and linen caps cover them. Style: inked
   outlines with shading and single strands of hair, not a cartoon (the user's
   wish; may still change after feedback).
@@ -2192,8 +2260,9 @@ out, so they carry an abstract layout: rings, directions, neighbours and
 streets.
 
 ### Works from the settlement's figures, up to 2 million
-People can be generated only up to 10,000 inhabitants (`GENERATION_LIMIT`),
-but a settlement can have up to 2,000,000. So districts never need the
+People can be generated up to 120,000 inhabitants (`GENERATION_MAX`; above
+`GENERATION_LIMIT`, 10,000, as a background job), but a settlement can have
+up to 2,000,000. So districts never need the
 individual people. They follow from the inputs and the figures the
 settlement page already shows (race counts, business counts per type), like
 the previews: seeded, the same every time.
@@ -2209,9 +2278,9 @@ the previews: seeded, the same every time.
   the people as outdated as before. `Settlement.districts_fingerprint`,
   `Settlement.layout` (walls, water side, river, island).
 - Individual businesses and people get their district only when the people
-  are generated (up to 10,000 for now).
-- Later, for larger settlements, the district is the natural unit of lazy
-  generation: generate one district's people when it is opened. What crosses
+  are generated (up to 120,000).
+- An idea, not planned: the district as the unit of lazy generation (large
+  settlements are already made in the background, their details on demand): generate one district's people when it is opened. What crosses
   districts (families, couples, offices, relationships) still needs a design
   of its own.
 
@@ -2827,6 +2896,99 @@ draws them.
 Still to come: perhaps a canvas drawing for the largest cities. Office
 holders' homes are not marked on the map (the user's decision, 2026-12-15).
 
+## Coats of arms
+
+Every settlement has a coat of arms (the user's wish, 2026-12-16): a shield
+on the settlement page, a banner in the corner of the town map (and in its
+downloads). `engine/heraldry.py` designs and draws it, its charges are in
+`engine/heraldry_charges.py`, `world/heraldry.py` gathers the facts and keeps
+what is stored. No words and no blazon on it or about it: the editor names
+things in plain words.
+
+- Derived, like a person's looks: `design(seed, facts, draw)` with
+  `make_rng(seed, "arms", draw)`, so no `GENERATION_VERSION`. The facts: the
+  community size (0 thorp to 7 metropolis), the wealth slider as the
+  generator uses it, the tags, the three resources the settlement is known
+  for (`known_for`), the dominant races and the faith with most followers.
+  `Settlement.arms` stores `{"draw": n}` ("Draw another" adds one) and, once
+  the owner edits the arms, `"design"`, the whole design. "Back to the drawn
+  arms" drops the design again. Export and import carry the field.
+- Charges: 33 kinds, each in three drawings (`VARIANTS`), so two towns with
+  trees need not show the same tree: tree (oak, fir, uprooted), leaf, flower
+  (rose, fleur-de-lis, tulip), wheat, grapes, fruit, fish, scallop shell,
+  fountain, ship or anchor, mountain, tower or castle, tools or anvil, gem,
+  coin or purse, fire, cup or jug, sun, wheel, key, sword or axe, book,
+  crown, star, crescent, bull, ram or goat, boar, horse or horseshoe, stag or
+  hunting horn, eagle (single, double-headed, wings down), bird (martlet),
+  bee or hive. Each is drawn in its own frame of 100 units from parts (filled
+  with the tincture, dark lines and holes, thick outlined lines), and
+  `transform` moves, turns and mirrors them (crossed keys, two fish back to
+  back). The main charge is weighted: the first resource 8, the second 5, the
+  third 3 (`RESOURCE_CHARGES` by name, else `CATEGORY_CHARGES`), each
+  terrain, water and condition tag 3 (`TAG_CHARGES`: a port a ship, a
+  fortress a tower, a university a book), each race 2 (`RACE_CHARGES`:
+  dwarves tools and mountains, elves trees and stars, halflings wheat and
+  fruit). A second charge from what is left goes into a chief, the 2nd and 3rd
+  quarters or an inescutcheon.
+- Tinctures by the rule of tincture: metals (gold, silver; ermine counts as
+  one) and colours (red, blue, green, black, purple). The field is a colour
+  with metal charges (55%) or the other way round; a charge that would sit
+  metal on metal or colour on colour takes another tincture of the arms
+  (`on()`), which counterchanges it on a divided field. Colours lean on the
+  facts: blue by water, green by forests and elves, black and red by mines,
+  dwarves and orcs, purple by magic and capitals; gold is likelier the
+  richer the town.
+- Complexity (`size_level`): size + (wealth − 50) / 25, + 1 for a capital:
+  under 2.5 level 0 (a plain field with one to three charges, sometimes a
+  band or a halved field), under 4 level 1 (bands, halved fields, tierced,
+  partition lines 35%, a chief 20%), under 5.5 level 2 (quartered, striped
+  fields with an inescutcheon, lines 60%, a chief 40%, a border 30%, a
+  diaper 30%), else level 3 (also eight wedges and chequy, a chief 50%, a
+  border 55% with coins half the time, a diaper 70%). Partition lines are
+  wavy by water, embattled for fortresses, frontiers and capitals, zigzag in
+  the mountains.
+- Outer ornaments: a mural crown of 3 towers for a large town (and a small
+  town of level 2), 4 for a small city, 5 for large cities and metropolises,
+  of gold for capitals or wealth 70 and up, else of stone. Branches round the
+  shield (laurel, oak by forests, palm by deserts and holy places) at level 3
+  (80%) and level 2 when rich (50% from wealth 60, else 15%). Crossed things
+  behind it at level 2 (30%) and 3 (60%), after the tags: swords (fortress,
+  frontier, war), anchors (port), keys (trade route, capital), croziers
+  (holy city). Anchors, keys and croziers are drawn slim and outlined, so that
+  the ring bow of a key shows above the shield and its bit below.
+- Holy cities and pilgrimage sites always bear the emblem of the faith with
+  most followers (`engine/holy_symbols.py`), always on a colour, in one of
+  four places: in a chief (3), in the middle (2; the resource charge then
+  moves up into a chief), on a small shield in the middle (2) or in a canton
+  (1, only without a chief).
+- Shapes: pointed (heater), square with a pointed foot (likelier for dwarves
+  and gnomes) and rounded (likelier for halflings). The banner shows the field
+  alone, as banners do: pointed, swallow-tailed or fringed after the shield's
+  shape, on a pole.
+- Drawing: paths, circles and ellipses only, with clip paths and blur, as the
+  PDF rasterizer (`world/portrait_image.py`) reads them; crescents and other
+  curves that it would cut into corners are built from points.
+- Room for the charges (`engine/heraldry_fit.py`, the user's wish,
+  2026-12-16): no charge overlaps what it should not, and each keeps a
+  margin (3 + 5% of its size, plus half its thick lines) from the borders
+  of its space. Its outline (curves and arcs flattened to points no more
+  than 3 apart, so no line can slip between them) must lie inside the
+  shield or banner (inside the border, 14, when there is one) and inside its
+  part of a divided field, or the chief, canton or small shield it is on,
+  and outside the chief, canton, small shield, band and crown when it lies
+  on the field. A god's emblem in the middle lies over the whole field,
+  across its partitions. A charge that does not fit is tried a little to
+  each side (8 ways, 10% and 20% of its size away) and made smaller in steps
+  of 7%, down to 40%; then the larger of any two that come too close shrinks
+  too. Generated arms never need more: the generator does not give a
+  divided field a border and a small shield together. Arms edited by hand
+  that are too crowded go down to 25%, and a charge with no room even then
+  is left out. Placing takes some 25 ms and is cached.
+- The editor (`/settlements/<pk>/arms/`): every value a choice from a fixed
+  list (`ArmsForm`), checked again by `clean()`; the picture follows the form
+  before saving (`?preview=1` on the picture's address draws the form's
+  values and saves nothing).
+
 ## Planned
 - The palettes per race in the rules editor (see "Looks and portraits"), with
   a switch for bearded dwarven women.
@@ -2834,10 +2996,5 @@ holders' homes are not marked on the map (the user's decision, 2026-12-15).
   Men's styles first: about a third are drawn combed back, and cropped hair
   looks like it too; ideas are a real crop, a short fringe, a buzz cut, a
   centre parting and inherited hairlines.
-- Armour and equipment in portraits by class: more kinds of armour, and weapons,
-  shields, holy symbols, spell books, instruments and the like that fit the
-  class and what the person owns (the user's wish, 2026-12-15).
-- A banner (heraldry) for each settlement, generated from its location and
-  resources (the user's wish, 2026-12-15).
 - Upload an image of one's own as a person's portrait.
 - Marks an outbreak leaves on those who survive it, such as pockmarks.

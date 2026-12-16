@@ -1,3 +1,4 @@
+import zlib
 from collections import Counter
 
 from django.contrib import messages
@@ -12,6 +13,7 @@ from django.utils.text import slugify
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils.translation import gettext as _
 from django.utils.translation import gettext_lazy
+from django.views.decorators.gzip import gzip_page
 from django.views.decorators.http import require_POST
 
 from engine.character_sheet import sheet_skill_rows
@@ -191,6 +193,8 @@ def settlement_detail(request, pk):
 
     context = {
         "settlement": settlement,
+        # Changes with every new drawing or edit, so the browser fetches the picture anew.
+        "arms_version": zlib.crc32(repr(settlement.arms).encode()),
         "districts": district_summary(settlement),
         "leaders": leaders,
         "leader_columns": _columns(leaders, minimum=4),
@@ -546,8 +550,10 @@ def person_portrait(request, pk, number):
 
 
 @login_required
+@gzip_page  # a picture holds no secrets, so compressing it is safe (unlike pages with a CSRF token)
 def person_portrait_svg(request, pk, number):
-    """The portrait as an SVG picture, drawn when asked for."""
+    """The portrait as an SVG picture, drawn when asked for; compressed to
+    about a quarter for browsers that accept it."""
     settlement = get_object_or_404(Settlement, pk=pk, owner=request.user)
     person = get_object_or_404(Person.objects.select_related("race", "settlement", "profession", "character_class"),
                                settlement=settlement, index=number - 1, has_portrait=True)

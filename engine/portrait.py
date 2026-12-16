@@ -11,9 +11,13 @@ portrait(looks) takes the dict engine/looks.py makes.
 """
 import math
 
-from .drawing import CX, HEIGHT, WIDTH, mirror, mix, smooth, tint
+from .drawing import CX, HEIGHT, WIDTH, compact, mirror, mix, smooth, tint
 from .drawing import along as _along, f_ as _f, rgb as _rgb
-from .jewellery import draw_brooches, draw_circlet, draw_earrings, draw_necklaces, leaf
+from .armour import STYLES as ARMOUR, draw as draw_armour
+from .cloth import body as _body, cloth as _cloth, folds as _folds
+from .jewellery import draw_brooches, draw_circlet, draw_earrings, leaf
+from .jewellery import draw_necklaces as _draw_necklaces
+from .weapons import draw_back as _gear_back, draw_front as _gear_front
 from .rng import make_rng
 
 # --- The types of each part --------------------------------------------------------------------
@@ -163,6 +167,7 @@ class _Sheet:
         self.rng = make_rng(looks["seed"], "portrait")
         self.id = f"p{looks['seed'] % 10 ** 8}"
         self.out, self.defs = [], []
+        self.straps = False  # the straps of slung weapons are drawn
         skin = looks["skin"]
         dark = sum(_rgb(skin)) / 765
         self.skin = skin
@@ -176,9 +181,9 @@ class _Sheet:
         self.out.append(text)
 
     def path(self, d, fill="none", stroke=None, width=1.0, opacity=1.0, blur=0, clip=None, extra=""):
-        parts = [f'<path d="{d}" fill="{fill}"']
-        if stroke:
-            parts.append(f' stroke="{stroke}" stroke-width="{_f(width)}" stroke-linecap="round" stroke-linejoin="round"')
+        parts = [f'<path d="{compact(d)}"' + ("" if fill == "none" and stroke else f' fill="{fill}"')]
+        if stroke:  # round caps and joins come from the picture (portrait())
+            parts.append(f' stroke="{stroke}" stroke-width="{_f(width)}"')
         if opacity < 1:
             parts.append(f' opacity="{opacity:.2f}"')
         if blur:
@@ -193,7 +198,7 @@ class _Sheet:
                  f' filter="url(#{self.id}b{blur})"{turned}/>')
 
     def clip(self, name, d):
-        self.defs.append(f'<clipPath id="{self.id}{name}"><path d="{d}"/></clipPath>')
+        self.defs.append(f'<clipPath id="{self.id}{name}"><path d="{compact(d)}"/></clipPath>')
 
     def group(self, clip=None, opacity=1.0):
         extra = f' clip-path="url(#{self.id}{clip})"' if clip else ""
@@ -988,51 +993,6 @@ def _neck(sheet):
     s.path(smooth(mirror(right[:5])), stroke=s.ink, width=1.1, opacity=0.6)
 
 
-def _cloth(sheet, d, colour, name, rough=True, folds=()):
-    """A piece of cloth with light, shade and folds."""
-    s = sheet
-    s.clip(name, d)
-    s.defs.append(f'<linearGradient id="{s.id}{name}g" x1="0" y1="0" x2="1" y2="0.6"><stop offset="0" stop-color="{mix(colour, "#fff3da", 0.16)}"/>'
-                  f'<stop offset="0.5" stop-color="{colour}"/><stop offset="1" stop-color="{tint(colour, 0.58)}"/></linearGradient>')
-    s.path(d, fill=f"url(#{s.id}{name}g)")
-    s.group(name)
-    for fold in folds:
-        line = smooth(fold)
-        s.path(line, stroke=tint(colour, 0.42), width=7, opacity=0.50, blur=3)
-        s.path(smooth([(x - 5, y - 1) for x, y in fold]), stroke=mix(colour, "#fff3da", 0.35), width=4, opacity=0.35, blur=3)
-        s.path(line, stroke=tint(colour, 0.28), width=1, opacity=0.28)
-    if rough:  # the weave
-        lines = "".join(f"M{_f(40 + 8 * k + s.wobble(2))} {HEIGHT}l{_f(s.wobble(6))} -130" for k in range(42))
-        s.path(lines, stroke=tint(colour, 0.5), width=0.6, opacity=0.16)
-    s.end()
-    s.path(d, stroke=tint(colour, 0.25), width=1.4, opacity=0.9)
-
-
-def _body(sheet, collar, dip, wide=0.0, bare=False):
-    """The outline of a garment: from the edge of the neck over the shoulders
-    and down, so that no skin shows beside it. collar: how wide the neckline
-    is, dip: how low in front. bare: it leaves the base of the neck free."""
-    f = sheet.face
-    n, base = f.neck, f.neck_y
-    side = f.over_shoulder(wide)
-    if bare:
-        side = [(n + collar, base + collar * 0.55 - 19)] + side[3:]
-    neckline = [(0, base + dip), (n * 0.45 + collar * 0.4, base + dip * 0.80)] + ([] if bare else [(n + 5, base + dip * 0.12 - 4)]) + [side[0]]
-    right = [(CX + x, y) for x, y in neckline]
-    arm = [(CX + x, y) for x, y in side]
-    d = (smooth(mirror(arm)[::-1]) + "L" + smooth(mirror(right)[::-1] + right[1:])[1:] + "L" + smooth(arm)[1:] + "Z")
-    return right + arm[1:], d
-
-
-def _folds(sheet, *rows):
-    """Folds given for the right half, mirrored with small differences."""
-    out = []
-    for row in rows:
-        out.append([(CX + x + sheet.wobble(3), y + sheet.wobble(3)) for x, y in row])
-        out.append([(CX - x + sheet.wobble(4), y + sheet.wobble(4)) for x, y in row])
-    return out
-
-
 BASIC = ("smock", "band_tunic", "laced_shirt", "vest", "shawl", "kirtle", "low_gown", "fur")
 LINEN = ("#cfc4a8", "#d9cfb8", "#ece5d3", "#f0eadb")  # by wealth
 
@@ -1241,6 +1201,18 @@ def _basic_clothes(s, garment, items, hang):
         _kerchief(s, garment["kerchief"])
 
 
+def draw_necklaces(s, items, reach, top, lower=0):
+    """The necklaces, and before them, once, the straps of slung weapons."""
+    _straps(s)
+    _draw_necklaces(s, items, reach, top, lower)
+
+
+def _straps(s):
+    if not s.straps:
+        s.straps = True
+        _gear_front(s, s.looks.get("slung"), s.looks.get("quiver"))
+
+
 def _clothes(sheet, garment, items=()):
     """The garment, and the necklaces among the items at the right layer: under
     a standing collar, a hood on the shoulders and a cloak."""
@@ -1352,34 +1324,9 @@ def _clothes(sheet, garment, items=()):
                                                   (n + 27, base - 4), (n * 0.95, base + 30))]
             _cloth(s, smooth(wing, True), tint(colour, 0.85), name, rough=False)
             s.path(smooth(wing[1:5]), stroke=second, width=3.4)
-    elif style == "mail":
-        _right, d = _body(s, 3, 8, wide=4)
-        _cloth(s, d, "#83878c", "cloth", rough=False, folds=hang[:2])
-        s.group("cloth")
-        rings = []
-        for row in range(34):
-            y = base - 24 + row * 5
-            rings += [f"M{_f(2 + col * 7 + (row % 2) * 3.5)} {_f(y)}a3 3 0 1 0 5.6 0" for col in range(57)]
-        s.path("".join(rings), stroke="#34373b", width=0.9, opacity=0.75)
-        s.path("".join(r.replace("a3 3 0 1 0 5.6 0", "a3 3 0 0 1 3 -2.6") for r in rings), stroke="#d7dbe0", width=0.6, opacity=0.6)
-        s.end()
-        front = [(CX + x, y) for x, y in ((0, base + 46), (n * 0.9, base + 40), (n + 12, base + 6), (n + 40, base + 8), (n + 52, base + 60), (n + 50, HEIGHT + 10))]
-        _cloth(s, smooth(mirror(front[2:])[::-1]) + "L" + smooth(mirror(front[:3])[::-1] + front[1:3])[1:] + "L" + smooth(front[2:])[1:] + "Z", colour, "tabard",
-               folds=_folds(s, [(26, base + 70), (30, HEIGHT)]))
-    elif style == "plate":
-        _right, d = _body(s, 4, 10, wide=6)
-        _cloth(s, d, "#8d949b", "cloth", rough=False)
-        for side, name in ((1, "pauldronr"), (-1, "pauldronl")):
-            for k in range(3):
-                shape = [(CX + side * (n + 22 + 12 * k), base + 10 + 12 * k), (CX + side * (f.shoulder * 0.8 + 4 * k), base + 12 + 13 * k), (CX + side * (f.shoulder + 14), base + 44 + 22 * k),
-                         (CX + side * (f.shoulder + 8), base + 72 + 22 * k), (CX + side * (f.shoulder * 0.66), base + 46 + 19 * k), (CX + side * (n + 24 + 12 * k), base + 34 + 13 * k)]
-                _cloth(s, smooth(shape, True), mix("#8d949b", "#b9c2ca", 0.5 - 0.15 * k), f"{name}{k}", rough=False)
-        gorget = [(CX - n - 21, base - 4), (CX - n - 7, base - 33), (CX, base - 12), (CX + n + 7, base - 33), (CX + n + 21, base - 4), (CX + 26, base + 34), (CX, base + 42), (CX - 26, base + 34)]
-        _cloth(s, smooth(gorget, True), "#a3abb3", "gorget", rough=False)
-        s.path(smooth(gorget[1:4]), stroke=second, width=3)
-        s.path(f"M{CX} {_f(base + 42)}V{HEIGHT}", stroke="#4b5157", width=1.2)
-        s.path(f"M{CX - 46} {_f(base + 62)}Q{CX - 30} {_f(base + 90)} {CX - 40} {HEIGHT}", stroke="#f1f5f8", width=7, opacity=0.5, blur=4)
-    if f.bust and style not in ("plate", "mail", "robe", "shirt", "apron", "cowl", *BASIC):
+    elif style in ARMOUR:
+        draw_armour(s, garment)
+    if f.bust and style not in (*ARMOUR, "robe", "shirt", "apron", "cowl", *BASIC):
         _bust(s, "cloth", colour)
     if style in ("gown", "low_gown", "kirtle"):  # on the bare skin
         draw_necklaces(s, items, n + 6, base - 21)
@@ -1571,12 +1518,14 @@ def portrait(looks, title="", background=True):
     hatch = "".join(f"M{_f(x + s.wobble(2))} 0l{_f(-70 + s.wobble(4))} {HEIGHT}" for x in range(-10, 490, 6))
     if background:
         s.path(hatch, stroke="#4c3d27", width=0.7, opacity=0.16)
+    _gear_back(s, looks.get("slung"), looks.get("quiver"))
     if not (covered and style not in LOOSE + ("braid", "two_braids")):
         _hair_back(s, style if looks["headgear"] not in ("scarf", "hood") else "none", colours)
     if style in ("bun", "topknot") and not covered and not hat:
         _bun(s, colours)
     _neck(s)
     _clothes(s, looks["clothes"], looks["accessories"])
+    _straps(s)  # garments that have no necklaces drawn
     pointed = s.face.point > 0.2  # these are drawn over the hair
     if not pointed:
         _ears(s)
@@ -1613,5 +1562,5 @@ def portrait(looks, title="", background=True):
     blurs = "".join(f'<filter id="{s.id}b{size}" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="{size * 0.8:.1f}"/></filter>'
                     for size in (1, 2, 3, 4, 5, 7, 9))
     label = f' role="img" aria-label="{title}"' if title else ' aria-hidden="true"'
-    return (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="8 0 {WIDTH - 16} {HEIGHT}" class="portrait-svg"{label}>'
+    return (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="8 0 {WIDTH - 16} {HEIGHT}" fill="none" stroke-linecap="round" stroke-linejoin="round" class="portrait-svg"{label}>'
             f'<defs>{blurs}{"".join(s.defs)}</defs>{"".join(s.out)}</svg>')

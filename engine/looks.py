@@ -11,10 +11,12 @@ theirs at random.
 All races of the 3.5 Player's Handbook have looks (RACES); a race added later
 has none until it gets a row there.
 """
+from . import armour as armours
 from .character_description import POOR, RICH
 from .drawing import mix
 from .jewellery import choose, words
 from .portrait import TYPES
+from .weapons import WORDS as WEAPON_WORDS, slung
 from .rng import make_rng
 
 # The shape of the face, each -1 to 1 (engine/portrait.py Face).
@@ -71,8 +73,7 @@ RARE_HAIR = {"dwarf": (("#b5441c", "fiery red"), ("#7d8388", "steel grey")), "gn
              "halfling": (("#8a3f1f", "chestnut"), ("#d9b25f", "golden"))}
 
 MARTIAL = {"fighter", "barbarian", "paladin", "ranger", "warrior"}
-ARMOURED = {"full-plate": "plate", "half-plate": "plate", "breastplate": "plate", "banded-mail": "plate", "splint-mail": "plate",
-            "chainmail": "mail", "chain-shirt": "mail", "scale-mail": "mail"}
+ARMOUR = armours.STYLES
 DIRTY = {"farming", "labour", "animal", "wilderness"}
 SMITHS = ("smith", "founder", "armorer", "farrier", "charcoal", "kiln", "chimney", "coal")
 APRONS = ("bak", "cook", "butcher", "brew", "innkeep", "tavern", "cobbler", "cooper", "potter", "dyer", "tann", "carpenter", "mason")
@@ -299,7 +300,8 @@ def looks(seed, index, person, parents, known=None, races=None):
     """The looks of a person, for describe() and engine/portrait.portrait.
     person: {"race", "sex", "age", "ages" (the race's), "str", "class",
     "level", "category" and "profession" (slugs or None), "wealth", "items"
-    (slugs owned), "office" (bool)}. races: {index: race} of the ancestors. None if the race has no looks yet."""
+    (slugs owned), "office" (bool), "deity" ({"slug", "name"} or None), "perform" (the subject of the best Perform
+    skill, "string", "wind", ..., or None)}. races: {index: race} of the ancestors. None if the race has no looks yet."""
     race = RACES.get(person["race"])
     if race is None:
         return None
@@ -354,6 +356,11 @@ def looks(seed, index, person, parents, known=None, races=None):
     curly = value["curl"] > 0.56
 
     outfit = _clothes(rng, person, wealth, male)
+    if outfit["style"] in ARMOUR:  # its leather, metal and cloth
+        kit = make_rng(seed, "armour", index)
+        outfit["leather"], outfit["metal"] = kit.choice(armours.LEATHERS), kit.choice(armours.SCALES)
+        if outfit["style"] in ("padded", "hide"):
+            outfit["colour"] = kit.choice(armours.QUILTS if outfit["style"] == "padded" else armours.HIDES)
     hairstyle = _hairstyle(rng, male, age, bald, curly, wealth, person)
     beard = _beard(rng, value["beard"], age, person) if male and elven < 1 else ""
     headgear, headgear_colour = _headgear(rng, male, age, wealth, person, outfit)
@@ -363,7 +370,7 @@ def looks(seed, index, person, parents, known=None, races=None):
         outfit = _elven_clothes(jewels, outfit, wealth, elven)
         if elven == 1 and headgear in ("hat", "straw", "cap") and jewels.random() < 0.6:
             headgear, headgear_colour = "", ""
-        if not headgear and outfit["style"] not in ("plate", "mail") and jewels.random() < 0.3 * elven:
+        if not headgear and outfit["style"] not in ARMOUR and jewels.random() < 0.3 * elven:
             headgear, headgear_colour = ("circlet", "") if wealth >= 2 else ("headband", jewels.choice(ELF_DYES + DYED))
     circlet = None
     if headgear == "circlet":
@@ -375,6 +382,7 @@ def looks(seed, index, person, parents, known=None, races=None):
     outfit = _everyday(make_rng(seed, "cut", index), outfit, wealth, male, age, grown, person)
     if usual is not race["mass"]:
         hairstyle, beard, headgear, headgear_colour, outfit = _kin_style(kin, person, male, age, wealth, curly, value, hairstyle, beard, headgear, headgear_colour, outfit)
+    gear, quiver = slung(make_rng(seed, "slung", index), person["items"], person.get("perform"))
     tusks = round(clamp(0.2 + value["cast"] + kin.uniform(-0.15, 0.15), 0.25, 1), 2) if person["race"] == "half-orc" else 0
     if person["race"] == "half-orc":  # not the long ears a human carries unseen
         types["pointed"] = ("short", "short", 1)
@@ -386,7 +394,7 @@ def looks(seed, index, person, parents, known=None, races=None):
         "hair": {"primary": base, "secondary": mix(base, "#d9a860" if not red else "#e8954f", 0.28), "accent": mix(base, "#f0d9a8", 0.45)},
         "hair_word": hair_word, "grey": grey, "bald": bald, "curly": curly, "hairstyle": hairstyle, "beard": beard,
         "eyes": eye, "eye_word": eye_word, "types": types, "shape": {trait: clamp((0.85 if trait == "jaw" else 1.2) * value[trait]) for trait in SHAPE},
-        "clothes": outfit, "headgear": headgear, "headgear_colour": headgear_colour, "circlet": circlet,
+        "clothes": outfit, "slung": gear, "quiver": quiver, "headgear": headgear, "headgear_colour": headgear_colour, "circlet": circlet,
         "accessories": choose(jewels, male, wealth, person, cut, elven),
         "marks": _marks(make_rng(seed, "marks", index), value, tone, red, wealth, labour, person)}
 
@@ -445,8 +453,9 @@ def _clothes(rng, person, wealth, male):
     colours = (PLAIN, PLAIN + DYED, DYED + RICH_DYES[:3], RICH_DYES)[wealth]
     colour, second = rng.choice(colours), rng.choice(TRIMS if wealth >= 2 else PLAIN + DYED)
     cloak = ""
-    armour = next((ARMOURED[slug] for slug in items if slug in ARMOURED), None)
-    if armour and rng.random() < 0.8:
+    armour = armours.worn(items)
+    if armour:  # always worn (the user's wish); the draw that once let 20% go without stays, so the rest stays the same
+        rng.random()
         style, colour = armour, rng.choice(RICH_DYES)
         cloak = rng.choice(RICH_DYES) if rng.random() < 0.35 else ""
     elif category in ("religious", "magical") or "monks-outfit" in items or person["class"] in ("cleric", "wizard", "druid", "sorcerer", "adept"):
@@ -512,7 +521,7 @@ def _kin_style(rng, person, male, age, wealth, curly, value, hairstyle, beard, h
     race, hairy = person["race"], hairstyle not in ("bald", "crown")
     plain, martial = outfit["style"] in PLAIN_CUTS, person["class"] in MARTIAL or person["category"] == "martial"
     young, job = age < 0.05, person["profession"] or ""
-    armed = outfit["style"] in ("mail", "plate")
+    armed = outfit["style"] in ARMOUR
     if race == "dwarf":
         if male:  # dwarven women have no beards (a project decision)
             beard = _pick(rng, short=4, full=3) if young else _pick(rng, short=0.6, full=3, long=3 + 4 * age, braided=3, braids=2.2, forked=2.2)
@@ -556,7 +565,7 @@ def _kin_style(rng, person, male, age, wealth, curly, value, hairstyle, beard, h
 
 def _elven_clothes(rng, outfit, wealth, point):
     """Elven cuts and colours instead of some of the usual ones."""
-    if outfit["style"] in ("plate", "mail", "apron"):
+    if outfit["style"] in (*ARMOUR, "apron"):
         return outfit if not outfit["cloak"] else {**outfit, "clasp": "leaf"}
     outfit = {**outfit, "clasp": "leaf"}
     if rng.random() < 0.65 * point:
@@ -571,7 +580,7 @@ def _elven_clothes(rng, outfit, wealth, point):
 
 
 def _headgear(rng, male, age, wealth, person, outfit):
-    if outfit["style"] in ("plate", "mail", "robe"):
+    if outfit["style"] in (*ARMOUR, "robe"):
         return "", ""
     if not male:
         if wealth == 3 and rng.random() < 0.3:
@@ -635,7 +644,7 @@ PARTS = {"nose_length": "nose", "nose_width": "nose", "nose_bend": "nose", "jaw"
 MARKS = {"freckles": "freckles", "scar_cheek": "a scar on the cheek", "scar_brow": "a scar through one eyebrow", "scar_lip": "a scar across the lips"}
 GARMENTS = {"smock": "a linen smock", "band_tunic": "a tunic with a wide border", "laced_shirt": "a laced linen shirt", "vest": "a buttoned vest over a shirt", "shawl": "a woollen shawl over a dress",
             "kirtle": "a laced kirtle over a linen shift", "low_gown": "a gown with a wide neckline", "fur": "a tunic with a fur collar", "tunic": "a laced tunic", "shirt": "an open jerkin over a shirt", "doublet": "a buttoned doublet", "gown": "a gown", "apron": "an apron over a shirt", "wrap": "a wrapped tunic with embroidered edges", "high_collar": "a robe with a high open collar", "cowl": "a tunic with a hood", "robe": "a robe",
-            "mail": "mail under a surcoat", "plate": "plate armour"}
+            **armours.WORDS}
 HEADGEAR = {"hat": "a felt hat", "straw": "a straw hat", "cap": "a soft wool cap", "hood": "a wool hood", "coif": "a linen cap", "scarf": "a headscarf", "headband": "a headband", "helmet": "a steel helmet", "goggles": "goggles on the forehead",
             "pointed_cap": "a pointed felt cap"}
 # Elves and half-elves: named in every description.
@@ -709,6 +718,9 @@ def describe(found, name, male):
         worn.append(_circlet_words(found["circlet"]) if found["headgear"] == "circlet" else HEADGEAR[found["headgear"]])
     worn += [words(item) for item in found["accessories"]]
     text.append(f"{he} wears {_join(worn)}.")
+    if found.get("slung"):
+        carried = [WEAPON_WORDS[item["kind"]] for item in found["slung"]] + (["a quiver of arrows"] if found.get("quiver") else [])
+        text.append(f"{he} carries {_join(carried)} over {his.lower()} shoulder{'s' if len(carried) > 1 else ''}.")
     if "soot" in found["marks"]:
         text.append(f"There is soot on {his.lower()} face from work.")
     elif "dirt" in found["marks"]:

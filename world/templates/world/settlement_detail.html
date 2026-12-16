@@ -8,6 +8,12 @@
   <p><a href="{% url 'world:settlement_list' %}">&larr; {% trans "My settlements" %}</a></p>
   {# Name and buttons on the left, the seed and tags on the right. #}
   <div class="settlement-head">
+  <figure class="settlement-arms" id="arms">
+    <a href="{% url 'world:arms_edit' settlement.pk %}" title="{% trans 'Edit the coat of arms' %}"><img src="{% url 'world:arms_svg' settlement.pk %}?v={{ arms_version }}" alt="{% blocktrans with name=settlement.name %}Coat of arms of {{ name }}{% endblocktrans %}" width="132" height="154"></a>
+    <form method="post" action="{% url 'world:arms_redraw' settlement.pk %}">{% csrf_token %}
+      <button class="button-small" title="{% trans 'Draw new arms from the settlement' %}">{% trans "Draw another" %}</button>
+    </form>
+  </figure>
   <div class="settlement-head-main">
   <h1>{{ settlement.name }}</h1>
   <p class="muted">{{ settlement.size_class }} &middot; {{ settlement.population }} {% trans "inhabitants" %}</p>

@@ -63,6 +63,12 @@ MASTERWORK_CP = {"weapon": 30000, "armor": 15000, "shield": 15000}
 # Enhancement +N costs N squared times this (2,000 gp a weapon, 1,000 gp armor).
 ENHANCEMENT_CP = {"weapon": 200000, "armor": 100000, "shield": 100000}
 SPEND_SIGMA = 0.25
+# From this level on, adventurers (PC classes and warriors) spend all their
+# wealth on gear but a reserve: KEPT at that level, up to KEPT_HIGH from
+# KEPT_HIGH_LEVEL on (the user's wish). Every class proficient with armor owns
+# some from the same level, but experts and aristocrats (merchants, courtiers).
+GEARED_LEVEL, KEPT, KEPT_HIGH, KEPT_HIGH_LEVEL = 3, 0.10, 0.20, 15
+UNARMORED_ANYWAY = ("expert", "aristocrat")
 OTHER_WEAPON_WEIGHT = 0.02
 
 # Clothes by class, then by the job's category.
@@ -306,8 +312,11 @@ def choose_equipment(rng, person, settings, catalog):
     """
     wealth_cp = int(person["wealth_gp"]) * 100
     share = min(0.9, settings.get("spend", 0.3) * math.exp(rng.gauss(0, SPEND_SIGMA)))
-    purse = _Purse(wealth_cp, int(wealth_cp * share), catalog)
     cls, level = person["class"], person["level"]
+    geared = level >= GEARED_LEVEL and (cls in PC_CLASSES or cls == "warrior")
+    if geared:
+        share = 1 - kept_share(level)
+    purse = _Purse(wealth_cp, int(wealth_cp * share), catalog)
     category = person.get("category") or ""
     small = person.get("size") == "small"
 
@@ -375,16 +384,17 @@ def choose_equipment(rng, person, settings, catalog):
             if purse.buy("dagger"):
                 weapons.append("dagger")
 
-    # 4. Armor and shield.
-    if settings.get("armor") and rng.random() < settings.get("armored", 0):
+    # 4. Armor and shield; a buckler for archers, who shoot with it on.
+    certain = level >= GEARED_LEVEL and cls not in UNARMORED_ANYWAY
+    if settings.get("armor") and (rng.random() < settings.get("armored", 0) or certain):
         armor = _best_armor(person, settings, catalog, purse)
         if armor:
             purse.buy(armor)
-    two_handed = main and catalog[main]["stats"].get("use") in ("two-handed", "ranged")
-    if settings.get("shields", "none") != "none" and main and not two_handed \
+    use = catalog[main]["stats"].get("use") if main else None
+    if settings.get("shields", "none") != "none" and main and use != "two-handed" \
             and rng.random() < settings.get("armored", 0):
-        shield = _best_shield(settings, catalog, purse)
-        if shield:
+        shield = _best_shield(settings, catalog, purse) if use != "ranged" else "buckler"
+        if shield and shield in catalog and can_wear(catalog[shield], settings):
             purse.buy(shield)
 
     # 5. Mount, travel gear, alchemical items, poison, cart.
@@ -423,8 +433,14 @@ def choose_equipment(rng, person, settings, catalog):
                 purse.upgrade(slug)
 
     # 7. Magic items (choose_magic), from what the budget still allows.
-    choose_magic(rng, person, settings, catalog, purse, main)
+    choose_magic(rng, person, settings, catalog, purse, main, fill=geared)
     return purse.items
+
+
+def kept_share(level):
+    """The share of wealth an adventurer of this level keeps in coin."""
+    rise = min(1.0, max(0.0, (level - GEARED_LEVEL) / (KEPT_HIGH_LEVEL - GEARED_LEVEL)))
+    return KEPT + (KEPT_HIGH - KEPT) * rise
 
 
 def _item_weight(item, count, small):
@@ -701,8 +717,9 @@ def magic_role(person, settings):
     return "skilled"
 
 
-def choose_magic(rng, person, settings, catalog, purse, main=None):
-    """Add magic items to the purse (see the notes above)."""
+def choose_magic(rng, person, settings, catalog, purse, main=None, fill=False):
+    """Add magic items to the purse (see the notes above). fill: keep going
+    until the budget is spent, as far as the items allow."""
     level = person["level"]
     cap = int(purse.wealth * MAGIC_SHARE_LIMIT)
     if min(purse.left, purse.budget) < MAGIC_MIN_BUDGET_CP:
@@ -726,13 +743,13 @@ def choose_magic(rng, person, settings, catalog, purse, main=None):
              for category in ("weapon", "armor", "shield")}
     key_ability = person.get("key_ability")
     # Upgrades, one at a time, while affordable (and the person keeps going).
-    for _ in range(40):
+    for _ in range(200 if fill else 40):
         options = {}
         for kind, weight in weights.items():
             option = _next_upgrade(kind, owned, purse, catalog, key_ability, cap)
             if option and option[0] <= min(cap, purse.budget, purse.left):
                 options[kind] = (weight, option)
-        if not options or rng.random() < 0.12:
+        if not options or rng.random() < 0.12 and not fill:
             break
         kind = _weighted(rng, {k: w for k, (w, _o) in options.items()})
         cost, apply = options[kind][1]
@@ -741,8 +758,8 @@ def choose_magic(rng, person, settings, catalog, purse, main=None):
 
     # Extras: rings and wondrous items of the person's treasure tier.
     tiers = next(t for lowest, t in TIERS if level >= lowest)
-    for _ in range(2):
-        if rng.random() > min(0.8, 0.1 * level):
+    for attempt in range(12 if fill else 2):
+        if attempt < 2 and rng.random() > min(0.8, 0.1 * level) and not fill:
             break
         pool = {slug: sum(item["stats"].get("tiers", {}).get(t, 0) for t in tiers)
                 for slug, item in catalog.items()

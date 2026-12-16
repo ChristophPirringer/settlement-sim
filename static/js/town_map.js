@@ -139,6 +139,25 @@
     var box = svg.getBoundingClientRect();
     copy.setAttribute("width", Math.round(box.width));
     copy.setAttribute("height", Math.round(box.height));
+    // The banner in the corner goes into the picture too, where it is shown.
+    var banner = document.querySelector(".map-banner svg");
+    if (banner) {
+      var NS = "http://www.w3.org/2000/svg";
+      var outer = document.createElementNS(NS, "svg");
+      outer.setAttribute("xmlns", NS);
+      outer.setAttribute("width", Math.round(box.width));
+      outer.setAttribute("height", Math.round(box.height));
+      outer.setAttribute("viewBox", "0 0 " + Math.round(box.width) + " " + Math.round(box.height));
+      outer.appendChild(copy);
+      var place = banner.getBoundingClientRect();
+      var flag = banner.cloneNode(true);
+      flag.setAttribute("x", Math.round(place.left - box.left));
+      flag.setAttribute("y", Math.round(place.top - box.top));
+      flag.setAttribute("width", Math.round(place.width));
+      flag.setAttribute("height", Math.round(place.height));
+      outer.appendChild(flag);
+      return new XMLSerializer().serializeToString(outer);
+    }
     return new XMLSerializer().serializeToString(copy);
   }
 

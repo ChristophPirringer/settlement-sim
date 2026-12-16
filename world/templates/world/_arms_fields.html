@@ -1,0 +1,8 @@
+<div class="arms-fields">
+  {% for field in fields %}
+    <p class="{% if field.field.widget.input_type == 'checkbox' %}arms-check{% endif %}">
+      {% if field.field.widget.input_type == 'checkbox' %}<label>{{ field }} {{ field.label }}</label>{% else %}<label for="{{ field.id_for_label }}">{{ field.label }}</label><br>{{ field }}{% endif %}
+      {{ field.errors }}
+    </p>
+  {% endfor %}
+</div>

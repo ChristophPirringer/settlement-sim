@@ -24,6 +24,16 @@ def _parents(person):
     return found, races
 
 
+def _perform(person):
+    """The subject of the person's best Perform skill: "string" for Perform
+    (string instruments), "sing", ...; None without one."""
+    ranks = {name: rank for name, rank in (person.skills or {}).items() if name.startswith("Perform (")}
+    if not ranks:
+        return None
+    best = max(sorted(ranks), key=ranks.get)
+    return best[len("Perform ("):-1].split()[0]
+
+
 def has_looks(person):
     """Living adult inhabitants of a race that has looks (all of the Player's Handbook)."""
     return person.is_resident and person.race.slug in engine.RACES
@@ -41,7 +51,9 @@ def looks_of(person, known=None):
         "ages": (race.adulthood_age, race.middle_age, race.old_age, race.venerable_age), "str": person.str_score,
         "class": person.character_class.slug if person.character_class else None, "level": person.level,
         "category": job.category if job else None, "profession": job.slug if job else None, "wealth": person.wealth_gp,
-        "items": {entry["slug"] for entry in person.equipment or ()}, "office": person.offices.exists()}, parents, known, races)
+        "items": {entry["slug"] for entry in person.equipment or ()}, "office": person.offices.exists(),
+        "deity": {"slug": person.deity.slug, "name": person.deity.name} if person.deity_id else None,
+        "perform": _perform(person)}, parents, known, races)
 
 
 def appearance(person):

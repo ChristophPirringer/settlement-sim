@@ -23,6 +23,7 @@
         <button type="button" data-zoom="reset" title="{% trans 'Show the whole map' %}">&#8634;</button>
       </div>
       {{ svg|safe }}
+      <a class="map-banner" href="{% url 'world:arms_edit' settlement.pk %}" title="{% trans 'Coat of arms' %}">{{ banner|safe }}</a>
     </div>
 
     <aside class="map-side">

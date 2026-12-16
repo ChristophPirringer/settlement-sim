@@ -9,6 +9,7 @@ garment (draw_necklaces) and the rest afterwards.
 """
 import math
 
+from . import holy_symbols
 from .drawing import CX, along, evenly, f_, mirror, mix, smooth, tint
 
 METALS = {"gold": "#c79d3d", "silver": "#a9adb0", "bronze": "#96683a", "copper": "#a65c3a", "wood": "#7a5634"}
@@ -25,6 +26,11 @@ def choose(rng, male, wealth, person, style, elven):
     """The pieces of a person. style: the garment. elven: 1 for elves, about a
     half for half-elves, 0 for others."""
     pieces = []
+    holy = {"holy-symbol-silver", "holy-symbol-wooden"} & person["items"]
+    if holy:  # its own chain, below any other necklace
+        deity = person.get("deity") or {}
+        pieces.append({"slot": "necklace", "kind": "holy", "metal": "silver" if "holy-symbol-silver" in holy else "wood",
+                       "deity": deity.get("slug"), "god": deity.get("name")})
     necklace = _necklace(rng, male, wealth, person, style, elven)
     if necklace:
         pieces.append(necklace)
@@ -53,14 +59,11 @@ def _stone(rng, wealth):
 
 
 def _necklace(rng, male, wealth, person, style, elven):
-    if style == "plate":
-        return None
-    if {"holy-symbol-silver", "holy-symbol-wooden"} & person["items"] and style not in ("doublet", "high_collar"):
-        return {"slot": "necklace", "kind": "holy", "metal": "silver" if "holy-symbol-silver" in person["items"] else "wood"}
+    # Armour too: the chain hangs over the breastplate or the mail.
     fine = style in ("doublet", "gown", "robe", "high_collar")
     if person["office"] and fine:
         return {"slot": "necklace", "kind": "office", "metal": "gold" if wealth >= 2 else "silver", "stone": _stone(rng, 3)}
-    if style in ("mail", "cowl"):
+    if style == "cowl":
         return None
     chance = ((0.10, 0.10, 0.25, 0.5) if male else (0.12, 0.25, 0.5, 0.8))[wealth]
     if rng.random() >= chance:
@@ -152,18 +155,21 @@ def draw_necklaces(s, items, reach, top, lower=0):
     """Hanging from where they pass behind the neck: reach out from the
     middle, at the height top. lower: how much deeper than usual."""
     base, neck, chin = s.face.neck_y, s.face.neck, s.face.chin
-    for item in items:
+    for item in sorted(items, key=lambda item: item["kind"] != "holy"):  # the long chain first
         if item["slot"] != "necklace":
             continue
         kind, metal, stone = item["kind"], METALS[item["metal"]], STONES.get(item.get("stone"), "#8c2232")
         low = base + lower + 40
-        if kind == "holy":
-            low += 12
-            _chain(s, _hanging(reach, top, low), metal if item["metal"] != "wood" else "#5f4630")
-            y = low + 9
-            s.add(f'<circle cx="{CX}" cy="{f_(y)}" r="9" fill="{metal}" stroke="{tint(metal, 0.3)}" stroke-width="1.4"/>')
-            rays = "".join(f"M{f_(CX + math.cos(a) * 3)} {f_(y + math.sin(a) * 3)}L{f_(CX + math.cos(a) * 7)} {f_(y + math.sin(a) * 7)}" for a in (k * math.tau / 8 for k in range(8)))
-            s.path(rays, stroke=tint(metal, 0.35), width=1.3)
+        if kind == "holy":  # lower than where any other pendant hangs
+            low = base + min(lower, 14) + 66
+            line = _hanging(reach, top, low)
+            if item["metal"] == "wood":  # on a leather thong
+                s.path(smooth(line), stroke="#2f2013", width=2.8)
+                s.path(smooth(line), stroke="#6b4a2c", width=1.5)
+            else:
+                _chain(s, line, metal, 1.7)
+            s.add(f'<circle cx="{CX}" cy="{f_(low + 1)}" r="2.4" fill="none" stroke="{tint(metal, 0.35)}" stroke-width="1.6"/>')
+            holy_symbols.draw(s, item.get("deity"), metal, CX, low + 2, 1.2)
         elif kind == "chain":
             _chain(s, _hanging(reach, top, low), metal)
             _pendant(s, CX, low, item["pendant"], metal, stone)
@@ -318,7 +324,8 @@ def words(item):
     if item["slot"] == "brooch":
         return {"leaf": _a(f"{metal} leaf brooch"), "disc": _a(f"{metal} brooch set with {stone}")}.get(kind, _a(f"{metal} brooch"))
     if kind == "holy":
-        return f"a {'wooden' if metal == 'wood' else metal} holy symbol"
+        god = item.get("god")
+        return f"a {'wooden' if metal == 'wood' else metal} holy symbol" + (f" of {god}" if god else "")
     if kind == "office":
         return _a(f"{metal} chain of office")
     if kind == "torc":

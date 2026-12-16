@@ -14,6 +14,7 @@ from django.urls import reverse
 from django.views.decorators.http import require_POST
 from django.utils.translation import gettext as _
 
+from engine.heraldry import svg as arms_svg
 from rules.editor import SymbolPicker
 from rules.map_symbols import SYMBOLS, symbol_choices
 from rules.models import BusinessType, DistrictType
@@ -21,6 +22,7 @@ from rules.models import BusinessType, DistrictType
 from .districts import ensure_districts, recount
 from .map_symbols import business_symbols, marker_rows
 from .marks import is_bookmarked, page_marks
+from .heraldry import arms_of
 from .models import District, MarkKind, Person, Presence, Settlement
 from .sheet_forms import DistrictForm, MoveHouseholdForm
 from .townmap import (
@@ -185,8 +187,11 @@ def town_map(request, pk):
     kinds = place_kinds()
     marked = set(settlement.bookmarks.filter(kind=MarkKind.PLACE, lost=False).values_list("key", flat=True))
     symbols = business_symbols(settlement, data, homes)
+    # The settlement's banner in the corner (world/heraldry.py): drawn only from
+    # checked values (engine/heraldry.py clean()), never from the owner's text.
+    banner = arms_svg(arms_of(settlement), banner=True, prefix="banner")
     return render(request, "world/town_map.html", {
-        "settlement": settlement, "symbols": symbols, "markers": marker_rows(settlement),
+        "settlement": settlement, "symbols": symbols, "banner": banner, "markers": marker_rows(settlement),
         "marker_form": SymbolPicker(choices=symbol_choices()).render("symbol", "pin"),
         "symbol_paths": {key: path for key, (_name, path) in SYMBOLS.items()},
         "svg": render_svg(data, districts, street_lookup(settlement), homes, building_titles(settlement, homes),

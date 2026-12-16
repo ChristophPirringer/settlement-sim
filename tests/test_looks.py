@@ -4,7 +4,7 @@ import xml.etree.ElementTree as ET
 import pytest
 from django.urls import reverse
 
-from engine import looks as engine
+from engine import armour, holy_symbols, looks as engine, weapons
 from engine.jewellery import PENDANTS, words
 from engine.portrait import BASIC, TYPES, Face, portrait, smooth
 from world.looks import appearance, looks_of, portrait_svg
@@ -97,7 +97,7 @@ def test_age_greys_and_balds():
 
 def test_clothes_follow_armour_profession_and_wealth():
     plate = [someone(i, items={"full-plate"}, **{"class": "fighter"})["clothes"]["style"] for i in range(60)]
-    assert plate.count("plate") > 35
+    assert plate.count("plate") == 60
     assert all(someone(i, category="religious")["clothes"]["style"] == "robe" for i in range(20))
     assert all(someone(i, wealth=9000)["clothes"]["style"] == "doublet" for i in range(20))
     assert all(someone(i, wealth=9000, sex="female")["clothes"]["style"] in ("gown", "low_gown") for i in range(20))
@@ -117,7 +117,8 @@ def test_marks_follow_the_life_led():
                    "parted", "topknot", "bowl", "fringe", "two_braids", "temple_braids", "loose_back", "crown_braid", "wild", "shaved", "locks"]),
     ("beard", ["", "stubble", "short", "full", "long", "goatee", "moustache", "pointed", "braided", "braids", "forked", "sideburns"]),
     ("headgear", ["", "coif", "scarf", "hat", "straw", "cap", "hood", "headband", "helmet", "goggles", "pointed_cap"]),
-    ("style", ["tunic", "shirt", "doublet", "gown", "robe", "mail", "plate", "apron", "cowl", "wrap", "high_collar", *BASIC]),
+    ("style", ["tunic", "shirt", "doublet", "gown", "robe", "apron", "cowl", "wrap", "high_collar", *BASIC, *armour.STYLES]),
+    ("slung", [[{"kind": kind, "side": side}] for kind in weapons.BOWS + weapons.SPEARS + tuple(weapons.INSTRUMENTS.values()) for side in (-1, 1)]),
     ("tusks", [0.3, 1]),
     ("frame", [(14, 10, -10), (-24, -5, -5)]),
     ("bust", [0, 0.4, 1]),
@@ -353,6 +354,94 @@ def test_the_picture_for_the_pdf_is_cut_out():
         assert all(abs(a - b) < 60 for a, b in zip(forehead, skin))
 
 
+def test_the_heaviest_armour_owned_is_worn_and_named():
+    for slug, style in armour.WORN.items():
+        found = [someone(i, items={slug, "padded"}, **{"class": "fighter"}) for i in range(40)]
+        assert all(one["clothes"]["style"] == style for one in found), slug  # owned armour always shows
+        one = next(one for one in found if one["clothes"]["style"] == style)
+        assert armour.WORDS[style] in engine.describe(one, "Ada", True)
+        assert one["clothes"]["leather"] in armour.LEATHERS and one["clothes"]["metal"] in armour.SCALES
+        assert not any(item["kind"] != "holy" for item in one["accessories"] if item["slot"] == "necklace")
+    assert armour.worn({"leather", "full-plate", "chain-shirt"}) == "plate" and armour.worn({"longsword"}) is None
+
+
+def test_spears_bows_and_crossbows_are_slung_over_the_shoulders():
+    for kind in weapons.BOWS + weapons.SPEARS:
+        one = someone(3, items={kind, "arrows-20"})
+        assert [item["kind"] for item in one["slung"]] == [kind]
+        assert one["quiver"] == (kind in ("longbow", "longbow-composite", "shortbow", "shortbow-composite"))
+        assert weapons.WORDS[kind] in engine.describe(one, "Ada", True)
+        ET.fromstring(portrait(one))
+    both = [someone(i, items={"spear", "longbow", "arrows-20", "lance", "crossbow-hand"}) for i in range(30)]
+    assert all([item["kind"] for item in one["slung"]] == ["longbow", "spear"] and not one["quiver"] for one in both)
+    assert all(one["slung"][0]["side"] == -one["slung"][1]["side"] for one in both)
+    assert {one["slung"][0]["side"] for one in both} == {-1, 1}
+    assert someone(3, items={"longsword", "lance", "crossbow-hand"})["slung"] == []
+    assert "carries" not in engine.describe(someone(3), "Ada", True)
+
+
+def test_an_instrument_goes_on_a_free_shoulder():
+    for perform, kind in (("string", "lute"), ("wind", "bagpipes"), ("percussion", "drum"), ("sing", "lute"), (None, "lute")):
+        one = someone(3, items={"musical-instrument-common"}, perform=perform)
+        assert one["slung"] == [{"kind": kind, "side": one["slung"][0]["side"]}]
+        assert weapons.WORDS[kind] in engine.describe(one, "Ada", True)
+    with_bow = someone(3, items={"musical-instrument-masterwork", "longbow", "arrows-20"}, perform="wind")
+    assert [item["kind"] for item in with_bow["slung"]] == ["longbow", "bagpipes"] and not with_bow["quiver"]
+    assert with_bow["slung"][0]["side"] == -with_bow["slung"][1]["side"]
+    full = someone(3, items={"musical-instrument-common", "longbow", "spear"})
+    assert [item["kind"] for item in full["slung"]] == ["longbow", "spear"]  # both shoulders taken
+
+
+def test_slung_weapons_show_beside_long_hair():
+    import re
+    from engine.portrait import _Sheet
+    for frame, fullness, muscle, sex in (((14, 10, -10), 1, 1, "male"), ((-24, -5, -5), -1, -1, "female"), (None, 0, 0, "female")):
+        one = {**someone(9, sex=sex), "frame": frame, "fullness": fullness, "muscle": muscle}
+        for kind in weapons.BOWS + weapons.SPEARS + tuple(weapons.INSTRUMENTS.values()):
+            for side in (-1, 1):
+                sheet = _Sheet(one)
+                weapons.draw_back(sheet, [{"kind": kind, "side": side}], quiver=True)
+                points = [point for d in re.findall(r'd="([^"]+)"', "".join(sheet.out)) for line, _closed in lines_of(d) for point in line]
+                # Life-size, long weapons leave the picture; what is in it and above
+                # the shoulder shows beside hair that falls to the shoulders.
+                high = [x for x, y in points if 0 <= x <= 400 and 0 <= y < sheet.face.neck_y - 60]
+                beside = [abs(x - 200) > sheet.face.skull + 30 for x in high]
+                # Most of it; a crossbow's arms and a halberd's blade reach in towards the head.
+                assert high and sum(beside) / len(beside) > (0.2 if kind.startswith("crossbow") else 0.7), (kind, side, frame, sum(beside) / len(beside))
+
+
+def test_every_deity_has_its_holy_symbol():
+    import json
+    from pathlib import Path
+    deities = json.loads((Path(__file__).parents[1] / "rules/data/srd/deities.json").read_text(encoding="utf-8"))
+    assert set(holy_symbols.SLUGS) == {deity["slug"] for deity in deities}
+    plain = holy_symbols._emblem(None, "#a9adb0")
+    for slug in holy_symbols.SLUGS + (None,):
+        parts = holy_symbols._emblem(slug, "#a9adb0")
+        assert slug is None or parts != plain
+        for part in parts:
+            if part[0] == "leaf":
+                continue
+            for points, _closed in lines_of(holy_symbols.moved(part[0], 0, 0)):
+                assert all(-16 <= x <= 16 and -3 <= y <= 32 for x, y in points), slug  # within the pendant's frame
+    assert holy_symbols.moved("M1 2L3 4A2 2 0 0 1 5 6H7V8Z", 10, 20, 2) == "M12 24L16 28A4 4 0 0 1 20 32H24V36Z"
+
+
+def test_a_holy_symbol_hangs_below_another_necklace():
+    owner = {"items": {"holy-symbol-silver"}, "deity": {"slug": "pelor", "name": "Pelor"}, "sex": "female", "wealth": 9000}
+    found = [someone(i, **owner) for i in range(60)]
+    assert all(any(item["kind"] == "holy" and item["deity"] == "pelor" for item in one["accessories"]) for one in found)
+    both = [one for one in found if len([item for item in one["accessories"] if item["slot"] == "necklace"]) == 2]
+    assert both  # worn together with a necklace of another kind
+    assert "a silver holy symbol of Pelor" in engine.describe(both[0], "Ada", False)
+    assert words({"slot": "necklace", "kind": "holy", "metal": "wood"}) == "a wooden holy symbol"
+    one = {**someone(9), "accessories": [jewel("necklace", "chain", pendant="medallion"), jewel("necklace", "holy", metal="silver", deity="pelor")]}
+    picture = portrait(one)
+    # The medallion's middle and the sun's rays: the symbol hangs lower.
+    medallion = max(float(y) for y in __import__("re").findall(r'<circle cx="200" cy="([\d.]+)" r="9"', picture))
+    assert min(y for d in __import__("re").findall(r'd="([^"]+)" fill="#d7a93a"', picture) for points, _c in lines_of(d) for _x, y in points) > medallion + 9
+
+
 def test_paths_are_read():
     assert lines_of("M1 2L3 4Z") == [([(1, 2), (3, 4)], True)]
     assert lines_of("M1 2l3-4V9") == [([(1, 2), (4, -2), (4, 9)], False)]
@@ -394,6 +483,8 @@ def test_the_page_describes_and_draws_on_demand(owner_client, town):
     assert 'width="180" height="225"' in html  # as large as the placeholder
     answer = owner_client.get(picture)
     assert answer["Content-Type"] == "image/svg+xml" and answer.content.startswith(b"<svg")
+    packed = owner_client.get(picture, HTTP_ACCEPT_ENCODING="gzip")
+    assert packed["Content-Encoding"] == "gzip" and len(packed.content) < len(answer.content) / 3
 
     # The actions stand in one row, as buttons.
     row = html.split('<div class="mark-line">')[1].split("</div>")[0]
@@ -438,5 +529,55 @@ def test_parents_shape_the_looks_in_a_town(town):
     assert looks_of(human_by(person.pk))["shape"] != before["shape"]
 
 
+def test_the_best_perform_skill_picks_the_instrument(town):
+    from world.looks import _perform
+    person = human(town)
+    person.skills = {"Perform (sing)": 2, "Perform (wind instruments)": 5, "Listen": 9}
+    assert _perform(person) == "wind"
+    person.skills = {"Listen": 9}
+    assert _perform(person) is None
+
+
+def test_the_deity_reaches_the_holy_symbol(town):
+    from rules.models import Deity
+    person = human(town)
+    deity = Deity.objects.get(slug="moradin")
+    Person.objects.filter(pk=person.pk).update(deity=deity, equipment=[{"slug": "holy-symbol-wooden", "name": "Holy symbol, wooden"}])
+    holy = [item for item in looks_of(human_by(person.pk))["accessories"] if item["kind"] == "holy"]
+    assert holy == [{"slot": "necklace", "kind": "holy", "metal": "wood", "deity": "moradin", "god": "Moradin"}]
+
+
 def human_by(pk):
     return Person.objects.select_related("race", "settlement").get(pk=pk)
+
+
+def test_pendants_are_worn_over_armour_too():
+    worn = [someone(i, items={"full-plate"}, wealth=9000, sex="female", **{"class": "fighter"}) for i in range(40)]
+    assert all(one["clothes"]["style"] == "plate" for one in worn)
+    with_pendant = [one for one in worn if any(piece["slot"] == "necklace" for piece in one["accessories"])]
+    assert len(with_pendant) > 10
+    assert "dasharray" in portrait(with_pendant[0])  # the chain is drawn
+
+
+def test_slung_weapons_are_drawn_near_life_size_within_the_picture():
+    """About 6.5 picture units to the centimetre (a crossbow once looked like
+    a toy), yet all of them stay within the picture (at full life size, long
+    weapons left it by far)."""
+    import re
+    from engine.portrait import _Sheet
+
+    def extent(kind, side=1, one=None):
+        sheet = _Sheet(one or someone(9))
+        weapons.draw_back(sheet, [{"kind": kind, "side": side}])
+        points = [point for d in re.findall(r'd="([^"]+)"', "".join(sheet.out)) for line, _closed in lines_of(d) for point in line]
+        xs, ys = [x for x, y in points if y < 480], [y for _, y in points]
+        return min(xs), max(xs), min(ys), max(xs) - min(xs)
+    assert extent("crossbow-light")[3] > 180 and extent("crossbow-heavy")[3] > extent("crossbow-light")[3]
+    assert extent("longbow")[2] < 20 < 50 < extent("shortbow")[2]
+    assert extent("spear")[2] < 20 and extent("halberd")[2] < 20
+    for frame, fullness, muscle, sex in (((20, 15, 0), 1, 1, "male"), ((-24, -5, -5), -1, -1, "female")):
+        one = {**someone(9, sex=sex), "frame": frame, "fullness": fullness, "muscle": muscle}
+        for kind in weapons.BOWS + weapons.SPEARS + tuple(weapons.INSTRUMENTS.values()):
+            for side in (-1, 1):
+                left, right, top, _ = extent(kind, side, one)
+                assert left >= 0 and right <= 400 and top >= 0, (kind, side, left, right, top)

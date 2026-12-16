@@ -153,8 +153,10 @@ def test_a_lost_note_is_edited_and_deleted_from_the_list(owner_client, town):
 
 @pytest.mark.parametrize("zone", ["Nowhere/Town", "../../etc/passwd", "", "\x00", "Europe"])
 def test_a_broken_time_zone_does_no_harm(owner_client, town, zone):
-    owner_client.cookies["timezone"] = zone
-    assert owner_client.get(url("mark_list", town)).status_code == 200
+    # In the raw header, as a browser may send it: Python's cookie jar no
+    # longer takes control characters.
+    cookies = "; ".join(f"{name}={morsel.value}" for name, morsel in owner_client.cookies.items())
+    assert owner_client.get(url("mark_list", town), HTTP_COOKIE=f"{cookies}; timezone={zone}").status_code == 200
 
 
 def test_a_business_takes_a_note(owner_client, town):
