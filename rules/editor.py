@@ -144,6 +144,29 @@ class SymbolPicker(forms.RadioSelect):
     template_name = "rules/editor/widgets/symbols.html"
 
 
+class PaletteEditor(forms.Textarea):
+    """A race's colours (engine/looks.py palettes) as colour pickers with their
+    words (js/palette_editor.js), over the JSON they are stored as."""
+
+    template_name = "rules/editor/widgets/palette.html"
+
+    def __init__(self, race=""):
+        super().__init__(attrs={"rows": 12})
+        self.race = race
+
+    def get_context(self, name, value, attrs):
+        from engine.looks import PALETTE_KEYS, PALETTE_MINIMUM, default_palette
+
+        context = super().get_context(name, value, attrs)
+        names = {"skin": _("Skin, from light to dark"), "hair": _("Hair, from light to dark"), "red_hair": _("Red hair"),
+                 "light_eyes": _("Light eyes"), "dark_eyes": _("Dark eyes"),
+                 "special_eyes": _("Elven or rare eyes (for elves and half-elves the elven ones)"),
+                 "special_hair": _("Elven or rare hair (for elves and half-elves the elven ones)")}
+        context["widget"]["labels"] = json.dumps({key: {"label": str(names[key]), "minimum": PALETTE_MINIMUM[key]} for key in PALETTE_KEYS})
+        context["widget"]["default"] = json.dumps(default_palette(self.race))
+        return context
+
+
 def _short(text, words=18):
     return Truncator(strip_tags(text or "")).words(words)
 
@@ -193,6 +216,9 @@ class EntryForm(forms.ModelForm):
                 example = example_for(self._meta.model, name, self.instance if self.instance.pk else None)
             if rows or example:
                 self.formats[name] = {"rows": rows, "example": example}
+            if name == "palette":
+                field.widget = PaletteEditor(self.instance.slug if self.instance.pk else "")
+                self.formats.pop(name, None)  # the pickers show the format
             if name == "symbol":
                 field.widget = SymbolPicker(choices=[("", _("none")), *symbol_choices()])
             if name in CHECKLISTS and model_field.many_to_many:

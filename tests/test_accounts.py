@@ -39,6 +39,8 @@ def test_allauth_pages_use_our_layout(client):
 
     # "site-header" is a CSS class that only our base.html contains.
     assert 'class="site-header"' in html
+    # The arrows to the top and bottom of long pages come with it.
+    assert 'class="page-arrows no-print"' in html and "page_arrows.js" in html
 
 from accounts.models import Invite
 

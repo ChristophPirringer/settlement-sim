@@ -209,3 +209,16 @@ def test_the_person_page_shows_the_character(client, module_owner, town):
     # Light records (children, the dead) have none.
     other = Person.records.filter(settlement=town).exclude(presence="resident").first()
     assert client.get(reverse("world:person_detail", args=[town.pk, other.number])).context["character"] is None
+
+
+@pytest.mark.django_db
+def test_the_person_page_links_to_its_parts_and_to_spells_only_for_casters(client, module_owner, town):
+    client.force_login(module_owner)
+    residents = Person.objects.filter(settlement=town, presence="resident")
+    caster = next(p for p in residents if p.spellcasting)
+    plain = next(p for p in residents if not p.spellcasting)
+    page = client.get(reverse("world:person_detail", args=[town.pk, caster.number])).content.decode()
+    for part in ("combat", "skills", "spells", "social"):
+        assert f'href="#{part}"' in page and f'id="{part}"' in page
+    page = client.get(reverse("world:person_detail", args=[town.pk, plain.number])).content.decode()
+    assert 'href="#combat"' in page and 'href="#spells"' not in page

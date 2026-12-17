@@ -4,14 +4,16 @@ from django import forms
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.db import transaction
+from django.http import Http404, HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils.translation import gettext as _, gettext_lazy
 
+from engine import org_arms
 from engine.demographics import community_size
 from engine.organizations import has_groups
 
 from .models import Business, Organization, Person, Settlement
-from .organizations import RANK_LABELS, RANK_ORDER, leader, members, rank_label
+from .organizations import RANK_LABELS, RANK_ORDER, leader, members, rank_label, sign_of
 
 RANK_CHOICES = [(rank, RANK_LABELS[rank]) for rank in RANK_ORDER]
 
@@ -37,11 +39,23 @@ def organization_detail(request, pk, number):
     organization = get_object_or_404(Organization.objects.select_related("base__business_type"),
                                      settlement=settlement, number=number)
     found = members(organization)
+    sign = sign_of(organization)
     return render(request, "world/organization_detail.html", {
-        "settlement": settlement, "organization": organization,
+        "settlement": settlement, "organization": organization, "sign": sign, "sign_words": org_arms.words(sign),
         "members": [(person, rank_label(person.organization_rank)) for person in found],
         "leader": found[0] if found else None,
     })
+
+
+@login_required
+def organization_sign_svg(request, pk, number):
+    """The group's sign as a picture (engine/org_arms.py)."""
+    settlement = get_object_or_404(Settlement, pk=pk, owner=request.user)
+    organization = get_object_or_404(Organization, settlement=settlement, number=number)
+    sign = sign_of(organization)
+    if sign is None:
+        raise Http404
+    return HttpResponse(org_arms.svg(sign, prefix="g"), content_type="image/svg+xml")
 
 
 class OrganizationForm(forms.ModelForm):

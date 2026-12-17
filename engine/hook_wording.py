@@ -228,6 +228,32 @@ _k("missing-person", "Missing person", "people",
    false=("Something in the woods took {victim}. It takes somebody every year.",
           "{victim} joined a troupe of travelling players."))
 
+_k("dark-secret", "A deadly secret", "people",
+   titles=("What {culprit} hides", "A hidden crime", "Somebody has found out", "The past of {culprit}"),
+   scenes=("{seeker} has heard something about {culprit} that would cost {culprit.him} {culprit.his} life if it is true. "
+           "{seeker.He} wants proof before {seeker.he} goes to anyone.",
+           "{seeker} is afraid of {culprit} and wants the party to find out what {culprit.he} hides. {seeker.He} will not "
+           "say yet what {seeker.he} suspects.",
+           "{since}, {culprit} has been watching {seeker} closely. {seeker} thinks it is because of something "
+           "{seeker.he} heard, and wants to know what it means."),
+   evil=("{culprit} {darksecret}. {culprit.He} knows that {seeker} is asking questions and is ready to silence "
+         "{seeker.him}.",
+         "{culprit} {darksecret}. {culprit.He} has paid people to keep quiet before and will do it again, or worse."),
+   neutral=("{culprit} {darksecret}. {culprit.He} is afraid of being found out and would rather run than be taken.",
+            "{culprit} {darksecret}. {culprit.He} tells {culprit.himself} that {culprit.he} had no choice."),
+   good=("~{culprit} {darksecret}. {culprit.He} has regretted it every day since and has tried to make up for it.",
+         "~{culprit} {darksecret}. {culprit.He} would confess if {culprit.he} were not afraid for {culprit.his} family."),
+   clues=("saw {culprit} burn a bundle of old letters", "once heard {culprit} talk about it in {culprit.his} sleep",
+          "noticed that {culprit} goes pale whenever the past comes up"),
+   stakes=("{culprit} silences {seeker} before anyone listens.",
+           "{culprit} leaves {town} one night and is not seen again.",
+           "the secret comes out in the worst way, and people take the law into their own hands."),
+   true=("{culprit} {darksecret}.", "{culprit} is not the person {culprit.he} pretends to be."),
+   half=("{culprit} did something terrible once, but it was long ago and far away.",
+         "{seeker} only asks about {culprit} because {seeker.he} wants something from {culprit.him}."),
+   false=("{culprit} never eats in front of anyone because {culprit.he} is a vampire.",
+          "{seeker} made the whole thing up to ruin {culprit}."))
+
 _k("blackmail", "Blackmail", "people",
    titles=("The letters without a name", "Somebody knows", "Pay, or else", "A secret for sale"),
    scenes=("{since}, {seeker} has been receiving letters that demand money. {seeker.He} will not say what they threaten to "

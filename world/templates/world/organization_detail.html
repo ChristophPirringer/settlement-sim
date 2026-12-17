@@ -7,6 +7,17 @@
   <p><a href="{% url 'world:organization_list' settlement.pk %}">&larr; {% trans "Organizations in" %} {{ settlement.name }}</a></p>
   <h1>{{ organization.name }}</h1>
   <p><a href="{% url 'world:organization_edit' settlement.pk organization.number %}">{% trans "Edit" %}</a>{% if organization.edited %} <span class="muted">({% trans "edited" %})</span>{% endif %}</p>
+  {% if sign %}
+    <figure class="organization-sign">
+      <img src="{% url 'world:organization_sign_svg' settlement.pk organization.number %}" alt="{% blocktrans with name=organization.name %}The sign of {{ name }}{% endblocktrans %}" width="120" height="{% if sign.form == 'banner' %}150{% else %}120{% endif %}">
+      <figcaption>{{ sign_words }}</figcaption>
+    </figure>
+  {% elif organization.kind == "watch" %}
+    <figure class="organization-sign">
+      <img src="{% url 'world:arms_svg' settlement.pk %}" alt="{% blocktrans with name=settlement.name %}Coat of arms of {{ name }}{% endblocktrans %}" width="120" height="140">
+      <figcaption>{% trans "It wears the town's arms and colours." %}</figcaption>
+    </figure>
+  {% endif %}
   <dl class="facts">
     <dt>{% trans "Kind" %}</dt><dd>{{ organization.get_kind_display }}</dd>
     <dt>{% trans "Led by" %}</dt><dd>{% if leader %}<a href="{% url 'world:person_detail' settlement.pk leader.number %}">{{ leader.full_name }}</a>{% else %}—{% endif %}</dd>

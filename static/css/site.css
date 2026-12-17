@@ -1139,6 +1139,9 @@ table.leaders .line.muted { font-size: 0.9em; }
 .settlement-arms { flex: 0 0 auto; margin: 0.4rem 0 0; text-align: center; }
 .settlement-arms img { display: block; width: 132px; height: auto; }
 .settlement-arms form { margin-top: 0.25rem; }
+.organization-sign { float: right; margin: 0 0 1rem 1.5rem; max-width: 13rem; text-align: center; }
+.organization-sign img { display: block; width: 120px; height: auto; margin: 0 auto 0.4rem; }
+.organization-sign figcaption { font-size: 0.9em; color: var(--muted, #6b6358); }
 .arms-editor { display: grid; grid-template-columns: minmax(16rem, 20rem) 1fr; gap: 1rem 2rem; align-items: start; }
 .arms-preview { position: sticky; top: 1rem; margin: 0; display: flex; align-items: flex-end; gap: 0.75rem; }
 .arms-preview #arms-preview { width: 100%; max-width: 15rem; height: auto; }
@@ -1166,3 +1169,56 @@ table.leaders .line.muted { font-size: 0.9em; }
   -webkit-mask: no-repeat center / contain url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black'%3E%3Cpath d='M1.5 1.5h13v9l-4 4h-9z' stroke-width='1.4' stroke-linejoin='round'/%3E%3Cpath d='M14.5 10.5h-4v4' stroke-width='1.4' stroke-linejoin='round'/%3E%3Cpath d='M4 5h8M4 7.5h6' stroke-width='1.2'/%3E%3C/svg%3E");
   mask: no-repeat center / contain url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black'%3E%3Cpath d='M1.5 1.5h13v9l-4 4h-9z' stroke-width='1.4' stroke-linejoin='round'/%3E%3Cpath d='M14.5 10.5h-4v4' stroke-width='1.4' stroke-linejoin='round'/%3E%3Cpath d='M4 5h8M4 7.5h6' stroke-width='1.2'/%3E%3C/svg%3E");
 }
+
+/* The arrows to the top and bottom of a long page (js/page_arrows.js), on
+   the right, half-way down the window. */
+.page-arrows { position: fixed; right: 0.75rem; top: 50%; transform: translateY(-50%); z-index: 50;
+  display: flex; flex-direction: column; gap: 0.4rem; }
+.page-arrows[hidden], .page-arrows button[hidden] { display: none; }
+.page-arrows button { width: 2.4rem; height: 2.4rem; padding: 0; border-radius: 50%; line-height: 0;
+  display: flex; align-items: center; justify-content: center;
+  cursor: pointer; color: var(--bg); background: var(--accent); border: 1px solid color-mix(in srgb, var(--text) 30%, transparent);
+  opacity: 0.75; box-shadow: 0 1px 4px rgb(0 0 0 / 0.25); }
+.page-arrows button:hover, .page-arrows button:focus-visible { opacity: 1; }
+@media print { .page-arrows { display: none; } }
+
+/* A race's palette in the rules editor (js/palette_editor.js). */
+.palette-editor .palette-group { margin: 0 0 0.8rem; padding: 0.4rem 0.7rem 0.6rem; }
+.palette-editor .palette-row { display: flex; gap: 0.5rem; align-items: center; margin: 0.25rem 0; }
+.palette-editor input[type="color"] { width: 3rem; height: 1.9rem; padding: 0.1rem; }
+.palette-editor input[type="text"] { width: 14rem; }
+.palette-list dd { margin: 0 0 0.6rem; display: flex; flex-wrap: wrap; gap: 0.3rem 0.9rem; }
+.palette-swatch { display: inline-flex; align-items: center; gap: 0.35rem; }
+.palette-swatch span { display: inline-block; width: 1.1rem; height: 1.1rem; border-radius: 3px; border: 1px solid color-mix(in srgb, var(--text) 40%, transparent); }
+
+/* Links to the parts of a character sheet (world/person_detail.html): a bar
+   along the top that stays while the page scrolls; in the margin where there
+   is room (below). */
+.person-layout { position: relative; }
+.person-jump { position: sticky; top: 0; z-index: 20; background: var(--bg); padding: 0.4rem 0;
+  border-bottom: 1px solid color-mix(in srgb, var(--accent) 40%, transparent); margin-bottom: 0.5rem; }
+.person-jump ul { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 0.3rem 1.2rem; }
+.person-jump a { font-weight: 600; text-decoration: none; }
+.person-jump a:hover, .person-jump a:focus-visible { text-decoration: underline; }
+.person-main h2[id] { scroll-margin-top: 3.2rem; }
+/* With room in the margin (js/person_jump.js sets the class and --jump-left):
+   fixed half-way down the window, as the arrows on the right (.page-arrows). */
+.person-jump.in-margin { position: fixed; top: 50%; left: var(--jump-left, 1rem); transform: translateY(-50%);
+  width: 8.5rem; padding: 0; margin: 0; background: none; border: 0; }
+.person-jump.in-margin ul { display: block; padding-left: 0.8rem; border-left: 3px solid color-mix(in srgb, var(--accent) 50%, transparent); }
+.person-jump.in-margin li { margin: 0.4rem 0; }
+.person-jump.in-margin + .person-main h2[id] { scroll-margin-top: 1rem; }
+@media print { .person-jump { display: none; } }
+
+/* Secrets on the person page */
+.secret-list { padding-left: 1.5rem; }
+.secret { margin-bottom: 0.75rem; }
+.secret p { margin: 0.15rem 0; }
+.secret-severity { font-size: 0.8em; text-transform: uppercase; letter-spacing: 0.04em; padding: 0 0.35rem;
+  border: 1px solid currentColor; border-radius: 0.25rem; color: var(--muted); }
+.secret-ruinous .secret-severity { color: var(--accent); }
+.secret-deadly .secret-severity { color: var(--danger); font-weight: bold; }
+.secret-actions { display: flex; gap: 0.75rem; align-items: center; font-size: 0.9em; }
+.link-button { padding: 0; border: 0; background: none; color: var(--accent); cursor: pointer; font: inherit;
+  text-decoration: underline; }
+.secret-buttons { display: flex; gap: 0.5rem; flex-wrap: wrap; margin: 0.5rem 0; }

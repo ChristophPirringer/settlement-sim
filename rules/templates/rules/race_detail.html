@@ -86,5 +86,15 @@
     </table>
   {% endif %}
 
+  {% if palette %}
+    <h2>{% trans "Colours in portraits" %}</h2>
+    <dl class="palette-list">
+      {% for label, rows in palette %}
+        <dt>{{ label }}</dt>
+        <dd>{% for colour, word in rows %}<span class="palette-swatch"><span style="background: {{ colour }}"></span>{{ word }}</span>{% endfor %}</dd>
+      {% endfor %}
+    </dl>
+  {% endif %}
+
   <p class="muted">{% trans "Source" %}: {{ race.source.name }}</p>
 {% endblock %}

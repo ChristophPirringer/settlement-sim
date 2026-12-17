@@ -166,6 +166,9 @@ HELP = {
          ("codas", _("Optional: how a syllable ends.")),
          ("suffixes", _("Optional: {\"female\": {...}, \"male\": {...}, \"any\": {...}}, the end of the name.")),
          ("max_consonants", _("Optional: 2 to 5, the longest run of consonants (default 3)."))]),
+    ("races", "palette"): (_("The colours of this race's skin, hair and eyes in portraits, each with the word "
+                              "descriptions use. Skin and hair run from light to dark; people fall along them by "
+                              "their inherited traits. Empty: the built-in colours."), []),
     ("races", "class_affinity"): (_("Classes this race favours: class slug -> multiplier, e.g. "
                                     "{\"fighter\": 2.0}. Empty: none."), []),
     ("traits", "effects"): (

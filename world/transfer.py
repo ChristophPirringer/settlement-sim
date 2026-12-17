@@ -66,7 +66,7 @@ from .marks import (
     LABEL_LENGTH, NOTE_KINDS, TRACE_LENGTH, bring_up_to_date, refresh as refresh_marks, settle as settle_marks,
 )
 from .models import (
-    MARKERS_MOST, NOTE_LENGTH, AgeGroup, Bookmark, Business, Hook, HookLink, MapMarker, MaritalStatus, MarkKind, Note, Office, Organization, Person, Presence, Relationship, Settlement, Sex,
+    MARKERS_MOST, NOTE_LENGTH, AgeGroup, Bookmark, Business, Hook, HookLink, MapMarker, MaritalStatus, MarkKind, Note, Office, Organization, Person, Presence, Relationship, Secret, Settlement, Sex,
     StockEntry,
     Vacancy,
 )
@@ -86,7 +86,10 @@ JSON_COLUMNS = {"skills": dict, "feats": list, "class_features": list, "spellcas
 # importing settlement makes them when the sheet is first opened.
 # "class_levels": the class path as JSON ([{"class", "levels"}]); files
 # without it use "class" and "level".
-PEOPLE_OPTIONAL = ["familiar", "detailed", "class_levels", "personality", "relationships"]
+SECRETS_MOST, SECRET_LENGTH = 20, 1000  # per person; per text
+# "secrets": JSON [{"severity", "text", "knows", "consequence", "contrary",
+# "people": {role: key}}], empty for a person whose secrets are not drawn yet.
+PEOPLE_OPTIONAL = ["familiar", "detailed", "class_levels", "personality", "relationships", "secrets"]
 BUSINESS_COLUMNS = ["key", "business_type", "number", "deity", "owner"]
 # Read when present, not required: files from before they existed import too.
 BUSINESS_OPTIONAL = ["fortune", "name", "standing"]
@@ -167,16 +170,27 @@ def person_row(person, numbers):
         "personality": person.personality.slug if person.personality else "",
         "relationships": json.dumps([[numbers[r.other_id], r.category, r.source]
                                      for r in person.relationships.all() if r.other_id in numbers]),
+        "secrets": _secrets_cell(person, set(numbers.values())),
         "district": f"{person.district.number} {person.district.name}" if person.district else "",
         "household": person.household or "",
     }
+
+
+def _secrets_cell(person, exported):
+    if not person.secrets_made:
+        return ""
+    return json.dumps([{
+        "severity": secret.severity, "text": secret.text, "knows": secret.knows, "consequence": secret.consequence,
+        "contrary": secret.contrary,
+        "people": {role: index + 1 for role, index in (secret.people or {}).items() if index + 1 in exported},
+    } for secret in person.secrets.all()], ensure_ascii=False)
 
 
 def _people(queryset):
     return list(queryset.select_related(
         "race", "character_class", "deity", "profession", "personality", "workplace__business_type",
         "district")
-        .prefetch_related("relationships").order_by("index"))
+        .prefetch_related("relationships", "secrets").order_by("index"))
 
 
 def people_csv(queryset):
@@ -526,6 +540,7 @@ def import_into(settlement, content, lookup=None):
             relationships.append(Relationship(person=person, other=other, category=entry[1],
                                               source=_choice(entry[2], sources, Relationship.Source.CITIZEN)))
     Relationship.objects.bulk_create(relationships, batch_size=2000)
+    _import_secrets(links, created)
     for business, owner_key in businesses.values():
         owner = created.get(owner_key) if owner_key else None
         if owner:
@@ -540,6 +555,28 @@ def import_into(settlement, content, lookup=None):
 
 
 @transaction.atomic
+def _import_secrets(links, created):
+    """The secrets inside the file; a person without them draws them when
+    their page is first opened."""
+    severities, secrets, made = set(Secret.Severity.values), [], []
+    for person, row in links:
+        cell = (row.get("secrets") or "").strip()
+        if not cell.startswith("["):
+            continue
+        entries = _json(cell, list)
+        made.append(person.pk)
+        for number, entry in enumerate([e for e in entries if isinstance(e, dict)][:SECRETS_MOST], 1):
+            people = entry.get("people") if isinstance(entry.get("people"), dict) else {}
+            secrets.append(Secret(
+                person=person, number=number,
+                severity=_choice(entry.get("severity"), severities, Secret.Severity.EMBARRASSING),
+                **{key: str(entry.get(key) or "")[:SECRET_LENGTH] for key in ("text", "knows", "consequence")},
+                contrary=bool(entry.get("contrary")),
+                people={str(role): created[str(key)].index for role, key in people.items() if str(key) in created}))
+    Person.records.filter(pk__in=made).update(secrets_made=True)
+    Secret.objects.bulk_create([secret for secret in secrets if secret.text], batch_size=2000)
+
+
 def import_settlement(owner, content):
     """A new settlement from a settlement ZIP. Returns (settlement, report)."""
     row = content.get("settlement")

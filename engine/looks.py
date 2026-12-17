@@ -75,6 +75,59 @@ RARE_HAIR = {"dwarf": (("#b5441c", "fiery red"), ("#7d8388", "steel grey")), "gn
 
 MARTIAL = {"fighter", "barbarian", "paladin", "ranger", "warrior"}
 
+# --- Palettes ---------------------------------------------------------------------------------
+# Every race's colours, each a list of [colour, word]: what the rules data
+# holds (rules.Race.palette, edited by the superadmin) and, without it, the
+# tables above. Skin runs from light to dark, hair from light to dark, light
+# and dark eyes as found. "special" are the elven colours for elves and
+# half-elves (they need elven blood, which humans may carry too: those take
+# the elves' palette), and the rare colours for the other races.
+PALETTE_KEYS = ("skin", "hair", "red_hair", "light_eyes", "dark_eyes", "special_eyes", "special_hair")
+PALETTE_MINIMUM = {"skin": 2, "hair": 1, "red_hair": 1, "light_eyes": 1, "dark_eyes": 1, "special_eyes": 0, "special_hair": 0}
+PALETTE_MAXIMUM = 16
+ELVEN_RACES = ("elf", "half-elf")
+_COLOUR = __import__("re").compile(r"^#[0-9a-fA-F]{6}$")
+
+
+def default_palette(race):
+    """The built-in colours of a race."""
+    elven = race in ELVEN_RACES
+    rows = {"skin": list(zip(SKIN, SKIN_WORDS)), "hair": HAIR, "red_hair": RED_HAIR, "light_eyes": LIGHT_EYES, "dark_eyes": DARK_EYES,
+            "special_eyes": ELF_EYES if elven else RARE_EYES.get(race, ()), "special_hair": ELF_HAIR if elven else RARE_HAIR.get(race, ())}
+    return {key: [[colour, word] for colour, word in rows[key]] for key in PALETTE_KEYS}
+
+
+def clean_palette(value, race):
+    """(palette, errors): a stored or edited palette checked; what is missing
+    or wrong takes the built-in colours. Empty (no palette) is the built-in
+    one without errors."""
+    default, errors = default_palette(race), []
+    if not value:
+        return default, errors
+    if not isinstance(value, dict):
+        return default, ["The palette must be an object with the lists " + ", ".join(PALETTE_KEYS) + "."]
+    out = {}
+    for key in PALETTE_KEYS:
+        rows = value.get(key, default[key])
+        good = isinstance(rows, list) and len(rows) <= PALETTE_MAXIMUM and all(
+            isinstance(row, (list, tuple)) and len(row) == 2 and isinstance(row[0], str) and _COLOUR.match(row[0])
+            and isinstance(row[1], str) and 0 < len(row[1].strip()) <= 30 for row in rows)
+        if not good or len(rows) < PALETTE_MINIMUM[key]:
+            errors.append(f"{key}: at least {PALETTE_MINIMUM[key]} and at most {PALETTE_MAXIMUM} entries of [\"#rrggbb\", \"word\"]"
+                          " (a word of up to 30 letters).")
+            rows = default[key]
+        out[key] = [[colour.lower(), word.strip()] for colour, word in rows]
+    unknown = sorted(set(value) - set(PALETTE_KEYS))
+    if unknown:
+        errors.append("Unknown lists: " + ", ".join(unknown) + ".")
+    return out, errors
+
+
+def palette_for(person, race):
+    """The palette of a race as the person's facts give it (person["palettes"]:
+    {race: palette}, from the rules), else the built-in one."""
+    return clean_palette((person.get("palettes") or {}).get(race), race)[0]
+
 # What a disease shows on the face while it lasts, after the SRD's descriptions
 # where they give any (project decisions, docs/generator-design.md, "Looks and
 # portraits"). Diseases of one's own show what goes with how they are caught.
@@ -313,7 +366,7 @@ def looks(seed, index, person, parents, known=None, races=None):
     """The looks of a person, for describe() and engine/portrait.portrait.
     person: {"race", "sex", "age", "ages" (the race's), "str", "class",
     "level", "category" and "profession" (slugs or None), "wealth", "items"
-    (slugs owned), "office" (bool), "livery" (optional: {"arms", "rank"} of a member of the watch, engine/livery.py), "deity" ({"slug", "name"} or None), "perform" (the subject of the best Perform
+    (slugs owned), "office" (bool), "livery" (optional: {"arms", "rank"} of a member of the watch, or {"arms", "office"} of an office holder, engine/livery.py and engine/regalia.py), "deity" ({"slug", "name"} or None), "perform" (the subject of the best Perform
     skill, "string", "wind", ..., or None), "illness" (optional: {"disease": the rules'
     slug or None, "infection", "state": "incubating", "ill", "helpless" or
     "recovered"}, from the outbreak that is real now)}. races: {index: race}
@@ -342,14 +395,15 @@ def looks(seed, index, person, parents, known=None, races=None):
     muscle = clamp((person["str"] - 11) / 6)
     full = clamp((mass - usual - 2 * max(0, muscle)) / 6.5 + 0.12 * (wealth - 1) - 0.15 * labour)
 
+    palette, elven_palette = palette_for(person, person["race"]), palette_for(person, "elf")
     tone = clamp(value["tone"], 0, 1)
-    skin = _ramp(SKIN, tone + (0.05 if labour else 0))
+    skin = _ramp([colour for colour, _word in palette["skin"]], tone + (0.05 if labour else 0))
     sickness = sickness_of(person.get("illness"))
     if sickness and "pallor" in sickness["signs"]:  # the word for the skin stays: it is their own
         skin = mix(skin, "#d8d6cc", 0.28 * sickness["strength"])
     if sickness and "ashen" in sickness["signs"]:  # dry, grey-brown, like old parchment
         skin = mix(skin, "#9c9080", 0.45 * sickness["strength"])
-    skin_word = _nearest(SKIN_WORDS, tone)
+    skin_word = _nearest([word for _colour, word in palette["skin"]], tone)
     if person["race"] == "half-orc":  # grey or greenish
         green, cast = value["warm"] > -0.15, clamp(value["cast"], 0.30, 0.85)
         skin = mix(skin, mix("#7f8f62", "#4d5a38", tone) if green else mix("#8f908a", "#55544f", tone), cast)
@@ -357,23 +411,24 @@ def looks(seed, index, person, parents, known=None, races=None):
     skin = mix(skin, "#c9705a" if value["warm"] > 0 else "#b59a5a", 0.10 * min(1, abs(value["warm"])))
     red = value["red"] >= 2
     if red:
-        base, hair_word = _nearest(RED_HAIR, value["hair"])
+        base, hair_word = _nearest(palette["red_hair"], value["hair"])
     else:
-        hair_word = _nearest(HAIR, value["hair"])[1]
-        base = _ramp([colour for colour, _word in HAIR], value["hair"])
-    if value["elf_hair"] >= 2:
-        red, (base, hair_word) = False, _nearest(ELF_HAIR, value["hair"])
-    if value["rare_hair"] >= 2 and person["race"] in RARE_HAIR:
-        red, (base, hair_word) = False, _nearest(RARE_HAIR[person["race"]], value["eye_hue"])
+        hair_word = _nearest(palette["hair"], value["hair"])[1]
+        base = _ramp([colour for colour, _word in palette["hair"]], value["hair"]) if len(palette["hair"]) > 1 else palette["hair"][0][0]
+    if value["elf_hair"] >= 2 and elven_palette["special_hair"]:
+        red, (base, hair_word) = False, _nearest(elven_palette["special_hair"], value["hair"])
+    if value["rare_hair"] >= 2 and person["race"] not in ELVEN_RACES and palette["special_hair"]:
+        red, (base, hair_word) = False, _nearest(palette["special_hair"], value["eye_hue"])
     elven = ELVEN.get(person["race"], 0)
     shows = age * race["ageing"]  # elves grow old with few lines and late grey
     grey = clamp((shows - 0.34 - 0.2 * clamp(value["grey"])) / 0.42, 0, 1)
     bald = clamp(0.9 * value["bald"] + 1.1 * age - 0.35, 0, 1) if male and elven < 1 else 0.0
-    eye, eye_word = (_nearest(LIGHT_EYES, value["eye_hue"]) if value["eyes"] < 0.40 else _nearest(DARK_EYES, (value["eyes"] - 0.40) / 0.45))
-    if value["elf_eyes"]:
-        eye, eye_word = _nearest(ELF_EYES, value["eye_hue"])
-    if value["rare_eyes"] and person["race"] in RARE_EYES:
-        eye, eye_word = _nearest(RARE_EYES[person["race"]], value["eye_hue"])
+    eye, eye_word = (_nearest(palette["light_eyes"], value["eye_hue"]) if value["eyes"] < 0.40
+                     else _nearest(palette["dark_eyes"], (value["eyes"] - 0.40) / 0.45))
+    if value["elf_eyes"] and elven_palette["special_eyes"]:
+        eye, eye_word = _nearest(elven_palette["special_eyes"], value["eye_hue"])
+    if value["rare_eyes"] and person["race"] not in ELVEN_RACES and palette["special_eyes"]:
+        eye, eye_word = _nearest(palette["special_eyes"], value["eye_hue"])
     curly = value["curl"] > 0.56
 
     outfit = _clothes(rng, person, wealth, male)
@@ -407,6 +462,9 @@ def looks(seed, index, person, parents, known=None, races=None):
     tusks = round(clamp(0.2 + value["cast"] + kin.uniform(-0.15, 0.15), 0.25, 1), 2) if person["race"] == "half-orc" else 0
     if person["race"] == "half-orc":  # not the long ears a human carries unseen
         types["pointed"] = ("short", "short", 1)
+    office = (person.get("livery") or {}).get("office")
+    if office and office["kind"] in ("mantle", "gown", "judge") and outfit.get("cloak"):  # worn instead of a cloak
+        outfit = {**outfit, "cloak": None}
     return {
         "bust": round(clamp(0.6 + 0.3 * full + 0.2 * value["height"], 0.35, 1), 2) if grown else 0, "tusks": tusks, "frame": race.get("frame"),
         "seed": make_rng(seed, "portrait of", index).randrange(10 ** 8), "sex": person["sex"], "race": person["race"], "age": shows, "point": race["point"],

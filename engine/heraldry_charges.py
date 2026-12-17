@@ -743,6 +743,89 @@ def bee(v):
             F(_sym([(0, -8), (10, -4), (12, 12), (8, 28), (0, 38)])), L("M-11 4L11 4M-12 14L12 14M-10 24L10 24", 2.2)]
 
 
+# --- For companies: wolves, lions, bears, spears ----------------------------------------------
+
+def wolf(v):
+    """A wolf's head cut off at the neck, facing left; a hound's with a
+    collar; a wolf's with open jaws."""
+    if v == 2:  # jaws open, tongue out
+        snout = [(-48, -6), (-30, -12)]
+        jaw = [(-14, 14), (-30, 14), (-46, 18), (-40, 8), (-30, 4)]
+    else:
+        snout = [(-48, -2), (-46, -8), (-30, -12)]
+        jaw = [(-14, 14), (-30, 10), (-44, 7), (-48, 3)]
+    ears = [(-16, -18), (-10, -28), (-4, -50), (4, -32), (10, -34), (18, -50), (20, -26)]
+    if v == 1:  # a hound: no pricked ears, a long drooping one
+        ears = [(-16, -18), (-4, -24), (14, -24)]
+    outline = _chain(("s", snout + [(-16, -18)]), ("p", ears[1:]), ("s", [ears[-1], (30, -10), (34, 8)]), ("p", [(38, 32), (6, 32)]),
+                     ("s", [(6, 32), (0, 20)] + jaw))
+    parts = [F(outline), D(_circle(-18, -8, 2.6)), D(_circle(-46, -4, 2.2) if v != 2 else _circle(-46, -8, 2.2)),
+             L("M30 -4Q24 8 28 20M22 0Q18 10 22 22", 0.8)]
+    if v == 0:
+        parts += [L("M-48 3L-28 4", 1), W(_p([(-42, 4), (-40, 9), (-37, 4)])), L("M-2 -42L2 -32M14 -42L14 -32", 0.7)]
+    if v == 1:
+        parts += [F(_s([(4, -22), (18, -22), (22, -4), (18, 14), (10, 16), (6, 0)])), L("M-48 3L-30 4", 1),
+                  ("s#c22a2a", "M8 28L36 24", 6), ("s#e9b82f", _circle(22, 31, 3), 1.6)]
+    if v == 2:
+        parts += [D(_p([(-48, -6), (-30, 2), (-46, 18), (-40, 8), (-30, 4)])), ("#c4384a", _s([(-40, 6), (-50, 14), (-52, 22), (-44, 16), (-34, 8)]), 0),
+                  W(_p([(-44, -4), (-42, 2), (-40, -3)])), W(_p([(-42, 14), (-40, 9), (-38, 13)]))]
+    return parts
+
+
+def lion(v):
+    """A lion's face with its mane; its head in profile; its face with the
+    tongue out."""
+    if v == 1:
+        mane = _p([(-6, -40), (4, -50), (10, -38), (22, -46), (24, -32), (38, -34), (34, -18), (46, -12), (36, -2), (46, 8), (34, 14),
+                   (44, 26), (30, 28), (36, 42), (20, 36), (14, 48), (4, 34), (-6, 40), (-10, 24)])
+        head = _chain(("s", [(-46, -8), (-38, -20), (-22, -28), (-6, -34)]), ("p", [(-6, -40), (6, -26)]),
+                      ("s", [(6, -26), (12, -6), (8, 12), (-10, 24)]), ("s", [(-10, 24), (-24, 18), (-36, 14), (-46, 8), (-48, 0)]))
+        return [F(mane), F(head), D(_circle(-20, -16, 2.6)), D(_circle(-44, -6, 2.4)), L("M-48 2L-30 4", 1),
+                ("#c4384a", _s([(-44, 4), (-52, 8), (-54, 14), (-46, 12), (-38, 6)]), 0), L("M-4 -28Q2 -10 -4 10", 0.8)]
+    mane = _lumps(0, 2, 42, 14, 7)
+    face = _sym([(0, -26), (14, -26), (22, -14), (22, 6), (16, 22), (8, 32), (0, 34)])
+    ears = _s([(14, -26), (22, -36), (28, -26), (22, -20)])
+    parts = [F(mane), L(_ring_path(0, 2, 30), 0.8), F(ears), F(transform(ears, flip=True)), F(face),
+             D(_circle(-9, -8, 2.6) + _circle(9, -8, 2.6)), D(_p([(-6, 8), (6, 8), (0, 14)])),
+             L("M0 14L0 20M-10 22Q0 28 10 22", 1), L("M-16 -2L-10 -4M16 -2L10 -4", 0.7)]
+    if v == 2:
+        parts.append(("#c4384a", _s([(-5, 22), (5, 22), (6, 34), (0, 40), (-6, 34)]), 0))
+    return parts
+
+
+def _ring_path(x, y, r):
+    return _p(_ring(x, y, r, 30), False)
+
+
+def bear(v):
+    """A bear's head with a muzzle, a bear's head, a bear's paw."""
+    if v == 2:  # a paw, cut off, claws up
+        paw = _s([(-20, 44), (-24, 10), (-30, -8), (-24, -22), (-8, -28), (10, -28), (24, -22), (30, -8), (24, 10), (20, 44)])
+        claws = "".join(_p([(x - 4, -26), (x, -44), (x + 4, -26)]) for x in (-20, -7, 7, 20))
+        return [("w", claws, 0), F(paw), L("M-14 -4Q-8 -12 -2 -4M2 -4Q8 -12 14 -4M-10 8Q0 0 10 8", 1), L("M-20 44L20 44", 1.4)]
+    outline = _chain(("s", [(-48, 0), (-44, -10), (-30, -16), (-16, -24)]), ("p", [(-14, -34), (-4, -38), (0, -28)]),
+                     ("s", [(0, -28), (16, -28), (30, -16), (36, 4)]), ("p", [(38, 30), (4, 30)]),
+                     ("s", [(4, 30), (-6, 18), (-24, 14), (-40, 12), (-48, 6)]))
+    parts = [F(outline), D(_circle(-20, -12, 2.4)), D(_circle(-46, -2, 3)), L("M-48 6L-34 7", 1), L("M-10 -30Q-8 -26 -10 -22", 0.8),
+             L("M26 -10Q20 4 26 18M16 -6Q12 6 16 18", 0.8)]
+    if v == 0:  # a muzzle of straps
+        parts.append(("s#4a4a4a", "M-42 -10L-40 12M-30 -14L-28 14M-44 -4L-26 -6M-46 6L-28 8", 2.6))
+    return parts
+
+
+def spear(v):
+    """A spear, point up; a lance with a pennon; two spears crossed."""
+    def one():
+        return [F(_p([(-2.5, -30), (2.5, -30), (3, 50), (-3, 50)])), F(_s([(0, -54), (7, -40), (6, -28), (0, -24), (-6, -28), (-7, -40)], True)),
+                L("M0 -50L0 -28", 0.8), F(_p([(-5, -24), (5, -24), (4, -18), (-4, -18)]))]
+    if v == 2:
+        return moved(one(), 0, 0, 0.95, 32) + moved(one(), 0, 0, 0.95, -32)
+    parts = one()
+    if v == 1:  # a pennon below the point
+        parts = [F(_p([(2.5, -16), (40, -10), (26, -4), (40, 2), (2.5, 6)]))] + parts
+    return parts
+
+
 # --- The list ---------------------------------------------------------------------------------
 
 DRAWINGS = {
@@ -751,6 +834,7 @@ DRAWINGS = {
     "mount": mount, "tower": tower, "tools": tools, "gem": gem, "roundel": roundel, "flame": flame, "cup": cup, "sun": sun,
     "wheel": wheel, "key": key, "sword": sword, "book": book, "crown": crown, "star": lambda v: star(v), "crescent": lambda v: crescent(v),
     "bull": bull, "ram": ram, "boar": boar, "horse": horse, "stag": stag, "eagle": eagle, "martlet": martlet, "bee": bee,
+    "wolf": wolf, "lion": lion, "bear": bear, "spear": spear,
 }
 VARIANTS = 3  # every kind has three drawings
 

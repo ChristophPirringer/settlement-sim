@@ -84,6 +84,18 @@
     </p>
   {% endif %}
 
+  {% if person.is_resident and sheet %}
+  <div class="person-layout">
+    <nav class="person-jump no-print" aria-label="{% trans 'On this page' %}">
+      <ul>
+        <li><a href="#combat">{% trans "Combat" %}</a></li>
+        <li><a href="#skills">{% trans "Skills" %}</a></li>
+        {% if castings %}<li><a href="#spells">{% trans "Spells" %}</a></li>{% endif %}
+        <li><a href="#social">{% trans "Social" %}</a></li>
+      </ul>
+    </nav>
+    <div class="person-main">
+  {% endif %}
   {% if looks %}
     <section class="character">
       <h2>{% trans "Appearance" %}</h2>
@@ -136,7 +148,7 @@
       </section>
 
       <section class="sheet-box">
-        <h2>{% trans "Combat" %}</h2>
+        <h2 id="combat">{% trans "Combat" %}</h2>
         <dl class="facts">
           <dt>{% trans "Hit points" %}</dt><dd>{{ sheet.hp }}</dd>
           <dt>{% trans "Armor class" %}</dt>
@@ -178,7 +190,7 @@
     </div>
     <p class="muted">{% trans "Attack bonuses include Strength (melee, Dexterity with Weapon Finesse) or Dexterity (ranged), size, masterwork or enhancement, Weapon Focus and a -4 penalty without proficiency; several numbers are the iterative attacks of a full attack. Damage adds Strength (one and a half times with two hands, also for thrown weapons and slings). Off-hand attacks are not shown." %}</p>
 
-    <h2>{% trans "Skills" %}</h2>
+    <h2 id="skills">{% trans "Skills" %}</h2>
     <p class="muted">{% trans "Ranks from the class's skill points (plus Intelligence), spent mostly on the profession's skills, then on personal interests. A class skill (✓) costs 1 point per rank; any other skill 1 point per half rank, and half ranks add nothing to a check. Misc adds the always-on racial, feat and magic item bonuses and the armor check penalty (double for Swim); situational bonuses are left out. Skills that need training are only listed with ranks." %}</p>
     {% if sheet.skill_budget %}<p>{% blocktrans with spent=sheet.skill_budget.spent available=sheet.skill_budget.available max=person.level|add:3 %}Skill points: {{ spent }} spent of {{ available }}. Maximum ranks {{ max }} (class skill), half that cross-class.{% endblocktrans %}{% if sheet.check_penalty %} {% blocktrans with penalty=sheet.check_penalty %}Armor check penalty {{ penalty }}.{% endblocktrans %}{% endif %}</p>{% endif %}
     <div class="table-scroll">
@@ -309,7 +321,7 @@
     {% endif %}
 
     {% for casting in castings %}{% with magic=casting.magic %}
-      <h2>{% if castings|length > 1 %}{% blocktrans with cls=casting.class.name %}Spells: {{ cls }}{% endblocktrans %}{% else %}{% trans "Spells" %}{% endif %}</h2>
+      <h2{% if forloop.first %} id="spells"{% endif %}>{% if castings|length > 1 %}{% blocktrans with cls=casting.class.name %}Spells: {{ cls }}{% endblocktrans %}{% else %}{% trans "Spells" %}{% endif %}</h2>
       <dl class="facts">
         <dt>{% trans "Caster level" %}</dt><dd>{{ magic.caster_level }} <span class="muted">({{ magic.kind }}, {{ magic.ability|upper }})</span></dd>
         <dt>{% trans "Spell list" %}</dt><dd>{% if casting.class %}<a href="{% url 'rules:class_spells' casting.class.slug %}">{{ casting.class.name }}</a>{% else %}{{ magic.list }}{% endif %}</dd>
@@ -356,7 +368,7 @@
     <p class="muted">{% trans "Not an inhabitant counted in the population: a family member kept for the family tree, without class, skills or job." %}</p>
   {% endif %}
 
-  <h2>{% trans "Family" %}</h2>
+  <h2 id="social">{% trans "Family" %}</h2>
   {% if family %}
     <div class="table-scroll">
     <table>
@@ -405,6 +417,38 @@
       <p class="muted">{% trans "Made with the character sheet's details." %}</p>
     {% endif %}
   {% endif %}
+  {% if secrets is not None %}
+    <h2 id="secrets">{% trans "Secrets" %}</h2>
+    <details class="secrets">
+      <summary>{% blocktrans count counter=secrets|length %}{{ counter }} secret: show it{% plural %}{{ counter }} secrets: show them{% endblocktrans %}</summary>
+      {% if secrets %}
+        <ol class="secret-list">
+          {% for secret in secrets %}
+            <li class="secret secret-{{ secret.severity }}">
+              <p><span class="secret-severity">{{ secret.get_severity_display }}</span>{% if secret.contrary %} <span class="muted">({% trans "against the grain" %})</span>{% endif %} {{ secret.html }}</p>
+              {% if secret.knows or secret.consequence %}<p class="muted">{{ secret.knows_html }} {{ secret.consequence_html }}</p>{% endif %}
+              <div class="secret-actions">
+                <a href="{% url 'world:secret_edit' settlement.pk person.number secret.number %}">{% trans "Edit" %}</a>
+                <form method="post" action="{% url 'world:secret_delete' settlement.pk person.number secret.number %}" class="inline-form">{% csrf_token %}<button type="submit" class="link-button">{% trans "Remove" %}</button></form>
+              </div>
+            </li>
+          {% endfor %}
+        </ol>
+      {% else %}
+        <p class="muted">{% trans "No secrets." %}</p>
+      {% endif %}
+      <div class="secret-buttons">
+        <form method="post" action="{% url 'world:secret_add' settlement.pk person.number %}" class="inline-form">{% csrf_token %}<button type="submit">{% trans "Draw one more" %}</button></form>
+        <form method="post" action="{% url 'world:secrets_redraw' settlement.pk person.number %}" class="inline-form">{% csrf_token %}<button type="submit">{% trans "Draw them all again" %}</button></form>
+      </div>
+      <p class="muted">{% trans "Deadly secrets can become plot hooks and rumours. They are not printed on the character sheet." %}</p>
+    </details>
+  {% endif %}
+  {% if person.is_resident and sheet %}
+    </div>
+  </div>
+  {% endif %}
+  {% if person.is_resident and sheet %}<script src="{% versioned_static 'js/person_jump.js' %}" defer></script>{% endif %}
   <script src="{% versioned_static 'js/dice.js' %}" defer></script>
   {% if looks and person.has_portrait %}<script src="{% versioned_static 'js/portrait.js' %}" defer></script>{% endif %}
 {% endblock %}

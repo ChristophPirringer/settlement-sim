@@ -1,0 +1,5 @@
+{% load i18n %}<div class="palette-editor" data-palette data-default="{{ widget.default }}" data-labels="{{ widget.labels }}"
+     data-add="{% trans 'Add a colour' %}" data-remove="{% trans 'Remove' %}" data-word="{% trans 'Word in descriptions' %}"
+     data-reset="{% trans 'Back to the built-in colours' %}">
+  <textarea name="{{ widget.name }}"{% include "django/forms/widgets/attrs.html" %}>{% if widget.value %}{{ widget.value }}{% endif %}</textarea>
+</div>

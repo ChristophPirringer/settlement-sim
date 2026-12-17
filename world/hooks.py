@@ -19,14 +19,16 @@ from engine.character_description import _noun, character
 from engine.demographics import community_size
 from engine.hook_wording import KINDS
 from engine.hooks import Town, draw_hooks, tokens
+from engine.secrets import draw_secrets, dread
 
 from .character_description import facts
 from .marks import LABEL_LENGTH, TRACE_LENGTH, bring_up_to_date, business_mark_key, find, settle
 from .models import (
-    AgeGroup, Bookmark, Business, Hook, HookLink, MarkKind, Note, Person, Presence, Relationship, Settlement,
+    AgeGroup, Bookmark, Business, Hook, HookLink, MarkKind, Note, Person, Presence, Relationship, Secret, Settlement,
 )
 from .organizations import rank_key
 from .relationships import society
+from .secrets import facts_of, store_secrets
 
 GROUPS = {"power": gettext_lazy("Power"), "people": gettext_lazy("People"), "trade": gettext_lazy("Trade"),
           "crime": gettext_lazy("Crime"), "faith": gettext_lazy("Faith"), "place": gettext_lazy("Town and country")}
@@ -137,7 +139,8 @@ def gather(settlement):
         data = ensure_map(settlement)
         places = [{"key": str(number), "name": place["name"]}
                   for number, place in enumerate(open_places(settlement, data, district_rows(settlement)))]
-    mind, ties = _Minds(settlement, people).both()
+    minds = _Minds(settlement, people)
+    mind, ties = minds.both()
     groups = {}
     for organization in settlement.organizations.select_related("base__business_type").order_by("number"):
         groups[organization.pk] = {"kind": organization.kind, "name": organization.name, "members": {}, "leader": None,
@@ -149,10 +152,12 @@ def gather(settlement):
     for group in groups.values():
         ranked = sorted(group["members"], key=lambda i: (rank_key(group["members"][i]), -people[i]["level"], i))
         group["leader"] = ranked[0] if ranked else None
-    return Town(settlement.seed, settlement.name, community_size(settlement.population), settlement.tag_set, people, dead,
-                businesses, offices, places,
+    town = Town(settlement.seed, settlement.name, community_size(settlement.population), settlement.tag_set, people,
+                dead, businesses, offices, places,
                 [{"name": catalog[slug]["name"], "users": list(catalog[slug]["users"])} for slug in needs], mind, ties,
-                list(groups.values()))
+                list(groups.values()), minds.dread)
+    town.keep_secrets = minds.keep_secrets
+    return town
 
 
 class _Minds:
@@ -162,6 +167,7 @@ class _Minds:
     def __init__(self, settlement, people):
         self.settlement, self.people = settlement, people
         self.found, self.minds, self.rows = society(settlement), {}, {}
+        self.secrets, self.drawn, self.loaded = {}, {}, {}
         self.stored = set(Person.records.filter(settlement=settlement, related=True).values_list("index", flat=True))
 
     def both(self):
@@ -174,6 +180,36 @@ class _Minds:
                      .values_list("other__index", "category", "source"))
                 if index in self.stored else self.found.relationships(index))
         return self.rows[index]
+
+    def dread(self, index):
+        """Their deadly secrets (engine/hooks.Town): the stored ones, else
+        drawn as their page would draw them."""
+        if index not in self.secrets:
+            person = self._person(index)
+            if person.secrets_made:
+                found = [{"severity": row.severity, "text": row.text, "people": row.people or {}}
+                         for row in person.secrets.filter(severity=Secret.Severity.DEADLY)]
+            else:
+                person.settlement = self.settlement
+                found = draw_secrets(self.settlement.seed, facts_of(
+                    person, [(other, category) for other, category, _source in self.ties(index)]))
+                self.drawn[index] = (person, found)
+            self.secrets[index] = [{"phrase": dread(secret), "people": secret["people"]}
+                                   for secret in found if dread(secret)]
+        return self.secrets[index]
+
+    def keep_secrets(self, index):
+        """Store the secrets drawn for someone a hook is about."""
+        if index in self.drawn:
+            person, found = self.drawn.pop(index)
+            store_secrets(person, found)
+
+    def _person(self, index):
+        if index not in self.loaded:
+            self.loaded[index] = Person.records.select_related(
+                "race", "character_class", "profession", "partner", "deity", "personality", "settlement",
+                "organization").get(pk=self.people[index]["pk"])
+        return self.loaded[index]
 
     def mind(self, index):
         if index not in self.minds:
@@ -251,6 +287,9 @@ def _draw(settlement, count, drop=()):
             return []
         settlement.hook_draws = draw + 1
         settlement.hooks.filter(pk__in=drop).delete()
+        for row in drawn:
+            if row["kind"] == "dark-secret":
+                town.keep_secrets(row["cast"]["culprit"][1])
         return _store(settlement, town, drawn, draw)
 
 

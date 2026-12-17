@@ -73,7 +73,7 @@ def test_larger_and_richer_towns_get_more_elaborate_arms():
     large = [h.design(seed, METROPOLIS) for seed in range(60)]
     assert sum(map(features, small)) / 60 < 1.2 < 4 < sum(map(features, large)) / 60
     assert all(not arms["crown"] and not arms["branches"] and not arms["bordure"] for arms in small)
-    assert all(arms["crown"] == 5 for arms in large)
+    assert all(arms["crown"] == 5 or arms["helmet"] for arms in large)  # a helmet takes the crown's place
     assert sum(bool(arms["branches"]) for arms in large) > 30
     # Size alone: a large town has a crown of three towers.
     assert h.design(1, dict(THORP, size=4))["crown"] == 3
@@ -136,6 +136,23 @@ def test_every_ordinary_and_ornament_draws(ordinary):
                     behind=h.BEHIND[i % 5], holy=h.HOLY_PLACES[i % 5], deity="pelor")
         parsed(h.svg(arms))
     drawable(h.svg(arms))
+
+
+def test_helmets_crests_and_supporters_draw_and_keep_their_rules():
+    from engine import heraldry_ornaments as o
+
+    for i, helmet in enumerate(o.HELMETS[1:]):
+        for crest in o.CRESTS:
+            arms = h.clean(dict(h.DEFAULTS, helmet=helmet, mantling=True, crest=crest, supporters=o.SUPPORTERS[1 + i], crown=4,
+                                branches="laurel", charge="lion"))
+            assert arms["crown"] == 0 and arms["branches"] == ""  # the helmet and the supporters take their places
+            parsed(h.svg(arms))
+    drawable(h.svg(arms))
+    bare = h.clean(dict(h.DEFAULTS, mantling=True, crest="plumes", supporters="dragons"))
+    assert not bare["mantling"] and not bare["crest"] and not bare["supporters"]  # no helmet, no such beast
+    large = [h.design(seed, METROPOLIS) for seed in range(80)]
+    assert 0 < sum(bool(a["supporters"]) for a in large) < 80 and any(a["helmet"] and a["crest"] for a in large)
+    assert not any(a["supporters"] or a["helmet"] for a in (h.design(seed, THORP) for seed in range(40)))
 
 
 def test_every_charge_draws_in_arms():

@@ -58,3 +58,15 @@ def members(organization):
 def leader(organization, rows=None):
     rows = members(organization) if rows is None else rows
     return rows[0] if rows else None
+
+
+def sign_of(organization):
+    """The group's sign (engine/org_arms.py): a company's banner, a party's
+    badge, the criminals' chalk mark; None for the watch, which bears the
+    town's arms. A party's badge follows what its members do (their ranks)."""
+    from engine.org_arms import design
+
+    roles = ()
+    if organization.kind == Organization.Kind.ADVENTURERS:
+        roles = sorted(organization.members.values_list("organization_rank", flat=True))
+    return design(organization.settlement.seed, organization.number, organization.kind, organization.name, roles)

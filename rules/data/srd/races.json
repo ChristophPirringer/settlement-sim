@@ -12,6 +12,15 @@
     "adulthood_age": 15, "start_age_dice_simple": "1d4", "start_age_dice_moderate": "1d6", "start_age_dice_complex": "2d6",
     "middle_age": 35, "old_age": 53, "venerable_age": 70, "max_age_dice": "2d20",
     "family_name_line": "father", "fertility": 1.0,
+    "palette": {
+      "skin": [["#f2d6c1", "pale"], ["#ebc5a6", "fair"], ["#deae88", "light"], ["#cb976c", "tan"], ["#b27e54", "light brown"], ["#936240", "brown"], ["#744a30", "dark brown"], ["#573724", "very dark"]],
+      "hair": [["#dcc38f", "light blond"], ["#c09a5c", "blond"], ["#93683b", "light brown"], ["#6b452a", "brown"], ["#4b3123", "dark brown"], ["#2d2320", "black"]],
+      "red_hair": [["#c9743a", "light red"], ["#a84a20", "red"], ["#7a3519", "auburn"]],
+      "light_eyes": [["#6d8fa6", "blue"], ["#5a7f9c", "blue"], ["#8a969b", "grey"], ["#69845a", "green"]],
+      "dark_eyes": [["#7d6a3c", "hazel"], ["#6a4526", "brown"], ["#3f281a", "dark brown"]],
+      "special_eyes": [],
+      "special_hair": []
+    },
     "naming": {
       "given": {
         "syllables": {"1": 3, "2": 4, "3": 1},
@@ -57,6 +66,15 @@
     "middle_age": 125, "old_age": 188, "venerable_age": 250, "max_age_dice": "2d100",
     "family_name_line": "father", "fertility": 0.6,
     "class_affinity": {"fighter": 2.0},
+    "palette": {
+      "skin": [["#f2d6c1", "pale"], ["#ebc5a6", "fair"], ["#deae88", "light"], ["#cb976c", "tan"], ["#b27e54", "light brown"], ["#936240", "brown"], ["#744a30", "dark brown"], ["#573724", "very dark"]],
+      "hair": [["#dcc38f", "light blond"], ["#c09a5c", "blond"], ["#93683b", "light brown"], ["#6b452a", "brown"], ["#4b3123", "dark brown"], ["#2d2320", "black"]],
+      "red_hair": [["#c9743a", "light red"], ["#a84a20", "red"], ["#7a3519", "auburn"]],
+      "light_eyes": [["#6d8fa6", "blue"], ["#5a7f9c", "blue"], ["#8a969b", "grey"], ["#69845a", "green"]],
+      "dark_eyes": [["#7d6a3c", "hazel"], ["#6a4526", "brown"], ["#3f281a", "dark brown"]],
+      "special_eyes": [["#a9761f", "amber"], ["#5d6c76", "steel grey"]],
+      "special_hair": [["#b5441c", "fiery red"], ["#7d8388", "steel grey"]]
+    },
     "naming": {
       "given": {
         "syllables": {"1": 4, "2": 3},
@@ -97,6 +115,15 @@
     "middle_age": 175, "old_age": 263, "venerable_age": 350, "max_age_dice": "4d100",
     "family_name_line": "mother", "fertility": 0.35,
     "class_affinity": {"wizard": 2.0},
+    "palette": {
+      "skin": [["#f2d6c1", "pale"], ["#ebc5a6", "fair"], ["#deae88", "light"], ["#cb976c", "tan"], ["#b27e54", "light brown"], ["#936240", "brown"], ["#744a30", "dark brown"], ["#573724", "very dark"]],
+      "hair": [["#dcc38f", "light blond"], ["#c09a5c", "blond"], ["#93683b", "light brown"], ["#6b452a", "brown"], ["#4b3123", "dark brown"], ["#2d2320", "black"]],
+      "red_hair": [["#c9743a", "light red"], ["#a84a20", "red"], ["#7a3519", "auburn"]],
+      "light_eyes": [["#6d8fa6", "blue"], ["#5a7f9c", "blue"], ["#8a969b", "grey"], ["#69845a", "green"]],
+      "dark_eyes": [["#7d6a3c", "hazel"], ["#6a4526", "brown"], ["#3f281a", "dark brown"]],
+      "special_eyes": [["#b07f22", "amber"], ["#93a3ae", "silver"], ["#3f8a58", "bright green"], ["#6f5a96", "violet"], ["#3b7fb3", "bright blue"]],
+      "special_hair": [["#e6dfca", "white-gold"], ["#c9ced2", "silver"], ["#d9b25f", "golden"], ["#b4622c", "copper"], ["#222736", "blue-black"]]
+    },
     "naming": {
       "given": {
         "syllables": {"2": 3, "3": 4, "4": 1},
@@ -140,6 +167,15 @@
     "middle_age": 100, "old_age": 150, "venerable_age": 200, "max_age_dice": "3d100",
     "family_name_line": "father", "fertility": 0.6,
     "class_affinity": {"bard": 2.0},
+    "palette": {
+      "skin": [["#f2d6c1", "pale"], ["#ebc5a6", "fair"], ["#deae88", "light"], ["#cb976c", "tan"], ["#b27e54", "light brown"], ["#936240", "brown"], ["#744a30", "dark brown"], ["#573724", "very dark"]],
+      "hair": [["#dcc38f", "light blond"], ["#c09a5c", "blond"], ["#93683b", "light brown"], ["#6b452a", "brown"], ["#4b3123", "dark brown"], ["#2d2320", "black"]],
+      "red_hair": [["#c9743a", "light red"], ["#a84a20", "red"], ["#7a3519", "auburn"]],
+      "light_eyes": [["#6d8fa6", "blue"], ["#5a7f9c", "blue"], ["#8a969b", "grey"], ["#69845a", "green"]],
+      "dark_eyes": [["#7d6a3c", "hazel"], ["#6a4526", "brown"], ["#3f281a", "dark brown"]],
+      "special_eyes": [["#2f8f95", "turquoise"], ["#3f8a58", "bright green"], ["#7a62a3", "violet"]],
+      "special_hair": [["#ece5d4", "white-blond"], ["#b4622c", "copper"]]
+    },
     "naming": {
       "given": {
         "syllables": {"1": 3, "2": 4},
@@ -179,6 +215,15 @@
     "adulthood_age": 20, "start_age_dice_simple": "1d6", "start_age_dice_moderate": "2d6", "start_age_dice_complex": "3d6",
     "middle_age": 62, "old_age": 93, "venerable_age": 125, "max_age_dice": "3d20",
     "family_name_line": "mother", "fertility": 0.7,
+    "palette": {
+      "skin": [["#f2d6c1", "pale"], ["#ebc5a6", "fair"], ["#deae88", "light"], ["#cb976c", "tan"], ["#b27e54", "light brown"], ["#936240", "brown"], ["#744a30", "dark brown"], ["#573724", "very dark"]],
+      "hair": [["#dcc38f", "light blond"], ["#c09a5c", "blond"], ["#93683b", "light brown"], ["#6b452a", "brown"], ["#4b3123", "dark brown"], ["#2d2320", "black"]],
+      "red_hair": [["#c9743a", "light red"], ["#a84a20", "red"], ["#7a3519", "auburn"]],
+      "light_eyes": [["#6d8fa6", "blue"], ["#5a7f9c", "blue"], ["#8a969b", "grey"], ["#69845a", "green"]],
+      "dark_eyes": [["#7d6a3c", "hazel"], ["#6a4526", "brown"], ["#3f281a", "dark brown"]],
+      "special_eyes": [["#b07f22", "amber"], ["#93a3ae", "silver"], ["#3f8a58", "bright green"], ["#6f5a96", "violet"], ["#3b7fb3", "bright blue"]],
+      "special_hair": [["#e6dfca", "white-gold"], ["#c9ced2", "silver"], ["#d9b25f", "golden"], ["#b4622c", "copper"], ["#222736", "blue-black"]]
+    },
     "naming": {"blend": {"human": 1, "elf": 1}}
   },
   {
@@ -195,6 +240,15 @@
     "middle_age": 30, "old_age": 45, "venerable_age": 60, "max_age_dice": "2d10",
     "family_name_line": "father", "fertility": 1.3,
     "class_affinity": {"barbarian": 2.0},
+    "palette": {
+      "skin": [["#f2d6c1", "pale"], ["#ebc5a6", "fair"], ["#deae88", "light"], ["#cb976c", "tan"], ["#b27e54", "light brown"], ["#936240", "brown"], ["#744a30", "dark brown"], ["#573724", "very dark"]],
+      "hair": [["#dcc38f", "light blond"], ["#c09a5c", "blond"], ["#93683b", "light brown"], ["#6b452a", "brown"], ["#4b3123", "dark brown"], ["#2d2320", "black"]],
+      "red_hair": [["#c9743a", "light red"], ["#a84a20", "red"], ["#7a3519", "auburn"]],
+      "light_eyes": [["#6d8fa6", "blue"], ["#5a7f9c", "blue"], ["#8a969b", "grey"], ["#69845a", "green"]],
+      "dark_eyes": [["#7d6a3c", "hazel"], ["#6a4526", "brown"], ["#3f281a", "dark brown"]],
+      "special_eyes": [["#b8912b", "yellow"], ["#8e3a24", "reddish brown"]],
+      "special_hair": []
+    },
     "naming": {
       "given": {
         "syllables": {"1": 3, "2": 4},
@@ -234,6 +288,15 @@
     "middle_age": 50, "old_age": 75, "venerable_age": 100, "max_age_dice": "5d20",
     "family_name_line": "mother", "fertility": 1.2,
     "class_affinity": {"rogue": 2.0},
+    "palette": {
+      "skin": [["#f2d6c1", "pale"], ["#ebc5a6", "fair"], ["#deae88", "light"], ["#cb976c", "tan"], ["#b27e54", "light brown"], ["#936240", "brown"], ["#744a30", "dark brown"], ["#573724", "very dark"]],
+      "hair": [["#dcc38f", "light blond"], ["#c09a5c", "blond"], ["#93683b", "light brown"], ["#6b452a", "brown"], ["#4b3123", "dark brown"], ["#2d2320", "black"]],
+      "red_hair": [["#c9743a", "light red"], ["#a84a20", "red"], ["#7a3519", "auburn"]],
+      "light_eyes": [["#6d8fa6", "blue"], ["#5a7f9c", "blue"], ["#8a969b", "grey"], ["#69845a", "green"]],
+      "dark_eyes": [["#7d6a3c", "hazel"], ["#6a4526", "brown"], ["#3f281a", "dark brown"]],
+      "special_eyes": [["#a07a2a", "golden brown"], ["#3f8a58", "bright green"]],
+      "special_hair": [["#8a3f1f", "chestnut"], ["#d9b25f", "golden"]]
+    },
     "naming": {
       "given": {
         "syllables": {"1": 4, "2": 3},

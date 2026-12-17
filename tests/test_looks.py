@@ -652,3 +652,19 @@ def test_buckles_turn_with_their_strap():
     numbers = [float(v) for v in s.paths[0].replace("M", " ").replace("L", " ").replace("Z", " ").split()]
     (x0, y0), (x1, y1) = numbers[0:2], numbers[2:4]
     assert abs((x1 - x0) - (y1 - y0)) < 0.2  # the frame's side runs along the strap, at 45 degrees
+
+
+def test_a_races_palette_from_the_rules_sets_skin_hair_and_eyes():
+    from engine.looks import clean_palette, default_palette
+
+    assert clean_palette({}, "elf") == (default_palette("elf"), [])
+    assert default_palette("human")["special_eyes"] == [] and default_palette("elf")["special_hair"]
+    broken, errors = clean_palette({"skin": [["#fff", "x"]], "nonsense": []}, "human")
+    assert broken["skin"] == default_palette("human")["skin"] and len(errors) == 2
+    plain = someone(3)
+    palette = {**default_palette("human"), "skin": [["#00ff00", "green"], ["#00ff00", "green"]], "hair": [["#0000ff", "blue"]],
+               "light_eyes": [["#ff0000", "red"]], "dark_eyes": [["#ff0000", "red"]]}
+    painted = someone(3, palettes={"human": palette})
+    assert painted["skin_word"] == "green" and painted["skin"] != plain["skin"]
+    assert painted["hair_word"] in ("blue",) + tuple(word for _c, word in default_palette("human")["red_hair"])
+    assert painted["eye_word"] == "red" and painted["shape"] == plain["shape"]  # only the colours change

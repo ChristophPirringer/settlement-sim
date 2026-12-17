@@ -341,6 +341,9 @@ class Person(models.Model):
     # familiar, equipment, personal items, languages): they are made the
     # first time the character sheet is opened (world/details.py).
     detailed = models.BooleanField(default=True)
+    # True once the person's secrets are drawn (world/secrets.py): the first
+    # time their page is opened.
+    secrets_made = models.BooleanField(default=False)
 
     # Job (engine/employment.py): a profession, and for business staff the
     # business they work at. Commoners without a business job farm or labour;
@@ -764,6 +767,35 @@ class Relationship(models.Model):
 
     def __str__(self):
         return f"{self.person} -> {self.other}: {self.category}"
+
+
+class Secret(models.Model):
+    """Something an inhabitant hides (engine/secrets.py). The texts hold
+    tokens for the people they name ("[[confidant|full]]"); people gives
+    their indexes by role."""
+
+    class Severity(models.TextChoices):
+        # The stored values must match engine/secrets.py.
+        EMBARRASSING = "embarrassing", _("Embarrassing")
+        RUINOUS = "ruinous", _("Ruinous")
+        DEADLY = "deadly", _("Deadly")
+
+    person = models.ForeignKey(Person, on_delete=models.CASCADE, related_name="secrets")
+    number = models.PositiveIntegerField()
+    severity = models.CharField(max_length=15, choices=Severity.choices)
+    text = models.TextField()
+    knows = models.TextField(blank=True)
+    consequence = models.TextField(blank=True)
+    contrary = models.BooleanField(default=False)  # against the grain of how they seem
+    people = models.JSONField(default=dict, blank=True)
+    draw = models.PositiveIntegerField(default=0)
+
+    class Meta:
+        ordering = ["number"]
+        constraints = [models.UniqueConstraint(fields=["person", "number"], name="unique_secret_number")]
+
+    def __str__(self):
+        return f"{self.person}: {self.text[:40]}"
 
 
 class GenerationJob(models.Model):

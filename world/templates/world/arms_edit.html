@@ -36,6 +36,10 @@
         <legend>{% trans "Around the shield" %}</legend>
         {% include "world/_arms_fields.html" with fields=form.field_groups.4 %}
       </fieldset>
+      <fieldset>
+        <legend>{% trans "Helmet, crest and supporters" %}</legend>
+        {% include "world/_arms_fields.html" with fields=form.field_groups.5 %}
+      </fieldset>
       <p class="actions">
         <button type="submit" class="button">{% trans "Save" %}</button>
         {% if edited %}<button type="submit" class="button" name="action" value="reset" formnovalidate>{% trans "Back to the drawn arms" %}</button>{% endif %}

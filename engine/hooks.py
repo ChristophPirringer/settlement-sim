@@ -67,11 +67,15 @@ class Town:
     "members": {index: rank}, "leader": index or None}] (engine/organizations.py).
     mind(index) gives {"moral": [trait slugs of their alignment], "families":
     [trait families, their strongest first], "hidden": bool, "secrets":
-    [text]}; ties(index) gives [(index, category, source)]."""
+    [text]}; ties(index) gives [(index, category, source)]. dread(index)
+    gives their deadly secrets (engine/secrets.py) as [{"phrase": what they
+    did, after "he" or "she", with tokens "[[role|full]]" for the people it
+    names, "people": {role: index}}]."""
 
     def __init__(self, seed, name, size, tags, people, dead, businesses, offices, places, needs, mind, ties,
-                 organizations=()):
+                 organizations=(), dread=None):
         self.seed, self.name, self.size, self.tags = seed, name, size, set(tags)
+        self.dread = dread or (lambda index: [])
         self.organizations = list(organizations)
         self.people, self.dead, self.businesses, self.offices = people, dead, businesses, offices
         self.places, self.needs, self.mind, self.ties = places, needs, mind, ties
@@ -314,6 +318,29 @@ def _blackmail(c):
     seeker = c.person(able, lambda p: 3 if p["wealth"] >= RICH else 1)
     return _result({"seeker": seeker, "culprit": c.culprit(c.suspects(seeker))},
                    seekersecret=c.pick(c.town.mind(seeker)["secrets"]))
+
+
+def _dark_secret(c):
+    """Someone with a deadly secret; the one it names, if any, is the victim;
+    who suspects it asks for help, else someone near them."""
+    options = []
+    for index in c.everyone():
+        for secret in c.town.dread(index):
+            named = {role: other for role, other in secret["people"].items() if f"[[{role}|" in secret["phrase"]}
+            if len(named) <= 1 and all(c.is_free(other) and other != index for other in named.values()):
+                options.append((index, secret, named))
+    culprit, secret, named = c.pick(options)
+    c.take(culprit)
+    cast, phrase = {"culprit": culprit}, secret["phrase"]
+    for role, other in named.items():
+        cast["victim"] = c.take(other)
+        phrase = phrase.replace(f"[[{role}|full]]", "{victim}").replace(f"[[{role}|given]]", "{victim}")
+    threat = secret["people"].get("threat")
+    if threat is not None and c.is_free(threat) and threat != culprit:
+        cast["seeker"] = c.take(threat)
+    else:
+        cast["seeker"] = c.decent([i for i in c.near(culprit) if c.is_free(i)] or c.everyone())
+    return _result(cast, darksecret=phrase)
 
 
 def _recent(c):
@@ -585,6 +612,7 @@ CASTING = {
     "corrupt-official": (_corrupt_official, 2, {"capital": 3}), "threatened-official": (_threatened_official, 1.5, {}),
     "split-council": (_split_council, 1.5, {"capital": 2.5}),
     "feud": (_feud, 2, {}), "missing-person": (_missing_person, 2, {}), "blackmail": (_blackmail, 2, {}),
+    "dark-secret": (_dark_secret, 2, {}),
     "family-death": (_family_death, 1.5, {"plague": 1}), "inheritance": (_inheritance, 1.5, {}),
     "lovers": (_lovers, 1.5, {}), "benefactor": (_benefactor, 1, {}), "accused": (_accused, 2, {}),
     "scarcity": (_scarcity, 2, {"war-torn": 4, "boomtown": 3}), "rival-shops": (_rival_shops, 1.5, {}),
@@ -669,7 +697,12 @@ class _Writer:
         noun = row.get("noun") if living and role not in self.known and role not in self.owners else ""
         return f"the {noun} [[{role}|full]]" if noun else f"[[{role}|full]]"
 
+    def secret(self, sentence):
+        """A deadly secret is put in before the names, as it holds some."""
+        return sentence.replace("{darksecret}", self.words["darksecret"]) if "darksecret" in self.words else sentence
+
     def fill(self, sentence, **more):
+        sentence = self.secret(sentence)
         first = {}
         for role, owner in re.findall(r"\{(\w+)\}('s)?", sentence):
             first.setdefault(role, owner)
@@ -678,12 +711,12 @@ class _Writer:
 
     def part(self, phrase):
         """A phrase for the middle of a sentence."""
-        return phrase.format(**self.names, **self.words)
+        return self.secret(phrase).format(**self.names, **self.words)
 
     def say(self, options, **more):
         """One of the sentences filled in, with He or She instead of a name
         that began the sentence before it, when only one person was in that."""
-        sentence = self.rng.choice(list(options))
+        sentence = self.secret(self.rng.choice(list(options)))
         found = re.match(r"\{(\w+)\} ", sentence)
         people = {role for role in re.findall(r"\{(\w+)", sentence) if role in self.names and "full" in self.rows[role]}
         if found and self.alone == found.group(1) and not self.rumour and " and {" not in sentence[:40]:

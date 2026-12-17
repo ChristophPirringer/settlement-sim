@@ -46,6 +46,21 @@ def smooth(points, closed=False):
     return "".join(out) + ("Z" if closed else "")
 
 
+def curve(points, steps=8):
+    """The points of smooth(points) (open), steps to each piece: to put
+    something on the drawn line rather than between its points."""
+    n, out = len(points), [points[0]]
+    for i in range(n - 1):
+        a, b, c, d = points[max(0, i - 1)], points[i], points[i + 1], points[min(n - 1, i + 2)]
+        one = (b[0] + (c[0] - a[0]) / 6, b[1] + (c[1] - a[1]) / 6)
+        two = (c[0] - (d[0] - b[0]) / 6, c[1] - (d[1] - b[1]) / 6)
+        for k in range(1, steps + 1):
+            t = k / steps
+            u = 1 - t
+            out.append(tuple(u ** 3 * b[j] + 3 * u * u * t * one[j] + 3 * u * t * t * two[j] + t ** 3 * c[j] for j in (0, 1)))
+    return out
+
+
 def mirror(points):
     return [(2 * CX - x, y) for x, y in points]
 

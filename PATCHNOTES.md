@@ -9,6 +9,56 @@ existing settlements show as outdated until they are generated again.
 
 Versions up to 0.8.0 were put together afterwards from the commit history.
 
+## 0.20.0 (2026-12-17)
+
+Generation 35 (unchanged).
+
+### Added
+- People have secrets: most adults two or three, office holders three to
+  five. Each is embarrassing, ruinous or deadly (the serious ones rarer, and
+  more common among evil people), fits who they are (work, class, group,
+  office, family, wealth, race, faith) and says who knows and what would
+  happen if it came out. Now and then one goes against the grain, like the
+  gang boss who secretly feeds orphans. They are drawn the first time a
+  person's page is opened, folded away under "Secrets", and can be edited,
+  removed, added to or drawn again. Not on the printed sheet.
+- A new kind of plot hook, "A deadly secret", made from people's deadly
+  secrets, with rumours about them.
+- Holders of the town's offices wear its colours in their portraits and
+  descriptions, each kind of office its own way: rulers a mantle of state,
+  mayors and reeves a chain of office with the town's arms, judges a
+  shoulder cape, councillors an open gown, commanders and officers a sash,
+  heralds a tabard with the arms (a town crier a coat in both colours),
+  envoys a medallion on a ribbon, clerks and the town's mages a stole, and
+  keepers of markets, tolls and the harbour a badge. The larger and richer
+  the town, the finer they are: wool and pewter in a village, fur, silver
+  and enamel in a town, ermine and gold in a great city or a capital.
+- Organizations have a sign of their own, shown on their page. A
+  mercenary company rides under a standard whose colours and beast or weapon
+  follow its name (the Black Boars bear a black boar); its members wear its
+  badge, its officers a sash in its colours. An adventuring party has a
+  round badge that its members pin on. A criminal group has no arms, only a
+  secret mark scratched in chalk.
+- Four new charges for coats of arms: wolf or hound, lion, bear, and spear
+  or lance.
+- Coats of arms can have a helmet with mantling, a wreath and a crest
+  (plumes, wings, horns or the main figure), and supporters holding the
+  shield (lions, bears, wolves or stags). Great towns often get supporters,
+  now and then a helmet; both can be chosen in the arms editor.
+- Long pages have two arrows on the right that jump to the top and the
+  bottom of the page.
+- The superadmin can set each race's colours of skin, hair and eyes for
+  portraits in the rules editor, with colour pickers and the words the
+  descriptions use. A race's page shows its colours.
+- A character's page has links to Combat, Skills, Spells (for those who cast
+  spells) and Social that stay in view: left of the sheet, half-way down the
+  window like the arrows on the right, on a wide screen; along the top on a
+  narrow one.
+
+### Fixed
+- A shawl no longer hides the watch's tabard.
+- The buckle on the strap of a slung lute, bow or spear sits on the strap.
+
 ## 0.19.0 (2026-12-17)
 
 Generation 35.

@@ -162,6 +162,15 @@ class Race(RulesEntity):
         help_text="Class slug -> multiplier, e.g. {\"fighter\": 2.0}. Empty = none.",
     )
 
+    # The colours of the race's looks (engine/looks.py, PALETTE_KEYS): lists of
+    # [colour, word] for skin, hair, red hair, light and dark eyes and the
+    # special (elven or rare) eyes and hair. Empty = the built-in colours.
+    palette = models.JSONField(
+        default=dict,
+        blank=True,
+        help_text="The colours of skin, hair and eyes in portraits. Empty = the built-in colours.",
+    )
+
     # --- Age brackets (PHB aging tables) ---
     # Starting age = adulthood_age + dice, where the dice depend on the
     # character's class group (simple / moderate / complex).
@@ -253,12 +262,12 @@ class Race(RulesEntity):
             validate_class_affinity(self.class_affinity)
         except ValueError as error:
             raise ValidationError({"class_affinity": str(error)})
-        """Django calls this from full_clean() and in admin forms."""
-        if self.naming:
-            try:
-                validate_profile(self.naming)
-            except ValueError as error:
-                raise ValidationError({"naming": str(error)})
+        if self.palette:
+            from engine.looks import clean_palette
+
+            errors = clean_palette(self.palette, self.slug)[1]
+            if errors:
+                raise ValidationError({"palette": " ".join(errors)})
 
 class ClassType(models.TextChoices):
     NPC = "npc", _("NPC class")

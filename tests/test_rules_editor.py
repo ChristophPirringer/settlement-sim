@@ -179,3 +179,25 @@ def test_the_reset_page(admin_client, srd_loaded):
     assert response.status_code == 302
     assert not Feat.objects.filter(slug="keen-nose").exists()
     assert response.url == reverse("rules:editor_index")
+
+
+def test_a_races_palette_is_edited_with_colour_pickers_and_checked(admin_client, srd_loaded):
+    import json
+
+    race = Race.objects.get(slug="dwarf")
+    url = reverse("rules:editor_edit", args=["races", race.pk])
+    page = admin_client.get(url)
+    assert "data-palette" in page.content.decode() and "palette_editor.js" in page.content.decode()
+    data = _form_data(page)
+    palette = json.loads(data["palette"])
+    palette["skin"] = [["#ffeedd", "milk-white"], ["#332211", "coal-dark"]]
+    data["palette"] = json.dumps(palette)
+    response = admin_client.post(url, data)
+    assert response.status_code == 302, response.context["form"].errors
+    race.refresh_from_db()
+    assert race.palette["skin"][0] == ["#ffeedd", "milk-white"]
+    assert "milk-white" in admin_client.get(reverse("rules:race_detail", args=["dwarf"])).content.decode()
+    palette["hair"] = [["red", "red"]]  # not a colour
+    data["palette"] = json.dumps(palette)
+    response = admin_client.post(url, data)
+    assert response.status_code == 200 and "palette" in response.context["form"].errors

@@ -74,9 +74,15 @@ def small_town(alignment=None, tags=("war-torn",), offices=True):
          "members": {113: "boss", 114: "enforcer", 115: "member"}},
         {"kind": "adventurers", "name": "The Bold Lanterns", "base": None, "leader": 116,
          "members": {116: "leader", 117: "healer", 118: "scout", 119: "arcanist"}}]
+
+    def dread(index):
+        if index % 10 == 3:
+            return [{"phrase": "is slowly poisoning [[partner|full]]", "people": {"partner": index ^ 1,
+                                                                                 "threat": (index + 2) % 150}}]
+        return [{"phrase": "set fire to a warehouse years ago", "people": {}}] if index % 10 == 7 else []
     return Town(7, "Testford", "Small town", tags, people, dead, businesses, posts if offices else [],
                 [{"key": "0", "name": "Well Square"}], [{"name": "Salt", "users": ["bakers"]}], mind, ties.__getitem__,
-                groups)
+                groups, dread)
 
 
 def cast(town, key, number=0):

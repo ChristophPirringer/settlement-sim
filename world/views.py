@@ -39,6 +39,7 @@ from .business_looks import premises
 from .organizations import rank_label
 from .outbreaks import status_note
 from .relationships import relationship_rows
+from .secrets import can_have_secrets, ensure_secrets, secret_rows
 from .sheet import casting_entries, character_sheet, equipment_summary, prepare, sheet_warnings
 from .sheet_forms import MoveHouseholdForm
 from .sheet_pdf import SheetMissing, render_sheet
@@ -469,6 +470,8 @@ def person_detail(request, pk, number):
     )
     person.settlement = settlement
     prepare(person)
+    if can_have_secrets(person):
+        ensure_secrets(person)
 
     family = []
     parents = [parent for parent in (person.mother, person.father) if parent]
@@ -539,6 +542,7 @@ def person_detail(request, pk, number):
                    "on": saved_from(settlement, MarkKind.PERSON, str(person.number)).exists()}
         if person.is_resident and sheet else None,
         "relationships": relationships,
+        "secrets": secret_rows(person) if can_have_secrets(person) else None,
     })
 
 

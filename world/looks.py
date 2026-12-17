@@ -2,6 +2,8 @@
 what is stored about them. Derived each time, never stored; only whether the
 owner had the portrait drawn is (Person.has_portrait)."""
 from engine import looks as engine
+from engine import regalia
+from engine.demographics import COMMUNITY_SIZE_NAMES
 from engine.portrait import portrait as draw
 
 from .models import Person
@@ -40,22 +42,55 @@ def has_looks(person):
     return person.is_resident and person.race.slug in engine.RACES
 
 
-def livery(person):
-    """{"arms", "rank"} for a member of the town's watch (engine/livery.py),
-    else None. The arms are worked out once per settlement object."""
-    if not person.organization_id:
-        return None
-    from .models import Organization
-
-    group = person.organization
-    if group.kind != Organization.Kind.WATCH:
-        return None
-    settlement = person.settlement
+def _town_arms(settlement):
+    """The settlement's arms, worked out once per settlement object."""
     if getattr(settlement, "_livery_arms", None) is None:
         from .heraldry import arms_of
 
         settlement._livery_arms = arms_of(settlement)
-    return {"arms": settlement._livery_arms, "rank": person.organization_rank}
+    return settlement._livery_arms
+
+
+def livery(person):
+    """The colours a person wears (engine/livery.py): {"arms", "rank"} for a
+    member of the watch, {"arms", "office"} for the holder of an official
+    position (engine/regalia.py), {"arms", "sign", "rank"} for a member of a
+    mercenary company or an adventuring party (engine/org_arms.py), else
+    None. Criminals wear nothing that gives them away."""
+    from .models import Organization
+
+    if person.organization_id and person.organization.kind == Organization.Kind.WATCH:
+        return {"arms": _town_arms(person.settlement), "rank": person.organization_rank}
+    office = regalia_of(person)
+    if office:
+        return {"arms": _town_arms(person.settlement), "office": office}
+    if person.organization_id and person.organization.kind in (Organization.Kind.MERCENARIES, Organization.Kind.ADVENTURERS):
+        from .organizations import sign_of
+
+        sign = sign_of(person.organization)
+        return {"arms": sign["arms"], "sign": sign, "rank": person.organization_rank}
+    return None
+
+
+def regalia_of(person):
+    """engine/regalia.choose for the person's offices, None without an
+    official one."""
+    roles = list(person.offices.values_list("role__slug", flat=True))
+    if not roles or regalia.kind_of(roles) is None:
+        return None
+    settlement = person.settlement
+    return regalia.choose(settlement.seed, person.index, roles, COMMUNITY_SIZE_NAMES.index(settlement.size_class),
+                          settlement.effective_parameters["wealth"], "capital" in settlement.tag_set)
+
+
+def _palettes(settlement):
+    """{race slug: palette} of the races that have one in the rules data,
+    read once per settlement object (engine/looks.py palette_for)."""
+    if getattr(settlement, "_palettes", None) is None:
+        from rules.models import Race
+
+        settlement._palettes = {slug: palette for slug, palette in Race.objects.values_list("slug", "palette") if palette}
+    return settlement._palettes
 
 
 def looks_of(person, known=None):
@@ -65,14 +100,16 @@ def looks_of(person, known=None):
         return None
     race, job = person.race, person.profession
     parents, races = _parents(person)
+    worn = livery(person)
     return engine.looks(person.settlement.seed, person.index, {
         "race": race.slug, "sex": person.sex, "age": person.age,
         "ages": (race.adulthood_age, race.middle_age, race.old_age, race.venerable_age), "str": person.str_score,
         "class": person.character_class.slug if person.character_class else None, "level": person.level,
         "category": job.category if job else None, "profession": job.slug if job else None, "wealth": person.wealth_gp,
-        "items": {entry["slug"] for entry in person.equipment or ()}, "office": person.offices.exists(),
+        "items": {entry["slug"] for entry in person.equipment or ()}, "office": person.offices.exists() and not (worn and worn.get("office")),
         "deity": {"slug": person.deity.slug, "name": person.deity.name} if person.deity_id else None,
-        "perform": _perform(person), "illness": illness(person), "livery": livery(person)}, parents, known, races)
+        "perform": _perform(person), "illness": illness(person), "livery": worn,
+        "palettes": _palettes(person.settlement)}, parents, known, races)
 
 
 def appearance(person):

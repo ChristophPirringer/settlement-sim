@@ -112,12 +112,16 @@ CHARGE_LABELS = {
     "key": _("Key"), "sword": _("Sword or axe"), "book": _("Book"), "crown": _("Crown"), "star": _("Star"),
     "crescent": _("Crescent moon"), "bull": _("Bull"), "ram": _("Ram or goat"), "boar": _("Boar"),
     "horse": _("Horse or horseshoe"), "stag": _("Stag or hunting horn"), "eagle": _("Eagle"), "martlet": _("Bird"),
-    "bee": _("Bee or beehive"),
+    "bee": _("Bee or beehive"), "wolf": _("Wolf or hound"), "lion": _("Lion"), "bear": _("Bear or bear's paw"),
+    "spear": _("Spear or lance"),
 }
 HOLY_LABELS = {
     "": _("Nowhere"), "chief": _("In the band at the top"), "centre": _("In the middle"),
     "canton": _("In the top corner"), "inescutcheon": _("On a small shield in the middle"),
 }
+HELMET_LABELS = {"": _("None"), "tilting": _("Closed steel helmet"), "barred": _("Barred steel helmet"), "royal": _("Barred gold helmet")}
+CREST_LABELS = {"": _("None"), "plumes": _("Plumes"), "wings": _("Two wings"), "horns": _("Two horns"), "charge": _("The main figure")}
+SUPPORTER_LABELS = {"": _("None"), "lions": _("Two lions"), "bears": _("Two bears"), "wolves": _("Two wolves"), "stags": _("Two stags")}
 BRANCH_LABELS = {"": _("None"), "laurel": _("Laurel"), "oak": _("Oak"), "palm": _("Palm")}
 BEHIND_LABELS = {"": _("Nothing"), "swords": _("Two swords"), "keys": _("Two keys"), "anchors": _("Two anchors"),
                  "croziers": _("Two croziers")}

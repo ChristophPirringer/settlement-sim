@@ -1782,7 +1782,29 @@ of a race in `looks.RACES` have looks; the others keep the placeholder.
   clothes with only a badge of the arms. The tabard lies under shoulder
   plates, gorget, weapon straps, necklaces, cloaks and hair. Derived from
   the arms when drawn, so editing the arms changes the tabards; no
-  `GENERATION_VERSION`. Officials with offices are still to come.
+  `GENERATION_VERSION`.
+- The town's colours on its office holders (the user's wish, 2026-12-17;
+  `engine/regalia.py`): official positions only (government, law, the
+  army, envoys, the town's clerks and keepers; not priests, guildmasters,
+  merchants or the underworld), by role slug in `ROLES`. Nine kinds, a
+  person with several offices wearing the first: rulers a mantle of state,
+  heads of the town a chain of office with the arms on its badge, judges a
+  shoulder cape, councillors and ministers an open gown with facings,
+  commanders and officers a sash over the shoulder, heralds a tabard with
+  the arms large (a town crier a coat halved in the two colours), envoys a
+  medallion on a ribbon, clerks, treasurers, the learned and the town's
+  mages a stole, keepers of markets, tolls, the harbour and the water a
+  badge. All in the two tinctures of the livery. A grade of 0 to 3 makes
+  them finer: (size − 1) / 2 + (wealth − 50) / 35, + 1 for a capital,
+  rounded (pewter, silver, gold; wool, fur, ermine; a rosette, the arms in
+  enamel, a gold fringe). A seeded variant (`make_rng(seed, "regalia",
+  index)`) picks the links of a chain, the stripes and shoulder of a sash,
+  the colours of a stole. Mantles, gowns and judges' capes are worn instead
+  of a cloak; members of the watch keep the watch's tabard; the plain chain
+  of office of `jewellery.py` stays for holders of unofficial roles
+  (guildmasters, high priests). Derived when drawn: no
+  `GENERATION_VERSION`. The kind per role lives in engine code; it could
+  become a field of the rules' roles later.
 - Armour details: on full plate the necklaces pass under the gorget and the
   pendant hangs below it; the gilt edge of half-plate's shoulder plates
   follows their outline; buckles lie across their strap, turned with it.
@@ -1802,7 +1824,23 @@ of a race in `looks.RACES` have looks; the others keep the placeholder.
   over the hair; hoods, headscarves and linen caps cover them. Style: inked
   outlines with shading and single strands of hair, not a cartoon (the user's
   wish; may still change after feedback).
-- Not yet: palettes in the rules editor, editing looks by hand.
+- Palettes (the user's wish, 2026-12-17): every race's colours are rules
+  data, `Race.palette` (`races.json`, `load_srd`, the SRD reset): lists of
+  [colour, word] for skin and hair (light to dark), red hair, light and dark
+  eyes, and the special eyes and hair (the elven colours for elves and
+  half-elves, the rare ones for dwarves, gnomes, halflings and half-orcs;
+  humans have none). The superadmin edits them in the rules editor with
+  colour pickers and words (`rules/editor.py` PaletteEditor,
+  `static/js/palette_editor.js`), 2 to 16 skin colours, 1 to 16 of the
+  others; `looks.clean_palette` checks them (the model's `clean()`), and a
+  list that is wrong falls back to the built-in one when drawn. The race's
+  page shows them. People fall along a list by their inherited traits as
+  before, so a longer list spreads them over more colours; elven eyes and
+  hair always come from the elves' palette, also in a human with elven
+  blood. Empty = the built-in colours (`looks.default_palette`), which are
+  what `races.json` holds, so nobody's looks changed. Derived when drawn:
+  editing a palette changes the portraits of every settlement at once.
+- Not yet: editing looks by hand.
 
 ## Bookmarks and notes
 `world/marks.py`, `world/mark_views.py`, models `Bookmark` and `Note`. The
@@ -1924,6 +1962,64 @@ a war between two criminal groups (needs two), a watch officer in the pay
 of a criminal group, an adventuring party that has not come back. A town
 without such groups never draws them.
 
+## Secrets
+
+Every living adult inhabitant hides a few things (`engine/secrets.py`,
+`world/secrets.py`; decided with the user 2026-12-17).
+
+**How many.** Most adults 2 or 3 (1: 10 %, 2: 50 %, 3: 35 %, 4: 5 %);
+office holders 3 to 5 (45 / 35 / 20 %). Children have none.
+
+**How serious.** Embarrassing (people would laugh), ruinous (it would cost
+work, office, marriage or good name) or deadly (the gallows, or their own
+group would kill them). The severity of each secret is drawn first, 6 : 3 : 1,
+bent by alignment: evil people have deadly ones about 2.5 times as often and
+ruinous ones 1.4 times; good people deadly ones a third as often. An office
+holder whose secrets came out all embarrassing has the last one drawn again
+from the serious ones.
+
+**What fits.** The tables are keyed by what the person is: anyone; their
+work (profession category); owning a business; class (arcane, divine,
+sneaks, soldiers, and paladin, assassin, monk, bard, aristocrat, druid,
+blackguard of their own); their group by kind, with more for its leaders;
+their offices, by role category and for any office; family (married,
+courting, widowed, single, parents); wealth (poor under 30 gp, rich from
+1,500 gp); race; faith. Within a severity each source has a weight (offices
+4, groups 3, anyone 3, work and family 2, ...) shared among its entries; an
+entry can be for some alignments only (a poisoner is evil), need someone (a
+partner, a close friend, a foe, a child, a lover among their friendly ties)
+or be ruled out (who reads cannot hide that they cannot). At most two from
+the "anyone" table and one from each other.
+
+**Against the grain.** One person in seven has a secret that does not fit how
+they seem, from tables by alignment and by group or office: the evil gang
+member who warned a family the gang meant to rob (deadly, for the gang would
+kill them), the evil boss who gives to the orphans, the good judge who once
+destroyed a paper against the law, the watchman who lets hungry thieves go.
+Marked "against the grain" on the page.
+
+**Who knows, what would happen.** Nobody, a few who have guessed, a close
+friend or the partner (not for an affair), or a foe who suspects it and
+looks for proof (more often for deadly ones). A sentence says what would
+happen if it came out, by its kind (law, work, office, marriage, group,
+faith, family, debts) and worse for the deadly ones.
+
+**Stored.** Drawn the first time the person's page is opened, after their
+relationships, from stored facts only, and stored (`Secret`,
+`Person.secrets_made`); they stay until the people are generated again.
+Names are tokens (`[[confidant|full]]`) with the indexes in `people`, so the
+page links them. The owner can edit one (the names of the people it was drawn
+with become links again), remove one, draw one more or draw all again. Not on
+the PDF character sheet. Part of the settlement's ZIP (a person whose secrets
+were not drawn yet draws them after the import).
+
+**Hooks.** Only deadly secrets feed hooks: the kind "A deadly secret"
+(`dark-secret`) casts someone with one, the person it names (if any) as the
+victim, and the foe who suspects it, if free, as the one who asks for help.
+The secret is the truth and a true rumour. People whose page was not opened
+yet get their secrets drawn the same way for this; the culprit's are stored
+with the hook, so their page shows the same.
+
 ## Organizations
 `engine/organizations.py` (plan and ranks), `world/organizations.py`
 (storing, rank names), `world/organization_views.py`, model `Organization`,
@@ -1965,6 +2061,44 @@ filled in that order, each by the member whose class fits it best (a cleric
 for chaplain, a ranger or rogue for scout captain, an expert for paymaster)
 and then by level; a rank no class fits goes to the highest level left. The
 rest are members.
+
+**Signs** (`engine/org_arms.py`, the user's wish, 2026-12-16/17). Each kind
+shows itself as such groups did. Derived when shown, like the town's arms,
+from the seed, the group's number, its name and (for a party) its members'
+ranks; renaming a group can change it; no `GENERATION_VERSION`.
+- *Mercenary companies*: a standard on a pole (the banner drawing of
+  `engine/heraldry.py`: pointed, swallow-tailed or fringed), after the free
+  companies and the landsknechts. A plain field (3), halved per pale (2), per
+  fess (1.5) or per bend (1), in a colour and a metal, with one charge
+  counterchanged on a divided field. The name's adjective sets a tincture
+  (Black and Iron sable, Red, Crimson and Bloody gules, Golden or, Silver,
+  White and Grey argent, Steel azure); its noun the charge (Boars a boar,
+  Wolves and Hounds a wolf's or hound's head, Lions a lion, Bears a bear,
+  Hawks an eagle, Ravens a bird, Lances and Spears a spear, Blades and
+  Swords swords); otherwise sword 3, spear, lion and wolf 2, eagle, boar and
+  bear 1. Members wear the arms as a badge on the breast; lieutenants and
+  seconds a sash in the company's two colours besides; the captain the
+  finest sash, fringed in gold, with the arms in its rosette.
+- *Adventuring parties*: a round badge with a silver rim, after the livery
+  badges retainers wore: one charge in a metal on a colour or the other way
+  round. From the name (Lanterns and Torches a flame, Stars and Compass a
+  star, Seekers and Pathfinders a key, Oaths a book, Wanderers a bird,
+  Shields a tower, Blades a sword), else from what the members do: front
+  line a sword, healer a cup, arcanist a book, scout a key, weighted by how
+  many. Members pin it on.
+- *Criminal groups*: no arms, which would give them away; a secret mark in
+  chalk, after the signs of thieves and tramps: a hand, knife, rat, hooded
+  head, mask, crow, lantern, three strokes under a bar, two linked rings,
+  thorn, key or eye, by the name's noun or else at random; plain, struck
+  through or in a circle. Shown on a patch of dark stone; members wear
+  nothing of it.
+- *The watch* bears the town's arms (its tabard, see "Looks and portraits").
+- An office comes first: a member who also holds an official position wears
+  its regalia instead of the group's sign.
+- The group's page shows the sign and a sentence about it
+  (`organization_sign_svg`). For the company standards four charges were
+  added to the arms (wolf or hound, lion, bear or bear's paw, spear or
+  lance); the town's arms can use them in the editor.
 
 **Names.** Drawn from patterns and word lists by kind ("The Iron Company",
 "The <town> Watch", "The Crooked Knives", "The Lucky Pathfinders", or after
@@ -3043,14 +3177,16 @@ things in plain words.
   `Settlement.arms` stores `{"draw": n}` ("Draw another" adds one) and, once
   the owner edits the arms, `"design"`, the whole design. "Back to the drawn
   arms" drops the design again. Export and import carry the field.
-- Charges: 33 kinds, each in three drawings (`VARIANTS`), so two towns with
+- Charges: 37 kinds, each in three drawings (`VARIANTS`), so two towns with
   trees need not show the same tree: tree (oak, fir, uprooted), leaf, flower
   (rose, fleur-de-lis, tulip), wheat, grapes, fruit, fish, scallop shell,
   fountain, ship or anchor, mountain, tower or castle, tools or anvil, gem,
   coin or purse, fire, cup or jug, sun, wheel, key, sword or axe, book,
   crown, star, crescent, bull, ram or goat, boar, horse or horseshoe, stag or
   hunting horn, eagle (single, double-headed, wings down), bird (martlet),
-  bee or hive. Each is drawn in its own frame of 100 units from parts (filled
+  bee or hive, and for the companies' standards (2026-12-17) wolf or hound,
+  lion, bear or bear's paw, spear or lance (the generator does not pick
+  these four for towns). Each is drawn in its own frame of 100 units from parts (filled
   with the tincture, dark lines and holes, thick outlined lines), and
   `transform` moves, turns and mirrors them (crossed keys, two fish back to
   back). The main charge is weighted: the first resource 8, the second 5, the
@@ -3086,6 +3222,24 @@ things in plain words.
   frontier, war), anchors (port), keys (trade route, capital), croziers
   (holy city). Anchors, keys and croziers are drawn slim and outlined, so that
   the ring bow of a key shows above the shield and its bit below.
+- Helmet, crest and supporters (the user's wish, 2026-12-17;
+  `engine/heraldry_ornaments.py`): a front-facing helmet on the shield
+  (closed steel for a burgher, barred steel, barred gold for a capital)
+  with mantling in the arms' colour and metal, a twisted wreath and a crest
+  (plumes, two wings, two horns, or the main charge again); supporters
+  either side on a grassy mound (lions, bears, wolves or stags, rampant: one
+  body, the heads from the charges). Helmets and crests belong to families
+  and are rare on towns' arms; supporters are common on great towns'. So
+  the generator gives supporters at level 3 (45%) and level 2 (15%), lions
+  most, bears by forests, mountains, hills and dwarves, wolves on the
+  frontier and in the cold, stags by forests and elves; a helmet with
+  mantling and crest at level 3 (20%) and 2 (8%), gold for a capital. Their
+  own random numbers (`make_rng(seed, "arms ornaments", draw)`), so the
+  rest of the arms stay as they were. A helmet takes the wall crown's
+  place, supporters the branches'; mantling and crest need a helmet
+  (`clean()` keeps to this). No motto (the user's decision). The wall
+  crowns stay as they are, of stone or gold with 3 to 5 towers (the user's
+  decision, 2026-12-17).
 - Holy cities and pilgrimage sites always bear the emblem of the faith with
   most followers (`engine/holy_symbols.py`), always on a colour, in one of
   four places: in a chief (3), in the middle (2; the resource charge then
@@ -3120,17 +3274,13 @@ things in plain words.
   values and saves nothing).
 
 ## Planned
-- The palettes per race in the rules editor (see "Looks and portraits").
 - More hairstyles and headdresses in portraits (the user's wish, 2026-12-15).
   Men's styles first: about a third are drawn combed back, and cropped hair
   looks like it too; ideas are a real crop, a short fringe, a buzz cut, a
   centre parting and inherited hairlines.
 - Upload an image of one's own as a person's portrait.
-- Simplified heraldry for mercenary companies, adventuring parties and
-  criminal organizations (the user's wish, 2026-12-16): a plain device each,
-  after the settlement's arms (`engine/heraldry.py`).
-- The settlement's colours or arms on holders of its offices (not every
-  leading figure, only official positions), in portraits: a sash, a badge,
-  a chain of office or a robe in the colours, by the settlement's size and
-  wealth (the user's wish, 2026-12-16). The watch has them since 2026-12-17
-  (see "Looks and portraits").
+- A schedule and daily activity for people, and a time setting for the map
+  (the user's wish, 2026-12-17): where someone is and what they do at a
+  given hour, shown on the map for the time chosen.
+- Personalized spells for characters (the user's wish, 2026-12-17): a
+  caster's spells made their own.

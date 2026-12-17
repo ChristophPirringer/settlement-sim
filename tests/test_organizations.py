@@ -126,8 +126,16 @@ def test_a_small_city_has_its_groups_and_their_members_live_there(owner_client, 
     from world.looks import livery, looks_of
 
     assert livery(commander)["rank"] == "commander" and looks_of(commander)["livery"]["arms"]
-    other = Person.records.filter(settlement=city, organization__isnull=True, presence="resident").first()
+    other = Person.records.filter(settlement=city, organization__isnull=True, offices__isnull=True, presence="resident").first()
     assert livery(other) is None
+    # The holders of official positions wear the colours as well (engine/regalia.py).
+    from world.models import Office
+
+    held = Office.objects.filter(settlement=city, holder__isnull=False, holder__organization__isnull=True)
+    official = next(o.holder for o in held if o.role.slug in ("mayor", "lord-mayor", "town-clerk", "magistrate", "city-council", "garrison-commander"))
+    worn = looks_of(official)["livery"]
+    assert worn["office"]["kind"] in ("chain", "stole", "judge", "gown", "sash") and worn["arms"]
+    assert not looks_of(official)["accessories"] or all(item["kind"] != "office" for item in looks_of(official)["accessories"])
 
 
 @pytest.mark.django_db
@@ -168,3 +176,47 @@ def test_groups_travel_with_the_settlement(city):
         other = copy.organizations.get(number=group.number)
         assert sorted(other.members.values_list("index", "organization_rank")) == sorted(
             group.members.values_list("index", "organization_rank"))
+
+
+# --- Signs (engine/org_arms.py) ---------------------------------------------------------
+
+
+def test_a_groups_sign_follows_its_kind_and_name():
+    from engine import org_arms
+
+    boars = org_arms.design(3, 1, "mercenaries", "The Black Boars")
+    assert boars["form"] == "banner" and boars["arms"]["charge"] == "boar" and boars["arms"]["tincture"] == "sable"
+    assert org_arms.design(3, 1, "mercenaries", "The Black Boars") == boars
+    assert org_arms.design(3, 2, "adventurers", "The Bold Lanterns")["arms"]["charge"] == "flame"
+    party = org_arms.design(3, 2, "adventurers", "Mara's Fellowship", ["arcanist", "arcanist", "leader"])
+    assert party["form"] == "badge" and party["arms"]["charge"] == "book"
+    rats = org_arms.design(3, 4, "criminals", "The Rusty Rats")
+    assert rats["form"] == "mark" and rats["mark"] == "rat"
+    assert org_arms.design(3, 5, "watch", "The Ostburg Watch") is None
+    assert set(org_arms.MARK_PATHS) == set(org_arms.MARKS) == set(org_arms.MARK_WORDS)
+    for kind, name in (("mercenaries", "The Free Company"), ("adventurers", "The Lost Seekers"), ("criminals", "The Nameless Kin")):
+        for number in range(1, 12):
+            sign = org_arms.design(9, number, kind, name)
+            svg = org_arms.svg(sign)
+            assert svg.startswith("<svg") and "NaN" not in svg and org_arms.words(sign)
+
+
+@pytest.mark.django_db
+def test_signs_show_on_the_group_page_and_on_members(owner_client, city):
+    from world.looks import livery
+    from world.models import Organization
+    from world.organizations import members
+
+    company = city.organizations.filter(kind=Organization.Kind.MERCENARIES).first()
+    page = owner_client.get(reverse("world:organization_detail", args=[city.pk, company.number])).content.decode()
+    assert "sign.svg" in page and "standard" in page
+    picture = owner_client.get(reverse("world:organization_sign_svg", args=[city.pk, company.number]))
+    assert picture.status_code == 200 and picture["Content-Type"] == "image/svg+xml"
+    from world.looks import regalia_of
+
+    # An office (the captain may sit on the council) comes before the company's badge.
+    member = next(p for p in members(company) if regalia_of(p) is None)
+    worn = livery(member)
+    assert worn["sign"]["form"] == "banner" and worn["arms"] == worn["sign"]["arms"]
+    watch = city.organizations.get(kind=Organization.Kind.WATCH)
+    assert owner_client.get(reverse("world:organization_sign_svg", args=[city.pk, watch.number])).status_code == 404

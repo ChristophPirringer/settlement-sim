@@ -256,6 +256,7 @@ class ArmsForm(forms.Form):
 
     def __init__(self, *args, deities=(), **kwargs):
         from engine import heraldry as h
+        from engine import heraldry_ornaments as ornaments
         from . import heraldry as words
 
         super().__init__(*args, **kwargs)
@@ -295,12 +296,17 @@ class ArmsForm(forms.Form):
         self.fields["crown_gold"] = forms.BooleanField(label=_("Gold crown"), required=False)
         pick("branches", h.BRANCHES, words.BRANCH_LABELS, _("Branches"))
         pick("behind", h.BEHIND, words.BEHIND_LABELS, _("Behind the shield"))
+        pick("helmet", ornaments.HELMETS, words.HELMET_LABELS, _("Helmet (instead of a crown)"))
+        self.fields["mantling"] = forms.BooleanField(label=_("Mantling from the helmet"), required=False)
+        pick("crest", ornaments.CRESTS, words.CREST_LABELS, _("Crest on the helmet"))
+        pick("supporters", ornaments.SUPPORTERS, words.SUPPORTER_LABELS, _("Holding the shield (instead of branches)"))
 
     GROUPS = (("shape", "division", "line", "field", "field2", "diaper"),
               ("charge", "variant", "tincture", "count", "second", "second_variant"),
               ("ordinary", "ordinary_tincture", "chief", "chief_count", "bordure", "roundels", "canton", "escutcheon"),
               ("holy", "deity"),
-              ("crown", "crown_gold", "branches", "behind"))
+              ("crown", "crown_gold", "branches", "behind"),
+              ("helmet", "mantling", "crest", "supporters"))
 
     @property
     def field_groups(self):

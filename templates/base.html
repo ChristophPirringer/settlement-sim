@@ -134,7 +134,12 @@
     &middot; {% trans "Town maps adapted from the Medieval Fantasy City Generator by Oleg Dolya (watabou)," %}
     <a href="https://github.com/watabou/TownGeneratorOS">GPL-3.0</a>
   </footer>
+  <div class="page-arrows no-print" hidden>
+    <button type="button" data-to="top" title="{% trans 'Go to the top' %}" aria-label="{% trans 'Go to the top' %}" hidden><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path d="M12 19V5M5.5 11.5 12 5l6.5 6.5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+    <button type="button" data-to="bottom" title="{% trans 'Go to the bottom' %}" aria-label="{% trans 'Go to the bottom' %}" hidden><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path d="M12 5v14M5.5 12.5 12 19l6.5-6.5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+  </div>
   <script src="{% versioned_static 'js/d20.js' %}" defer></script>
   <script src="{% versioned_static 'js/loading.js' %}" defer></script>
+  <script src="{% versioned_static 'js/page_arrows.js' %}" defer></script>
 </body>
 </html>

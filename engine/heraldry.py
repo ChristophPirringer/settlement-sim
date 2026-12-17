@@ -22,6 +22,10 @@ hand; svg() draws them. A design is a flat dict (DEFAULTS has every key):
   diaper               a faint pattern over the field
   crown, crown_gold    a mural crown of 3 to 5 towers above the shield
   branches, behind     branches round the shield, things crossed behind it
+  helmet, mantling, crest, supporters   a helmet over the shield with its
+                       mantling and crest, beasts holding the shield
+                       (engine/heraldry_ornaments.py); a helmet takes the
+                       crown's place, supporters the branches'
 
 A charge sits on what is under it: when its tincture would break the rule
 of tincture (metal on metal, colour on colour) it takes another one.
@@ -29,6 +33,7 @@ of tincture (metal on metal, colour on colour) it takes another one.
 import math
 from functools import lru_cache
 
+from . import heraldry_ornaments as ornaments
 from . import holy_symbols
 from .drawing import compact, f_, mix, smooth, tint
 from .heraldry_charges import DRAWINGS, VARIANTS, moved, transform
@@ -62,6 +67,7 @@ DEFAULTS = {
     "charge": "star", "variant": 0, "tincture": "or", "count": 1, "second": "star", "second_variant": 0,
     "chief": "", "chief_count": 0, "bordure": "", "roundels": False, "canton": "", "escutcheon": "",
     "holy": "", "deity": "", "diaper": False, "crown": 0, "crown_gold": False, "branches": "", "behind": "",
+    "helmet": "", "mantling": False, "crest": "", "supporters": "",
 }
 _CHOICES = {
     "shape": SHAPES, "division": DIVISIONS, "line": LINES, "field": tuple(TINCTURES), "field2": tuple(TINCTURES),
@@ -70,6 +76,7 @@ _CHOICES = {
     "second_variant": tuple(range(VARIANTS)), "chief": ("",) + tuple(TINCTURES), "chief_count": (0, 1, 2, 3),
     "bordure": ("",) + tuple(TINCTURES), "canton": ("",) + tuple(TINCTURES), "escutcheon": ("",) + tuple(TINCTURES),
     "holy": HOLY_PLACES, "crown": CROWNS, "branches": BRANCHES, "behind": BEHIND,
+    "helmet": ornaments.HELMETS, "crest": ornaments.CRESTS, "supporters": ornaments.SUPPORTERS,
 }
 
 
@@ -91,6 +98,14 @@ def clean(arms):
         elif value not in _CHOICES[key] or isinstance(value, bool):
             value = default
         out[key] = value
+    # What cannot go together: a crest and mantling need a helmet, which
+    # stands where a crown would; supporters stand where branches would.
+    if not out["helmet"]:
+        out["mantling"], out["crest"] = False, ""
+    else:
+        out["crown"], out["crown_gold"] = 0, False
+    if out["supporters"]:
+        out["branches"] = ""
     return out
 
 
@@ -252,7 +267,29 @@ def design(seed, facts, draw=0):
                                         ("keys", {"trade-route", "capital"}), ("croziers", {"holy-city"})) if tags & wanted]
     if behind and level >= 2 and rng.random() < (0, 0, 0.3, 0.6)[level]:
         arms["behind"] = behind[rng.randrange(len(behind))]
+    _ornaments(make_rng(seed, "arms ornaments", draw), arms, facts, level, main)
     return clean(arms)
+
+
+def _ornaments(rng, arms, facts, level, main):
+    """Supporters for great towns, now and then a helmet with its mantling
+    and crest (rarer: they belong to families). Their own random numbers,
+    so the rest of the arms stay as they were."""
+    tags, races = set(facts.get("tags", ())), set(facts.get("races", ()))
+    if rng.random() < (0, 0, 0.15, 0.45)[level]:
+        kinds = {"lions": 4, "bears": 2 * bool(tags & {"forest", "mountain", "hills"} or "dwarf" in races),
+                 "wolves": 2 * bool(tags & {"frontier", "tundra", "arctic", "hills"}), "stags": 2 * bool(tags & {"forest"} or "elf" in races)}
+        arms["supporters"] = weighted_choice(rng, {k: w for k, w in kinds.items() if w})
+        arms["branches"] = ""
+    if level >= 2 and rng.random() < (0, 0, 0.08, 0.2)[level]:
+        arms["helmet"] = "royal" if "capital" in tags else weighted_choice(rng, {"tilting": 2, "barred": 1})
+        arms["mantling"] = True
+        arms["crest"] = weighted_choice(rng, {"plumes": 2, "wings": 2, "horns": 1, "charge": 2 if main in CREST_CHARGES else 0})
+
+
+# Charges that stand well on a helmet as a crest.
+CREST_CHARGES = ("eagle", "martlet", "lion", "wolf", "bear", "boar", "stag", "bull", "ram", "horse", "tower", "star", "crown", "flame",
+                 "flower", "tree", "sun", "garb")
 
 
 def _shape(rng, facts):
@@ -978,11 +1015,14 @@ def svg(arms, banner=False, prefix="arms", width=None):
             s.path(_circle_d(x, -12, 6), fill=GOLD, stroke=GOLD_EDGE, width=1.2)
         s.path("M100 -12L100 -30M70 -12L100 -30L130 -12", stroke="#6b4a2a", width=1.6)
     else:
-        box = (-48, -66, 296, 346)
+        box = ornaments.box(arms, (-48, -66, 296, 346))
         if arms["behind"]:
             _behind(s, arms["behind"])
         if arms["branches"]:
             _branches(s, arms["branches"])
+        colour, shine = _two_tinctures(arms)
+        if arms["mantling"]:
+            ornaments.mantling(s, _paint(colour), _paint(shine))
     s.group("sh")
     _field(s, arms, points, banner)
     if arms["bordure"]:
@@ -1000,11 +1040,30 @@ def svg(arms, banner=False, prefix="arms", width=None):
             s.path(f"M{x} -12L{x} 4", stroke="#d6c7a1", width=1.6)
     elif arms["crown"]:
         _crown(s, arms["crown"], arms["crown_gold"])
+    if not banner and arms["helmet"]:
+        colour, shine = _two_tinctures(arms)
+        ornaments.helmet(s, arms["helmet"])
+        if arms["crest"] or arms["mantling"]:
+            ornaments.torse(s, _paint(colour), _paint(shine))
+        if arms["crest"]:
+            ornaments.crest(s, arms["crest"], _paint(colour), _paint(shine), arms["charge"], arms["variant"],
+                            lambda sheet, kind, variant, x, y, size: charge(sheet, kind, variant, x, y, size, shine, colour))
+    if not banner and arms["supporters"]:
+        ornaments.supporters(s, arms["supporters"])
     size = f' width="{width}" height="{round(width * box[3] / box[2])}"' if width else ""
     defs = "".join(f'<filter id="{prefix}b{b}" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="{b}"/></filter>'
                    for b in (4, 18)) + "".join(s.defs)
     return (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="{" ".join(f_(v) for v in box)}"{size} fill="none" '
             f'stroke-linecap="round" stroke-linejoin="round"><defs>{defs}</defs>{"".join(s.out)}</svg>')
+
+
+def _two_tinctures(arms):
+    """The arms' colour and metal, for mantling and torse: of the field and
+    what stands on it."""
+    pair = [arms["field"], arms["field2"], arms["tincture"]]
+    colour = next((t for t in pair if not metal(t)), "gules")
+    shine = next((t for t in pair if metal(t)), "argent")
+    return colour, "argent" if shine == "ermine" else shine
 
 
 class _Moved:

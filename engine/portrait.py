@@ -1129,6 +1129,7 @@ def _basic_clothes(s, garment, items, hang):
         dress = mix(colour, linen, 0.25)
         _cloth(s, d, dress, "cloth", folds=hang[2:4])
         s.path(smooth(mirror(_right[:4])[::-1][:-1] + _right[:4]), stroke=linen, width=4)
+        livery, s.under = s.under, None  # the town's colours go over the shawl
         draw_necklaces(s, items, n + 10, base - 20)
         for side, name in ((-1, "shawll"), (1, "shawlr")):
             inner = [(n + 9, base - 21), (n * 0.85, base + 22), (12, base + 66), (-30, HEIGHT + 10)]
@@ -1140,6 +1141,8 @@ def _basic_clothes(s, garment, items, hang):
             s.path("".join(f"M{_f(CX + side * (20 + 11 * k))} {_f(base - 24)}l{side * -70} 170" for k in range(22)), stroke=mix(second, "#fff0d0", 0.4), width=1, opacity=0.35)
             s.end()
             s.path(smooth([(CX + side * (x + 5), y + 2) for x, y in inner]), stroke=mix(second, "#fff0d0", 0.45), width=2.2, opacity=0.8, extra=' stroke-dasharray="1.5 4"')
+        if livery:
+            livery()
     elif style == "kirtle":  # a laced bodice over a linen shift
         dip = 68 if low else 30
         right, d = _body(s, 30 if low else 22, dip, bare=True)

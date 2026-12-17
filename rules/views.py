@@ -48,8 +48,22 @@ def race_detail(request, slug):
                 summarize(effects).items(), key=lambda item: target_label(item[0])
             )
         ],
+        "palette": _palette_rows(race),
     }
     return render(request, "rules/race_detail.html", context)
+
+
+def _palette_rows(race):
+    """The race's colours for its page: (label, [(colour, word)]) per list
+    that has any (engine/looks.py)."""
+    from engine.looks import RACES, clean_palette
+
+    if race.slug not in RACES:
+        return []
+    palette = clean_palette(race.palette, race.slug)[0]
+    names = (("skin", _("Skin")), ("hair", _("Hair")), ("red_hair", _("Red hair")), ("light_eyes", _("Light eyes")),
+             ("dark_eyes", _("Dark eyes")), ("special_eyes", _("Elven or rare eyes")), ("special_hair", _("Elven or rare hair")))
+    return [(label, palette[key]) for key, label in names if palette[key]]
 
 
 @login_required
