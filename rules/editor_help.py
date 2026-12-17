@@ -130,6 +130,27 @@ HELP = {
          ("kit", _("Item slugs always wanted; a list inside means the first affordable of them, e.g. "
                    "[[\"holy-symbol-silver\", \"holy-symbol-wooden\"]]."))]),
     # --- feats -----------------------------------------------------------------
+    ("feats", "effects"): (
+        _("What the feat adds to spells cast by those who have it (Spell Focus, Spell Penetration)."),
+        [("target", _("\"caster_level\", \"spell_dc\", \"caster_level_check\" (against spell resistance) or "
+                      "\"ray_attack\".")),
+         ("bonus", _("A whole number other than 0; below 0 is a penalty.")),
+         ("type", _("The bonus type, e.g. \"untyped\" or \"racial\": bonuses of the same type do not stack "
+                    "(except untyped, dodge, circumstance, synergy).")),
+         ("spells", _("Optional: which spells, {\"school\": \"Illusion\"}, {\"subschool\": \"Healing\"} or "
+                      "{\"descriptor\": \"Good\"}; on a feat \"choice\" means the school chosen for it.")),
+         ("choice", _("Optional, feats only: counts only with this choice, e.g. \"ray\" for Weapon Focus."))]),
+    ("domains", "effects"): (
+        _("What the domain adds to the spells of a cleric who has it, e.g. the Good domain's +1 caster level "
+          "for Good spells."),
+        [("target", _("\"caster_level\", \"spell_dc\", \"caster_level_check\" (against spell resistance) or "
+                      "\"ray_attack\".")),
+         ("bonus", _("A whole number other than 0; below 0 is a penalty.")),
+         ("type", _("The bonus type, e.g. \"untyped\" or \"racial\": bonuses of the same type do not stack "
+                    "(except untyped, dodge, circumstance, synergy).")),
+         ("spells", _("Optional: which spells, {\"school\": \"Illusion\"}, {\"subschool\": \"Healing\"} or "
+                      "{\"descriptor\": \"Good\"}; on a feat \"choice\" means the school chosen for it.")),
+         ("choice", _("Optional, feats only: counts only with this choice, e.g. \"ray\" for Weapon Focus."))]),
     ("feats", "types"): (_("The feat's types, e.g. [\"General\"], [\"Metamagic\"], [\"Item Creation\"], "
                            "[\"Special\"]."), []),
     ("feats", "prerequisites"): (
@@ -152,6 +173,17 @@ HELP = {
           "\"wizard\": 3}. List names are those of the classes' spellcasting."), []),
     ("spells", "domain_levels"): (_("The spell's level in each domain: domain slug -> level, e.g. "
                                     "{\"fire\": 4}."), []),
+    ("spells", "rolls"): (
+        _("The dice that grow with the caster level, shown worked out on a caster's spell page. Plain dice in "
+          "the description (\"1d4 rounds\") get a roll button by themselves and need no entry."),
+        [("label", _("What is rolled, e.g. \"Fire damage\".")),
+         ("dice", _("A formula with CL for the caster level: \"min(CL,10)d6\" (1d6 per caster level, at most "
+                    "10d6), \"2d4+min(CL,10)\", \"max(1,CL//2)d8\" (1d8 per two levels), \"d20+CL\" (a caster "
+                    "level check), or a number such as \"min(1+(CL-1)//2,5)\". Allowed: numbers, CL, + - * //, "
+                    "min, max and brackets; one kind of dice.")),
+         ("after", _("Optional: the words of the description after which the worked-out roll is shown.")),
+         ("words", _("Optional: the roll in words for no caster in particular, when the formula does not "
+                     "read well."))]),
     ("spells", "aim"): (
         _("The Target, Effect or Area lines of the spell's statistics, in order."),
         [("label", _("\"Target\", \"Targets\", \"Effect\" or \"Area\".")), ("text", _("What it says."))]),
@@ -175,8 +207,10 @@ HELP = {
         _("The trait's bonuses and penalties as a list; a trait that is only text (a sense, a "
           "proficiency) has none."),
         [("target", _("What changes: \"save.fort\", \"save.ref\", \"save.will\", \"save.all\", \"ac\", "
-                      "\"attack\", \"initiative\", \"skill_points\", \"bonus_feats\" or a skill: "
-                      "\"skill.listen\", \"skill.craft-alchemy\".")),
+                      "\"attack\", \"initiative\", \"skill_points\", \"bonus_feats\", a skill: "
+                      "\"skill.listen\", \"skill.craft-alchemy\", or a spell target: \"caster_level\", "
+                      "\"spell_dc\", \"caster_level_check\", \"ray_attack\" (with \"spells\" for some spells "
+                      "only, e.g. {\"school\": \"Illusion\"}).")),
          ("bonus", _("A whole number other than 0; below 0 is a penalty.")),
          ("type", _("The bonus type, e.g. \"racial\", \"size\", \"dodge\", \"untyped\": bonuses of the "
                     "same type do not stack (except untyped, dodge, circumstance, synergy).")),

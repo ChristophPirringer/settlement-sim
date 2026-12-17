@@ -85,6 +85,23 @@ def test_invalid_json_is_refused(admin_client, srd_loaded):
     assert "class_levels" in response.context["form"].errors
 
 
+def test_spell_dice_and_feat_effects_are_edited_and_checked(admin_client, srd_loaded):
+    spell = Spell.objects.get(slug="fireball")
+    url = reverse("rules:editor_edit", args=["spells", spell.pk])
+    data = _form_data(admin_client.get(url))
+    data["rolls"] = '[{"label": "Fire damage", "dice": "min(CL,12)d6"}]'
+    assert admin_client.post(url, data).status_code == 302
+    spell.refresh_from_db()
+    assert spell.rolls == [{"label": "Fire damage", "dice": "min(CL,12)d6"}]
+    data["rolls"] = '[{"label": "Fire damage", "dice": "__import__(1)"}]'
+    assert "rolls" in admin_client.post(url, data).context["form"].errors
+    feat = Feat.objects.get(slug="spell-focus")
+    url = reverse("rules:editor_edit", args=["feats", feat.pk])
+    data = _form_data(admin_client.get(url))
+    data["effects"] = '[{"target": "spell_dc", "bonus": 1, "type": "untyped", "spells": {"colour": "red"}}]'
+    assert "effects" in admin_client.post(url, data).context["form"].errors
+
+
 def test_adding_a_feat(admin_client, srd_loaded):
     url = reverse("rules:editor_add", args=["feats"])
     data = _form_data(admin_client.get(url))

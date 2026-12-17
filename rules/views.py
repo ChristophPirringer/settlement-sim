@@ -7,11 +7,13 @@ from django.utils.translation import gettext as _
 from engine import progression
 from engine.class_features import feature_key, link_feature
 from engine.effects import describe_effect, summarize, target_label
+from engine.spell_rolls import LEVEL_MOST, counted, work_out
 from .models import (
     Role, RoleCategory,
     BusinessType, CharacterClass, ClassType, Deity, DeityRank, Domain, Feat, Item, ItemCategory, PersonalItem,
     Disease, Familiar, Guild, PersonalityType, PersonalItemCategory, Profession, Race, Resource, ResourceCategory, Spell,
 )
+from .spell_text import described
 from .srd_text import default_linker
 
 
@@ -238,13 +240,35 @@ def spell_list(request):
 
 @login_required
 def spell_detail(request, slug):
+    """A spell. ?level=N works it out for a caster of that level (range,
+    duration, the dice that grow with the level)."""
     spell = get_object_or_404(Spell, slug=slug, is_active=True)
+    try:
+        level = max(1, min(LEVEL_MOST, int(request.GET.get("level") or 0))) if request.GET.get("level") else None
+    except ValueError:
+        level = None
+    context = spell_context(request, spell, {"caster_level": level})
+    context["level_box"] = {"value": level or ""}
+    return render(request, "rules/spell_detail.html", context)
+
+
+def spell_facts(spell):
+    """The spell as engine/spell_rolls.work_out reads it."""
+    return {key: getattr(spell, key) for key in (
+        "school", "subschool", "descriptors", "range", "duration", "aim", "saving_throw", "spell_resistance",
+        "description", "rolls")}
+
+
+def spell_context(request, spell, caster):
+    """What the spell page shows; caster: see engine/spell_rolls.work_out."""
     classes = {
         (c.spellcasting or {}).get("list"): c
         for c in CharacterClass.objects.filter(is_active=True) if c.spellcasting
     }
     domains = {d.slug: d for d in Domain.objects.filter(slug__in=list(spell.domain_levels))}
-    context = {
+    linker = default_linker().for_page(request.path)
+    worked = work_out(spell_facts(spell), caster)
+    return {
         "spell": spell,
         "class_levels": [
             {"cls": classes.get(name), "name": name.title(), "level": level}
@@ -254,9 +278,12 @@ def spell_detail(request, slug):
             {"domain": domains.get(slug), "name": slug.replace("-", " ").title(), "level": level}
             for slug, level in sorted(spell.domain_levels.items())
         ],
-        "srd_linker": default_linker().for_page(request.path),
+        "srd_linker": linker,
+        "worked": worked,
+        "description": described(spell, worked["rolls"], linker, spell.name),
+        "applied": [{"source": effect.get("source", ""), "text": describe_effect(effect)}
+                    for effect in counted(caster.get("effects"), spell_facts(spell))],
     }
-    return render(request, "rules/spell_detail.html", context)
 
 
 @login_required

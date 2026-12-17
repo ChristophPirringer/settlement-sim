@@ -39,7 +39,11 @@ def _bezier(points):
 
 
 def _arc(start, rx, ry, large, sweep, end):
-    """A circular or elliptic arc without a turn, as points."""
+    """A circular or elliptic arc without a turn, as points. A radius of 0
+    makes it a straight line, as in SVG (tiny details of a coat of arms)."""
+    rx, ry = abs(rx), abs(ry)
+    if rx == 0 or ry == 0:
+        return [end]
     dx, dy = (start[0] - end[0]) / 2 / rx, (start[1] - end[1]) / 2 / ry
     far = math.hypot(dx, dy)
     if far == 0:

@@ -344,12 +344,13 @@
       {% if magic.style == "prepared" %}
         <p class="muted">{% trans "Prepares spells from the whole class list each day; only the slots are shown." %}</p>
       {% endif %}
+      <p><a href="{% url 'world:person_spells' settlement.pk person.number %}">{% trans "All the spells they can cast, worked out for them" %}</a></p>
       {% if magic.known %}
         <h3>{% trans "Spells known" %}</h3>
         <dl class="facts">
           {% for level, spells in magic.known %}
             <dt>{% blocktrans %}Level {{ level }}{% endblocktrans %}</dt>
-            <dd>{% for spell in spells %}<a href="{% url 'rules:spell_detail' spell.slug %}">{{ spell.name }}</a>{% if not forloop.last %}, {% endif %}{% endfor %}</dd>
+            <dd>{% for spell in spells %}<a href="{% url 'world:person_spell' settlement.pk person.number spell.slug %}?list={{ magic.list }}">{{ spell.name }}</a>{% if not forloop.last %}, {% endif %}{% endfor %}</dd>
           {% endfor %}
         </dl>
       {% endif %}
@@ -358,7 +359,7 @@
         <dl class="facts">
           {% for level, spells in magic.spellbook %}
             <dt>{% blocktrans %}Level {{ level }}{% endblocktrans %}</dt>
-            <dd>{% for spell in spells %}<a href="{% url 'rules:spell_detail' spell.slug %}">{{ spell.name }}</a>{% if not forloop.last %}, {% endif %}{% endfor %}</dd>
+            <dd>{% for spell in spells %}<a href="{% url 'world:person_spell' settlement.pk person.number spell.slug %}?list={{ magic.list }}">{{ spell.name }}</a>{% if not forloop.last %}, {% endif %}{% endfor %}</dd>
           {% endfor %}
         </dl>
       {% endif %}

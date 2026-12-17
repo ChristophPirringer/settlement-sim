@@ -352,7 +352,7 @@ def _hair_back(sheet, style, colours):
         _strands(sheet, guides, 90, colours, width=1.3, light=0.12)
         # Gathered behind the ear and down into the braid.
         for side in {"two_braids": (-1, 1), "braid": (1,)}.get(style, ()):
-            at, low = _braid_at(face, style), face.chin + 8
+            at, low = _braid_at(face, style) - BRAID_LEAN, face.chin + 8
             gathered = [[(x * 0.60, face.eye_y - 6), (face.jaw_x * 0.80, face.nose_y), (at - 12, face.chin - 22), (at - 7, low)],
                         [(x * 0.84, face.eye_y - 14), (x * 0.92, face.nose_y - 4), (at - 1, face.chin - 22), (at, low)],
                         [(x * 0.98, face.eye_y - 14), (x + 5, face.eye_y + 26), (at + 13, face.chin - 24), (at + 7, low)]]
@@ -364,20 +364,38 @@ def _braid_at(face, style):
     return face.neck + (24 if style == "two_braids" else 22)
 
 
-def _braid(sheet, colours, x, top, bottom, size=13):
+# How much closer to the middle a braid starts than where it lies on the
+# shoulder: it falls forward against the side of the neck, not through the air.
+BRAID_LEAN = 13
+
+
+def _braid(sheet, colours, x, top, bottom, size=13, lean=0, settle=None):
     """A plait hanging down at x: strands laid from either side to the middle
-    in turn, over a dark ground."""
+    in turn, over a dark ground. lean: how much closer to the middle it
+    starts (against the side of the neck), coming out to x by settle (on the
+    shoulder)."""
+    span = max(1, (settle or top) - top)
+
+    def at(y):
+        t = min(1, max(0, (y - top) / span))
+        return x - lean * (1 - t) ** 2
+
     y, side = top, 1
     start, end = top + size * 0.9, bottom + size * 0.6
-    sheet.path(f"M{_f(x)} {_f(start - size * 0.4)}L{_f(x + size * 0.5)} {_f(start)}L{_f(x + size * 0.35)} {_f(end)}L{_f(x - size * 0.35)} {_f(end)}L{_f(x - size * 0.5)} {_f(start)}Z", fill=colours["dark"])
+    steps = [start + (end - start) * k / 12 for k in range(13)]
+    edge = [(at(v) + size * (0.5 - 0.15 * k / 12), v) for k, v in enumerate(steps)]
+    ground = [(at(start - size * 0.4), start - size * 0.4)] + edge + [(2 * at(v) - u, v) for u, v in edge[::-1]]
+    sheet.path("M" + "L".join(f"{_f(u)} {_f(v)}" for u, v in ground) + "Z", fill=colours["dark"])
     while y < bottom:
         w = size * (1 - 0.30 * (y - top) / max(1, bottom - top))
-        inner = [(x + side * w * 0.50, y - w * 0.40), (x + side * w * 0.34, y + w * 0.20), (x - side * w * 0.16, y + w * 0.72)]
-        outer = [(x + side * w * 0.80, y - w * 0.20), (x + side * w * 1.02, y + w * 0.50), (x - side * w * 0.10, y + w * 1.30)]
+        c = at(y)
+        inner = [(c + side * w * 0.50, y - w * 0.40), (c + side * w * 0.34, y + w * 0.20), (at(y + w * 0.72) - side * w * 0.16, y + w * 0.72)]
+        outer = [(c + side * w * 0.80, y - w * 0.20), (at(y + w * 0.5) + side * w * 1.02, y + w * 0.50), (at(y + w * 1.3) - side * w * 0.10, y + w * 1.30)]
         _strands(sheet, [inner, outer], 14, colours, width=1.1, loose=0.2, light=0.75 if side < 0 else 0.45)
         sheet.path(smooth(outer), stroke=colours["ink"], width=1, opacity=0.75)
         y, side = y + w * 0.52, -side
     y += size * 0.3
+    x = at(y)
     _strands(sheet, [[(x - 4, y), (x - 6, y + 18)], [(x + 4, y), (x + 5, y + 20)]], 16, colours, ends=0.3)
     sheet.path(f"M{_f(x - 5)} {_f(y)}L{_f(x + 5)} {_f(y + 1)}", stroke="#5a3a26", width=4)
 
@@ -1205,9 +1223,20 @@ def _basic_clothes(s, garment, items, hang):
         _kerchief(s, garment["kerchief"])
 
 
+# Office regalia whose bands rise beside the neck: necklaces go under them,
+# or their ends would lie on the bands instead of going round the neck.
+OVER_NECKLACES = ("stole",)
+
+
 def draw_necklaces(s, items, reach, top, lower=0):
     """The necklaces, and before them, once, the town's tabard and the straps
-    of slung weapons."""
+    of slung weapons (a stole after them)."""
+    office = ((s.looks.get("livery") or {}).get("office") or {}).get("kind")
+    if office in OVER_NECKLACES and s.under:
+        _draw_necklaces(s, items, reach, top, lower)
+        _under(s)
+        _straps(s)
+        return
     _under(s)
     _straps(s)
     _draw_necklaces(s, items, reach, top, lower)
@@ -1683,9 +1712,11 @@ def portrait(looks, title="", background=True):
             _braid(s, colours, CX + side * (s.face.edge(s.face.eye_y) + 1), s.face.eye_y - 34, s.face.neck_y + 40, size=6)
     if style == "two_braids" and looks["headgear"] not in ("scarf", "hood"):
         for side in (-1, 1):
-            _braid(s, colours, CX + side * _braid_at(s.face, style), s.face.chin + 4, 425, size=12)
+            _braid(s, colours, CX + side * _braid_at(s.face, style), s.face.chin + 4, 425, size=12,
+                   lean=side * BRAID_LEAN, settle=s.face.neck_y + 6)
     if style == "braid" and looks["headgear"] not in ("scarf", "hood"):
-        _braid(s, colours, CX + _braid_at(s.face, style), s.face.chin + 4, 440)
+        _braid(s, colours, CX + _braid_at(s.face, style), s.face.chin + 4, 440, lean=BRAID_LEAN,
+               settle=s.face.neck_y + 6)
     if looks["headgear"]:
         _headgear(s, looks["headgear"], looks["headgear_colour"])
     blurs = "".join(f'<filter id="{s.id}b{size}" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="{size * 0.8:.1f}"/></filter>'

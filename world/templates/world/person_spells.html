@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% load i18n %}
+
+{% block title %}{% blocktrans with name=person.full_name %}Spells of {{ name }}{% endblocktrans %} | Settlement Simulator{% endblock %}
+
+{% block content %}
+  <p><a href="{% url 'world:person_detail' settlement.pk person.number %}">&larr; #{{ person.number }} {{ person.full_name }}</a></p>
+  <h1>{% blocktrans with name=person.full_name %}Spells of {{ name }}{% endblocktrans %}</h1>
+  <p class="muted">{% trans "The spells they can cast with their slots (spells known, the spellbook, or the whole class list for those who prepare from it), each worked out for them: caster level, save DC, range, duration and dice." %}</p>
+  {% for list in lists %}
+    <h2>{% blocktrans with cls=list.class_name level=list.entry.caster_level %}{{ cls }}, caster level {{ level }}{% endblocktrans %}</h2>
+    <dl class="facts">
+      {% for level, spells in list.levels %}
+        <dt>{% blocktrans %}Level {{ level }}{% endblocktrans %}</dt>
+        <dd>{% for spell in spells %}<a href="{% url 'world:person_spell' settlement.pk person.number spell.slug %}?list={{ list.entry.list }}">{{ spell.name }}</a>{% if not forloop.last %}, {% endif %}{% endfor %}</dd>
+      {% empty %}
+        <dd class="muted">{% trans "No spell slots yet." %}</dd>
+      {% endfor %}
+    </dl>
+  {% endfor %}
+{% endblock %}

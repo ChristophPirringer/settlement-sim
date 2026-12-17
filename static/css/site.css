@@ -841,19 +841,23 @@ table.leaders .line.muted { font-size: 0.9em; }
 .origin.import { background: #f6e7d8; color: #7a4a1c; }
 
 /* d20 rolls on the character sheet (static/js/dice.js). */
-.roller { display: inline-flex; align-items: center; gap: 0.3rem; white-space: nowrap; vertical-align: middle; }
-.d20-button { background: none; border: 0; padding: 0 0.1rem; color: var(--accent); cursor: pointer; line-height: 1; }
+/* Lifted a little from vertical-align: middle (half the x-height), so the
+   button and dice sit on the middle of capitals and figures, not of small letters. */
+.roller { display: inline-flex; align-items: center; gap: 0.3rem; white-space: nowrap; vertical-align: middle; position: relative; top: -0.08em; }
+.d20-button { background: none; border: 0; padding: 0 0.1rem; color: var(--accent); cursor: pointer; line-height: 1; display: inline-flex; align-items: center; }
+.d20-button svg { display: block; }
 .d20-button:hover, .d20-button:focus-visible { color: var(--text); transform: rotate(30deg); transition: transform 0.15s; }
-.roll-result { min-width: 0; display: inline-flex; align-items: center; gap: 0.2rem; }
+.roll-result { min-width: 0; margin-left: 0; display: inline-flex; align-items: center; gap: 0.2rem; }
 .roll-result .die {
   display: inline-flex; align-items: center; justify-content: center; min-width: 1.9em; height: 2.1em;
-  padding: 0 0.15em; font-weight: bold; font-size: 0.85em; color: var(--bg); background: var(--accent);
+  padding: 0 0.15em; font-weight: bold; font-size: 0.85em; line-height: 1; color: var(--bg); background: var(--accent);
+  font-variant-numeric: lining-nums tabular-nums;  /* old-style figures would sit low in the die */
   clip-path: polygon(50% 0, 96% 25%, 96% 75%, 50% 100%, 4% 75%, 4% 25%);
   animation: die-in 0.3s ease-out;
 }
 .roll-result .die.natural-20 { background: #2d7a3a; }
 .roll-result .die.natural-1 { background: #a33a2c; }
-.roll-result .roll-detail { font-size: 0.75em; color: var(--muted); }
+.roll-result .roll-detail { font-size: 0.75em; font-weight: normal; color: var(--muted); }
 .roll-result .die.damage { clip-path: none; border-radius: 0.3em; min-width: 1.6em; height: 1.6em; }
 @keyframes die-in { from { transform: rotate(-120deg) scale(0.4); opacity: 0; } to { transform: none; opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { .roll-result .die { animation: none; } .d20-button:hover { transform: none; } }
@@ -1222,3 +1226,9 @@ table.leaders .line.muted { font-size: 0.9em; }
 .link-button { padding: 0; border: 0; background: none; color: var(--accent); cursor: pointer; font: inherit;
   text-decoration: underline; }
 .secret-buttons { display: flex; gap: 0.5rem; flex-wrap: wrap; margin: 0.5rem 0; }
+
+/* A spell worked out for a caster */
+.spell-level-box { display: flex; gap: 0.5rem; align-items: center; flex-wrap: wrap; margin: 0.5rem 0 1rem; }
+.spell-level-box input { width: 5rem; }
+.spell-roll { white-space: nowrap; }
+.spell-caster { font-weight: bold; }

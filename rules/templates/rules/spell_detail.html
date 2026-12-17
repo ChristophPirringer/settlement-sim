@@ -1,11 +1,26 @@
 {% extends "base.html" %}
-{% load i18n srd %}
+{% load i18n srd versioned %}
 
 {% block title %}{{ spell.name }} | Settlement Simulator{% endblock %}
 
 {% block content %}
-  <p><a href="{% url 'rules:spell_list' %}">&larr; {% trans "All spells" %}</a></p>
+  {% if person %}
+    <p><a href="{% url 'world:person_detail' settlement.pk person.number %}#spells">&larr; #{{ person.number }} {{ person.full_name }}</a></p>
+  {% else %}
+    <p><a href="{% url 'rules:spell_list' %}">&larr; {% trans "All spells" %}</a></p>
+  {% endif %}
   <h1>{{ spell.name }}</h1>
+  {% if person %}
+    <p class="spell-caster">{% blocktrans with name=person.full_name cls=class_name level=worked.caster_level %}As {{ name }} casts it: {{ cls }}, caster level {{ level }}.{% endblocktrans %}{% if caster.spell_level is None %} <span class="muted">{% blocktrans with cls=class_name %}Not on the {{ cls }} spell list or their domains, so there is no save DC.{% endblocktrans %}</span>{% endif %}</p>
+  {% elif level_box %}
+    <form method="get" class="spell-level-box">
+      <label for="caster-level">{% trans "Caster level" %}</label>
+      <input type="number" id="caster-level" name="level" min="1" max="40" value="{{ level_box.value }}">
+      <button type="submit">{% trans "Work it out" %}</button>
+      {% if level_box.value %}<a href="{{ request.path }}">{% trans "Clear" %}</a>{% endif %}
+      <span class="muted">{% trans "Fills in range, duration and the dice that grow with the caster level." %}</span>
+    </form>
+  {% endif %}
   {% if user.is_superuser %}<p><a href="{% url 'rules:editor_edit' 'spells' spell.pk %}">{% trans "Edit" %}</a></p>{% endif %}
   <p>{{ spell.school }}{% if spell.subschool %} ({{ spell.subschool }}){% endif %}{% if spell.descriptors %} [{{ spell.descriptors|join:", " }}]{% endif %}</p>
 
@@ -17,15 +32,28 @@
     </dd>
     {% if spell.components %}<dt>{% trans "Components" %}</dt><dd>{{ spell.components }}</dd>{% endif %}
     {% if spell.casting_time %}<dt>{% trans "Casting time" %}</dt><dd>{{ spell.casting_time }}</dd>{% endif %}
-    {% if spell.range %}<dt>{% trans "Range" %}</dt><dd>{{ spell.range }}</dd>{% endif %}
-    {% for aim in spell.aim %}<dt>{{ aim.label }}</dt><dd>{% srd_inline aim.text %}</dd>{% endfor %}
-    {% if spell.duration %}<dt>{% trans "Duration" %}</dt><dd>{{ spell.duration }}</dd>{% endif %}
-    {% if spell.saving_throw %}<dt>{% trans "Saving throw" %}</dt><dd>{{ spell.saving_throw }}</dd>{% endif %}
-    {% if spell.spell_resistance %}<dt>{% trans "Spell resistance" %}</dt><dd>{{ spell.spell_resistance }}</dd>{% endif %}
+    {% if spell.range %}<dt>{% trans "Range" %}</dt><dd>{{ worked.range }}</dd>{% endif %}
+    {% for aim in worked.aim %}<dt>{{ aim.label }}</dt><dd>{% srd_inline aim.text %}</dd>{% endfor %}
+    {% if spell.duration %}<dt>{% trans "Duration" %}</dt><dd>{{ worked.duration }}</dd>{% endif %}
+    {% if spell.saving_throw %}<dt>{% trans "Saving throw" %}</dt><dd>{{ spell.saving_throw }}{% if worked.dc %} &middot; <strong>{% blocktrans with dc=worked.dc %}DC {{ dc }}{% endblocktrans %}</strong>{% endif %}</dd>{% endif %}
+    {% if spell.spell_resistance %}<dt>{% trans "Spell resistance" %}</dt><dd>{{ spell.spell_resistance }}{% if worked.sr_check is not None and person %} &middot; {% trans "caster level check" %} d20{{ worked.sr_check|stringformat:"+d" }} {% trans "Caster level check" as check_label %}{% include "world/_d20.html" with bonus=worked.sr_check|stringformat:"+d" label=check_label %}{% endif %}</dd>{% endif %}
+    {% if worked.attack %}
+      <dt>{% trans "Attack" %}</dt>
+      <dd>{% if worked.attack.kind == "ray" %}{% trans "Ray (ranged touch)" %}{% elif worked.attack.kind == "ranged" %}{% trans "Ranged touch" %}{% else %}{% trans "Melee touch" %}{% endif %} {{ worked.attack.bonus|stringformat:"+d" }} {% trans "Touch attack" as attack_label %}{% include "world/_d20.html" with bonus=worked.attack.bonus|stringformat:"+d" label=attack_label %}</dd>
+    {% endif %}
+    {% if worked.rolls %}
+      <dt>{% trans "Rolls" %}</dt>
+      <dd>{% for roll in worked.rolls %}<div>{{ roll.label }}: {% if roll.dice %}<strong>{{ roll.dice }}</strong>{% if roll.is_dice %} {% include "_roll.html" with dice=roll.dice label=roll.label %}{% endif %} <span class="muted">({{ roll.words }})</span>{% else %}{{ roll.words }}{% endif %}</div>{% endfor %}</dd>
+    {% endif %}
+    {% if applied %}
+      <dt>{% trans "Bonuses counted" %}</dt>
+      <dd>{% for effect in applied %}<div>{{ effect.source }}: {{ effect.text }}</div>{% endfor %}</dd>
+    {% endif %}
   </dl>
 
-  {% srd spell.description %}
+  {{ description }}
 
   <p class="muted">{% trans "Source" %}: {{ spell.source.name }} &middot;
     <a href="{% url 'rules:license' %}">{% trans "Open Game License" %}</a></p>
+  <script src="{% versioned_static 'js/dice.js' %}" defer></script>
 {% endblock %}

@@ -8,6 +8,7 @@ from engine.wealth import format_cp
 from engine.classes import parse_dice, validate_class_affinity
 from engine.demographics import COMMUNITY_SIZE_NAMES
 from engine.effects import validate_effects
+from engine.spell_rolls import validate_rolls
 from engine.names import validate_profile
 from engine.prestige import validate_requirements
 from engine.employment import CATEGORIES, validate_class_weights, validate_guards
@@ -444,6 +445,19 @@ class Domain(RulesEntity):
     # The special power a cleric gets from the domain. Filled in later,
     # in text form first (like racial traits).
     granted_power = models.TextField(blank=True)
+    # What the domain adds to spells (engine/effects.py, spell targets), e.g.
+    # Good: [{"target": "caster_level", "bonus": 1, "type": "untyped",
+    # "spells": {"descriptor": "Good"}}].
+    effects = models.JSONField(
+        default=list, blank=True,
+        help_text=_('Effects on spells, e.g. [{"target": "caster_level", "bonus": 1, "type": "untyped", '
+                    '"spells": {"descriptor": "Good"}}].'))
+
+    def clean(self):
+        try:
+            validate_effects(self.effects)
+        except ValueError as error:
+            raise ValidationError({"effects": str(error)})
 
 
 class Deity(RulesEntity):
@@ -856,11 +870,22 @@ class Spell(RulesEntity):
     duration = models.CharField(max_length=200, blank=True)
     saving_throw = models.CharField(max_length=200, blank=True)
     spell_resistance = models.CharField(max_length=100, blank=True)
+    # The dice that grow with the caster level (engine/spell_rolls.py):
+    # [{"label": "Fire damage", "dice": "min(CL,10)d6", "after": "words of the
+    # description after which it is shown"}].
+    rolls = models.JSONField(
+        default=list, blank=True,
+        help_text=_('Dice that grow with the caster level, e.g. [{"label": "Fire damage", '
+                    '"dice": "min(CL,10)d6", "after": "per caster level (maximum 10d6)"}].'))
 
     class Meta:
         ordering = ["name"]
 
     def clean(self):
+        try:
+            validate_rolls(self.rolls)
+        except ValueError as error:
+            raise ValidationError({"rolls": str(error)})
         for name in ("class_levels", "domain_levels"):
             levels = getattr(self, name)
             if not isinstance(levels, dict) or not all(
@@ -883,9 +908,22 @@ class Feat(RulesEntity):
     benefit = models.TextField(blank=True)
     normal = models.TextField(blank=True)
     special = models.TextField(blank=True)
+    # What the feat adds to spells (engine/effects.py, spell targets), e.g.
+    # Spell Focus: [{"target": "spell_dc", "bonus": 1, "type": "untyped",
+    # "spells": "choice"}].
+    effects = models.JSONField(
+        default=list, blank=True,
+        help_text=_('Effects on spells, e.g. [{"target": "spell_dc", "bonus": 1, "type": "untyped", '
+                    '"spells": "choice"}].'))
 
     class Meta:
         ordering = ["name"]
+
+    def clean(self):
+        try:
+            validate_effects(self.effects)
+        except ValueError as error:
+            raise ValidationError({"effects": str(error)})
 
 
 class BusinessWeightRule(WeightRule):

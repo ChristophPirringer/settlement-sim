@@ -9,6 +9,34 @@ existing settlements show as outdated until they are generated again.
 
 Versions up to 0.8.0 were put together afterwards from the commit history.
 
+## 0.21.0 (2026-12-17)
+
+Generation 35 (unchanged).
+
+### Added
+- Spells opened from a character are worked out for them: their caster
+  level, the save DC, the caster level check against spell resistance, a
+  touch or ray attack, range and duration in feet and rounds, and the dice
+  that grow with the level (a 6th-level bard's hypnotic pattern: 2d4+6),
+  each with a roll button. Feats, race and domains count: Spell Focus,
+  Spell Penetration, Weapon Focus (ray), the gnome's illusions and the
+  domains that add a caster level (Good, Evil, Law, Chaos, Healing,
+  Knowledge). A new page lists every spell a character can cast.
+- On the rules pages a spell has a caster level box that fills in range,
+  duration and the dice for the level typed in, and every plain dice
+  expression in a spell's text has a roll button.
+- The superadmin can edit the spells' dice and the spell bonuses of feats
+  and domains in the rules editor.
+
+### Fixed
+- Necklaces no longer lie over an office holder's stole; they pass under it.
+- A single side braid or two braids no longer hang in the air beside the
+  neck; they fall against the neck and over the shoulder.
+- The character sheet PDF no longer fails for some office holders whose
+  cape or sash shows the town's arms.
+- Roll buttons and their results sit in the middle of the line, and the
+  number sits in the middle of its die.
+
 ## 0.20.0 (2026-12-17)
 
 Generation 35 (unchanged).

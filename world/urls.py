@@ -2,7 +2,7 @@ from django.urls import path
 
 from . import (
     district_views, heraldry_views, hook_views, library_views, mark_views, marker_views, organization_views, outbreak_views,
-    role_views, secret_views, sheet_views, transfer_views, views,
+    role_views, secret_views, sheet_views, spell_views, transfer_views, views,
 )
 
 app_name = "world"
@@ -32,6 +32,8 @@ urlpatterns = [
     # One person by their number (index + 1), light records included.
     path("<int:pk>/people/<int:number>/", views.person_detail, name="person_detail"),
     path("<int:pk>/people/<int:number>/edit/", sheet_views.person_edit, name="person_edit"),
+    path("<int:pk>/people/<int:number>/spells/", spell_views.person_spells, name="person_spells"),
+    path("<int:pk>/people/<int:number>/spells/<slug:slug>/", spell_views.person_spell, name="person_spell"),
     path("<int:pk>/people/<int:number>/secrets/add/", secret_views.secret_add, name="secret_add"),
     path("<int:pk>/people/<int:number>/secrets/redraw/", secret_views.secrets_redraw, name="secrets_redraw"),
     path("<int:pk>/people/<int:number>/secrets/<int:secret>/", secret_views.secret_edit, name="secret_edit"),

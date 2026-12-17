@@ -371,6 +371,12 @@ A sizeable race has its own god among the established faiths
   highest counts; dodge, circumstance, untyped and synergy bonuses stack;
   penalties always add up (a simplification). So a halfling's +1 racial and
   +2 morale bonus against fear make +3.
+- Spell targets: `caster_level`, `spell_dc`, `caster_level_check` (against
+  spell resistance) and `ray_attack`, with an optional `"spells"` filter
+  (`{"school": ...}`, `{"subschool": ...}` or `{"descriptor": ...}`; on a
+  feat `"choice"` is the school chosen for it) and, on feats, `"choice"`
+  (the effect counts only with that choice). Feats and domains carry
+  effects for these only; see "Spells worked out for a caster".
 - A bonus with a condition is shown next to the number, not inside it:
   `conditional_extras` computes how much the total grows in each situation.
 - Racial traits (`RacialTrait`) are written out in full under `"traits"` in
@@ -1365,6 +1371,56 @@ dice of "1d8+2" ("1d6/1d6": each part of a double weapon), at least 1
 damage per part, and shows each total in a square die with the single dice
 in brackets. Damage without dice ("1 plus poison") has no button. The dice
 and their results use the column-header colour (`--accent`).
+
+## Spells worked out for a caster
+A spell opened from a person's page (`world/spell_views.py`,
+`world/spell_caster.py`, `engine/spell_rolls.py`; decided with the user
+2026-12-17) is worked out for them; opened from the rules it is the plain
+text, with a "caster level" box that fills in what only needs a level.
+
+**The caster.** The spellcasting entry of the class they cast it with (the
+link carries the spell list): its caster level, the spell's level on that
+list (else on one of their domains; neither: no save DC), the casting
+ability's modifier, base attack, Strength and Dexterity modifiers and size.
+Their effects on spells: feats (Spell Focus and Greater Spell Focus +1 DC
+for the chosen school, Spell Penetration and Greater Spell Penetration +2 on
+caster level checks against spell resistance, Weapon Focus (ray) +1 to hit
+with rays), racial traits (gnomes +1 DC for illusions) and domains (Chaos,
+Evil, Good, Law: +1 caster level for spells of that descriptor; Healing for
+healing spells; Knowledge for divinations). The superadmin can give more
+in the rules editor. Bonuses that change nothing for the spell are not
+listed; the 3.5 stacking rule holds. Archmage and hierophant Spell Power is
+not counted (that choice is not stored per person).
+
+**What is worked out.** Caster level with its bonuses; save DC 10 + spell
+level + ability modifier + bonuses; the caster level check against spell
+resistance (d20 + caster level + bonuses); a touch or ray attack (base
+attack + Strength for melee, Dexterity for ranged and rays, + size, + Weapon
+Focus for rays), found from the text ("ranged touch attack") and the
+"Effect: Ray" line; range ("Medium (100 ft. + 10 ft./level)" becomes "160
+ft."), duration and targets ("1 round/level", "10 min./level", "one
+creature/level"); and the spell's rolls.
+
+**Rolls.** `Spell.rolls` (rules data): `[{"label", "dice", "after",
+"words"}]`. "dice" is a formula in CL, "min(CL,10)d6"; whole numbers, CL,
++ - * //, min, max and brackets only, read with a safe parser (no eval);
+one kind of dice; a formula without dice is a number (magic missile's
+missiles). "after" is the description's own words after which the worked
+roll is shown, "(6d6 [die])". 81 spells have rolls, written by a one-off
+conversion from the SRD's usual wordings ("1d6 points of fire damage per
+caster level (maximum 10d6)", "+1 point per caster level (maximum +5)",
+"Roll 2d4 and add your caster level", "(1d20 + caster level, maximum +10)")
+plus a hand list (magic missile, scorching ray, acid arrow, call lightning,
+chain lightning, bolt of glory, spiritual weapon). Every other dice
+expression in the text ("1d4 rounds", "1d6+4 points") gets a plain roll
+button where it stands; dice that grow with the level or that are a
+maximum get none.
+
+**Pages.** The person's spell links go to their worked-out spell; "All the
+spells they can cast" lists, up to their highest slot level, the spells
+known (sorcerers, bards), the spellbook (wizards) or the whole class list
+and domain spells (those who prepare from it). Owner only, like the person.
+Not on the PDF sheet.
 
 ## Familiars
 `engine/familiars.py`, data `rules/data/srd/familiars.json` (rules.Familiar,
@@ -3282,5 +3338,3 @@ things in plain words.
 - A schedule and daily activity for people, and a time setting for the map
   (the user's wish, 2026-12-17): where someone is and what they do at a
   given hour, shown on the map for the time chosen.
-- Personalized spells for characters (the user's wish, 2026-12-17): a
-  caster's spells made their own.

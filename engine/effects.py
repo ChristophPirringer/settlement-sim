@@ -10,8 +10,16 @@ target:    what changes: see FIXED_TARGETS, or "skill.<name>" for a skill
 bonus:     a whole number other than 0 (below 0 is a penalty)
 type:      the bonus type; bonuses of the same type do not stack (BONUS_TYPES)
 condition: optional text saying when the effect applies; without it, always
+spells:    for the spell targets only: which spells it is for, {"school":
+           "Illusion"}, {"subschool": "Healing"} or {"descriptor": "Good"};
+           on a feat "choice" means the school chosen for it (Spell Focus)
+choice:    on a feat only: the effect counts only with this choice (Weapon
+           Focus with "ray")
 
-Racial traits, feats and magic items use this format.
+Spell targets (engine/spell_rolls.py): "caster_level", "spell_dc",
+"caster_level_check" (to overcome spell resistance) and "ray_attack".
+
+Racial traits, feats, domains and magic items use this format.
 """
 import re
 
@@ -35,9 +43,11 @@ FIXED_TARGETS = frozenset({
     *SAVES, "save.all", "ac", "attack", "initiative", "skill_points", "bonus_feats",
     *ABILITY_TARGETS, "speed", "hp",
 })
+SPELL_TARGETS = frozenset({"caster_level", "spell_dc", "caster_level_check", "ray_attack"})
+SPELL_FILTERS = ("school", "subschool", "descriptor")
 
 _SKILL_TARGET = re.compile(r"skill\.[a-z0-9]+(-[a-z0-9]+)*")
-EFFECT_KEYS = frozenset({"target", "bonus", "type", "condition"})
+EFFECT_KEYS = frozenset({"target", "bonus", "type", "condition", "spells", "choice"})
 MAX_CONDITION_LENGTH = 100
 
 _LABELS = {
@@ -53,6 +63,10 @@ _LABELS = {
     "ability.str": "Strength", "ability.dex": "Dexterity", "ability.con": "Constitution",
     "ability.int": "Intelligence", "ability.wis": "Wisdom", "ability.cha": "Charisma",
     "speed": "speed (feet)",
+    "caster_level": "caster level",
+    "spell_dc": "spell save DCs",
+    "caster_level_check": "caster level checks against spell resistance",
+    "ray_attack": "attack rolls with rays",
 }
 
 
@@ -69,9 +83,20 @@ def validate_effect(effect):
 
     target = effect["target"]
     if not isinstance(target, str) or not (
-        target in FIXED_TARGETS or _SKILL_TARGET.fullmatch(target)
+        target in FIXED_TARGETS or target in SPELL_TARGETS or _SKILL_TARGET.fullmatch(target)
     ):
         raise ValueError(f"Unknown target {target!r}.")
+    if "spells" in effect:
+        spells = effect["spells"]
+        if target not in SPELL_TARGETS:
+            raise ValueError("Only spell targets can be for some spells.")
+        if spells != "choice" and not (
+                isinstance(spells, dict) and len(spells) == 1 and set(spells) <= set(SPELL_FILTERS)
+                and all(isinstance(v, str) and v.strip() for v in spells.values())):
+            raise ValueError('"spells" must be "choice" or one of {"school": ...}, {"subschool": ...}, '
+                             '{"descriptor": ...}.')
+    if "choice" in effect and not (isinstance(effect["choice"], str) and effect["choice"].strip()):
+        raise ValueError('"choice" must be a non-empty text.')
 
     bonus = effect["bonus"]
     # bool is a kind of int in Python, so True would otherwise pass as 1.
@@ -172,4 +197,11 @@ def describe_effect(effect):
     text = f"{effect['bonus']:+d} {kind_of_bonus} {kind} to {target_label(effect['target'])}"
     if effect.get("condition"):
         text += f" ({effect['condition']})"
+    spells = effect.get("spells")
+    if spells == "choice":
+        text += " (spells of the chosen school)"
+    elif isinstance(spells, dict) and spells:
+        text += f" ({next(iter(spells.values()))} spells)"
+    if effect.get("choice"):
+        text += f" (when chosen for {effect['choice']})"
     return text
