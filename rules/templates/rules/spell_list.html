@@ -4,7 +4,7 @@
 {% block title %}{% trans "Spells" %} | Settlement Simulator{% endblock %}
 
 {% block content %}
-  <h1>{% trans "Spells" %}</h1>
+  <h1>{% trans "Spells" %}{% include "core/tutorial/_help.html" with chapter="spells" %}</h1>
   {% rules_add "spells" %}
   <form method="get" class="filters">
     <label>{% trans "Name" %} <input type="search" name="q" value="{{ chosen.q }}"></label>

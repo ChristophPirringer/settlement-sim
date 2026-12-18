@@ -3408,7 +3408,9 @@ Decided with the user 2026-12-18. `engine/schedules.py` (pure),
   one else's plan, and a person's page can work out their day from their
   friends' first passes alone (who visits them: their friends' friends').
 - **The person's page** works out their day on the spot (about half a
-  second in a town of 8,000). **The map** asks for the whole town's day
+  second in a town of 8,000), folded away under the kind of day until
+  opened (it stays open after "Another day": the redirect says
+  `?shown=day`). **The map** asks for the whole town's day
   (`TownDay`): made in the request up to `INLINE_MOST` (2,500 adults),
   else in a thread while the dial shows the d20 and "the day is being
   made" (about 4 seconds for 8,000 adults, so about a minute for the

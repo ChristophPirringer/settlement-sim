@@ -97,6 +97,9 @@ class Settlement(models.Model):
     # The town's day on the map and the people's pages (world/schedules.py):
     # the plans follow from it and are never stored. "New day" counts on.
     day = models.PositiveIntegerField(default=1)
+    # The tutorial's example town (core/tutorial.py, example_town): each
+    # user who asks for it gets their own copy, made from the same seed.
+    example = models.BooleanField(default=False)
 
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)

@@ -1285,3 +1285,56 @@ circle.map-person.is-selected { stroke: #ffb703; stroke-width: 2.5; }
 .day-plan .day-time { white-space: nowrap; font-variant-numeric: tabular-nums; }
 .day-buttons { display: flex; flex-wrap: wrap; gap: 0.75rem; align-items: center; margin: 0.5rem 0; }
 .map-inside-more summary { cursor: pointer; color: var(--accent); margin: 0.25rem 0 0.25rem 1.1rem; }
+
+/* The tutorial: the text with the chapters beside it, screenshots with
+   numbered marks and their legends (core/templates/core/tutorial/). */
+.tutorial { display: flex; gap: 2.5rem; align-items: flex-start; }
+.tutorial-text { flex: 1 1 auto; min-width: 0; max-width: 92rem; }
+/* Running text stays at a comfortable line length; pictures may be wider. */
+.tutorial-text > p, .tutorial-step > p, .tutorial-step > ul, .tutorial-chapter-list { max-width: 46rem; }
+.tutorial-contents { flex: 0 0 13rem; position: sticky; top: 1rem; font-size: 0.95rem; }
+.tutorial-contents h2 { font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); margin: 1rem 0 0.4rem; }
+.tutorial-contents ol { list-style: none; margin: 0; padding: 0; }
+.tutorial-contents li { margin: 0.2rem 0; }
+.tutorial-contents a[aria-current="page"] { font-weight: bold; text-decoration: none; color: var(--text); }
+@media (max-width: 70rem) { .tutorial { display: block; } .tutorial-contents { display: none; } }
+.tutorial-crumbs { margin: 1rem 0 0; color: var(--muted); font-size: 0.95rem; }
+.tutorial-crumbs + h1 { margin-top: 0.2rem; }
+.tutorial-lead { font-size: 1.12rem; }
+.tutorial-step { margin-top: 2.5rem; }
+.tutorial-chapter-list li { margin: 0.35rem 0; }
+.tutorial-try { margin: 2.5rem 0 1rem; }
+.tutorial-turn { display: flex; justify-content: space-between; gap: 1rem; margin-top: 3rem;
+  padding-top: 1rem; border-top: 1px solid color-mix(in srgb, var(--muted) 35%, transparent); }
+
+/* A screenshot: a framed picture, the numbers on it, the legend below. */
+.shot-frame { position: relative; margin: 1rem 0 0.75rem; border-radius: 6px; overflow: hidden;
+  border: 1px solid color-mix(in srgb, var(--muted) 40%, transparent);
+  box-shadow: 0 2px 10px color-mix(in srgb, var(--text) 12%, transparent); }
+.shot-frame img { display: block; width: 100%; height: auto; }
+.shot-mark, .shot-legend > li::before {
+  display: inline-flex; align-items: center; justify-content: center; width: 1.6rem; height: 1.6rem;
+  border-radius: 50%; background: var(--accent); color: #fff; font: bold 0.85rem/1 system-ui, sans-serif;
+  box-shadow: 0 0 0 2px #fff, 0 1px 4px rgb(0 0 0 / 0.35); }
+.shot-mark { position: absolute; transform: translate(-50%, -50%); cursor: default; transition: transform 0.15s; }
+.shot-mark.lit { transform: translate(-50%, -50%) scale(1.25); background: #b4572a; }
+.shot-legend { list-style: none; counter-reset: mark; padding: 0; margin: 0 0 1rem; }
+.shot-legend > li { counter-increment: mark; position: relative; padding: 0.35rem 0.5rem 0.35rem 2.6rem;
+  border-radius: 6px; transition: background 0.15s; }
+.shot-legend > li::before { content: counter(mark); position: absolute; left: 0.4rem; top: 0.45rem; }
+.shot-legend > li.lit { background: color-mix(in srgb, var(--accent) 12%, transparent); }
+.shot-note { margin: 0.4rem 0 0; color: var(--muted); }
+/* On wide screens the legend stands to the right of its picture. */
+.shot { margin: 1rem 0 1.5rem; }
+@media (min-width: 100rem) {
+  .shot { display: grid; grid-template-columns: minmax(0, 3fr) minmax(19rem, 2fr); gap: 1.75rem; align-items: start; }
+  .shot .shot-frame { margin: 0; }
+}
+
+/* The "?" beside a heading that leads to its tutorial chapter. */
+.help-link { display: inline-flex; align-items: center; justify-content: center; width: 1.3rem; height: 1.3rem;
+  border-radius: 50%; border: 1.5px solid var(--accent); color: var(--accent); font: bold 0.8rem/1 system-ui, sans-serif;
+  text-decoration: none; vertical-align: 0.35em; margin-left: 0.4rem; opacity: 0.75; }
+.help-link:hover, .help-link:focus-visible { opacity: 1; background: var(--accent); color: var(--bg); }
+h1 .help-link { font-size: 0.8rem; }
+.help-link-sample { vertical-align: baseline; margin: 0 0.1rem; }

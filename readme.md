@@ -71,7 +71,7 @@ Then open http://127.0.0.1:8000.
 python -m pytest
 ```
 The tests run in 8 parallel workers (pytest-xdist, set in `pytest.ini`); the
-full run takes about a minute. Each test file stays on one worker, so the
+full run takes about two and a half minutes. Each test file stays on one worker, so the
 towns a file shares are built once. For a single file, run it in one
 process: `python -m pytest -n 0 tests/test_roles.py`.
 
@@ -81,9 +81,9 @@ process: `python -m pytest -n 0 tests/test_roles.py`.
 | `engine/` | The rules and generation maths in plain Python, seeded randomness only |
 | `rules/` | Rules data (`rules/data/srd/*.json`), reference pages, the rules editor |
 | `world/` | Settlements, people, businesses, roles; generation and character sheets |
-| `accounts/`, `core/`, `config/` | Accounts, the landing page, Django configuration |
+| `accounts/`, `core/`, `config/` | Accounts, the landing page and the tutorial, Django configuration |
 | `templates/`, `static/` | Shared page layout, styles and scripts |
-| `docs/` | How generation works and why (`generator-design.md`), a Django primer, the security checklist |
+| `docs/` | How generation works and why (`generator-design.md`), the setup log (`00-setup-log.md`) |
 
 ## Credits and licence
 The program is free software under the GNU General Public License,

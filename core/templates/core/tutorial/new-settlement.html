@@ -1,0 +1,69 @@
+{% extends "core/tutorial/_chapter.html" %}
+{% load i18n tutorial %}
+
+{% block chapter %}
+  <p class="tutorial-lead">{% blocktrans %}Every town starts with one form. You tell the simulator how large the place is, who lives there and what the land around it is like, and it works out the rest: the people with their families and trades, the shops and workshops, the temples, the town's leaders and the map.{% endblocktrans %}</p>
+  <p>{% blocktrans %}Nothing on this form is final. You can change every answer later with <em>Edit</em> on the settlement's page, and if you only want to try something out, the suggested answers already make a sensible town: fill in a name and a population, and save.{% endblocktrans %}</p>
+  <p>{% url 'world:settlement_create' as create_url %}{% blocktrans %}You find the form under <a href="{{ create_url }}">New settlement</a> in the header, or with the button on the home page.{% endblocktrans %}</p>
+
+  <section class="tutorial-step">
+    <h2>{% trans "Name, size and seed" %}</h2>
+    {% shot shots.new_settlement_basics _("The top of the form: name, population, seed and dominant races") %}
+      <li><strong>{% trans "Name." %}</strong> {% trans "What the town is called. You can rename it whenever you like; it changes nothing else." %}</li>
+      <li><strong>{% trans "Population." %}</strong> {% blocktrans %}How many people live there, from 10 to two million. The size decides what kind of place it is: a thorp of a few families has a handful of trades and perhaps a shrine; a city has guilds, temples, a town watch and, if you want them, thieves and smugglers.{% endblocktrans %}
+        <p class="shot-note">{% blocktrans %}Larger towns take longer to make and need more room on your computer. On an ordinary computer a village of a few hundred people is ready in about a second, a town of 1,000 in about 2 seconds, a city of 10,000 in about 20 seconds and one of 50,000 in about 2½ minutes; anything over 10,000 is made in the background while you do something else. Every thousand inhabitants take about 1 MB of disk space, and a little more as you open their pages and they gain details, so the largest city whose people can be made, 120,000, needs about 120 MB. Larger places are planned and shown in numbers only.{% endblocktrans %}</p></li>
+      <li><strong>{% trans "Seed." %}</strong> {% blocktrans %}A number that stands for this one town. The same answers with the same seed always give exactly the same settlement, down to the last name, as long as the rules stay the same. Write it down to make the town again, or give it to another game master. Keep the suggested number or type your own.{% endblocktrans %}</li>
+      <li><strong>{% trans "Dominant races." %}</strong> {% blocktrans %}The peoples who make up most of the town. Tick one or several; the <em>Racial homogeneity</em> slider decides how large their share is, and the other races make up the rest.{% endblocktrans %}</li>
+    {% endshot %}
+  </section>
+
+  <section class="tutorial-step">
+    <h2>{% trans "The town's character" %}</h2>
+    <p>{% blocktrans %}Ten sliders describe what kind of place this is. Each runs from 0 to 100, and 50 is an ordinary town. You only need to move the ones that matter for your story.{% endblocktrans %}</p>
+    {% shot shots.new_settlement_character _("Ten sliders for the settlement's character, each from 0 to 100") %}
+      <li><strong>{% trans "Wealth and development." %}</strong> {% trans "How rich and how advanced the town is. They change which trades and classes are common and what its quarters are like: a rich, well-developed town has more goldsmiths, scholars and fine shops, a poor one more labourers and humble trades." %}</li>
+      <li><strong>{% trans "Militarization and religiosity." %}</strong> {% trans "More soldiers and guards, or more temples, priests and devout townsfolk." %}</li>
+      <li><strong>{% trans "Magic and trade." %}</strong> {% trans "How common spellcasters and magic shops are, and how easily goods and travellers reach the town." %}</li>
+      <li><strong>{% trans "The races living together." %}</strong> {% trans "Homogeneity sets the share of the dominant races, segregation whether the races keep to their own quarters, and intermarriage how often couples of different races marry." %}</li>
+      <li><strong>{% trans "Isolation." %}</strong> {% trans "How cut off the town is: in an isolated place grown children stay with their parents and few newcomers arrive." %}</li>
+    {% endshot %}
+  </section>
+
+  <section class="tutorial-step">
+    <h2>{% trans "Land, water and conditions" %}</h2>
+    <p>{% blocktrans %}Where the town lies changes what people do for a living: a town in the forest has woodcutters and charcoal burners, a port has sailors and a harbour office, a town in the cold has furriers and few vineyards.{% endblocktrans %}</p>
+    {% shot shots.new_settlement_land _("Climate, terrain, water and conditions, with a forest, a river and a trade route ticked") %}
+      <li><strong>{% trans "Climate." %}</strong> {% trans "One choice, from arctic to tropical. Temperate is the usual." %}</li>
+      <li><strong>{% trans "Terrain." %}</strong> {% trans "Tick everything that applies: a town can lie in the hills and beside a forest." %}</li>
+      <li><strong>{% trans "Water." %}</strong> {% trans "A river, a lake, the coast. Water brings fishers, boatmen and mills." %}</li>
+      <li><strong>{% trans "Conditions." %}</strong> {% blocktrans %}What is special about the town: a capital, a fortress, a pilgrimage site, a place struck by plague or threatened by monsters. Conditions also move the sliders a little when the town is made, so a fortress town ends up more militarized than the slider says.{% endblocktrans %}</li>
+    {% endshot %}
+  </section>
+
+  <section class="tutorial-step">
+    <h2>{% trans "Layout, resources and saving" %}</h2>
+    {% shot shots.new_settlement_finish _("Town layout choices, local resources, criminal organizations and the Save button") %}
+      <li><strong>{% trans "Town layout." %}</strong> {% blocktrans %}Walls, a castle, a shanty town outside the walls, and how many roads lead in. Leave them on <em>Decide for me</em> and the town's size and character decide.{% endblocktrans %}</li>
+      <li><strong>{% trans "Only these resources." %}</strong> {% trans "Normally the simulator picks what the land around the town gives: grain, timber, iron, fish, sometimes something rare. Tick this to have only the resources you chose yourself." %}</li>
+      <li><strong>{% trans "Criminal organizations." %}</strong> {% trans "From a small city up, thieves' guilds, assassins and smugglers can form gangs with bosses and members among the inhabitants." %}</li>
+      <li><strong>{% trans "Pick resources by hand." %}</strong> {% trans "Opens the full list of resources. Ticked ones are always there; greyed ones do not suit the land you chose, but you can still pick them, a silver mine in the marshes, say." %}</li>
+      <li><strong>{% trans "Save." %}</strong> {% trans "Saves the settlement and takes you to its page." %}</li>
+    {% endshot %}
+  </section>
+
+  <section class="tutorial-step">
+    <h2>{% trans "What happens next" %}</h2>
+    <p>{% blocktrans %}After saving you see the settlement's page. It already shows what the town will be like: how many people of each race and class, which businesses, temples and leaders to expect. The people themselves don't exist yet.{% endblocktrans %}</p>
+    <p>{% blocktrans %}Press <strong>Generate people</strong> to make them. Every inhabitant gets a name, a family, a home, a job and a full character sheet. A village takes a few seconds; a large city is made in the background over a few minutes, and you can close the page and come back while it works.{% endblocktrans %}</p>
+  </section>
+
+  <section class="tutorial-step">
+    <h2>{% trans "Good to know" %}</h2>
+    <ul>
+      <li>{% blocktrans %}If you change the size, the sliders or the land after the people were made, the page tells you that they are outdated. Generating again replaces all of them with a new set that fits the new answers. Renaming the town never does.{% endblocktrans %}</li>
+      <li>{% blocktrans %}Your settlements are yours alone. Nobody else sees them unless you export one and send them the file.{% endblocktrans %}</li>
+    </ul>
+  </section>
+
+  <p class="tutorial-try"><a class="button" href="{% url 'world:settlement_create' %}">{% trans "Make a new settlement" %}</a></p>
+{% endblock %}

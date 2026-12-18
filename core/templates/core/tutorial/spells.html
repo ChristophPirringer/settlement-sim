@@ -1,0 +1,49 @@
+{% extends "core/tutorial/_chapter.html" %}
+{% load i18n tutorial %}
+
+{% block chapter %}
+  <p class="tutorial-lead">{% blocktrans %}All the spells of the d20 rules are here, with their full descriptions. You can look up any spell, filter them by class and level, and let the simulator work out the numbers for a caster of any level, so you don't have to count dice and feet at the table.{% endblocktrans %}</p>
+  <p>{% blocktrans %}The spells, like races, classes, feats and the rest of the rules, are in the menu on the left. If you don't see it, the <span aria-hidden="true">&#9776;</span> button at the top left shows and hides it.{% endblocktrans %}</p>
+
+  <section class="tutorial-step">
+    <h2>{% trans "Finding a spell" %}</h2>
+    {% shot shots.spells_list _("The spell list, filtered to the wizard's 3rd-level spells") %}
+      <li><strong>{% trans "Spells in the rules menu." %}</strong> {% trans "Opens the list of all spells." %}</li>
+      <li><strong>{% trans "Name." %}</strong> {% trans "Type part of a name: “ball” finds Fireball and Delayed Blast Fireball." %}</li>
+      <li><strong>{% trans "Spell list." %}</strong> {% trans "Only the spells of one class, such as the wizard, the cleric or the bard." %}</li>
+      <li><strong>{% trans "Level." %}</strong> {% trans "Only spells of one level. Together with the spell list it shows exactly what a caster can choose from, here the wizard's 3rd-level spells." %}</li>
+      <li><strong>{% trans "School." %}</strong> {% trans "Only one school of magic, such as evocation or illusion. Press Filter to apply your choices." %}</li>
+      <li><strong>{% trans "A spell." %}</strong> {% trans "Click a name to open the spell." %}</li>
+      <li><strong>{% trans "Levels." %}</strong> {% trans "Every class and domain that has the spell, and at which level. The same spell can be 3rd level for a wizard and 4th for a druid." %}</li>
+    {% endshot %}
+  </section>
+
+  <section class="tutorial-step">
+    <h2>{% trans "A spell, worked out" %}</h2>
+    <p>{% blocktrans %}A spell's page has everything you need to cast it. Enter a caster level and the page fills in the numbers that depend on it.{% endblocktrans %}</p>
+    {% shot shots.spells_detail _("Fireball worked out for caster level 7, with a damage roll of 7d6") %}
+      <li><strong>{% trans "Caster level." %}</strong> {% trans "Enter the caster's level and press Work it out. Clear goes back to the spell as the book writes it." %}</li>
+      <li><strong>{% trans "Level." %}</strong> {% trans "The classes and domains that have the spell. Each links to that class's full list of spells." %}</li>
+      <li><strong>{% trans "Range." %}</strong> {% trans "In feet for this caster: a long range at caster level 7 is 680 feet." %}</li>
+      <li><strong>{% trans "Saving throw." %}</strong> {% trans "Who may resist and how. For a person from one of your towns it also gives the DC to beat." %}</li>
+      <li><strong>{% trans "Rolls." %}</strong> {% trans "The dice that grow with the level, already counted out: 7d6 fire damage at caster level 7." %}</li>
+      <li><strong>{% trans "Roll it." %}</strong> {% trans "The die button rolls for you and shows each die, so you can read out the result at once. Nothing is saved; roll as often as you like." %}</li>
+    {% endshot %}
+  </section>
+
+  <section class="tutorial-step">
+    <h2>{% trans "The spells of your townsfolk" %}</h2>
+    <p>{% blocktrans %}Every spellcaster in your towns has their spells on their character page: the spells they know or have prepared, and how many they can cast each day. Click one of them and the spell opens worked out for that very person: their caster level, the save DC from their own ability score, and the feats, domains and racial gifts that change it, such as Spell Focus or a gnome's knack for illusions.{% endblocktrans %}</p>
+  </section>
+
+  <section class="tutorial-step">
+    <h2>{% trans "Good to know" %}</h2>
+    <ul>
+      <li>{% blocktrans %}A class's page has a link to its spells, sorted by level, which is the quickest way to plan a caster's day.{% endblocktrans %}</li>
+      <li>{% blocktrans %}The rules are the same for everyone on this site. Only the site's superadmin can change them.{% endblocktrans %}</li>
+      <li>{% blocktrans %}The spells come from the System Reference Document under the Open Game License, linked at the bottom of each page.{% endblocktrans %}</li>
+    </ul>
+  </section>
+
+  <p class="tutorial-try"><a class="button" href="{% url 'rules:spell_list' %}">{% trans "Open the spells" %}</a></p>
+{% endblock %}

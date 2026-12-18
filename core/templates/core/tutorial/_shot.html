@@ -1,0 +1,7 @@
+{% load i18n static %}{# A screenshot with its numbered marks and its legend (core/templatetags/tutorial.py): shot from core/tutorial.py shots, alt its description, legend the lines. #}<div class="shot">
+  {% if shot %}<div class="shot-frame" style="max-width: {{ shot.width }}px">
+    <img src="{% static shot.image %}" width="{{ shot.width }}" height="{{ shot.height }}" alt="{{ alt }}" loading="lazy">
+    {% for number, left, top in shot.marks %}<span class="shot-mark" data-mark="{{ number }}" style="left: {{ left|stringformat:'s' }}%; top: {{ top|stringformat:'s' }}%" aria-hidden="true">{{ number }}</span>{% endfor %}
+  </div>{% else %}<p class="muted">{% trans "This picture has not been taken yet." %}</p>{% endif %}
+  <ol class="shot-legend" start="{{ shot.first|default:1 }}" data-first="{{ shot.first|default:1 }}" style="counter-reset: mark {{ shot.first|default:1|add:-1 }}">{{ legend }}</ol>
+</div>

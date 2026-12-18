@@ -4,7 +4,7 @@
 {% block title %}{{ heading }} | Settlement Simulator{% endblock %}
 
 {% block content %}
-  <h1>{{ heading }}</h1>
+  <h1>{{ heading }}{% include "core/tutorial/_help.html" with chapter="new-settlement" %}</h1>
 
   {# method="post": the data travels in the request body, not in the address #}
   <form method="post" data-loading="{% trans 'Saving the settlement' %}">

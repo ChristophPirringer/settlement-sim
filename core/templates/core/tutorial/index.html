@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% load i18n %}
+
+{% block title %}{% trans "Tutorial" %} | Settlement Simulator{% endblock %}
+
+{% block content %}
+  <div class="tutorial-text">
+    <h1>{% trans "Tutorial" %}</h1>
+    <p class="tutorial-lead">{% blocktrans %}Everything the Settlement Simulator can do, one page at a time. Each chapter shows a page as you will see it, with numbers on the parts that matter and a few words on what they are for.{% endblocktrans %}</p>
+    <p>{% blocktrans %}You don't need to read it in order. Pages with a chapter have a small <span class="help-link help-link-sample" aria-hidden="true">?</span> beside their heading that leads straight to the chapter about them.{% endblocktrans %}</p>
+    {% for group, rows in groups %}
+      <h2>{{ group }}</h2>
+      <ul class="tutorial-chapter-list">
+        {% for slug, title, group_name, about in rows %}
+          <li><a href="{% url 'core:tutorial_chapter' slug %}">{{ title }}</a> <span class="muted">{{ about }}</span></li>
+        {% endfor %}
+      </ul>
+    {% endfor %}
+  </div>
+{% endblock %}

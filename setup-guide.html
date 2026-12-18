@@ -288,7 +288,9 @@ python manage.py load_srd</code></pre>
     <div class="note warning">
       <strong>Only for your own computer.</strong> This setup (<code>runserver</code>, <code>DEBUG=True</code>,
       SQLite, e-mail printed to the console) is for trying the app out and working on it. Do not put it on the
-      internet like this; see <code>docs/security-checklist.md</code> first.
+      internet like this. A public server needs at least <code>DEBUG=False</code>, a real
+      <code>ALLOWED_HOSTS</code>, HTTPS with secure cookies (<code>SESSION_COOKIE_SECURE</code>,
+      <code>CSRF_COOKIE_SECURE</code>), a limit on login attempts and a real e-mail service.
     </div>
   </main>
   <footer class="muted">

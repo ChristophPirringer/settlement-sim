@@ -16,18 +16,24 @@ global rules data (and can reset it to the SRD).
 - `world/`: Settlement, Person, Business; `generation.py` (people),
   `character_build.py` (feats, spells, features), `sheet*.py` (hand edits and
   the rules warnings on them), `previews.py` (class and level quotas).
-- `accounts/`, `core/`, `config/` (settings), `templates/` (base), `static/`.
+- `accounts/`, `core/` (home page, the tutorial: `core/tutorial.py` and
+  `core/templates/core/tutorial/`), `config/` (settings), `templates/` (base),
+  `static/`.
 - `docs/generator-design.md`: how every part of generation works and why. Keep
   it up to date with each change to generation or rules data.
 
 ## Commands (Windows; Git Bash or PowerShell)
 - Tests: `.venv/Scripts/python -m pytest -q -p no:cacheprovider` runs in
   parallel by default (`pytest.ini`: pytest-xdist, `-n 8 --dist loadfile`;
-  about 1 minute, one process would take about 5). `--dist loadfile` keeps a
+  about 2.5 minutes, one process would take far longer). `--dist loadfile` keeps a
   file's tests on one worker, so its shared towns are built once. A single
   file or test is the exception: add `-n 0`. Keep the run under 5 minutes.
 - Server: `.venv/Scripts/python manage.py runserver`
 - After changing `rules/data/srd/*.json`: `.venv/Scripts/python manage.py load_srd`
+- Tutorial screenshots (`static/tutorial/`, needs Node 22+ and Chrome):
+  `.venv/Scripts/python manage.py tutorial_shots` (`--only NAME` for some).
+  Retake them after changing a page the tutorial shows; `tests/test_tutorial.py`
+  fails when a shot in `core/tutorial.py` SHOTS was not taken.
 
 ## Conventions
 - Anything that changes generated output raises `GENERATION_VERSION` in
@@ -48,5 +54,11 @@ global rules data (and can reset it to the SRD).
   `GENERATION_VERSION` if it changed. Changes only to tests, docs or
   internals need no entry.
 - User-facing text goes through Django's translation functions.
+- Security: data only through the ORM; no `|safe`/`mark_safe` on user input;
+  changes only by POST with `{% csrf_token %}`; lookups of user data include
+  the owner (`get_object_or_404(Model, pk=pk, owner=request.user)`, strangers
+  get a 404); forms list their fields (never `"__all__"`), the owner is set
+  in code; the server validates everything; each such rule has a test that
+  tries to break it.
 - Commit and push only when the user asks. Commit messages end with
   `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`.

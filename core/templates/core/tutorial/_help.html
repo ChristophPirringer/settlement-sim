@@ -1,0 +1,1 @@
+{% load i18n %}{# The "?" beside a page's heading: chapter, the tutorial chapter about the page. #}{% if user.is_authenticated %} <a class="help-link no-print" href="{% url 'core:tutorial_chapter' chapter %}" title="{% trans 'How this page works' %}"><span aria-hidden="true">?</span><span class="visually-hidden">{% trans "How this page works" %}</span></a>{% endif %}

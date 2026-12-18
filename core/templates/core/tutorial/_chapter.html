@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% load i18n versioned %}
+{# The frame of every chapter: the text in block chapter, the contents beside it, previous and next below. #}
+
+{% block title %}{{ chapter.1 }} | {% trans "Tutorial" %} | Settlement Simulator{% endblock %}
+{% block container_class %} container-wide{% endblock %}
+
+{% block content %}
+  <div class="tutorial">
+    <article class="tutorial-text">
+      <p class="tutorial-crumbs"><a href="{% url 'core:tutorial' %}">{% trans "Tutorial" %}</a> &rsaquo; {{ chapter.2 }}</p>
+      <h1>{{ chapter.1 }}</h1>
+      {% block chapter %}{% endblock %}
+      <nav class="tutorial-turn" aria-label="{% trans 'Chapters' %}">
+        {% if previous %}<a href="{% url 'core:tutorial_chapter' previous.0 %}" rel="prev">&larr; {{ previous.1 }}</a>{% else %}<span></span>{% endif %}
+        {% if next %}<a href="{% url 'core:tutorial_chapter' next.0 %}" rel="next">{{ next.1 }} &rarr;</a>{% endif %}
+      </nav>
+    </article>
+    <aside class="tutorial-contents" aria-label="{% trans 'Chapters' %}">
+      <h2>{% trans "Chapters" %}</h2>
+      <ol>
+        {% for slug, title, group, about in chapters %}
+          <li><a href="{% url 'core:tutorial_chapter' slug %}"{% if slug == chapter.0 %} aria-current="page"{% endif %}>{{ title }}</a></li>
+        {% endfor %}
+      </ol>
+    </aside>
+  </div>
+  <script src="{% versioned_static 'js/tutorial.js' %}" defer></script>
+{% endblock %}

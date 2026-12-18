@@ -1,0 +1,4 @@
+{% load i18n %}{# Opens a page of the user's own copy of the example town (to: core/tutorial.py EXAMPLE_PAGES), making it the first time. #}<form method="post" action="{% url 'core:tutorial_example' %}" class="inline-form" data-loading="{% trans 'Opening the example town' %}">{% csrf_token %}
+  <input type="hidden" name="to" value="{{ to }}">
+  <button type="submit">{% if label %}{{ label }}{% else %}{% trans "See it in the example town" %}{% endif %}</button>
+</form>

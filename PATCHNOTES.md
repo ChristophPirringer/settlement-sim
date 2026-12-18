@@ -9,6 +9,14 @@ existing settlements show as outdated until they are generated again.
 
 Versions up to 0.8.0 were put together afterwards from the commit history.
 
+## Unreleased
+
+### Added
+- A tutorial, under "Tutorial" in the header: pictures of the pages with
+  numbered parts and a few words on each. First chapters: making a new
+  settlement, and finding and working out spells. Pages with a chapter
+  have a small "?" beside their heading that leads to it.
+
 ## 0.22.0 (2026-12-18)
 
 Generation 35 (unchanged).

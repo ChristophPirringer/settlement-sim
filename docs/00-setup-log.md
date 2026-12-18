@@ -31,15 +31,21 @@ Run these once, from the project folder (the one containing `manage.py`).
    ```powershell
    python -m pip install --upgrade pip
    pip install -r requirements.txt
-   Copy .env.example to .env and set a fresh SECRET_KEY. Generate one with python -c "import secrets; print(secrets.token_urlsafe(50))".
    ```
-4. **Create the database:**
+4. **Settings:** copy `.env.example` to `.env` and give it a fresh secret key:
+   ```powershell
+   Copy-Item .env.example .env
+   python -c "import secrets; print(secrets.token_urlsafe(50))"
+   ```
+   Put the printed key after `SECRET_KEY=` in `.env`.
+5. **Create the database, load the rules and make your admin account:**
    ```powershell
    python manage.py migrate
-   Create your admin account: python manage.py createsuperuser.
+   python manage.py load_srd
+   python manage.py createsuperuser
    ```
-5. **Start the server** (see section 3) and open http://127.0.0.1:8000.
-   The Django welcome page means the setup worked.
+6. **Start the server** (see section 3) and open http://127.0.0.1:8000.
+   The Settlement Simulator's home page means the setup worked.
 
 In VS Code, select the project's interpreter once: press `Ctrl+Shift+P`,
 choose **Python: Select Interpreter**, and pick the one inside `.venv`.
@@ -47,7 +53,7 @@ choose **Python: Select Interpreter**, and pick the one inside `.venv`.
 ## 3. Daily startup
 
 1. Open the project folder in VS Code.
-2. Open a PowerShell terminal (`` Ctrl+` `ö`).
+2. Open a PowerShell terminal (`` Ctrl+` ``).
 3. If the prompt does not start with `(.venv)`, activate the environment:
    ```powershell
    .venv\Scripts\Activate.ps1
@@ -58,7 +64,7 @@ choose **Python: Select Interpreter**, and pick the one inside `.venv`.
    ```
 5. Open http://127.0.0.1:8000 in a browser.
 
-6. for claude code: claude --continue
+6. To carry on with Claude Code where you left off: `claude --continue`.
 
 **Stopping the server:** press `Ctrl+C` in its terminal.
 
@@ -119,8 +125,8 @@ python -m pytest
 ```
 
 The tests run in 8 parallel workers (pytest-xdist, set in `pytest.ini` as
-`-n 8 --dist loadfile`); the full suite takes about a minute instead of
-about five in one process. `--dist loadfile` keeps each test file on one
+`-n 8 --dist loadfile`); the full suite takes about two and a half minutes,
+far less than in one process. `--dist loadfile` keeps each test file on one
 worker, so the sample towns a file shares are built only once.
 
 Running a single file or test is the exception; run it in one process,
@@ -131,4 +137,19 @@ python -m pytest -n 0 tests/test_roles.py
 ```
 
 ## 8. Roles
-User is a normal account. Moderator is an account with Staff status ticked and the Moderator group. Superadmin is an account with Superuser status. Roles are defined in accounts/roles.py. To make a moderator, open /admin/, go to Users, then Staff status and the Moderator group.
+
+A user is a normal account. A moderator is an account with Staff status
+ticked and the Moderator group. A superadmin is an account with Superuser
+status. Roles are defined in `accounts/roles.py`. To make a moderator, open
+/admin/, go to Users, tick Staff status and add the Moderator group.
+
+## 9. After changing the rules data or a page
+
+- After editing `rules/data/srd/*.json`: `python manage.py load_srd`.
+- After changing a page the tutorial shows, take its pictures again
+  (needs Node.js 22 or later and Chrome):
+  ```powershell
+  python manage.py tutorial_shots
+  ```
+  `--only NAME` retakes only some of them (the names are in
+  `core/tutorial.py`, SHOTS).

@@ -9,7 +9,7 @@
   {% else %}
     <p><a href="{% url 'rules:spell_list' %}">&larr; {% trans "All spells" %}</a></p>
   {% endif %}
-  <h1>{{ spell.name }}</h1>
+  <h1>{{ spell.name }}{% include "core/tutorial/_help.html" with chapter="spells" %}</h1>
   {% if person %}
     <p class="spell-caster">{% blocktrans with name=person.full_name cls=class_name level=worked.caster_level %}As {{ name }} casts it: {{ cls }}, caster level {{ level }}.{% endblocktrans %}{% if caster.spell_level is None %} <span class="muted">{% blocktrans with cls=class_name %}Not on the {{ cls }} spell list or their domains, so there is no save DC.{% endblocktrans %}</span>{% endif %}</p>
   {% elif level_box %}
