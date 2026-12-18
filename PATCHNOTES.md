@@ -9,6 +9,48 @@ existing settlements show as outdated until they are generated again.
 
 Versions up to 0.8.0 were put together afterwards from the commit history.
 
+## 0.22.0 (2026-12-18)
+
+Generation 35 (unchanged).
+
+### Added
+- Daily life: every inhabitant has a day, worked out from their job, the
+  opening hours of their workplace, their faith, family and friends, and a
+  little chance: when they sleep, work, eat, run errands, pray, visit
+  someone, go for a drink or follow a pastime of their own. Their page
+  shows the day hour by hour, with who comes to visit, folded away like the
+  secrets until opened, and "Another day" gives that one person a different
+  day.
+- The town map has a time of day: drag the sun or the moon round a dial,
+  in half hours, and the map shows the town then, darker by night. People
+  outdoors are dots (on the way somewhere, working outdoors, out shopping
+  or for a walk, the watch on patrol), and clicking one shows who it is
+  and what they are doing. Clicking a building lists who is inside at that
+  hour: the first three, the rest folded away behind "… more inside". A
+  large town's day takes a moment to make the first time.
+- The town's day can be an ordinary day, a market day, a holy day, a rest
+  day or a festival, and is shown on the dial and on people's pages.
+  "New day" on the map moves the whole town on to the next one.
+- In the rules editor, business types have opening hours and say who comes
+  as customers, and professions can have working hours of their own (the
+  watch in shifts, criers in the streets, carters on the road).
+
+### Changed
+- Far more secrets to draw from: at least ten for every kind of work,
+  class, group, office, family situation, wealth, race and faith (758 in
+  all, up from 192), and commoners, experts, humans and five more kinds of
+  office now have secrets of their own. Secrets already drawn stay as
+  they are.
+- On a character's page the saving throws have their own "Saves" heading,
+  under the abilities.
+- After drawing a secret or another day, the page opens again with that
+  part unfolded.
+- The button on the home page says "New settlement", as in the header.
+
+### Fixed
+- A folded prayer among a person's personal items no longer reads
+  "Folded prayer to {deity}": it names the god, as newer ones do.
+
 ## 0.21.0 (2026-12-17)
 
 Generation 35 (unchanged).

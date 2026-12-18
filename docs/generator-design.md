@@ -2037,10 +2037,13 @@ from the serious ones.
 **What fits.** The tables are keyed by what the person is: anyone; their
 work (profession category); owning a business; class (arcane, divine,
 sneaks, soldiers, and paladin, assassin, monk, bard, aristocrat, druid,
-blackguard of their own); their group by kind, with more for its leaders;
-their offices, by role category and for any office; family (married,
-courting, widowed, single, parents); wealth (poor under 30 gp, rich from
-1,500 gp); race; faith. Within a severity each source has a weight (offices
+blackguard, commoner, expert of their own); their group by kind, with more
+for its leaders; their offices, by role category (all fifteen) and for any
+office; family (married, courting, widowed, single, parents); wealth (poor
+under 30 gp, rich from 1,500 gp); race (all seven); faith. Every table has
+at least ten entries (2026-12-18: 69 tables, 758 entries), so two people of
+the same work, class or group rarely share one; adding entries changes no
+stored secret. Within a severity each source has a weight (offices
 4, groups 3, anyone 3, work and family 2, ...) shared among its entries; an
 entry can be for some alignments only (a poisoner is evil), need someone (a
 partner, a close friend, a foe, a child, a lover among their friendly ties)
@@ -3329,12 +3332,116 @@ things in plain words.
   before saving (`?preview=1` on the picture's address draws the form's
   values and saves nothing).
 
+## Daily schedules
+Decided with the user 2026-12-18. `engine/schedules.py` (pure), 
+`world/schedules.py` (facts, the town's day, the person's day),
+`world/schedule_views.py`, `static/js/day_map.js`.
+
+- **Nothing is stored but day numbers.** `Settlement.day` is the town's
+  day; `Person.day` a day of a person's own ("Another day" on their page,
+  only that person). A plan follows from the settlement seed, the day number
+  and stored facts, so the same day always gives the same plan. "New day" on
+  the map counts the town's day on and ends everyone's own day.
+- **Only facts that are always there.** Job, workplace, profession, faith,
+  household, district, family links, personality, alignment, wealth,
+  organization, offices, an outbreak made real. Never details,
+  relationships or secrets: those are made when a page is first opened, and
+  a plan must not change because a page was looked at. So friends for
+  visits are not the stored relationships but kin in other households,
+  workmates (a staff of more than 12 split into circles of about 12) and a
+  neighbourhood circle of about 15 in the district (`circle`, a hash of
+  the person), of those the pair affinity of `engine/relationships.py`
+  (no personal bias) puts at amicable or better; kin unless adverse.
+- **Kinds of day** (`day_kind`, from the town's day number): ordinary 64,
+  market 14 (only above 400 inhabitants with shops for daily needs), holy
+  day 8 (of the deity with the most followers; only with a faith), rest day
+  11, festival 3. A person's own day keeps the town's kind of day.
+- **Rules data.** `BusinessType.hours` (OPENING: day 7-18, shop 8-18, early
+  4-12, office 8-16, evening 11-24, night 19-4, always, temple 5-21, fields
+  5-19) and `BusinessType.customers` (daily, drink, goods, services, care,
+  entertainment, night, learning, official, or none);
+  `Profession.work_hours` (the opening hours' keys, shifts, street, patrol,
+  travel, home, idle; empty: as the workplace is open). Without a
+  workplace the category decides (`CATEGORY_HOURS`: farming in the fields,
+  labour and trade in the streets, crafts and learning at home, martial on
+  patrol, religious at their deity's holy site, performance at a tavern,
+  criminal by night). Office holders without a workplace sit 9-14 in a
+  building of their role's business types. Staff of a business open
+  "always" work a fixed shift of three (`shift_of`); its owner 7-19. Staff of
+  a "fields" business work outside the town.
+- **First pass** (`plan_day`), per person, by its own random stream:
+  1. Work spans with up to 20-30 minutes' jitter. A day off 9% (owners
+     5%), never for shifts, patrol, evening, night and temple work. On a rest
+     day or festival only those keep working (fields: feeding the animals
+     until 9); on a holy day work starts at 11. The venerable without a
+     business or office do not work. Travel: 35% of days away from town.
+     Patrol: two-hour rounds, alternately in the watch-house and the
+     streets.
+  2. Sleep 7.5 hours (8 when old), an elf's trance 4 (SRD): up between 6
+     and 8, earlier for early work; after night work, sleep into the day;
+     bakers early to bed.
+  3. Meals: breakfast on waking, midday at work when working (in the
+     fields for farmers), else at home or out (wealthier and single people
+     eat out more, more on market days and festivals), supper from 17:30.
+  4. Worship 8% of days (rest day 45%, festival 30%; clerics, paladins,
+     monks, druids and religious jobs 80%; the town faith on its holy day
+     85%, at the service 8-10), at their deity's holy site, else prayer at
+     home.
+  5. Errands 45% (market day 75%, of them 70% at the market), a second one
+     less often: a business for daily needs, goods, services or official
+     business, open then, in their own district 80% of the time.
+  6. Leisure between 5:00 and 23:30 in stretches of 1-3 hours: home,
+     a pastime (by class and personality: study, prayer, training, music,
+     craft, games, garden, reading, meditation, a walk into the country,
+     mending, chatting with neighbours), a visit, a drink (evenings, more
+     for extraverts), a walk on a green, an evening's entertainment
+     (wealthier people), a night out (from 20:00; chaotic and evil people
+     more, never the old or the devout), an organization's meeting, the
+     festival. Elves, who trance only four hours, spend the rest of the
+     night at home.
+  7. The sick of an outbreak made real (ill or helpless) stay in bed; 40%
+     see a healer in the morning.
+- **Second pass** (`settle_visits`, `resolve_visits`): a visit goes to one
+  of the friends who is at home and awake through it by their first-pass
+  plan (weighted: kin 3, close 3, amicable 1); none: the time is spent at
+  home. Being visited never moves the host, so the second pass changes no
+  one else's plan, and a person's page can work out their day from their
+  friends' first passes alone (who visits them: their friends' friends').
+- **The person's page** works out their day on the spot (about half a
+  second in a town of 8,000). **The map** asks for the whole town's day
+  (`TownDay`): made in the request up to `INLINE_MOST` (2,500 adults),
+  else in a thread while the dial shows the d20 and "the day is being
+  made" (about 4 seconds for 8,000 adults, so about a minute for the
+  largest cities). It is kept in the server process, compact (four numbers
+  per block), for `KEEP` towns, with a fingerprint of everything a plan
+  uses; a person's other day or a new day drops it. Like the generation
+  jobs, this assumes one server process.
+- **A time of day** (half hours, `STEP`): who is where (`TownDay.at`,
+  kept for a few times). Indoors (home, a business, a visit) counts for the
+  building (homes from `ensure_homes`; a village or a city drawn in blocks
+  has none, so only the totals count them). Walking: from the place of one
+  block to the next, at 75 m a minute with 30% for the streets
+  (`walk_minutes`, 3 to 60 minutes), ending when the next block begins;
+  the dot is the share of the way, moved to the nearest street point.
+  Outdoors (streets of their district, the market, a green, the fields)
+  is a dot at a spot drawn per person and time. Dots: on the way, working
+  outdoors, out (shopping, a walk, the festival), the watch on patrol.
+- **On the map** (`static/js/day_map.js`): beside the map's title, a round
+  dial with the legend next to it (no counts, user's wish 2026-12-18), noon
+  at the top and midnight at the bottom; its ring runs in the page's colours
+  (dark brown by night, rust at dawn and dusk, parchment by day) as one
+  gradient. The handle is the sun by
+  day and the moon by night (before 6, from 19:30); arrow keys move it. The
+  map darkens from 17:30 to 20:30 and lightens from 5 to 7. Who is inside a
+  building shows only when it is clicked: no counts or lit windows on the map
+  (user's wish 2026-12-18). More than 700 dots in view gather in groups,
+  clicked to zoom in.
+- **Not yet:** children (they stay light records), and plans that change
+  with the season.
+
 ## Planned
 - More hairstyles and headdresses in portraits (the user's wish, 2026-12-15).
   Men's styles first: about a third are drawn combed back, and cropped hair
   looks like it too; ideas are a real crop, a short fringe, a buzz cut, a
   centre parting and inherited hairlines.
 - Upload an image of one's own as a person's portrait.
-- A schedule and daily activity for people, and a time setting for the map
-  (the user's wish, 2026-12-17): where someone is and what they do at a
-  given hour, shown on the map for the time chosen.

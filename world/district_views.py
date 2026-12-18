@@ -15,10 +15,12 @@ from django.views.decorators.http import require_POST
 from django.utils.translation import gettext as _
 
 from engine.heraldry import svg as arms_svg
+from engine.schedules import SLOTS, STEP
 from rules.editor import SymbolPicker
 from rules.map_symbols import SYMBOLS, symbol_choices
 from rules.models import BusinessType, DistrictType
 
+from . import schedules
 from .districts import ensure_districts, recount
 from .map_symbols import business_symbols, marker_rows
 from .marks import is_bookmarked, page_marks
@@ -209,6 +211,11 @@ def town_map(request, pk):
         "river": bool(data.get("river")),
         "water": any(cell["k"] == "water" for cell in data["cells"]),
         "has_streets": bool(data["streets"]),
+        "day_legend": schedules.legend_rows() if schedules.has_day(settlement) else None,
+        "day_texts": {"none": _("Generate the people first: then the map shows where they are."),
+                      "failed": _("The day could not be made. Reload the page and try again."),
+                      "crowd": _("%s people: click to look closer"), "on_the_way_to": _("On the way to"),
+                      "whole_day": _("The whole day")},
         "texts": {"type": _("Type"), "wealth": _("Wealth"), "adults": _("Adults"), "where": _("Where"),
                   "residents": _("Residents"), "streets": _("Streets"), "trades": _("Main trades"),
                   "businesses": _("Businesses"), "open": _("District page"),
@@ -223,7 +230,9 @@ def town_map(request, pk):
                   "new_marker": _("New marker"), "edit_marker": _("Edit the marker"),
                   "pick_spot": _("Click the spot on the map. Esc cancels."),
                   "marker_failed": _("The marker could not be saved. Reload the page and try again."),
-                  "bookmark_failed": _("The bookmark could not be saved. Reload the page and try again.")},
+                  "bookmark_failed": _("The bookmark could not be saved. Reload the page and try again."),
+                  "inside_at": _("Inside at %s"), "nobody_now": _("Nobody is inside at this time."),
+                  "more_inside": _("%s more inside")},
     })
 
 
@@ -237,4 +246,10 @@ def map_building(request, pk, index):
     homes = ensure_homes(settlement, settlement.map_data)
     info = building_info(settlement, homes.get(index), lots[index], index, has_homes=bool(homes))
     info["mark"]["on"] = is_bookmarked(settlement, info["mark"]["kind"], info["mark"]["key"])
+    # With a time of day (?t=, half hours): who is inside then.
+    slot = request.GET.get("t", "")
+    day = schedules.cached_day(settlement.pk) if slot.isdigit() and int(slot) < SLOTS else None
+    if day is not None:
+        info["now"] = schedules.people_in(settlement, day, index, int(slot))
+        info["now"]["time"] = schedules.clock(int(slot) * STEP)
     return JsonResponse(info)

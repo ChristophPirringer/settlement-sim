@@ -134,3 +134,17 @@ def _jobs_inline(monkeypatch):
     from world import jobs
 
     monkeypatch.setattr(jobs, "RUN_INLINE", True)
+
+
+@pytest.fixture(autouse=True)
+def _days_inline(monkeypatch):
+    """The town's day (world/schedules.py) is made in the test's own thread,
+    and no day is kept from one test to the next: the database was rolled
+    back, the memory was not."""
+    from world import schedules
+
+    monkeypatch.setattr(schedules, "RUN_INLINE", True)
+    schedules._days.clear()
+    schedules._failed.clear()
+    yield
+    schedules._days.clear()

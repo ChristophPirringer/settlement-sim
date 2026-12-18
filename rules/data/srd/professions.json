@@ -68,7 +68,8 @@
       "Tumble",
       "Perform (dance)",
       "Balance"
-    ]
+    ],
+    "work_hours": "evening"
   },
   {
     "name": "Actor",
@@ -82,7 +83,8 @@
     "skills": [
       "Perform (act)",
       "Disguise"
-    ]
+    ],
+    "work_hours": "evening"
   },
   {
     "name": "Advocate",
@@ -478,7 +480,8 @@
     "skills": [
       "Profession (waste collector)",
       "Profession (laborer)"
-    ]
+    ],
+    "work_hours": "street"
   },
   {
     "name": "Assassin",
@@ -718,7 +721,8 @@
     "skills": [
       "Gather Information",
       "Bluff"
-    ]
+    ],
+    "work_hours": "street"
   },
   {
     "name": "Bell founder",
@@ -906,7 +910,8 @@
       "Gather Information",
       "Survival",
       "Spot"
-    ]
+    ],
+    "work_hours": "travel"
   },
   {
     "name": "Bowyer",
@@ -1023,7 +1028,8 @@
       "Open Lock",
       "Move Silently",
       "Climb"
-    ]
+    ],
+    "work_hours": "night"
   },
   {
     "name": "Butcher",
@@ -1124,7 +1130,8 @@
     "skills": [
       "Handle Animal",
       "Survival"
-    ]
+    ],
+    "work_hours": "travel"
   },
   {
     "name": "Canal keeper",
@@ -1167,7 +1174,8 @@
       "Spot",
       "Ride",
       "Survival"
-    ]
+    ],
+    "work_hours": "travel"
   },
   {
     "name": "Caravan guide",
@@ -1181,7 +1189,8 @@
     "skills": [
       "Survival",
       "Knowledge (geography)"
-    ]
+    ],
+    "work_hours": "travel"
   },
   {
     "name": "Caravan master",
@@ -1196,7 +1205,8 @@
       "Profession (teamster)",
       "Handle Animal",
       "Diplomacy"
-    ]
+    ],
+    "work_hours": "travel"
   },
   {
     "name": "Caravanserai keeper",
@@ -1239,7 +1249,8 @@
     "skills": [
       "Sleight of Hand",
       "Bluff"
-    ]
+    ],
+    "work_hours": "night"
   },
   {
     "name": "Carpenter",
@@ -1282,7 +1293,8 @@
     "skills": [
       "Profession (teamster)",
       "Handle Animal"
-    ]
+    ],
+    "work_hours": "travel"
   },
   {
     "name": "Cartographer",
@@ -1324,7 +1336,8 @@
     "skills": [
       "Handle Animal",
       "Profession (drover)"
-    ]
+    ],
+    "work_hours": "travel"
   },
   {
     "name": "Cattle market broker",
@@ -1487,7 +1500,8 @@
     "skills": [
       "Profession (charcoal burner)",
       "Survival"
-    ]
+    ],
+    "work_hours": "fields"
   },
   {
     "name": "Charcoal distributor",
@@ -1557,7 +1571,8 @@
     "skills": [
       "Climb",
       "Profession (chimney sweep)"
-    ]
+    ],
+    "work_hours": "street"
   },
   {
     "name": "Choir master",
@@ -1730,7 +1745,8 @@
       "Handle Animal",
       "Ride",
       "Profession (teamster)"
-    ]
+    ],
+    "work_hours": "travel"
   },
   {
     "name": "Coal merchant",
@@ -1830,7 +1846,8 @@
       "Intimidate",
       "Gather Information",
       "Sense Motive"
-    ]
+    ],
+    "work_hours": "patrol"
   },
   {
     "name": "Contraband porter",
@@ -1973,7 +1990,8 @@
     "skills": [
       "Ride",
       "Survival"
-    ]
+    ],
+    "work_hours": "travel"
   },
   {
     "name": "Court clerk",
@@ -2016,7 +2034,8 @@
       "Diplomacy",
       "Bluff",
       "Perform (dance)"
-    ]
+    ],
+    "work_hours": "night"
   },
   {
     "name": "Cowherd",
@@ -2046,7 +2065,8 @@
       "Sleight of Hand",
       "Profession (gambler)",
       "Spot"
-    ]
+    ],
+    "work_hours": "night"
   },
   {
     "name": "Currier",
@@ -2102,7 +2122,8 @@
     "skills": [
       "Profession (dairyman)",
       "Handle Animal"
-    ]
+    ],
+    "work_hours": "early"
   },
   {
     "name": "Dairyman",
@@ -2158,7 +2179,8 @@
     "skills": [
       "Sleight of Hand",
       "Bluff"
-    ]
+    ],
+    "work_hours": "night"
   },
   {
     "name": "Dice maker",
@@ -2272,7 +2294,8 @@
     "skills": [
       "Diplomacy",
       "Intimidate"
-    ]
+    ],
+    "work_hours": "shifts"
   },
   {
     "name": "Doorkeeper",
@@ -2286,7 +2309,8 @@
     "skills": [
       "Listen",
       "Diplomacy"
-    ]
+    ],
+    "work_hours": "shifts"
   },
   {
     "name": "Drill instructor",
@@ -2662,7 +2686,8 @@
     "skills": [
       "Knowledge (architecture and engineering)",
       "Profession (fire warden)"
-    ]
+    ],
+    "work_hours": "shifts"
   },
   {
     "name": "Firefighter",
@@ -2676,7 +2701,8 @@
     "skills": [
       "Climb",
       "Profession (firefighter)"
-    ]
+    ],
+    "work_hours": "shifts"
   },
   {
     "name": "Firewood seller",
@@ -2690,7 +2716,8 @@
     "skills": [
       "Appraise",
       "Profession (merchant)"
-    ]
+    ],
+    "work_hours": "street"
   },
   {
     "name": "Firewood splitter",
@@ -2719,7 +2746,8 @@
       "Profession (fisherman)",
       "Swim",
       "Use Rope"
-    ]
+    ],
+    "work_hours": "fields"
   },
   {
     "name": "Fishmonger",
@@ -2864,7 +2892,8 @@
       "Survival",
       "Knowledge (nature)",
       "Profession (forester)"
-    ]
+    ],
+    "work_hours": "fields"
   },
   {
     "name": "Forestry surveyor",
@@ -3066,7 +3095,8 @@
       "Survival",
       "Handle Animal",
       "Profession (gamekeeper)"
-    ]
+    ],
+    "work_hours": "fields"
   },
   {
     "name": "Gang enforcer",
@@ -3137,7 +3167,8 @@
     "skills": [
       "Intimidate",
       "Spot"
-    ]
+    ],
+    "work_hours": "shifts"
   },
   {
     "name": "Gelder",
@@ -3392,7 +3423,8 @@
     "skills": [
       "Survival",
       "Knowledge (geography)"
-    ]
+    ],
+    "work_hours": "travel"
   },
   {
     "name": "Guild clerk",
@@ -3477,7 +3509,8 @@
     "skills": [
       "Profession (whaler)",
       "Use Rope"
-    ]
+    ],
+    "work_hours": "fields"
   },
   {
     "name": "Hatter",
@@ -3742,7 +3775,8 @@
     "skills": [
       "Heal",
       "Profession (attendant)"
-    ]
+    ],
+    "work_hours": "shifts"
   },
   {
     "name": "Hospitaller",
@@ -3843,7 +3877,8 @@
       "Survival",
       "Spot",
       "Hide"
-    ]
+    ],
+    "work_hours": "fields"
   },
   {
     "name": "Ice seller",
@@ -3857,7 +3892,8 @@
     "skills": [
       "Profession (merchant)",
       "Survival"
-    ]
+    ],
+    "work_hours": "street"
   },
   {
     "name": "Illegal bookmaker",
@@ -3956,7 +3992,8 @@
     "skills": [
       "Intimidate",
       "Listen"
-    ]
+    ],
+    "work_hours": "shifts"
   },
   {
     "name": "Jeweler",
@@ -3999,7 +4036,8 @@
     "skills": [
       "Perform (comedy)",
       "Sleight of Hand"
-    ]
+    ],
+    "work_hours": "evening"
   },
   {
     "name": "Kennel master",
@@ -4042,7 +4080,8 @@
     "skills": [
       "Profession (knife grinder)",
       "Appraise"
-    ]
+    ],
+    "work_hours": "street"
   },
   {
     "name": "Labourer",
@@ -4163,7 +4202,8 @@
     "skills": [
       "Heal",
       "Profession (attendant)"
-    ]
+    ],
+    "work_hours": "shifts"
   },
   {
     "name": "Leather dyer",
@@ -4292,7 +4332,8 @@
     "skills": [
       "Handle Animal",
       "Profession (drover)"
-    ]
+    ],
+    "work_hours": "travel"
   },
   {
     "name": "Lock fitter",
@@ -4350,7 +4391,8 @@
     "skills": [
       "Spot",
       "Listen"
-    ]
+    ],
+    "work_hours": "shifts"
   },
   {
     "name": "Loom mechanic",
@@ -4640,7 +4682,8 @@
     "skills": [
       "Profession (messenger)",
       "Knowledge (local)"
-    ]
+    ],
+    "work_hours": "street"
   },
   {
     "name": "Metal polisher",
@@ -4697,7 +4740,8 @@
     "skills": [
       "Ride",
       "Survival"
-    ]
+    ],
+    "work_hours": "travel"
   },
   {
     "name": "Military farrier",
@@ -4741,7 +4785,8 @@
       "Profession (soldier)",
       "Spot"
     ],
-    "description": "Fallback for warriors without a business job (part-time militia)."
+    "description": "Fallback for warriors without a business job (part-time militia).",
+    "work_hours": "patrol"
   },
   {
     "name": "Milker",
@@ -4755,7 +4800,8 @@
     "skills": [
       "Profession (dairy worker)",
       "Handle Animal"
-    ]
+    ],
+    "work_hours": "early"
   },
   {
     "name": "Miller",
@@ -4825,7 +4871,8 @@
     "skills": [
       "Profession (miner)",
       "Knowledge (dungeoneering)"
-    ]
+    ],
+    "work_hours": "fields"
   },
   {
     "name": "Monastery steward",
@@ -4905,7 +4952,8 @@
       "Survival",
       "Knowledge (dungeoneering)",
       "Spot"
-    ]
+    ],
+    "work_hours": "travel"
   },
   {
     "name": "Mountain guide",
@@ -4920,7 +4968,8 @@
       "Climb",
       "Survival",
       "Knowledge (geography)"
-    ]
+    ],
+    "work_hours": "travel"
   },
   {
     "name": "Mountain pass keeper",
@@ -4948,7 +4997,8 @@
     "skills": [
       "Handle Animal",
       "Profession (teamster)"
-    ]
+    ],
+    "work_hours": "travel"
   },
   {
     "name": "Mushroom grower",
@@ -4977,7 +5027,8 @@
     "skills": [
       "Perform (string instruments)",
       "Perform (wind instruments)"
-    ]
+    ],
+    "work_hours": "evening"
   },
   {
     "name": "Nanny",
@@ -5062,7 +5113,8 @@
     "skills": [
       "Listen",
       "Profession (watchman)"
-    ]
+    ],
+    "work_hours": "patrol"
   },
   {
     "name": "Nightsoil collector",
@@ -5076,7 +5128,8 @@
     "skills": [
       "Profession (waste collector)",
       "Profession (laborer)"
-    ]
+    ],
+    "work_hours": "night"
   },
   {
     "name": "Noodle seller",
@@ -5090,7 +5143,8 @@
     "skills": [
       "Profession (cook)",
       "Diplomacy"
-    ]
+    ],
+    "work_hours": "street"
   },
   {
     "name": "Notary",
@@ -5247,7 +5301,8 @@
     "skills": [
       "Heal",
       "Profession (attendant)"
-    ]
+    ],
+    "work_hours": "shifts"
   },
   {
     "name": "Ore sorter",
@@ -5318,7 +5373,8 @@
     "skills": [
       "Handle Animal",
       "Profession (teamster)"
-    ]
+    ],
+    "work_hours": "travel"
   },
   {
     "name": "Painter",
@@ -5402,7 +5458,8 @@
     "skills": [
       "Profession (peat cutter)",
       "Survival"
-    ]
+    ],
+    "work_hours": "fields"
   },
   {
     "name": "Peddler",
@@ -5416,7 +5473,8 @@
     "skills": [
       "Appraise",
       "Diplomacy"
-    ]
+    ],
+    "work_hours": "travel"
   },
   {
     "name": "Perfumer",
@@ -5490,7 +5548,8 @@
       "Sleight of Hand",
       "Bluff",
       "Spot"
-    ]
+    ],
+    "work_hours": "street"
   },
   {
     "name": "Pig breeder",
@@ -5548,7 +5607,8 @@
     "skills": [
       "Knowledge (religion)",
       "Survival"
-    ]
+    ],
+    "work_hours": "travel"
   },
   {
     "name": "Pilgrim host",
@@ -5675,7 +5735,8 @@
     "skills": [
       "Profession (porter)",
       "Profession (laborer)"
-    ]
+    ],
+    "work_hours": "street"
   },
   {
     "name": "Portrait artist",
@@ -5794,7 +5855,8 @@
     "skills": [
       "Listen",
       "Intimidate"
-    ]
+    ],
+    "work_hours": "shifts"
   },
   {
     "name": "Prison warden",
@@ -6009,7 +6071,8 @@
     "skills": [
       "Profession (quarryman)",
       "Craft (stonemasonry)"
-    ]
+    ],
+    "work_hours": "fields"
   },
   {
     "name": "Quartermaster",
@@ -6066,7 +6129,8 @@
     "skills": [
       "Profession (waste collector)",
       "Appraise"
-    ]
+    ],
+    "work_hours": "street"
   },
   {
     "name": "Rag sorter",
@@ -6094,7 +6158,8 @@
     "skills": [
       "Profession (waste collector)",
       "Appraise"
-    ]
+    ],
+    "work_hours": "street"
   },
   {
     "name": "Ratcatcher",
@@ -6109,7 +6174,8 @@
       "Profession (ratcatcher)",
       "Handle Animal",
       "Hide"
-    ]
+    ],
+    "work_hours": "street"
   },
   {
     "name": "Reaper",
@@ -6152,7 +6218,8 @@
     "skills": [
       "Profession (reed cutter)",
       "Profession (harvester)"
-    ]
+    ],
+    "work_hours": "fields"
   },
   {
     "name": "Reindeer herder",
@@ -6267,7 +6334,8 @@
     "skills": [
       "Profession (boatman)",
       "Knowledge (geography)"
-    ]
+    ],
+    "work_hours": "travel"
   },
   {
     "name": "Road builder",
@@ -6296,7 +6364,8 @@
     "skills": [
       "Survival",
       "Gather Information"
-    ]
+    ],
+    "work_hours": "travel"
   },
   {
     "name": "Roadside peddler",
@@ -6310,7 +6379,8 @@
     "skills": [
       "Diplomacy",
       "Appraise"
-    ]
+    ],
+    "work_hours": "travel"
   },
   {
     "name": "Roofer",
@@ -7001,7 +7071,8 @@
     "skills": [
       "Perform (sing)",
       "Perform (oratory)"
-    ]
+    ],
+    "work_hours": "evening"
   },
   {
     "name": "Skep maker",
@@ -7289,7 +7360,8 @@
     "skills": [
       "Profession (stage manager)",
       "Diplomacy"
-    ]
+    ],
+    "work_hours": "evening"
   },
   {
     "name": "Stagehand",
@@ -7304,7 +7376,8 @@
       "Profession (stagehand)",
       "Use Rope",
       "Climb"
-    ]
+    ],
+    "work_hours": "evening"
   },
   {
     "name": "Stevedore",
@@ -7374,7 +7447,8 @@
     "skills": [
       "Profession (laborer)",
       "Knowledge (local)"
-    ]
+    ],
+    "work_hours": "street"
   },
   {
     "name": "Street food vendor",
@@ -7388,7 +7462,8 @@
     "skills": [
       "Profession (cook)",
       "Diplomacy"
-    ]
+    ],
+    "work_hours": "street"
   },
   {
     "name": "Street hawker",
@@ -7402,7 +7477,8 @@
     "skills": [
       "Diplomacy",
       "Appraise"
-    ]
+    ],
+    "work_hours": "street"
   },
   {
     "name": "Street sweeper",
@@ -7416,7 +7492,8 @@
     "skills": [
       "Profession (laborer)",
       "Profession (cleaner)"
-    ]
+    ],
+    "work_hours": "street"
   },
   {
     "name": "Surgeon",
@@ -7501,7 +7578,8 @@
     "skills": [
       "Profession (waste collector)",
       "Appraise"
-    ]
+    ],
+    "work_hours": "street"
   },
   {
     "name": "Tanner",
@@ -7606,7 +7684,8 @@
       "Spot",
       "Intimidate",
       "Knowledge (religion)"
-    ]
+    ],
+    "work_hours": "shifts"
   },
   {
     "name": "Temple scribe",
@@ -7802,7 +7881,8 @@
     "skills": [
       "Perform (oratory)",
       "Gather Information"
-    ]
+    ],
+    "work_hours": "street"
   },
   {
     "name": "Guard",
@@ -7817,7 +7897,8 @@
       "Spot",
       "Listen",
       "Intimidate"
-    ]
+    ],
+    "work_hours": "patrol"
   },
   {
     "name": "Town guard",
@@ -7832,7 +7913,8 @@
       "Spot",
       "Listen",
       "Intimidate"
-    ]
+    ],
+    "work_hours": "patrol"
   },
   {
     "name": "Toymaker",
@@ -7861,7 +7943,8 @@
       "Survival",
       "Craft (trapmaking)",
       "Hide"
-    ]
+    ],
+    "work_hours": "fields"
   },
   {
     "name": "Treasurer",
@@ -7961,7 +8044,8 @@
     "skills": [
       "Handle Animal",
       "Survival"
-    ]
+    ],
+    "work_hours": "street"
   },
   {
     "name": "Vice-house keeper",
@@ -8089,7 +8173,8 @@
     "skills": [
       "Intimidate",
       "Gather Information"
-    ]
+    ],
+    "work_hours": "patrol"
   },
   {
     "name": "Watchman",
@@ -8104,7 +8189,8 @@
       "Spot",
       "Listen",
       "Intimidate"
-    ]
+    ],
+    "work_hours": "patrol"
   },
   {
     "name": "Watchtower keeper",
@@ -8118,7 +8204,8 @@
     "skills": [
       "Spot",
       "Listen"
-    ]
+    ],
+    "work_hours": "shifts"
   },
   {
     "name": "Watercarrier",
@@ -8132,7 +8219,8 @@
     "skills": [
       "Profession (watercarrier)",
       "Profession (laborer)"
-    ]
+    ],
+    "work_hours": "street"
   },
   {
     "name": "Waystation keeper",
@@ -8216,7 +8304,8 @@
     "skills": [
       "Profession (well keeper)",
       "Knowledge (local)"
-    ]
+    ],
+    "work_hours": "street"
   },
   {
     "name": "Wet nurse",
@@ -8245,7 +8334,8 @@
       "Profession (whaler)",
       "Use Rope",
       "Swim"
-    ]
+    ],
+    "work_hours": "fields"
   },
   {
     "name": "Wheelwright",
@@ -8345,7 +8435,8 @@
     "skills": [
       "Profession (woodcutter)",
       "Survival"
-    ]
+    ],
+    "work_hours": "fields"
   },
   {
     "name": "Woodseller",

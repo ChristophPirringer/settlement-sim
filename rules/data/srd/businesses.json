@@ -244,7 +244,9 @@
         "Wooden Shoe"
       ]
     },
-    "guards": {}
+    "guards": {},
+    "hours": "day",
+    "customers": "goods"
   },
   {
     "name": "Furriers",
@@ -446,7 +448,9 @@
         "Mantle"
       ]
     },
-    "guards": {}
+    "guards": {},
+    "hours": "day",
+    "customers": "goods"
   },
   {
     "name": "Maidservants",
@@ -654,7 +658,8 @@
       }
     ],
     "naming": {},
-    "guards": {}
+    "guards": {},
+    "hours": "day"
   },
   {
     "name": "Tailors",
@@ -900,7 +905,9 @@
         "boost_tag": "capital",
         "strength": 1.3
       }
-    ]
+    ],
+    "hours": "day",
+    "customers": "goods"
   },
   {
     "name": "Barbers",
@@ -1113,7 +1120,9 @@
         "Brush"
       ]
     },
-    "guards": {}
+    "guards": {},
+    "hours": "shop",
+    "customers": "services"
   },
   {
     "name": "Jewelers",
@@ -1384,7 +1393,9 @@
         2
       ],
       "profession": "guard"
-    }
+    },
+    "hours": "shop",
+    "customers": "goods"
   },
   {
     "name": "Taverns/Restaurants",
@@ -1742,7 +1753,9 @@
         "boost_tag": "boomtown",
         "strength": 2.0
       }
-    ]
+    ],
+    "hours": "evening",
+    "customers": "drink"
   },
   {
     "name": "Old-Clothes Dealers",
@@ -1927,7 +1940,9 @@
         "boost_tag": "declining",
         "strength": 1.5
       }
-    ]
+    ],
+    "hours": "shop",
+    "customers": "goods"
   },
   {
     "name": "Pastrycooks",
@@ -2150,7 +2165,9 @@
         "Sugarloaf"
       ]
     },
-    "guards": {}
+    "guards": {},
+    "hours": "shop",
+    "customers": "daily"
   },
   {
     "name": "Masons",
@@ -2368,7 +2385,8 @@
         "boost_tag": "declining",
         "strength": 0.7
       }
-    ]
+    ],
+    "hours": "day"
   },
   {
     "name": "Carpenters",
@@ -2604,7 +2622,8 @@
         "boost_tag": "declining",
         "strength": 0.7
       }
-    ]
+    ],
+    "hours": "day"
   },
   {
     "name": "Weavers",
@@ -2852,7 +2871,8 @@
         "boost_tag": "hills",
         "strength": 1.3
       }
-    ]
+    ],
+    "hours": "day"
   },
   {
     "name": "Chandlers",
@@ -3095,7 +3115,9 @@
         "boost_tag": "pilgrimage-site",
         "strength": 1.5
       }
-    ]
+    ],
+    "hours": "shop",
+    "customers": "daily"
   },
   {
     "name": "Mercers",
@@ -3289,7 +3311,9 @@
         1
       ],
       "profession": "guard"
-    }
+    },
+    "hours": "shop",
+    "customers": "goods"
   },
   {
     "name": "Coopers",
@@ -3430,7 +3454,8 @@
         "Bucket"
       ]
     },
-    "guards": {}
+    "guards": {},
+    "hours": "day"
   },
   {
     "name": "Bakers",
@@ -3657,7 +3682,9 @@
         "Manchet"
       ]
     },
-    "guards": {}
+    "guards": {},
+    "hours": "early",
+    "customers": "daily"
   },
   {
     "name": "Watercarriers",
@@ -3833,7 +3860,8 @@
         "boost_tag": "arid",
         "strength": 3.0
       }
-    ]
+    ],
+    "hours": "day"
   },
   {
     "name": "Scabbardmakers",
@@ -3964,7 +3992,8 @@
         "Blade"
       ]
     },
-    "guards": {}
+    "guards": {},
+    "hours": "day"
   },
   {
     "name": "Wine-Sellers",
@@ -4156,7 +4185,9 @@
         "Cellar Door"
       ]
     },
-    "guards": {}
+    "guards": {},
+    "hours": "shop",
+    "customers": "drink"
   },
   {
     "name": "Hatmakers",
@@ -4307,7 +4338,9 @@
         "Felt"
       ]
     },
-    "guards": {}
+    "guards": {},
+    "hours": "shop",
+    "customers": "goods"
   },
   {
     "name": "Saddlers",
@@ -4393,7 +4426,9 @@
         "Horseshoe"
       ]
     },
-    "guards": {}
+    "guards": {},
+    "hours": "day",
+    "customers": "goods"
   },
   {
     "name": "Chicken Butchers",
@@ -4594,7 +4629,9 @@
         "Pullet"
       ]
     },
-    "guards": {}
+    "guards": {},
+    "hours": "early",
+    "customers": "daily"
   },
   {
     "name": "Pursemakers",
@@ -4710,7 +4747,9 @@
         "Belt"
       ]
     },
-    "guards": {}
+    "guards": {},
+    "hours": "shop",
+    "customers": "goods"
   },
   {
     "name": "Woodsellers",
@@ -4845,7 +4884,9 @@
         "boost_tag": "tropical",
         "strength": 0.6
       }
-    ]
+    ],
+    "hours": "shop",
+    "customers": "daily"
   },
   {
     "name": "Magic-Shops",
@@ -5021,7 +5062,9 @@
         2
       ],
       "profession": "guard"
-    }
+    },
+    "hours": "shop",
+    "customers": "goods"
   },
   {
     "name": "Bookbinders",
@@ -5237,7 +5280,8 @@
         "Bookmark"
       ]
     },
-    "guards": {}
+    "guards": {},
+    "hours": "day"
   },
   {
     "name": "Butchers",
@@ -5474,7 +5518,9 @@
         "Hook"
       ]
     },
-    "guards": {}
+    "guards": {},
+    "hours": "early",
+    "customers": "daily"
   },
   {
     "name": "Fishmongers",
@@ -5711,7 +5757,9 @@
         "Shell"
       ]
     },
-    "guards": {}
+    "guards": {},
+    "hours": "early",
+    "customers": "daily"
   },
   {
     "name": "Beer-Sellers",
@@ -5861,7 +5909,9 @@
         "Froth"
       ]
     },
-    "guards": {}
+    "guards": {},
+    "hours": "evening",
+    "customers": "drink"
   },
   {
     "name": "Buckle Makers",
@@ -5987,7 +6037,9 @@
         "Chape"
       ]
     },
-    "guards": {}
+    "guards": {},
+    "hours": "day",
+    "customers": "goods"
   },
   {
     "name": "Plasterers",
@@ -6123,7 +6175,8 @@
         "Cornice"
       ]
     },
-    "guards": {}
+    "guards": {},
+    "hours": "day"
   },
   {
     "name": "Spice Merchants",
@@ -6364,7 +6417,9 @@
         2
       ],
       "profession": "guard"
-    }
+    },
+    "hours": "shop",
+    "customers": "goods"
   },
   {
     "name": "Blacksmiths",
@@ -6614,7 +6669,8 @@
         "Iron"
       ]
     },
-    "guards": {}
+    "guards": {},
+    "hours": "day"
   },
   {
     "name": "Painters",
@@ -6773,7 +6829,8 @@
         "Lapis"
       ]
     },
-    "guards": {}
+    "guards": {},
+    "hours": "day"
   },
   {
     "name": "Doctors (licensed)",
@@ -7010,7 +7067,9 @@
         "boost_tag": "polluted",
         "strength": 1.3
       }
-    ]
+    ],
+    "hours": "day",
+    "customers": "care"
   },
   {
     "name": "Roofers",
@@ -7131,7 +7190,8 @@
         "Shingle"
       ]
     },
-    "guards": {}
+    "guards": {},
+    "hours": "day"
   },
   {
     "name": "Locksmiths",
@@ -7329,7 +7389,9 @@
         "Ward"
       ]
     },
-    "guards": {}
+    "guards": {},
+    "hours": "day",
+    "customers": "goods"
   },
   {
     "name": "Bathers",
@@ -7563,7 +7625,9 @@
         "Pearl"
       ]
     },
-    "guards": {}
+    "guards": {},
+    "hours": "shop",
+    "customers": "services"
   },
   {
     "name": "Ropemakers",
@@ -7711,7 +7775,8 @@
         "Twine"
       ]
     },
-    "guards": {}
+    "guards": {},
+    "hours": "day"
   },
   {
     "name": "Inns",
@@ -7973,7 +8038,9 @@
         "boost_tag": "boomtown",
         "strength": 2.0
       }
-    ]
+    ],
+    "hours": "always",
+    "customers": "drink"
   },
   {
     "name": "Tanners",
@@ -8091,7 +8158,8 @@
         "boost_tag": "polluted",
         "strength": 1.5
       }
-    ]
+    ],
+    "hours": "day"
   },
   {
     "name": "Copyists",
@@ -8310,7 +8378,9 @@
         "Pen"
       ]
     },
-    "guards": {}
+    "guards": {},
+    "hours": "office",
+    "customers": "services"
   },
   {
     "name": "Sculptors",
@@ -8453,7 +8523,8 @@
         "Muse"
       ]
     },
-    "guards": {}
+    "guards": {},
+    "hours": "day"
   },
   {
     "name": "Rugmakers",
@@ -8578,7 +8649,8 @@
         "Tapestry"
       ]
     },
-    "guards": {}
+    "guards": {},
+    "hours": "day"
   },
   {
     "name": "Harness-Makers",
@@ -8693,7 +8765,8 @@
         "Halter"
       ]
     },
-    "guards": {}
+    "guards": {},
+    "hours": "day"
   },
   {
     "name": "Bleachers",
@@ -8820,7 +8893,8 @@
         "Green"
       ]
     },
-    "guards": {}
+    "guards": {},
+    "hours": "day"
   },
   {
     "name": "Hay Merchants",
@@ -8933,7 +9007,8 @@
         "boost_tag": "plains",
         "strength": 1.5
       }
-    ]
+    ],
+    "hours": "shop"
   },
   {
     "name": "Cutlers",
@@ -9069,7 +9144,9 @@
         "Shears"
       ]
     },
-    "guards": {}
+    "guards": {},
+    "hours": "day",
+    "customers": "goods"
   },
   {
     "name": "Glovemakers",
@@ -9184,7 +9261,9 @@
         "Cuff"
       ]
     },
-    "guards": {}
+    "guards": {},
+    "hours": "shop",
+    "customers": "goods"
   },
   {
     "name": "Woodcarvers",
@@ -9319,7 +9398,8 @@
         "Figure"
       ]
     },
-    "guards": {}
+    "guards": {},
+    "hours": "day"
   },
   {
     "name": "Booksellers",
@@ -9578,7 +9658,9 @@
         "Codex"
       ]
     },
-    "guards": {}
+    "guards": {},
+    "hours": "shop",
+    "customers": "goods"
   },
   {
     "name": "Illuminators",
@@ -9779,7 +9861,8 @@
         "Miniature"
       ]
     },
-    "guards": {}
+    "guards": {},
+    "hours": "day"
   },
   {
     "name": "Mills",
@@ -10022,7 +10105,8 @@
         "Grain"
       ]
     },
-    "guards": {}
+    "guards": {},
+    "hours": "day"
   },
   {
     "name": "Granaries",
@@ -10241,7 +10325,8 @@
         "Corn"
       ]
     },
-    "guards": {}
+    "guards": {},
+    "hours": "day"
   },
   {
     "name": "Dairies and Cheesemakers",
@@ -10413,7 +10498,9 @@
         "boost_tag": "hills",
         "strength": 1.3
       }
-    ]
+    ],
+    "hours": "early",
+    "customers": "daily"
   },
   {
     "name": "Breweries",
@@ -10558,7 +10645,8 @@
         "boost_tag": "cold",
         "strength": 1.3
       }
-    ]
+    ],
+    "hours": "day"
   },
   {
     "name": "Distilleries",
@@ -10703,7 +10791,8 @@
         "Barrel"
       ]
     },
-    "guards": {}
+    "guards": {},
+    "hours": "day"
   },
   {
     "name": "Wineries",
@@ -10889,7 +10978,8 @@
         "Cask"
       ]
     },
-    "guards": {}
+    "guards": {},
+    "hours": "fields"
   },
   {
     "name": "Market Gardens",
@@ -11119,7 +11209,8 @@
         "Plum"
       ]
     },
-    "guards": {}
+    "guards": {},
+    "hours": "fields"
   },
   {
     "name": "Apiaries",
@@ -11262,7 +11353,8 @@
         "Clover"
       ]
     },
-    "guards": {}
+    "guards": {},
+    "hours": "fields"
   },
   {
     "name": "Food Preservers",
@@ -11429,7 +11521,8 @@
         "Pickle"
       ]
     },
-    "guards": {}
+    "guards": {},
+    "hours": "day"
   },
   {
     "name": "Fish Smokehouses",
@@ -11593,7 +11686,8 @@
         "Eel"
       ]
     },
-    "guards": {}
+    "guards": {},
+    "hours": "day"
   },
   {
     "name": "Oil Presses",
@@ -11712,7 +11806,8 @@
         "boost_tag": "warm",
         "strength": 2.0
       }
-    ]
+    ],
+    "hours": "day"
   },
   {
     "name": "Livestock Markets",
@@ -11875,7 +11970,8 @@
         "Drover"
       ]
     },
-    "guards": {}
+    "guards": {},
+    "hours": "early"
   },
   {
     "name": "Dovecotes",
@@ -11978,7 +12074,8 @@
         "Loft"
       ]
     },
-    "guards": {}
+    "guards": {},
+    "hours": "fields"
   },
   {
     "name": "Sawmills and Timber Yards",
@@ -12178,7 +12275,8 @@
         "Plank"
       ]
     },
-    "guards": {}
+    "guards": {},
+    "hours": "day"
   },
   {
     "name": "Charcoal Burners",
@@ -12295,7 +12393,8 @@
         "Ash"
       ]
     },
-    "guards": {}
+    "guards": {},
+    "hours": "fields"
   },
   {
     "name": "Mines",
@@ -12605,7 +12704,8 @@
         2
       ],
       "profession": "guard"
-    }
+    },
+    "hours": "fields"
   },
   {
     "name": "Quarries",
@@ -12766,7 +12866,8 @@
         "Cutting"
       ]
     },
-    "guards": {}
+    "guards": {},
+    "hours": "fields"
   },
   {
     "name": "Smelters",
@@ -12944,7 +13045,8 @@
         1
       ],
       "profession": "guard"
-    }
+    },
+    "hours": "day"
   },
   {
     "name": "Fishing Boats",
@@ -13213,7 +13315,8 @@
         "Fortune"
       ]
     },
-    "guards": {}
+    "guards": {},
+    "hours": "fields"
   },
   {
     "name": "Whaling Stations",
@@ -13323,7 +13426,8 @@
         "Ambergris"
       ]
     },
-    "guards": {}
+    "guards": {},
+    "hours": "fields"
   },
   {
     "name": "Saltworks",
@@ -13433,7 +13537,8 @@
         "Pan"
       ]
     },
-    "guards": {}
+    "guards": {},
+    "hours": "fields"
   },
   {
     "name": "Hunters and Trappers",
@@ -13724,7 +13829,8 @@
       }
     ],
     "naming": {},
-    "guards": {}
+    "guards": {},
+    "hours": "fields"
   },
   {
     "name": "Lime Kilns",
@@ -13847,7 +13953,8 @@
         "Chalk"
       ]
     },
-    "guards": {}
+    "guards": {},
+    "hours": "day"
   },
   {
     "name": "Brickworks",
@@ -13952,7 +14059,8 @@
         "Clay"
       ]
     },
-    "guards": {}
+    "guards": {},
+    "hours": "day"
   },
   {
     "name": "Bowyers and Fletchers",
@@ -14103,7 +14211,9 @@
         "Target"
       ]
     },
-    "guards": {}
+    "guards": {},
+    "hours": "day",
+    "customers": "goods"
   },
   {
     "name": "Armorers",
@@ -14236,7 +14346,9 @@
         "Visor"
       ]
     },
-    "guards": {}
+    "guards": {},
+    "hours": "day",
+    "customers": "goods"
   },
   {
     "name": "Weaponsmiths",
@@ -14373,7 +14485,9 @@
         "Pommel"
       ]
     },
-    "guards": {}
+    "guards": {},
+    "hours": "day",
+    "customers": "goods"
   },
   {
     "name": "Siege Workshops",
@@ -14502,7 +14616,8 @@
         "Trebuchet"
       ]
     },
-    "guards": {}
+    "guards": {},
+    "hours": "day"
   },
   {
     "name": "Wheelwrights and Cartwrights",
@@ -14646,7 +14761,8 @@
         "Cart"
       ]
     },
-    "guards": {}
+    "guards": {},
+    "hours": "day"
   },
   {
     "name": "Shipyards",
@@ -14868,7 +14984,8 @@
         "Rib"
       ]
     },
-    "guards": {}
+    "guards": {},
+    "hours": "day"
   },
   {
     "name": "Sailmakers",
@@ -14995,7 +15112,8 @@
         "Wind"
       ]
     },
-    "guards": {}
+    "guards": {},
+    "hours": "day"
   },
   {
     "name": "Netmakers",
@@ -15113,7 +15231,8 @@
         "Float"
       ]
     },
-    "guards": {}
+    "guards": {},
+    "hours": "day"
   },
   {
     "name": "Dyers",
@@ -15303,7 +15422,8 @@
         "Scarlet"
       ]
     },
-    "guards": {}
+    "guards": {},
+    "hours": "day"
   },
   {
     "name": "Leatherworkers",
@@ -15459,7 +15579,8 @@
         "Hide"
       ]
     },
-    "guards": {}
+    "guards": {},
+    "hours": "day"
   },
   {
     "name": "Embroiderers and Lacemakers",
@@ -15586,7 +15707,8 @@
         "Lily"
       ]
     },
-    "guards": {}
+    "guards": {},
+    "hours": "day"
   },
   {
     "name": "Basketmakers",
@@ -15698,7 +15820,9 @@
         "boost_tag": "marsh",
         "strength": 2.0
       }
-    ]
+    ],
+    "hours": "day",
+    "customers": "goods"
   },
   {
     "name": "Potteries",
@@ -15829,7 +15953,9 @@
         "Clay"
       ]
     },
-    "guards": {}
+    "guards": {},
+    "hours": "day",
+    "customers": "goods"
   },
   {
     "name": "Glassworks",
@@ -16015,7 +16141,8 @@
         "Crystal"
       ]
     },
-    "guards": {}
+    "guards": {},
+    "hours": "day"
   },
   {
     "name": "Glaziers",
@@ -16130,7 +16257,8 @@
         "Diamond Pane"
       ]
     },
-    "guards": {}
+    "guards": {},
+    "hours": "day"
   },
   {
     "name": "Papermills",
@@ -16344,7 +16472,8 @@
         "Rag"
       ]
     },
-    "guards": {}
+    "guards": {},
+    "hours": "day"
   },
   {
     "name": "Parchment Makers",
@@ -16549,7 +16678,8 @@
         "Frame"
       ]
     },
-    "guards": {}
+    "guards": {},
+    "hours": "day"
   },
   {
     "name": "Printing Houses",
@@ -16775,7 +16905,8 @@
         "Wheel"
       ]
     },
-    "guards": {}
+    "guards": {},
+    "hours": "day"
   },
   {
     "name": "Engravers",
@@ -16952,7 +17083,8 @@
         1
       ],
       "profession": "guard"
-    }
+    },
+    "hours": "day"
   },
   {
     "name": "Instrument Makers",
@@ -17120,7 +17252,9 @@
         "Bow"
       ]
     },
-    "guards": {}
+    "guards": {},
+    "hours": "day",
+    "customers": "goods"
   },
   {
     "name": "Tattooists",
@@ -17225,7 +17359,9 @@
         "Star"
       ]
     },
-    "guards": {}
+    "guards": {},
+    "hours": "shop",
+    "customers": "services"
   },
   {
     "name": "Clockmakers",
@@ -17363,7 +17499,9 @@
         "Dial"
       ]
     },
-    "guards": {}
+    "guards": {},
+    "hours": "day",
+    "customers": "goods"
   },
   {
     "name": "Lens Grinders",
@@ -17478,7 +17616,9 @@
         "Spectacles"
       ]
     },
-    "guards": {}
+    "guards": {},
+    "hours": "day",
+    "customers": "goods"
   },
   {
     "name": "Toymakers",
@@ -17622,7 +17762,9 @@
         "Drum"
       ]
     },
-    "guards": {}
+    "guards": {},
+    "hours": "shop",
+    "customers": "goods"
   },
   {
     "name": "Soapmakers",
@@ -17749,7 +17891,9 @@
         "Lavender"
       ]
     },
-    "guards": {}
+    "guards": {},
+    "hours": "day",
+    "customers": "goods"
   },
   {
     "name": "Coppersmiths and Tinsmiths",
@@ -17908,7 +18052,9 @@
         "Ladle"
       ]
     },
-    "guards": {}
+    "guards": {},
+    "hours": "day",
+    "customers": "goods"
   },
   {
     "name": "Foundries",
@@ -18096,7 +18242,8 @@
         "Bronze"
       ]
     },
-    "guards": {}
+    "guards": {},
+    "hours": "day"
   },
   {
     "name": "Joiners and Cabinetmakers",
@@ -18271,7 +18418,8 @@
         "Inlay"
       ]
     },
-    "guards": {}
+    "guards": {},
+    "hours": "day"
   },
   {
     "name": "Thatchers",
@@ -18373,7 +18521,8 @@
         "Spar"
       ]
     },
-    "guards": {}
+    "guards": {},
+    "hours": "day"
   },
   {
     "name": "Perfumers",
@@ -18546,7 +18695,9 @@
         "Myrrh"
       ]
     },
-    "guards": {}
+    "guards": {},
+    "hours": "shop",
+    "customers": "goods"
   },
   {
     "name": "Wigmakers",
@@ -18709,7 +18860,9 @@
         "Lock"
       ]
     },
-    "guards": {}
+    "guards": {},
+    "hours": "shop",
+    "customers": "goods"
   },
   {
     "name": "General Stores",
@@ -18951,7 +19104,9 @@
         "Sack"
       ]
     },
-    "guards": {}
+    "guards": {},
+    "hours": "shop",
+    "customers": "daily"
   },
   {
     "name": "Street Vendors",
@@ -19167,7 +19322,9 @@
       }
     ],
     "naming": {},
-    "guards": {}
+    "guards": {},
+    "hours": "early",
+    "customers": "daily"
   },
   {
     "name": "Salt Merchants",
@@ -19301,7 +19458,9 @@
         1
       ],
       "profession": "guard"
-    }
+    },
+    "hours": "shop",
+    "customers": "goods"
   },
   {
     "name": "Moneychangers",
@@ -19480,7 +19639,9 @@
         2
       ],
       "profession": "guard"
-    }
+    },
+    "hours": "office",
+    "customers": "services"
   },
   {
     "name": "Moneylenders",
@@ -19636,7 +19797,9 @@
         2
       ],
       "profession": "guard"
-    }
+    },
+    "hours": "office",
+    "customers": "services"
   },
   {
     "name": "Banks",
@@ -19870,7 +20033,9 @@
         6
       ],
       "profession": "guard"
-    }
+    },
+    "hours": "office",
+    "customers": "services"
   },
   {
     "name": "Trading Houses",
@@ -20100,7 +20265,8 @@
         3
       ],
       "profession": "guard"
-    }
+    },
+    "hours": "office"
   },
   {
     "name": "Auction Houses",
@@ -20307,7 +20473,8 @@
         3
       ],
       "profession": "guard"
-    }
+    },
+    "hours": "office"
   },
   {
     "name": "Antiquarians",
@@ -20532,7 +20699,9 @@
         1
       ],
       "profession": "guard"
-    }
+    },
+    "hours": "shop",
+    "customers": "goods"
   },
   {
     "name": "Warehouses",
@@ -20694,7 +20863,8 @@
         4
       ],
       "profession": "guard"
-    }
+    },
+    "hours": "office"
   },
   {
     "name": "Caravanserais",
@@ -20975,7 +21145,8 @@
         3
       ],
       "profession": "caravan-guard"
-    }
+    },
+    "hours": "always"
   },
   {
     "name": "Shipping Companies",
@@ -21148,7 +21319,8 @@
         3
       ],
       "profession": "guard"
-    }
+    },
+    "hours": "office"
   },
   {
     "name": "Harbour Offices",
@@ -21280,7 +21452,8 @@
         2
       ],
       "profession": "guard"
-    }
+    },
+    "hours": "office"
   },
   {
     "name": "Ship Chandlers",
@@ -21433,7 +21606,8 @@
         "Oar"
       ]
     },
-    "guards": {}
+    "guards": {},
+    "hours": "shop"
   },
   {
     "name": "Toll Houses",
@@ -21518,7 +21692,8 @@
       }
     ],
     "naming": {},
-    "guards": {}
+    "guards": {},
+    "hours": "always"
   },
   {
     "name": "Adventurers' Outfitters",
@@ -21768,7 +21943,9 @@
         "boost_tag": "boomtown",
         "strength": 1.3
       }
-    ]
+    ],
+    "hours": "shop",
+    "customers": "goods"
   },
   {
     "name": "Livery Stables",
@@ -21957,7 +22134,9 @@
         "Horseshoe"
       ]
     },
-    "guards": {}
+    "guards": {},
+    "hours": "always",
+    "customers": "services"
   },
   {
     "name": "Stud Farms",
@@ -22141,7 +22320,8 @@
         "Paddock"
       ]
     },
-    "guards": {}
+    "guards": {},
+    "hours": "fields"
   },
   {
     "name": "Kennels",
@@ -22325,7 +22505,8 @@
         "Collar"
       ]
     },
-    "guards": {}
+    "guards": {},
+    "hours": "day"
   },
   {
     "name": "Animal Healers",
@@ -22479,7 +22660,9 @@
         "Hoof"
       ]
     },
-    "guards": {}
+    "guards": {},
+    "hours": "day",
+    "customers": "services"
   },
   {
     "name": "Carriage Services",
@@ -22597,7 +22780,9 @@
         "Post Horn"
       ]
     },
-    "guards": {}
+    "guards": {},
+    "hours": "day",
+    "customers": "services"
   },
   {
     "name": "Boatmen and Ferries",
@@ -22743,7 +22928,8 @@
         "Swan"
       ]
     },
-    "guards": {}
+    "guards": {},
+    "hours": "day"
   },
   {
     "name": "Couriers",
@@ -22896,7 +23082,9 @@
         "Hawk"
       ]
     },
-    "guards": {}
+    "guards": {},
+    "hours": "office",
+    "customers": "services"
   },
   {
     "name": "Guides",
@@ -23033,7 +23221,9 @@
       }
     ],
     "naming": {},
-    "guards": {}
+    "guards": {},
+    "hours": "day",
+    "customers": "services"
   },
   {
     "name": "Laundries",
@@ -23145,7 +23335,9 @@
         "Line"
       ]
     },
-    "guards": {}
+    "guards": {},
+    "hours": "shop",
+    "customers": "services"
   },
   {
     "name": "Chimney Sweeps",
@@ -23231,7 +23423,8 @@
       }
     ],
     "naming": {},
-    "guards": {}
+    "guards": {},
+    "hours": "day"
   },
   {
     "name": "Ratcatchers",
@@ -23342,7 +23535,8 @@
         "boost_tag": "plague",
         "strength": 2.0
       }
-    ]
+    ],
+    "hours": "day"
   },
   {
     "name": "Street Cleaners",
@@ -23468,7 +23662,8 @@
       }
     ],
     "naming": {},
-    "guards": {}
+    "guards": {},
+    "hours": "day"
   },
   {
     "name": "Undertakers",
@@ -23695,7 +23890,8 @@
         "boost_tag": "plague",
         "strength": 3.0
       }
-    ]
+    ],
+    "hours": "day"
   },
   {
     "name": "Well Diggers and Plumbers",
@@ -23895,7 +24091,8 @@
         "Pump"
       ]
     },
-    "guards": {}
+    "guards": {},
+    "hours": "day"
   },
   {
     "name": "Aqueducts and Cisterns",
@@ -24077,7 +24274,8 @@
       }
     ],
     "naming": {},
-    "guards": {}
+    "guards": {},
+    "hours": "day"
   },
   {
     "name": "Fire Wardens",
@@ -24185,7 +24383,8 @@
       }
     ],
     "naming": {},
-    "guards": {}
+    "guards": {},
+    "hours": "always"
   },
   {
     "name": "Midwives",
@@ -24306,7 +24505,9 @@
       }
     ],
     "naming": {},
-    "guards": {}
+    "guards": {},
+    "hours": "always",
+    "customers": "care"
   },
   {
     "name": "Nurses",
@@ -24458,7 +24659,9 @@
       }
     ],
     "naming": {},
-    "guards": {}
+    "guards": {},
+    "hours": "always",
+    "customers": "care"
   },
   {
     "name": "Apothecaries",
@@ -24707,7 +24910,9 @@
         "Jar"
       ]
     },
-    "guards": {}
+    "guards": {},
+    "hours": "shop",
+    "customers": "care"
   },
   {
     "name": "Herbalists",
@@ -24949,7 +25154,9 @@
         "Willow"
       ]
     },
-    "guards": {}
+    "guards": {},
+    "hours": "shop",
+    "customers": "care"
   },
   {
     "name": "Hospitals",
@@ -25188,7 +25395,9 @@
         "{trade} of {word}"
       ]
     },
-    "guards": {}
+    "guards": {},
+    "hours": "always",
+    "customers": "care"
   },
   {
     "name": "Almshouses",
@@ -25419,7 +25628,8 @@
         "The {word} {trade}"
       ]
     },
-    "guards": {}
+    "guards": {},
+    "hours": "always"
   },
   {
     "name": "Pilgrim Hospices",
@@ -25624,7 +25834,8 @@
         "The {word} {trade}"
       ]
     },
-    "guards": {}
+    "guards": {},
+    "hours": "always"
   },
   {
     "name": "Schools",
@@ -25794,7 +26005,8 @@
         "{compound} {trade}"
       ]
     },
-    "guards": {}
+    "guards": {},
+    "hours": "office"
   },
   {
     "name": "Libraries",
@@ -26032,7 +26244,9 @@
         1
       ],
       "profession": "guard"
-    }
+    },
+    "hours": "office",
+    "customers": "learning"
   },
   {
     "name": "Sages",
@@ -26252,7 +26466,9 @@
         "Globe"
       ]
     },
-    "guards": {}
+    "guards": {},
+    "hours": "office",
+    "customers": "learning"
   },
   {
     "name": "Astrologers",
@@ -26367,7 +26583,9 @@
         "Astrolabe"
       ]
     },
-    "guards": {}
+    "guards": {},
+    "hours": "night",
+    "customers": "learning"
   },
   {
     "name": "Cartographers",
@@ -26502,7 +26720,8 @@
         "Meridian"
       ]
     },
-    "guards": {}
+    "guards": {},
+    "hours": "office"
   },
   {
     "name": "Surveyors",
@@ -26622,7 +26841,8 @@
         "Theodolite"
       ]
     },
-    "guards": {}
+    "guards": {},
+    "hours": "office"
   },
   {
     "name": "Architects and Engineers",
@@ -26767,7 +26987,8 @@
         "Plumb"
       ]
     },
-    "guards": {}
+    "guards": {},
+    "hours": "office"
   },
   {
     "name": "Advocates",
@@ -26971,7 +27192,9 @@
         "Quill"
       ]
     },
-    "guards": {}
+    "guards": {},
+    "hours": "office",
+    "customers": "services"
   },
   {
     "name": "Notaries",
@@ -27166,7 +27389,9 @@
         "Ribbon"
       ]
     },
-    "guards": {}
+    "guards": {},
+    "hours": "office",
+    "customers": "services"
   },
   {
     "name": "Alchemists",
@@ -27441,7 +27666,9 @@
         1
       ],
       "profession": "guard"
-    }
+    },
+    "hours": "day",
+    "customers": "goods"
   },
   {
     "name": "Spellcasters for Hire",
@@ -27617,7 +27844,9 @@
         "Sigil"
       ]
     },
-    "guards": {}
+    "guards": {},
+    "hours": "day",
+    "customers": "services"
   },
   {
     "name": "Enchanters' Workshops",
@@ -27813,7 +28042,8 @@
         3
       ],
       "profession": "guard"
-    }
+    },
+    "hours": "day"
   },
   {
     "name": "Magical Academies",
@@ -28042,7 +28272,8 @@
         3
       ],
       "profession": "guard"
-    }
+    },
+    "hours": "office"
   },
   {
     "name": "Magical Menageries",
@@ -28259,7 +28490,8 @@
         2
       ],
       "profession": "guard"
-    }
+    },
+    "hours": "day"
   },
   {
     "name": "Theatres",
@@ -28497,7 +28729,9 @@
         "The {family} {trade}"
       ]
     },
-    "guards": {}
+    "guards": {},
+    "hours": "evening",
+    "customers": "entertainment"
   },
   {
     "name": "Music Halls",
@@ -28696,7 +28930,9 @@
         "Lark"
       ]
     },
-    "guards": {}
+    "guards": {},
+    "hours": "evening",
+    "customers": "entertainment"
   },
   {
     "name": "Circuses",
@@ -28887,7 +29123,9 @@
         "Jugglers"
       ]
     },
-    "guards": {}
+    "guards": {},
+    "hours": "evening",
+    "customers": "entertainment"
   },
   {
     "name": "Arenas",
@@ -29101,7 +29339,9 @@
         "{compound} {trade}"
       ]
     },
-    "guards": {}
+    "guards": {},
+    "hours": "evening",
+    "customers": "entertainment"
   },
   {
     "name": "Gambling Halls",
@@ -29316,7 +29556,9 @@
         3
       ],
       "profession": "guard"
-    }
+    },
+    "hours": "night",
+    "customers": "night"
   },
   {
     "name": "Vice Houses",
@@ -29532,7 +29774,9 @@
         2
       ],
       "profession": "guard"
-    }
+    },
+    "hours": "night",
+    "customers": "night"
   },
   {
     "name": "Town Halls and Chanceries",
@@ -29694,7 +29938,9 @@
         2
       ],
       "profession": "guard"
-    }
+    },
+    "hours": "office",
+    "customers": "official"
   },
   {
     "name": "Courts of Law",
@@ -29839,7 +30085,9 @@
         2
       ],
       "profession": "guard"
-    }
+    },
+    "hours": "office",
+    "customers": "official"
   },
   {
     "name": "Tax and Customs Offices",
@@ -29958,7 +30206,9 @@
         3
       ],
       "profession": "guard"
-    }
+    },
+    "hours": "office",
+    "customers": "official"
   },
   {
     "name": "Guild Halls",
@@ -30070,7 +30320,9 @@
       }
     ],
     "naming": {},
-    "guards": {}
+    "guards": {},
+    "hours": "office",
+    "customers": "official"
   },
   {
     "name": "Prisons",
@@ -30167,7 +30419,8 @@
       }
     ],
     "naming": {},
-    "guards": {}
+    "guards": {},
+    "hours": "always"
   },
   {
     "name": "Watch Houses",
@@ -30273,7 +30526,8 @@
       }
     ],
     "naming": {},
-    "guards": {}
+    "guards": {},
+    "hours": "always"
   },
   {
     "name": "Garrisons and Barracks",
@@ -30432,7 +30686,8 @@
       }
     ],
     "naming": {},
-    "guards": {}
+    "guards": {},
+    "hours": "always"
   },
   {
     "name": "Militia Halls",
@@ -30602,7 +30857,8 @@
       }
     ],
     "naming": {},
-    "guards": {}
+    "guards": {},
+    "hours": "day"
   },
   {
     "name": "Gatehouses and Watchtowers",
@@ -30698,7 +30954,8 @@
       }
     ],
     "naming": {},
-    "guards": {}
+    "guards": {},
+    "hours": "always"
   },
   {
     "name": "Mercenary Companies",
@@ -30867,7 +31124,8 @@
         "Ravens"
       ]
     },
-    "guards": {}
+    "guards": {},
+    "hours": "always"
   },
   {
     "name": "Bodyguard Services",
@@ -31000,7 +31258,8 @@
         "The {word} {trade}"
       ]
     },
-    "guards": {}
+    "guards": {},
+    "hours": "always"
   },
   {
     "name": "Bounty Hunters",
@@ -31090,7 +31349,8 @@
         "Shadows"
       ]
     },
-    "guards": {}
+    "guards": {},
+    "hours": "day"
   },
   {
     "name": "Monster Hunters",
@@ -31237,7 +31497,8 @@
         "Hounds"
       ]
     },
-    "guards": {}
+    "guards": {},
+    "hours": "day"
   },
   {
     "name": "Fences",
@@ -31461,7 +31722,8 @@
       }
     ],
     "naming": {},
-    "guards": {}
+    "guards": {},
+    "hours": "night"
   },
   {
     "name": "Smugglers",
@@ -31669,7 +31931,8 @@
       }
     ],
     "naming": {},
-    "guards": {}
+    "guards": {},
+    "hours": "night"
   },
   {
     "name": "Thieves' Guilds",
@@ -31907,7 +32170,8 @@
         "Ravens"
       ]
     },
-    "guards": {}
+    "guards": {},
+    "hours": "night"
   },
   {
     "name": "Counterfeiters",
@@ -32094,7 +32358,8 @@
       }
     ],
     "naming": {},
-    "guards": {}
+    "guards": {},
+    "hours": "night"
   },
   {
     "name": "Spy Networks",
@@ -32283,7 +32548,8 @@
       }
     ],
     "naming": {},
-    "guards": {}
+    "guards": {},
+    "hours": "night"
   },
   {
     "name": "Assassins' Guilds",
@@ -32494,7 +32760,8 @@
         "Hands"
       ]
     },
-    "guards": {}
+    "guards": {},
+    "hours": "night"
   },
   {
     "name": "Shrines",
@@ -32698,7 +32965,8 @@
       }
     ],
     "naming": {},
-    "guards": {}
+    "guards": {},
+    "hours": "temple"
   },
   {
     "name": "Chapels",
@@ -32913,7 +33181,8 @@
       }
     ],
     "naming": {},
-    "guards": {}
+    "guards": {},
+    "hours": "temple"
   },
   {
     "name": "Temples",
@@ -33140,7 +33409,8 @@
       }
     ],
     "naming": {},
-    "guards": {}
+    "guards": {},
+    "hours": "temple"
   },
   {
     "name": "Great Temples and Cathedrals",
@@ -33371,7 +33641,8 @@
         2
       ],
       "profession": "temple-guard"
-    }
+    },
+    "hours": "temple"
   },
   {
     "name": "Monasteries and Abbeys",
@@ -33576,6 +33847,7 @@
       }
     ],
     "naming": {},
-    "guards": {}
+    "guards": {},
+    "hours": "temple"
   }
 ]

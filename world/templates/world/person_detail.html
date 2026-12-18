@@ -92,6 +92,7 @@
         <li><a href="#skills">{% trans "Skills" %}</a></li>
         {% if castings %}<li><a href="#spells">{% trans "Spells" %}</a></li>{% endif %}
         <li><a href="#social">{% trans "Social" %}</a></li>
+        {% if day %}<li><a href="#day">{% trans "Day" %}</a></li>{% endif %}
       </ul>
     </nav>
     <div class="person-main">
@@ -145,6 +146,15 @@
             {% endfor %}
           </tbody>
         </table>
+        <h2 id="saves">{% trans "Saves" %}</h2>
+        <table>
+          <thead><tr><th><span class="visually-hidden">{% trans "Save" %}</span></th><th class="number">{% trans "Total" %}</th><th class="number">{% trans "Base" %}</th><th class="number">{% trans "Ability" %}</th><th class="number">{% trans "Magic" %}</th><th class="number">{% trans "Misc" %}</th><th><span class="visually-hidden">{% trans "Roll" %}</span></th></tr></thead>
+          <tbody>
+            {% for save in sheet.saves %}
+              <tr><th scope="row">{{ save.label }}</th><td class="number"><strong>{{ save.total|stringformat:"+d" }}</strong></td><td class="number">{{ save.base|stringformat:"+d" }}</td><td class="number">{{ save.ability|stringformat:"+d" }}</td><td class="number">{{ save.magic|stringformat:"+d" }}</td><td class="number">{{ save.misc|stringformat:"+d" }}</td><td>{% include "world/_d20.html" with bonus=save.total|stringformat:"+d" label=save.label %}</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
       </section>
 
       <section class="sheet-box">
@@ -160,14 +170,6 @@
           <dt>{% trans "Grapple" %}</dt><dd>{{ sheet.grapple.total|stringformat:"+d" }} <span class="muted">= {{ sheet.grapple.bab|stringformat:"+d" }} {% trans "BAB" %} {{ sheet.grapple.str|stringformat:"+d" }} {% trans "Str" %} {{ sheet.grapple.size|stringformat:"+d" }} {% trans "size" %}</span> {% trans "Grapple" as grapple_label %}{% include "world/_d20.html" with bonus=sheet.grapple.total|stringformat:"+d" label=grapple_label %}</dd>
           <dt>{% trans "Spell resistance" %}</dt><dd>—</dd>
         </dl>
-        <table>
-          <thead><tr><th>{% trans "Save" %}</th><th class="number">{% trans "Total" %}</th><th class="number">{% trans "Base" %}</th><th class="number">{% trans "Ability" %}</th><th class="number">{% trans "Magic" %}</th><th class="number">{% trans "Misc" %}</th><th><span class="visually-hidden">{% trans "Roll" %}</span></th></tr></thead>
-          <tbody>
-            {% for save in sheet.saves %}
-              <tr><th scope="row">{{ save.label }}</th><td class="number"><strong>{{ save.total|stringformat:"+d" }}</strong></td><td class="number">{{ save.base|stringformat:"+d" }}</td><td class="number">{{ save.ability|stringformat:"+d" }}</td><td class="number">{{ save.magic|stringformat:"+d" }}</td><td class="number">{{ save.misc|stringformat:"+d" }}</td><td>{% include "world/_d20.html" with bonus=save.total|stringformat:"+d" label=save.label %}</td></tr>
-            {% endfor %}
-          </tbody>
-        </table>
       </section>
     </div>
 
@@ -418,9 +420,35 @@
       <p class="muted">{% trans "Made with the character sheet's details." %}</p>
     {% endif %}
   {% endif %}
+  {% if day %}
+    <h2 id="day">{% trans "Daily life" %}</h2>
+    <details class="day-details"{% if request.GET.shown == "day" %} open{% endif %}>
+    <summary>{% blocktrans with kind=day.kind %}{{ kind }}: show it{% endblocktrans %}{% if day.own %} <span class="muted">({% trans "a day of their own, not the town's" %})</span>{% endif %}</summary>
+    <div class="table-scroll">
+    <table class="day-plan">
+      <thead><tr><th>{% trans "Time" %}</th><th>{% trans "What" %}</th><th>{% trans "Where" %}</th></tr></thead>
+      <tbody>
+        {% for row in day.rows %}
+          <tr><td class="day-time">{{ row.start }}&ndash;{{ row.end }}</td><td>{{ row.text }}</td>
+            <td>{% if row.url %}<a href="{{ row.url }}">{{ row.place }}</a>{% else %}{{ row.place }}{% endif %}</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    </div>
+    {% if day.guests %}
+      <p>{% trans "Visitors:" %} {% for guest in day.guests %}<a href="{% url 'world:person_detail' settlement.pk guest.person.number %}">{{ guest.person.full_name }}</a> ({{ guest.start }}&ndash;{{ guest.end }}){% if not forloop.last %}, {% endif %}{% endfor %}</p>
+    {% endif %}
+    <div class="day-buttons no-print">
+      <form method="post" action="{% url 'world:person_another_day' settlement.pk person.number %}" class="inline-form">{% csrf_token %}<button type="submit">{% trans "Another day" %}</button></form>
+      {% if day.own %}<form method="post" action="{% url 'world:person_another_day' settlement.pk person.number %}" class="inline-form">{% csrf_token %}<input type="hidden" name="back" value="1"><button type="submit" class="link-button">{% trans "Back to the town's day" %}</button></form>{% endif %}
+      <a href="{% url 'world:town_map' settlement.pk %}">{% trans "See the town at any hour on the map" %}</a>
+    </div>
+    <p class="muted">{% trans "Worked out from the job, the workplace's opening hours, faith, family, friends and the kind of day; nothing of it is stored. Another day changes only this person's day, and the map shows it too." %}</p>
+    </details>
+  {% endif %}
   {% if secrets is not None %}
     <h2 id="secrets">{% trans "Secrets" %}</h2>
-    <details class="secrets">
+    <details class="secrets"{% if request.GET.shown == "secrets" %} open{% endif %}>
       <summary>{% blocktrans count counter=secrets|length %}{{ counter }} secret: show it{% plural %}{{ counter }} secrets: show them{% endblocktrans %}</summary>
       {% if secrets %}
         <ol class="secret-list">

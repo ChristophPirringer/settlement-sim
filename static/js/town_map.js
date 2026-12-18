@@ -59,7 +59,11 @@
   function drawSoon() {
     if (!ready || waitingFrame) return;
     waitingFrame = true;
-    requestAnimationFrame(function () { waitingFrame = false; drawSymbols(); });
+    requestAnimationFrame(function () {
+      waitingFrame = false;
+      drawSymbols();
+      if (window.townMap.redraw) window.townMap.redraw();
+    });
   }
 
   function zoom(factor, cx, cy) {
@@ -368,6 +372,13 @@
 
   var frame = svg.parentElement.dataset;
   var buildingUrl = frame.buildingUrl;
+  // For the time of day (static/js/day_map.js): the view, the panel, and a
+  // hook for a click on a person; slot is the time shown, or null.
+  window.townMap = {
+    svg: svg, view: function () { return view; }, clearPanel: clearPanel, element: element, link: link,
+    panel: panel, body: body, slot: null, redraw: null, onPerson: null, drawSoon: function () { drawSoon(); },
+    zoom: function (factor, x, y) { zoom(factor, x, y); }
+  };
   var businessUrl = frame.businessUrl.replace(/0\/$/, "");
 
   // The bookmark button of a building (or its business) or an open place.
@@ -405,7 +416,8 @@
   function showBuilding(building) {
     svg.querySelectorAll(".is-selected").forEach(function (g) { g.classList.remove("is-selected"); });
     building.classList.add("is-selected");
-    showInfo(buildingUrl + building.dataset.i + "/");
+    var slot = window.townMap.slot;
+    showInfo(buildingUrl + building.dataset.i + "/" + (slot === null ? "" : "?t=" + slot));
   }
 
   function showInfo(url) {
@@ -444,6 +456,25 @@
           body.append(list);
         });
         if (!b.business && !b.households.length && b.has_homes) body.append(element("p", texts.nobody, "muted"));
+        if (b.now) {
+          body.append(element("h3", texts.inside_at.replace("%s", b.now.time)));
+          if (!b.now.rows.length) body.append(element("p", texts.nobody_now, "muted"));
+          // The first few; the rest folded away (a full tavern holds dozens).
+          var FIRST = 3;
+          var inside = element("ul"), rest = element("ul");
+          b.now.rows.forEach(function (row, k) {
+            var item = element("li");
+            item.append(link(row.url, row.name), ": " + row.text);
+            (k < FIRST ? inside : rest).append(item);
+          });
+          if (b.now.more) rest.append(element("li", "+ " + b.now.more + " " + texts.more, "muted"));
+          if (b.now.rows.length) body.append(inside);
+          if (rest.children.length) {
+            var fold = element("details", undefined, "map-inside-more");
+            fold.append(element("summary", texts.more_inside.replace("%s", b.now.rows.length - FIRST + b.now.more)), rest);
+            body.append(fold);
+          }
+        }
       });
   }
 
@@ -484,6 +515,7 @@
   var symbolLayer = document.createElementNS(SVG, "g");
   var markerLayer = document.createElementNS(SVG, "g");
   svg.append(symbolLayer, markerLayer);
+  window.townMap.symbolLayer = symbolLayer;   // the people go under the symbols
 
   function badge(x, y, scale, symbol, cls, title) {
     var group = document.createElementNS(SVG, "g");
@@ -799,6 +831,11 @@
     var mine = target.closest ? target.closest(".map-marker") : null;
     if (mine) {
       showMarker(markers.find(function (marker) { return String(marker.id) === mine.dataset.marker; }));
+      return;
+    }
+    var someone = target.closest ? target.closest(".map-person") : null;
+    if (someone && window.townMap.onPerson) {
+      window.townMap.onPerson(someone);
       return;
     }
     var symbol = target.closest ? target.closest(".map-symbol") : null;

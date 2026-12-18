@@ -35,7 +35,7 @@ def _person(request, pk, number):
 
 
 def _back(settlement, person):
-    return redirect(f"{person_url(settlement, person)}#secrets")
+    return redirect(f"{person_url(settlement, person)}?shown=secrets#secrets")
 
 
 def person_url(settlement, person):

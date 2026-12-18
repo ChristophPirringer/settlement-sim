@@ -6,14 +6,45 @@
 
 {% block content %}
   <p><a href="{% url 'world:settlement_detail' settlement.pk %}">&larr; {{ settlement.name }}</a></p>
-  <h1>{% blocktrans with name=settlement.name %}Map of {{ name }}{% endblocktrans %}</h1>
-  <p class="muted map-hint">{% trans "Scroll or use the buttons to zoom, drag to move. Click a district for who lives and works there; hover over a street for its trade." %}</p>
-  <p class="actions map-downloads">
-    <button type="button" class="button" data-download="png" data-name="{{ settlement.name|slugify }}">{% trans "Download PNG" %}</button>
-    <button type="button" class="button" data-download="svg" data-name="{{ settlement.name|slugify }}">{% trans "Download SVG" %}</button>
-    <button type="button" class="button" data-download="pdf" data-name="{{ settlement.name|slugify }}">{% trans "Print or save as PDF" %}</button>
-    <span class="muted">{% trans "Downloads show the map as you see it now: zoom in for detail, or reset for the whole town. PNG and PDF have the legend beside the map; for a PDF choose “Save as PDF” in the print dialog." %}</span>
-  </p>
+  <div class="map-head">
+    <div class="map-head-text">
+    <h1>{% blocktrans with name=settlement.name %}Map of {{ name }}{% endblocktrans %}</h1>
+    <p class="muted map-hint">{% trans "Scroll or use the buttons to zoom, drag to move. Click a district for who lives and works there; hover over a street for its trade." %}</p>
+    <p class="actions map-downloads">
+      <button type="button" class="button" data-download="png" data-name="{{ settlement.name|slugify }}">{% trans "Download PNG" %}</button>
+      <button type="button" class="button" data-download="svg" data-name="{{ settlement.name|slugify }}">{% trans "Download SVG" %}</button>
+      <button type="button" class="button" data-download="pdf" data-name="{{ settlement.name|slugify }}">{% trans "Print or save as PDF" %}</button>
+      <span class="muted">{% trans "Downloads show the map as you see it now: zoom in for detail, or reset for the whole town. PNG and PDF have the legend beside the map; for a PDF choose “Save as PDF” in the print dialog." %}</span>
+    </p>
+    </div>
+    {% if day_legend %}
+      <section class="map-day" id="map-day" aria-label="{% trans 'Time of day' %}" data-url="{% url 'world:map_day' settlement.pk %}" data-new-url="{% url 'world:map_new_day' settlement.pk %}" data-person-url="{% url 'world:map_day_person' settlement.pk 0 %}">
+        <div class="day-row">
+        <div class="day-dial-column">
+          <div class="day-dial" role="slider" tabindex="0" aria-label="{% trans 'Time of day' %}" aria-valuemin="0" aria-valuemax="47" aria-valuenow="24">
+            <svg viewBox="-100 -100 200 200" aria-hidden="true"></svg>
+            <div class="day-dial-centre"><span class="day-dial-time">12:00</span><span class="day-dial-kind"></span></div>
+          </div>
+        </div>
+        <div class="day-side">
+          <h2>{% trans "Time of day" %}</h2>
+          <ul class="day-legend">
+            {% for row in day_legend %}<li><span class="day-swatch day-dot-{{ forloop.counter0 }}"></span>{{ row.label }}</li>{% endfor %}
+          </ul>
+          <p class="day-tools">
+            <label class="plain-label"><input type="checkbox" data-day-people checked> {% trans "Show the people" %}</label>
+            <button type="button" class="button-small" data-day-new title="{% trans 'Everyone gets a new day, also those given a day of their own' %}">{% trans "New day" %}</button>
+          </p>
+          <div class="day-making" hidden>
+            <div class="generate-progress-die day-making-die" aria-hidden="true"><div class="d20-body"></div></div>
+            <p>{% trans "The day is being made. In a large town this takes a little while." %}</p>
+          </div>
+          <p class="errorlist day-problem" hidden></p>
+        </div>
+        </div>
+      </section>
+    {% endif %}
+  </div>
 
   <div class="map-layout">
     <div class="map-frame" data-building-url="{{ building_url }}" data-business-url="{% url 'world:map_business' settlement.pk 0 %}" data-marker-url="{% url 'world:marker_save' settlement.pk %}" data-bookmark-url="{% url 'world:bookmark_set' settlement.pk %}" data-csrf="{{ csrf_token }}">
@@ -134,5 +165,7 @@
       <p class="actions"><button type="submit" class="button-small">{% trans "Save" %}</button> <button type="button" class="button-small" data-cancel>{% trans "Cancel" %}</button></p>
     </form>
   </template>
+  {{ day_texts|json_script:"map-day-texts" }}
   <script src="{% versioned_static 'js/town_map.js' %}"></script>
+  {% if day_legend %}<script src="{% versioned_static 'js/day_map.js' %}"></script>{% endif %}
 {% endblock %}

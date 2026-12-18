@@ -94,6 +94,9 @@ class Settlement(models.Model):
     # The coat of arms (world/heraldry.py): {"draw": n}, and "design" once
     # edited by hand.
     arms = models.JSONField(default=dict, blank=True)
+    # The town's day on the map and the people's pages (world/schedules.py):
+    # the plans follow from it and are never stored. "New day" counts on.
+    day = models.PositiveIntegerField(default=1)
 
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
@@ -374,6 +377,9 @@ class Person(models.Model):
     # The owner had the portrait drawn (world/looks.py); the picture itself
     # follows from the seed and is not stored.
     has_portrait = models.BooleanField(default=False)
+    # "Another day" on their page (world/schedules.py): a day number of their
+    # own, kept until the town's day changes. Empty: the town's day.
+    day = models.PositiveIntegerField(null=True, blank=True)
 
     def save(self, *args, **kwargs):
         # What follows from class, level and scores is not stored: class

@@ -2,7 +2,7 @@ from django.urls import path
 
 from . import (
     district_views, heraldry_views, hook_views, library_views, mark_views, marker_views, organization_views, outbreak_views,
-    role_views, secret_views, sheet_views, spell_views, transfer_views, views,
+    role_views, schedule_views, secret_views, sheet_views, spell_views, transfer_views, views,
 )
 
 app_name = "world"
@@ -31,6 +31,7 @@ urlpatterns = [
          name="people_generate_progress"),
     # One person by their number (index + 1), light records included.
     path("<int:pk>/people/<int:number>/", views.person_detail, name="person_detail"),
+    path("<int:pk>/people/<int:number>/day/", schedule_views.person_another_day, name="person_another_day"),
     path("<int:pk>/people/<int:number>/edit/", sheet_views.person_edit, name="person_edit"),
     path("<int:pk>/people/<int:number>/spells/", spell_views.person_spells, name="person_spells"),
     path("<int:pk>/people/<int:number>/spells/<slug:slug>/", spell_views.person_spell, name="person_spell"),
@@ -48,6 +49,9 @@ urlpatterns = [
     path("<int:pk>/arms/", heraldry_views.arms_edit, name="arms_edit"),
     path("<int:pk>/arms/redraw/", heraldry_views.arms_redraw, name="arms_redraw"),
     path("<int:pk>/map/building/<int:index>/", district_views.map_building, name="map_building"),
+    path("<int:pk>/map/day/", schedule_views.map_day, name="map_day"),
+    path("<int:pk>/map/day/new/", schedule_views.map_new_day, name="map_new_day"),
+    path("<int:pk>/map/day/person/<int:person_id>/", schedule_views.map_day_person, name="map_day_person"),
     path("<int:pk>/map/business/<int:business_id>/", marker_views.map_business, name="map_business"),
     path("<int:pk>/map/markers/save/", marker_views.marker_save, name="marker_save"),
     path("<int:pk>/map/markers/<int:marker_id>/delete/", marker_views.marker_delete, name="marker_delete"),

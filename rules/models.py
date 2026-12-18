@@ -17,6 +17,7 @@ from engine.roles import validate_role_data
 from engine.stock import validate_stock
 from engine.business_names import validate_naming
 from engine.districts import PLACEMENTS, TRADE_GROUPS, validate_district_type
+from engine.schedules import CUSTOMERS, HOURS, WORK_HOURS
 from engine.skills import validate_class_skills, validate_profession_data
 from engine.weights import Rule
 
@@ -593,6 +594,65 @@ class DeityWeightRule(WeightRule):
             )
         ]
 
+class OpeningHours(models.TextChoices):
+    """When a business type is open (engine/schedules.py OPENING)."""
+
+    DAY = "day", _("Workshop hours (7 to 18)")
+    SHOP = "shop", _("Shop hours (8 to 18)")
+    EARLY = "early", _("Early: before dawn to noon (4 to 12)")
+    OFFICE = "office", _("Office hours (8 to 16)")
+    EVENING = "evening", _("Midday to midnight (11 to 24)")
+    NIGHT = "night", _("By night (19 to 4)")
+    ALWAYS = "always", _("Always open, in shifts")
+    TEMPLE = "temple", _("Holy site (5 to 21)")
+    FIELDS = "fields", _("Dawn to dusk, outdoors (5 to 19)")
+
+
+assert tuple(OpeningHours.values) == HOURS, "OpeningHours and engine.schedules.HOURS disagree"
+
+
+class WorkHours(models.TextChoices):
+    """When someone of a profession works (engine/schedules.py WORK_HOURS);
+    empty: as their workplace is open."""
+
+    DAY = "day", _("Workshop hours (7 to 18)")
+    SHOP = "shop", _("Shop hours (8 to 18)")
+    EARLY = "early", _("Early: before dawn to noon")
+    OFFICE = "office", _("Office hours (8 to 16)")
+    EVENING = "evening", _("Afternoon and evening")
+    NIGHT = "night", _("By night (18 to 4)")
+    ALWAYS = "always", _("In shifts round the clock")
+    TEMPLE = "temple", _("Services morning and evening")
+    FIELDS = "fields", _("Dawn to dusk, outdoors")
+    SHIFTS = "shifts", _("A fixed shift of three")
+    STREET = "street", _("Out in the streets by day")
+    PATROL = "patrol", _("In shifts, half of it on patrol")
+    TRAVEL = "travel", _("On the road some days")
+    HOME = "home", _("Works at home")
+    IDLE = "idle", _("No fixed work")
+
+
+assert tuple(WorkHours.values) == WORK_HOURS, "WorkHours and engine.schedules.WORK_HOURS disagree"
+
+
+class Customers(models.TextChoices):
+    """Who comes to a business type in the course of a day
+    (engine/schedules.py CUSTOMERS)."""
+
+    DAILY = "daily", _("Daily needs: bread, meat, candles")
+    DRINK = "drink", _("Food and drink")
+    GOODS = "goods", _("Goods bought now and then")
+    SERVICES = "services", _("Services: barber, bath, laundry, money")
+    CARE = "care", _("The sick")
+    ENTERTAINMENT = "entertainment", _("An evening's entertainment")
+    NIGHT = "night", _("Night life: gambling and vice")
+    LEARNING = "learning", _("Study and advice")
+    OFFICIAL = "official", _("Official business")
+
+
+assert tuple(Customers.values) == CUSTOMERS, "Customers and engine.schedules.CUSTOMERS disagree"
+
+
 class Profession(RulesEntity):
     """A job a person can do: miller, blacksmith, watchman, ...
 
@@ -622,6 +682,12 @@ class Profession(RulesEntity):
     skills = models.JSONField(
         default=list, blank=True,
         help_text='D&D 3.5 skills, e.g. ["Profession (miller)", "Appraise"].')
+    # When they work (engine/schedules.py): empty for as their workplace is
+    # open, or without one as their category works.
+    work_hours = models.CharField(
+        max_length=10, blank=True, choices=WorkHours.choices,
+        help_text=_("When people of this profession work. Empty: as their workplace is open; without a "
+                    "workplace, as is usual for the category (farming in the fields, labour in the streets ...)."))
 
     class Meta:
         ordering = ["name"]
@@ -824,6 +890,17 @@ class BusinessType(RulesEntity):
         max_length=20, blank=True, choices=symbol_choices, verbose_name=_("map symbol"),
         help_text=_("What marks these businesses on the town map. Types that share a symbol share a line "
                     "in the legend. Empty: no symbol."))
+    # The daily schedules (engine/schedules.py): when it is open, which is
+    # when its staff work, and who comes in the course of a day.
+    hours = models.CharField(
+        max_length=10, choices=OpeningHours.choices, default=OpeningHours.DAY,
+        help_text=_("When it is open: its staff work then (unless their profession has hours of its own), and "
+                    "customers come only then. Always open: the staff work in three shifts."))
+    customers = models.CharField(
+        max_length=15, blank=True, choices=Customers.choices,
+        help_text=_("Who comes in the course of a day: for daily needs, a meal or drink, an evening out ... "
+                    "Empty: nobody comes as a customer (a workshop that sells to traders, a mine). Holy sites "
+                    "draw their faithful whatever is set here."))
 
     class Meta:
         ordering = ["name"]

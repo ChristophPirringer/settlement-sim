@@ -1083,7 +1083,7 @@ table.leaders .line.muted { font-size: 0.9em; }
 
 /* Printing the town map (Print or save as PDF): only the map and its legend. */
 @media print {
-  .site-header, .site-footer, .side-nav, .map-tools, .map-downloads, .map-hint, .map-panel, .messages,
+  .site-header, .site-footer, .side-nav, .map-tools, .map-downloads, .map-hint, .map-panel, .messages, .map-day,
   .map-layout ~ *, main > p:first-child { display: none !important; }
   .map-layout { display: block; }
   .map-frame { width: 100%; border: none; break-inside: avoid; }
@@ -1232,3 +1232,56 @@ table.leaders .line.muted { font-size: 0.9em; }
 .spell-level-box input { width: 5rem; }
 .spell-roll { white-space: nowrap; }
 .spell-caster { font-weight: bold; }
+
+/* The time of day on the town map (static/js/day_map.js): a round dial with
+   the sun or the moon, beside the map's title; the people as dots and counts
+   on the map. In the page's own browns and parchment. */
+.map-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 1.5rem; flex-wrap: wrap; }
+.map-head-text { flex: 1 1 28rem; min-width: 0; }
+.map-day { flex: 0 1 auto; margin: 0 0 1rem; }
+.map-day h2 { margin: 0 0 0.5rem; }
+.day-row { display: flex; align-items: center; gap: 1.1rem; }
+.day-dial { position: relative; width: 12rem; aspect-ratio: 1; touch-action: none; cursor: grab; border-radius: 50%; }
+.day-dial:active { cursor: grabbing; }
+.day-dial:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
+.day-dial svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.day-rim { fill: none; stroke: #c9b48c; stroke-width: 1; }
+.day-tick { stroke: #a8916b; stroke-width: 0.8; }
+.day-tick-hour { stroke: #6b4a2f; stroke-width: 1.4; }
+.day-hour { font-size: 12px; fill: #7a5a3c; font-family: inherit; }
+.day-sun { fill: url(#day-sun-fill); stroke: #a8641e; stroke-width: 1.2; filter: drop-shadow(0 0 3px rgb(217 154 70 / 0.8)); }
+.day-ray { stroke: #c27a2c; stroke-width: 2; stroke-linecap: round; }
+.day-moon { fill: url(#day-moon-fill); stroke: #a8916b; stroke-width: 1; filter: drop-shadow(0 0 3px rgb(243 234 216 / 0.9)); }
+.day-knob { pointer-events: none; }
+.day-dial-centre { position: absolute; inset: 31%; display: flex; flex-direction: column; align-items: center;
+  justify-content: center; text-align: center; pointer-events: none; }
+.day-dial-time { font-size: 1.35rem; font-weight: bold; font-variant-numeric: tabular-nums; color: var(--accent); line-height: 1.1; }
+.day-dial-kind { font-size: 0.68rem; color: #6b5d45; line-height: 1.15; padding: 0 0.25rem; }
+.day-tools { display: flex; align-items: center; gap: 0.75rem; flex-wrap: wrap; margin: 0.5rem 0 0; }
+.day-making { display: flex; align-items: center; gap: 0.5rem; color: var(--muted); font-size: 0.9rem; margin-top: 0.4rem; }
+.day-making[hidden] { display: none; }
+.day-making p { margin: 0; }
+.day-making-die { width: 44px; height: 44px; margin: 0; flex: none; }
+.day-legend { list-style: none; margin: 0; padding: 0; font-size: 0.88rem; }
+.day-legend li { display: flex; align-items: center; gap: 0.5rem; line-height: 1.6; }
+.map-day.is-off .day-legend { opacity: 0.45; }
+.day-swatch { display: inline-block; width: 0.8rem; height: 0.8rem; border-radius: 50%; flex: none;
+  border: 1px solid #fff; box-shadow: 0 0 0 1px #8a7a62; }
+@media (max-width: 40rem) {
+  .day-row { flex-wrap: wrap; justify-content: center; }
+}
+/* On the map. */
+.map-day-shade { fill: #0b1430; pointer-events: none; transition: opacity 0.2s; }
+.map-person { cursor: pointer; stroke: #fff; stroke-width: 1; vector-effect: non-scaling-stroke; }
+.map-person:focus { outline: none; }
+.day-crowd circle { stroke: #fff; stroke-width: 1.5; opacity: 0.72; }
+.day-crowd text { font-size: 9px; fill: #fff; font-weight: bold; pointer-events: none; }
+.day-dot-0, .day-dot-0 circle { fill: #3a6ea5; background: #3a6ea5; }
+.day-dot-1, .day-dot-1 circle { fill: #5f7f2e; background: #5f7f2e; }
+.day-dot-2, .day-dot-2 circle { fill: #d1495b; background: #d1495b; }
+.day-dot-3, .day-dot-3 circle { fill: #2b2d42; background: #2b2d42; }
+circle.map-person.is-selected { stroke: #ffb703; stroke-width: 2.5; }
+/* A person's day on their page. */
+.day-plan .day-time { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.day-buttons { display: flex; flex-wrap: wrap; gap: 0.75rem; align-items: center; margin: 0.5rem 0; }
+.map-inside-more summary { cursor: pointer; color: var(--accent); margin: 0.25rem 0 0.25rem 1.1rem; }
