@@ -196,142 +196,1006 @@
    ]
   ]
  },
- "survey-settlement": {
-  "image": "tutorial/survey-settlement.webp",
-  "width": 1134,
-  "height": 2600,
-  "marks": []
+ "settlement-head": {
+  "image": "tutorial/settlement-head.webp",
+  "width": 996,
+  "height": 616,
+  "marks": [
+   [
+    1,
+    2.21,
+    5.42
+   ],
+   [
+    2,
+    18.67,
+    26
+   ],
+   [
+    3,
+    2.21,
+    47.43
+   ],
+   [
+    4,
+    2.21,
+    95.65
+   ]
+  ]
  },
- "survey-people": {
-  "image": "tutorial/survey-people.webp",
-  "width": 1134,
-  "height": 2600,
-  "marks": []
+ "settlement-leaders": {
+  "image": "tutorial/settlement-leaders.webp",
+  "width": 1118,
+  "height": 614,
+  "marks": [
+   [
+    1,
+    2.68,
+    11.53
+   ],
+   [
+    2,
+    1.97,
+    69.52
+   ],
+   [
+    3,
+    1.97,
+    95.59
+   ]
+  ]
  },
- "survey-person": {
-  "image": "tutorial/survey-person.webp",
-  "width": 1078,
-  "height": 2600,
-  "marks": []
+ "settlement-figures": {
+  "image": "tutorial/settlement-figures.webp",
+  "width": 1118,
+  "height": 791,
+  "marks": [
+   [
+    1,
+    1.97,
+    4.63
+   ],
+   [
+    2,
+    50.27,
+    4.63
+   ],
+   [
+    3,
+    1.97,
+    56.98
+   ],
+   [
+    4,
+    1.97,
+    87.33
+   ],
+   [
+    5,
+    1.97,
+    94.61
+   ]
+  ]
  },
- "survey-businesses": {
-  "image": "tutorial/survey-businesses.webp",
-  "width": 1078,
-  "height": 2600,
-  "marks": []
+ "settlement-overview": {
+  "image": "tutorial/settlement-overview.webp",
+  "width": 1118,
+  "height": 820,
+  "marks": [
+   [
+    1,
+    1.97,
+    4.46
+   ],
+   [
+    2,
+    50.27,
+    4.46
+   ],
+   [
+    3,
+    97.14,
+    46.09
+   ],
+   [
+    4,
+    1.97,
+    52.8
+   ]
+  ]
  },
- "survey-business": {
-  "image": "tutorial/survey-business.webp",
-  "width": 1078,
-  "height": 2600,
-  "marks": []
+ "people-summary": {
+  "image": "tutorial/people-summary.webp",
+  "width": 1118,
+  "height": 640,
+  "marks": [
+   [
+    1,
+    1.97,
+    15.53
+   ],
+   [
+    2,
+    33.53,
+    35.85
+   ],
+   [
+    3,
+    40.36,
+    53.61
+   ],
+   [
+    4,
+    80.8,
+    35.85
+   ]
+  ]
  },
- "survey-districts": {
-  "image": "tutorial/survey-districts.webp",
-  "width": 1078,
-  "height": 374,
-  "marks": []
+ "people-list": {
+  "image": "tutorial/people-list.webp",
+  "width": 1118,
+  "height": 476,
+  "marks": [
+   [
+    1,
+    1.97,
+    17.91
+   ],
+   [
+    2,
+    1.97,
+    38.2
+   ],
+   [
+    3,
+    39.44,
+    39.77
+   ],
+   [
+    4,
+    47.15,
+    46.17
+   ],
+   [
+    5,
+    3.25,
+    59.8
+   ],
+   [
+    6,
+    80.5,
+    68.06
+   ]
+  ]
  },
- "survey-district": {
-  "image": "tutorial/survey-district.webp",
-  "width": 1078,
-  "height": 2600,
-  "marks": []
+ "character-head": {
+  "image": "tutorial/character-head.webp",
+  "width": 1046,
+  "height": 1075,
+  "marks": [
+   [
+    1,
+    2.1,
+    9.27
+   ],
+   [
+    2,
+    2.1,
+    12.86
+   ],
+   [
+    3,
+    2.1,
+    33.9
+   ],
+   [
+    4,
+    2.1,
+    49.6
+   ],
+   [
+    5,
+    2.1,
+    66.85
+   ],
+   [
+    6,
+    2.1,
+    75.78
+   ],
+   [
+    7,
+    98.47,
+    23.48
+   ],
+   [
+    8,
+    2.1,
+    96.04
+   ]
+  ]
  },
- "survey-map": {
-  "image": "tutorial/survey-map.webp",
-  "width": 1134,
-  "height": 2101,
-  "marks": []
+ "character-sheet": {
+  "image": "tutorial/character-sheet.webp",
+  "width": 1046,
+  "height": 912,
+  "marks": [
+   [
+    1,
+    2.1,
+    4.71
+   ],
+   [
+    2,
+    2.1,
+    43.51
+   ],
+   [
+    3,
+    42.26,
+    52.18
+   ],
+   [
+    4,
+    49.52,
+    4.71
+   ],
+   [
+    5,
+    2.1,
+    77.82
+   ]
+  ]
  },
- "survey-roles": {
-  "image": "tutorial/survey-roles.webp",
-  "width": 1078,
-  "height": 2600,
-  "marks": []
+ "character-life": {
+  "image": "tutorial/character-life.webp",
+  "width": 1046,
+  "height": 1155,
+  "marks": [
+   [
+    1,
+    2.1,
+    7.37
+   ],
+   [
+    2,
+    60.43,
+    14.9
+   ],
+   [
+    3,
+    2.1,
+    50.55
+   ],
+   [
+    4,
+    44.63,
+    51.22
+   ],
+   [
+    5,
+    2.1,
+    66.14
+   ],
+   [
+    6,
+    4.4,
+    69.8
+   ],
+   [
+    7,
+    4.4,
+    74.25
+   ],
+   [
+    8,
+    2.1,
+    93.07
+   ]
+  ]
  },
- "survey-orgs": {
-  "image": "tutorial/survey-orgs.webp",
-  "width": 1078,
-  "height": 685,
-  "marks": []
+ "character-edit": {
+  "image": "tutorial/character-edit.webp",
+  "width": 1046,
+  "height": 614,
+  "marks": [
+   [
+    1,
+    2.1,
+    16.23
+   ],
+   [
+    2,
+    49.52,
+    72.02
+   ],
+   [
+    3,
+    2.1,
+    87.88
+   ]
+  ]
  },
- "survey-org": {
-  "image": "tutorial/survey-org.webp",
-  "width": 1078,
-  "height": 2556,
-  "marks": []
+ "businesses-list": {
+  "image": "tutorial/businesses-list.webp",
+  "width": 1046,
+  "height": 719,
+  "marks": [
+   [
+    1,
+    2.1,
+    13.83
+   ],
+   [
+    2,
+    2.1,
+    25.07
+   ],
+   [
+    3,
+    3.48,
+    45.65
+   ],
+   [
+    4,
+    3.48,
+    55.84
+   ],
+   [
+    5,
+    50.6,
+    31.27
+   ],
+   [
+    6,
+    84.5,
+    31.27
+   ]
+  ]
  },
- "survey-hooks": {
-  "image": "tutorial/survey-hooks.webp",
-  "width": 1078,
-  "height": 2600,
-  "marks": []
+ "businesses-detail": {
+  "image": "tutorial/businesses-detail.webp",
+  "width": 1046,
+  "height": 1273,
+  "marks": [
+   [
+    1,
+    2.1,
+    7.83
+   ],
+   [
+    2,
+    2.1,
+    10.85
+   ],
+   [
+    3,
+    2.1,
+    14.16
+   ],
+   [
+    4,
+    2.1,
+    17.46
+   ],
+   [
+    5,
+    2.1,
+    35.04
+   ],
+   [
+    6,
+    2.1,
+    40.07
+   ],
+   [
+    7,
+    58.79,
+    58.64
+   ],
+   [
+    8,
+    61.08,
+    65.73
+   ],
+   [
+    9,
+    88.02,
+    58.64
+   ]
+  ]
  },
- "survey-rumours": {
-  "image": "tutorial/survey-rumours.webp",
-  "width": 1078,
-  "height": 1287,
-  "marks": []
+ "districts-list": {
+  "image": "tutorial/districts-list.webp",
+  "width": 1046,
+  "height": 295,
+  "marks": [
+   [
+    1,
+    2.1,
+    33.74
+   ],
+   [
+    2,
+    16.46,
+    49.83
+   ],
+   [
+    3,
+    54.32,
+    49.83
+   ],
+   [
+    4,
+    84.84,
+    49.83
+   ]
+  ]
  },
- "survey-outbreaks": {
-  "image": "tutorial/survey-outbreaks.webp",
-  "width": 1078,
-  "height": 420,
-  "marks": []
+ "districts-detail": {
+  "image": "tutorial/districts-detail.webp",
+  "width": 1046,
+  "height": 900,
+  "marks": [
+   [
+    1,
+    2.1,
+    11.07
+   ],
+   [
+    2,
+    2.1,
+    19.9
+   ],
+   [
+    3,
+    2.1,
+    39.13
+   ],
+   [
+    4,
+    2.1,
+    51.31
+   ],
+   [
+    5,
+    19.81,
+    62.3
+   ]
+  ]
  },
- "survey-outbreak": {
-  "image": "tutorial/survey-outbreak.webp",
-  "width": 1134,
-  "height": 2600,
-  "marks": []
+ "map-day": {
+  "image": "tutorial/map-day.webp",
+  "width": 1118,
+  "height": 1032,
+  "marks": [
+   [
+    1,
+    1.97,
+    17.74
+   ],
+   [
+    2,
+    56.8,
+    2.62
+   ],
+   [
+    3,
+    75.55,
+    7.98
+   ],
+   [
+    4,
+    75.91,
+    17.33
+   ],
+   [
+    5,
+    94.65,
+    14.67
+   ],
+   [
+    6,
+    9.93,
+    31.81
+   ],
+   [
+    7,
+    58.98,
+    31.66
+   ],
+   [
+    8,
+    67.8,
+    30.94
+   ],
+   [
+    9,
+    67.8,
+    44.19
+   ],
+   [
+    10,
+    67.8,
+    79.78
+   ]
+  ]
  },
- "survey-marks": {
-  "image": "tutorial/survey-marks.webp",
-  "width": 1078,
-  "height": 585,
-  "marks": []
+ "map-lists": {
+  "image": "tutorial/map-lists.webp",
+  "width": 798,
+  "height": 784,
+  "marks": [
+   [
+    1,
+    2.76,
+    10.87
+   ],
+   [
+    2,
+    3.26,
+    24.35
+   ],
+   [
+    3,
+    39.84,
+    24.35
+   ],
+   [
+    4,
+    2.76,
+    95.51
+   ]
+  ]
  },
- "survey-library": {
-  "image": "tutorial/survey-library.webp",
-  "width": 1078,
-  "height": 387,
-  "marks": []
+ "roles-list": {
+  "image": "tutorial/roles-list.webp",
+  "width": 1046,
+  "height": 518,
+  "marks": [
+   [
+    1,
+    2.1,
+    39.98
+   ],
+   [
+    2,
+    3.48,
+    63.05
+   ],
+   [
+    3,
+    8.84,
+    78.34
+   ],
+   [
+    4,
+    31.99,
+    48.72
+   ],
+   [
+    5,
+    83.61,
+    63.05
+   ]
+  ]
  },
- "survey-list": {
-  "image": "tutorial/survey-list.webp",
-  "width": 1078,
-  "height": 316,
-  "marks": []
+ "roles-organizations": {
+  "image": "tutorial/roles-organizations.webp",
+  "width": 1046,
+  "height": 606,
+  "marks": [
+   [
+    1,
+    3.48,
+    37.09
+   ],
+   [
+    2,
+    27.81,
+    24.26
+   ],
+   [
+    3,
+    47.49,
+    24.26
+   ],
+   [
+    4,
+    83.12,
+    24.26
+   ]
+  ]
  },
- "survey-races": {
-  "image": "tutorial/survey-races.webp",
-  "width": 1078,
-  "height": 453,
-  "marks": []
+ "roles-organization": {
+  "image": "tutorial/roles-organization.webp",
+  "width": 1046,
+  "height": 595,
+  "marks": [
+   [
+    1,
+    2.1,
+    16.67
+   ],
+   [
+    2,
+    78.2,
+    23.75
+   ],
+   [
+    3,
+    10.61,
+    44.7
+   ]
+  ]
  },
- "survey-class": {
-  "image": "tutorial/survey-class.webp",
-  "width": 1078,
-  "height": 2600,
-  "marks": []
+ "hooks-list": {
+  "image": "tutorial/hooks-list.webp",
+  "width": 1046,
+  "height": 729,
+  "marks": [
+   [
+    1,
+    14.49,
+    17.98
+   ],
+   [
+    2,
+    34.11,
+    17.98
+   ],
+   [
+    3,
+    49.7,
+    17.98
+   ],
+   [
+    4,
+    4.11,
+    33.49
+   ],
+   [
+    5,
+    5.77,
+    52.66
+   ],
+   [
+    6,
+    4.11,
+    58.36
+   ],
+   [
+    7,
+    75.37,
+    64.17
+   ],
+   [
+    8,
+    4.11,
+    85.6
+   ],
+   [
+    9,
+    4.11,
+    93.89
+   ]
+  ]
  },
- "survey-editor": {
-  "image": "tutorial/survey-editor.webp",
-  "width": 1078,
-  "height": 1283,
-  "marks": []
+ "hooks-rumours": {
+  "image": "tutorial/hooks-rumours.webp",
+  "width": 1000,
+  "height": 408,
+  "marks": [
+   [
+    1,
+    2.2,
+    33.96
+   ],
+   [
+    2,
+    6.2,
+    48.06
+   ]
+  ]
  },
- "survey-editor-form": {
-  "image": "tutorial/survey-editor-form.webp",
-  "width": 1078,
-  "height": 2600,
-  "marks": []
+ "outbreaks-list": {
+  "image": "tutorial/outbreaks-list.webp",
+  "width": 1000,
+  "height": 380,
+  "marks": [
+   [
+    1,
+    11.55,
+    34.92
+   ],
+   [
+    2,
+    25.2,
+    34.92
+   ],
+   [
+    3,
+    3.64,
+    69.62
+   ],
+   [
+    4,
+    31.76,
+    92.87
+   ]
+  ]
  },
- "survey-person-edit": {
-  "image": "tutorial/survey-person-edit.webp",
-  "width": 1078,
-  "height": 2600,
-  "marks": []
+ "outbreaks-form": {
+  "image": "tutorial/outbreaks-form.webp",
+  "width": 1000,
+  "height": 2070,
+  "marks": [
+   [
+    1,
+    2.2,
+    4.8
+   ],
+   [
+    2,
+    2.2,
+    9.11
+   ],
+   [
+    3,
+    2.2,
+    13.24
+   ],
+   [
+    4,
+    2.2,
+    29.97
+   ],
+   [
+    5,
+    2.2,
+    55.35
+   ],
+   [
+    6,
+    2.2,
+    97.94
+   ]
+  ]
+ },
+ "outbreaks-detail": {
+  "image": "tutorial/outbreaks-detail.webp",
+  "width": 1118,
+  "height": 900,
+  "marks": [
+   [
+    1,
+    1.97,
+    11.07
+   ],
+   [
+    2,
+    1.97,
+    23.16
+   ],
+   [
+    3,
+    96.42,
+    19.94
+   ],
+   [
+    4,
+    1.97,
+    27.76
+   ],
+   [
+    5,
+    1.97,
+    31.95
+   ],
+   [
+    6,
+    9.93,
+    54.95
+   ]
+  ]
+ },
+ "outbreaks-real": {
+  "image": "tutorial/outbreaks-real.webp",
+  "width": 1118,
+  "height": 517,
+  "marks": [
+   [
+    1,
+    1.97,
+    5.23
+   ],
+   [
+    2,
+    1.97,
+    29.63
+   ],
+   [
+    3,
+    16.77,
+    24.02
+   ],
+   [
+    4,
+    34.81,
+    24.02
+   ],
+   [
+    5,
+    1.97,
+    41.53
+   ]
+  ]
+ },
+ "bookmarks-list": {
+  "image": "tutorial/bookmarks-list.webp",
+  "width": 1000,
+  "height": 506,
+  "marks": [
+   [
+    1,
+    2.2,
+    19.69
+   ],
+   [
+    2,
+    53.08,
+    32.32
+   ],
+   [
+    3,
+    2.2,
+    66.65
+   ],
+   [
+    4,
+    75.43,
+    87.59
+   ]
+  ]
+ },
+ "library-list": {
+  "image": "tutorial/library-list.webp",
+  "width": 1000,
+  "height": 388,
+  "marks": [
+   [
+    1,
+    4.04,
+    75.52
+   ],
+   [
+    2,
+    86.3,
+    69.21
+   ],
+   [
+    3,
+    93.41,
+    76.2
+   ],
+   [
+    4,
+    2.2,
+    90.52
+   ]
+  ]
+ },
+ "transfer-import": {
+  "image": "tutorial/transfer-import.webp",
+  "width": 1000,
+  "height": 375,
+  "marks": [
+   [
+    1,
+    2.2,
+    41.85
+   ],
+   [
+    2,
+    2.2,
+    55.25
+   ],
+   [
+    3,
+    58.25,
+    91.25
+   ]
+  ]
+ },
+ "reference-class": {
+  "image": "tutorial/reference-class.webp",
+  "width": 1256,
+  "height": 811,
+  "marks": [
+   [
+    1,
+    12.66,
+    8.25
+   ],
+   [
+    2,
+    18.47,
+    49.7
+   ],
+   [
+    3,
+    56.27,
+    49.66
+   ],
+   [
+    4,
+    56.37,
+    60.92
+   ],
+   [
+    5,
+    62.14,
+    73.23
+   ]
+  ]
+ },
+ "editor-index": {
+  "image": "tutorial/editor-index.webp",
+  "width": 1000,
+  "height": 1242,
+  "marks": [
+   [
+    1,
+    3.64,
+    17.07
+   ],
+   [
+    2,
+    35.21,
+    17.07
+   ],
+   [
+    3,
+    2.2,
+    78.41
+   ],
+   [
+    4,
+    2.2,
+    94.76
+   ],
+   [
+    5,
+    2.2,
+    98.11
+   ]
+  ]
+ },
+ "editor-form": {
+  "image": "tutorial/editor-form.webp",
+  "width": 1000,
+  "height": 755,
+  "marks": [
+   [
+    1,
+    21.58,
+    3.11
+   ],
+   [
+    2,
+    2.2,
+    30.82
+   ],
+   [
+    3,
+    2.2,
+    80.16
+   ],
+   [
+    4,
+    2.2,
+    96.45
+   ]
+  ]
  }
 }

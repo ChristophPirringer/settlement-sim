@@ -5,7 +5,7 @@
 
 {% block content %}
   <p class="no-print"><a href="{% url 'world:hook_list' settlement.pk %}">&larr; {% trans "Hooks and rumours" %}</a></p>
-  <h1>{% blocktrans with name=settlement.name %}What people say in {{ name }}{% endblocktrans %}</h1>
+  <h1>{% blocktrans with name=settlement.name %}What people say in {{ name }}{% endblocktrans %}{% include "core/tutorial/_help.html" with chapter="hooks" %}</h1>
   <p class="muted no-print">{% trans "For the players: true and false are mixed, and nothing says which is which. Rumours of hooks you have played are left out." %}</p>
   <p class="no-print"><button type="button" onclick="window.print()">{% trans "Print" %}</button></p>
   <ul class="rumour-sheet">

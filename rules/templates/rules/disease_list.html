@@ -4,7 +4,7 @@
 {% block title %}{% trans "Diseases" %} | Settlement Simulator{% endblock %}
 
 {% block content %}
-  <h1>{% trans "Diseases" %}</h1>
+  <h1>{% trans "Diseases" %}{% include "core/tutorial/_help.html" with chapter="reference" %}</h1>
   <p class="muted">{% trans "Whoever is exposed makes a Fortitude save or is infected. After the incubation the disease deals its damage, and from then on the victim saves once a day to avoid it. Enough successes in a row end the disease. Use them in an outbreak of any of your settlements." %}</p>
   {% rules_add "diseases" %}
   {% include "rules/_disease_table.html" with rows=diseases srd=True %}

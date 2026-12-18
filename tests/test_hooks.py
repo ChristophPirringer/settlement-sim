@@ -16,6 +16,12 @@ from world.marks import save_note, set_bookmark
 from world.models import Hook, HookLink, Person, Settlement
 from world.transfer import import_settlement, read_upload, settlement_zip
 
+
+def without_help(html):
+    """The page without its "?" link to the tutorial, so a "?" left for a missing name stands out."""
+    return re.sub(r'<a class="help-link.*?</a>', "", html, flags=re.S)
+
+
 # --- A town made by hand in which every kind of hook is possible ---------------------
 
 EVIL, GOOD = "CE", "LG"
@@ -222,7 +228,7 @@ def test_the_list_draws_them_once(owner_client, town):
     assert "What is really going on" in text and "[[" not in text
     for hook in town.hooks.all():
         detail = owner_client.get(url("hook_detail", town, hook.number)).content.decode()
-        assert "[[" not in detail and ">?<" not in detail
+        assert "[[" not in detail and ">?<" not in without_help(detail)
     assert "Hooks and rumours" in owner_client.get(url("settlement_detail", town)).content.decode()
 
 
@@ -324,7 +330,7 @@ def test_generating_again_gives_new_hooks_and_keeps_the_played(owner_client, tow
     link = first.links.get(role="seeker")
     assert link.lost and link.label
     text = owner_client.get(url("hook_detail", town, first.number)).content.decode()
-    assert link.label in text and ">?<" not in text
+    assert link.label in text and ">?<" not in without_help(text)
     owner_client.get(url("hook_list", town))
     assert town.hooks.filter(used=False).count() == len(rest) + 1
 

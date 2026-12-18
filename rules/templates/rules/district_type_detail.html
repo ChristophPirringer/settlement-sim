@@ -5,7 +5,7 @@
 
 {% block content %}
   <p><a href="{% url 'rules:district_type_list' %}">&larr; {% trans "District types" %}</a></p>
-  <h1>{{ district_type.name }} {% rules_actions district_type "district-types" %}</h1>
+  <h1>{{ district_type.name }} {% rules_actions district_type "district-types" %}{% include "core/tutorial/_help.html" with chapter="reference" %}</h1>
   <p>{{ district_type.description }}</p>
   <dl class="facts">
     <dt>{% trans "Where it lies" %}</dt><dd>{{ district_type.ring_labels|join:", " }} <span class="muted">({% trans "the first preferred" %})</span>{% if district_type.waterfront %}; {% trans "on the water where there is any" %}{% endif %}</dd>

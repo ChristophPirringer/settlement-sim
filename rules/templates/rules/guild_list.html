@@ -5,7 +5,7 @@
 
 {% block content %}
   <p><a href="{% url 'rules:business_list' %}">&larr; {% trans "Businesses" %}</a></p>
-  <h1>{% trans "Guilds" %}</h1>
+  <h1>{% trans "Guilds" %}{% include "core/tutorial/_help.html" with chapter="reference" %}</h1>
   <p class="muted">{% blocktrans %}A guild forms in a settlement of at least {{ min_size }} size once it has the given number of businesses of its trades between them; every business of those trades then belongs to it. Its master is one of their owners and holds the guild's skill as a second profession.{% endblocktrans %}</p>
   {% rules_add "guilds" %}
   <table>

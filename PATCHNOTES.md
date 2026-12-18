@@ -9,13 +9,20 @@ existing settlements show as outdated until they are generated again.
 
 Versions up to 0.8.0 were put together afterwards from the commit history.
 
-## Unreleased
+## 0.23.0 (2026-12-18)
 
 ### Added
 - A tutorial, under "Tutorial" in the header: pictures of the pages with
-  numbered parts and a few words on each. First chapters: making a new
-  settlement, and finding and working out spells. Pages with a chapter
-  have a small "?" beside their heading that leads to it.
+  numbered parts and a few words on each. Its chapters cover the whole
+  site: making a settlement, the town page, people and character sheets,
+  businesses, districts, the map, roles and organizations, story hooks and
+  rumours, outbreaks and cults, bookmarks, the library, export and import,
+  the rules reference and spells, and (for the superadmin) the rules
+  editor. Every page has a small "?" beside its heading that leads to its
+  chapter.
+- An example town for the tutorial: "Open the example town" makes your own
+  copy of the town the pictures show, once, and each chapter has a button
+  that opens the matching page in it.
 
 ## 0.22.0 (2026-12-18)
 

@@ -5,7 +5,7 @@
 
 {% block content %}
   <p><a href="{% url 'rules:domain_list' %}">&larr; {% trans "All domains" %}</a></p>
-  <h1>{% blocktrans with name=domain.name %}{{ name }} domain{% endblocktrans %}</h1>
+  <h1>{% blocktrans with name=domain.name %}{{ name }} domain{% endblocktrans %}{% include "core/tutorial/_help.html" with chapter="reference" %}</h1>
   {% if user.is_superuser %}<p><a href="{% url 'rules:editor_edit' 'domains' domain.pk %}">{% trans "Edit" %}</a></p>{% endif %}
 
   {% if domain.granted_power %}

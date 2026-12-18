@@ -5,7 +5,7 @@
 
 {% block content %}
   <p><a href="{% url 'rules:editor_index' %}">&larr; {% trans "Rules editor" %}</a></p>
-  <h1>{% trans "Reset all rules data to the SRD standard" %}</h1>
+  <h1>{% trans "Reset all rules data to the SRD standard" %}{% include "core/tutorial/_help.html" with chapter="editor" %}</h1>
   {% if blocked %}
     <p class="message error">{% trans "Nothing was changed: these hand-added entries are still used by settlements. Generate those settlements again without them, or delete the settlements, and try again." %}</p>
     <ul>

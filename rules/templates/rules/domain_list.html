@@ -4,7 +4,7 @@
 {% block title %}{% trans "Domains" %} | Settlement Simulator{% endblock %}
 
 {% block content %}
-  <h1>{% trans "Domains" %}</h1>
+  <h1>{% trans "Domains" %}{% include "core/tutorial/_help.html" with chapter="reference" %}</h1>
   {% rules_add "domains" %}
   <p>{% trans "A cleric chooses two domains of their deity. Each domain grants a power and adds one spell per spell level to the cleric's domain slots." %}</p>
   <table>

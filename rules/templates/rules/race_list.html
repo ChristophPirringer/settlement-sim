@@ -4,7 +4,7 @@
 {% block title %}{% trans "Races" %} | Settlement Simulator{% endblock %}
 
 {% block content %}
-  <h1>{% trans "Races" %}</h1>
+  <h1>{% trans "Races" %}{% include "core/tutorial/_help.html" with chapter="reference" %}</h1>
   {% rules_add "races" %}
   <table>
     <thead>

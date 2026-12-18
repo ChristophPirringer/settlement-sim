@@ -6,7 +6,7 @@
 
 {% block content %}
   <p><a href="{% url 'world:outbreak_list' settlement.pk %}">&larr; {% trans "Outbreaks and cults" %}</a></p>
-  <h1>{{ outbreak.name }}</h1>
+  <h1>{{ outbreak.name }}{% include "core/tutorial/_help.html" with chapter="outbreaks" %}</h1>
   {% if is_cult %}
     <p>{% if outbreak.cult.deity %}{% blocktrans with deity=outbreak.cult.deity_name %}A cult of {{ deity }}, {{ alignment }}.{% endblocktrans %}{% else %}{% blocktrans %}A cult, {{ alignment }}.{% endblocktrans %}{% endif %}{% if outbreak.cult.cause %} {% trans "Its cause" %}: {{ outbreak.cult.cause }}.{% endif %}
       {% if outbreak.kind == "person" %}{% trans "Its leader is" %}{% else %}{% trans "A preacher from elsewhere begins it:" %}{% endif %} {% if target %}<a href="{{ target.url }}">{{ target.label }}</a>{% else %}{{ outbreak.label }}{% endif %}.</p>

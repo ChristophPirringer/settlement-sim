@@ -1,0 +1,37 @@
+{% extends "core/tutorial/_chapter.html" %}
+{% load i18n tutorial %}
+
+{% block chapter %}
+  <p class="tutorial-lead">{% blocktrans %}Everything you make here can leave the site as a file: for your campaign notes, for a spreadsheet, for printing, or to bring it into another copy of the Settlement Simulator.{% endblocktrans %}</p>
+
+  <section class="tutorial-step">
+    <h2>{% trans "What you can export" %}</h2>
+    <ul>
+      <li>{% blocktrans %}<strong>A whole town</strong>: Export settlement on its page saves it with all its people, families, businesses and organizations as one ZIP file.{% endblocktrans %}</li>
+      <li>{% blocktrans %}<strong>People</strong>: Export on the people list saves everyone listed as a CSV file, which any spreadsheet opens. With a filter on, only those people. Export on a character's page saves just them.{% endblocktrans %}</li>
+      <li>{% blocktrans %}<strong>Businesses</strong>: Export on the list of businesses, or on a business's page, saves them with their staff and stock as a ZIP file.{% endblocktrans %}</li>
+      <li>{% blocktrans %}<strong>A character sheet to print</strong>: Character sheet (PDF) on a character's page.{% endblocktrans %}</li>
+      <li>{% blocktrans %}<strong>The map</strong>: Download PNG, Download SVG, or Print or save as PDF on the map, with the legend beside it.{% endblocktrans %}</li>
+      <li>{% blocktrans %}<strong>Rumours</strong>: Print on the rumours for the players.{% endblocktrans %}</li>
+    </ul>
+  </section>
+
+  <section class="tutorial-step">
+    <h2>{% trans "Importing" %}</h2>
+    {% shot shots.transfer_import _("The list of your settlements, with the box to import one") %}
+      <li><strong>{% trans "Import a settlement." %}</strong> {% trans "On the list of your settlements: opens the box to bring in a whole town." %}</li>
+      <li><strong>{% trans "The file." %}</strong> {% trans "Choose a ZIP file from Export settlement, here or from another copy of the simulator, and press Import. The town becomes a new settlement of yours, with all its people." %}</li>
+      <li><strong>{% trans "Change or delete." %}</strong> {% trans "The pencil opens a town's settings, the bin deletes it." %}</li>
+    {% endshot %}
+    <p>{% blocktrans %}To bring people or businesses into a town you already have, open <strong>Import people or businesses</strong> on its page (or Import people on the people list, Import businesses on the list of businesses) and choose a file exported from any town. They join with new numbers; families, workplaces and stock are kept when both ends are in the file.{% endblocktrans %}</p>
+  </section>
+
+  <section class="tutorial-step">
+    <h2>{% trans "Good to know" %}</h2>
+    {% url 'core:tutorial_chapter' 'library' as library_url %}
+    <ul>
+      <li>{% blocktrans %}Imported people and businesses count as edited by hand, so the site asks before generating that town's people again.{% endblocktrans %}</li>
+      <li>{% blocktrans %}To take a person or a business to another town without a file, save them to your account (see <a href="{{ library_url }}">Saved people and businesses</a>).{% endblocktrans %}</li>
+    </ul>
+  </section>
+{% endblock %}

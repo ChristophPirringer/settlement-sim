@@ -5,7 +5,7 @@
 
 {% block content %}
   <p><a href="{% url 'rules:role_list' %}">&larr; {% trans "All roles" %}</a></p>
-  <h1>{{ role.name }}</h1>
+  <h1>{{ role.name }}{% include "core/tutorial/_help.html" with chapter="reference" %}</h1>
   {% if user.is_superuser %}<p><a href="{% url 'rules:editor_edit' 'roles' role.pk %}">{% trans "Edit" %}</a></p>{% endif %}
   <p class="muted">{{ role.get_category_display }}</p>
   {{ role.description|linebreaks }}

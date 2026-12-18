@@ -5,7 +5,7 @@
 
 {% block content %}
   <p><a href="{% url 'world:person_detail' settlement.pk person.number %}">&larr; #{{ person.number }} {{ person.full_name }}</a></p>
-  <h1>{% trans "Character sheet" %}: #{{ person.number }} {{ person.full_name }}</h1>
+  <h1>{% trans "Character sheet" %}: #{{ person.number }} {{ person.full_name }}{% include "core/tutorial/_help.html" with chapter="character" %}</h1>
   <p class="muted">{% trans "Every change is saved, even when it breaks the rules: the sheet then lists the problems. Class features, spells per day and caster level follow from class, level and abilities and are worked out again when you save." %}</p>
 
   {% include "world/_sheet_warnings.html" %}

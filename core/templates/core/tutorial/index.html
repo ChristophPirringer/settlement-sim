@@ -8,6 +8,10 @@
     <h1>{% trans "Tutorial" %}</h1>
     <p class="tutorial-lead">{% blocktrans %}Everything the Settlement Simulator can do, one page at a time. Each chapter shows a page as you will see it, with numbers on the parts that matter and a few words on what they are for.{% endblocktrans %}</p>
     <p>{% blocktrans %}You don't need to read it in order. Pages with a chapter have a small <span class="help-link help-link-sample" aria-hidden="true">?</span> beside their heading that leads straight to the chapter about them.{% endblocktrans %}</p>
+    <div class="tutorial-example">
+      <p>{% blocktrans %}<strong>The example town.</strong> The screenshots show Millbrook, a small city on a river. You can have your own copy of it to try everything out: it is made the first time you ask for it, which takes about ten seconds, and then it is yours to change, explore or delete. Most chapters end with a button that opens the same page in it.{% endblocktrans %}</p>
+      {% include "core/tutorial/_example_button.html" with to="settlement" label=_("Open the example town") %}
+    </div>
     {% for group, rows in groups %}
       <h2>{{ group }}</h2>
       <ul class="tutorial-chapter-list">

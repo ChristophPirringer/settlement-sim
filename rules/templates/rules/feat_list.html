@@ -4,7 +4,7 @@
 {% block title %}{% trans "Feats" %} | Settlement Simulator{% endblock %}
 
 {% block content %}
-  <h1>{% trans "Feats" %}</h1>
+  <h1>{% trans "Feats" %}{% include "core/tutorial/_help.html" with chapter="reference" %}</h1>
   {% rules_add "feats" %}
   <p>
     <a href="{% url 'rules:feat_list' %}">{% trans "All" %}</a>

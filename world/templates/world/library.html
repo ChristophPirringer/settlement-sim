@@ -4,7 +4,7 @@
 {% block title %}{% trans "My saved people and businesses" %} | Settlement Simulator{% endblock %}
 
 {% block content %}
-  <h1>{% trans "My saved people and businesses" %}</h1>
+  <h1>{% trans "My saved people and businesses" %}{% include "core/tutorial/_help.html" with chapter="library" %}</h1>
   {% if sections %}
     <p class="muted">{% trans "Copies kept in your account, whatever happens to the settlements they came from. Tick those you want, choose a settlement and add them: they join it with new numbers, businesses with their owner, staff and stock. Generate a new settlement's people first; generating again replaces everyone in it." %}</p>
     <form method="post" action="{% url 'world:library_import' %}" data-loading="{% trans 'Importing' %}">

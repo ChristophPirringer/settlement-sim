@@ -4,7 +4,7 @@
 {% block title %}{% trans "Resources" %} | Settlement Simulator{% endblock %}
 
 {% block content %}
-  <h1>{% trans "Resources" %}</h1>
+  <h1>{% trans "Resources" %}{% include "core/tutorial/_help.html" with chapter="reference" %}</h1>
   <p class="muted">{% trans "What a settlement's land and water give. Each settlement has a few, more the larger it is, drawn among those that fit its terrain and climate; the owner can add any by hand. A local resource makes its producers more common and its goods cheaper; one the businesses need but lack is imported and dearer." %}</p>
   {% rules_add "resources" %}
   {% for label, resources in sections %}

@@ -5,7 +5,7 @@
 
 {% block content %}
   <p><a href="{% url 'rules:feat_list' %}">&larr; {% trans "All feats" %}</a></p>
-  <h1>{{ feat.name }}</h1>
+  <h1>{{ feat.name }}{% include "core/tutorial/_help.html" with chapter="reference" %}</h1>
   {% if user.is_superuser %}<p><a href="{% url 'rules:editor_edit' 'feats' feat.pk %}">{% trans "Edit" %}</a></p>{% endif %}
   <p class="muted">{{ feat.types|join:", " }}{% if feat.fighter_bonus %} &middot; {% trans "Fighter bonus feat" %}{% endif %}</p>
   {% srd feat.description %}

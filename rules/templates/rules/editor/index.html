@@ -4,7 +4,7 @@
 {% block title %}{% trans "Rules editor" %} | Settlement Simulator{% endblock %}
 
 {% block content %}
-  <h1>{% trans "Rules editor" %}</h1>
+  <h1>{% trans "Rules editor" %}{% include "core/tutorial/_help.html" with chapter="editor" %}</h1>
   <p>{% trans "The rules data is shared by every user and every settlement. Changes apply to the next generation of people; existing settlements keep what they have." %}</p>
   <table>
     <thead><tr><th>{% trans "Kind" %}</th><th class="number">{% trans "Entries" %}</th><th></th></tr></thead>

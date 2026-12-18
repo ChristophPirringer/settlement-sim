@@ -6,7 +6,7 @@
 {% block content %}
   <p><a href="{% if next %}{{ next }}{% else %}{% url 'rules:editor_list' kind.key %}{% endif %}">&larr; {% if next %}{% trans "Back" %}{% else %}{{ kind.label }}{% endif %}</a>
     {% if view_url %}&middot; <a href="{{ view_url }}">{% trans "View page" %}</a>{% endif %}</p>
-  <h1>{% if entry %}{{ entry }}{% else %}{% blocktrans with kind=kind.label %}Add to {{ kind }}{% endblocktrans %}{% endif %}</h1>
+  <h1>{% if entry %}{{ entry }}{% else %}{% blocktrans with kind=kind.label %}Add to {{ kind }}{% endblocktrans %}{% endif %}{% include "core/tutorial/_help.html" with chapter="editor" %}</h1>
 
   <form method="post" class="editor-form">
     {% csrf_token %}

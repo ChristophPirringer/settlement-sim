@@ -1,0 +1,27 @@
+{% extends "core/tutorial/_chapter.html" %}
+{% load i18n tutorial %}
+
+{% block chapter %}
+  <p class="tutorial-lead">{% blocktrans %}Some characters outgrow their town: the innkeeper who became the party's friend, the rival who follows them on their travels. Save them in your account and you can take them, or a whole business, to any of your towns.{% endblocktrans %}</p>
+  <p>{% blocktrans %}On the page of a person or a business, press <strong>Save to my account</strong>. The copy stays in your account whatever happens to the town it came from, even if you generate its people again or delete it.{% endblocktrans %}</p>
+
+  <section class="tutorial-step">
+    <h2>{% trans "My saved people and businesses" %}</h2>
+    <p>{% blocktrans %}The page is in the menu under your name.{% endblocktrans %}</p>
+    {% shot shots.library_list _("A saved character, ready to be added to a town") %}
+      <li><strong>{% trans "Tick." %}</strong> {% trans "Choose the people and businesses you want to take along." %}</li>
+      <li><strong>{% trans "Export." %}</strong> {% trans "Saves the copy as a file." %}</li>
+      <li><strong>{% trans "Delete." %}</strong> {% trans "Removes the copy from your account. The person in the town stays." %}</li>
+      <li><strong>{% trans "Add the ticked ones to." %}</strong> {% trans "Choose a town and press Add. People join it with new numbers; a business comes with its owner, staff and stock." %}</li>
+    {% endshot %}
+    <p>{% blocktrans %}You can also add a saved person or business from inside a town: open Import people or businesses on its page and choose from your account.{% endblocktrans %}</p>
+  </section>
+
+  <section class="tutorial-step">
+    <h2>{% trans "Good to know" %}</h2>
+    <ul>
+      <li>{% blocktrans %}Generate a new town's people before adding anyone to it: generating replaces everyone in the town, the added ones too.{% endblocktrans %}</li>
+      <li>{% blocktrans %}People and businesses you add count as edited by hand, so the site asks before generating that town's people again.{% endblocktrans %}</li>
+    </ul>
+  </section>
+{% endblock %}

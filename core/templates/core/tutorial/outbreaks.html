@@ -1,0 +1,60 @@
+{% extends "core/tutorial/_chapter.html" %}
+{% load i18n tutorial %}
+
+{% block chapter %}
+  <p class="tutorial-lead">{% blocktrans %}What if the plague came to town? Or a preacher with a new faith? Let a disease loose and see whom it reaches day by day, or a cult and see whom it wins over week by week, from house to house, at work, in the taverns and temples.{% endblocktrans %}</p>
+  <p>{% blocktrans %}Open them with <strong>Outbreaks and cults</strong> on the town's page. Nothing in the town changes until you decide that it should.{% endblocktrans %}</p>
+
+  <section class="tutorial-step">
+    <h2>{% trans "Your outbreaks and cults" %}</h2>
+    {% shot shots.outbreaks_list _("The outbreaks and cults of Millbrook") %}
+      <li><strong>{% trans "New outbreak." %}</strong> {% trans "A disease, starting where you choose." %}</li>
+      <li><strong>{% trans "New cult." %}</strong> {% trans "A faith or a cause, with a leader or a preacher from elsewhere." %}</li>
+      <li><strong>{% trans "One of them." %}</strong> {% trans "Click it to follow how it spreads. Edit changes its settings." %}</li>
+      <li><strong>{% trans "Diseases." %}</strong> {% trans "The diseases of the rules, and how to add one of your own." %}</li>
+    {% endshot %}
+    <p>{% blocktrans %}A person's or a business's page has the buttons Start an outbreak here and Start a cult here, which open the form with that start already chosen.{% endblocktrans %}</p>
+  </section>
+
+  <section class="tutorial-step">
+    <h2>{% trans "A new outbreak" %}</h2>
+    {% shot shots.outbreaks_form _("The form for a new outbreak") %}
+      <li><strong>{% trans "Name." %}</strong> {% trans "Left empty, it takes the name of the disease." %}</li>
+      <li><strong>{% trans "Disease." %}</strong> {% trans "Each disease has its own saving throw, damage and time before it shows." %}</li>
+      <li><strong>{% trans "Where it starts." %}</strong> {% trans "A person who falls ill first, or a place where those who pass are exposed: a tainted well, spoiled meat at the market. Left empty, a fitting start is drawn." %}</li>
+      <li><strong>{% trans "How it spreads." %}</strong> {% trans "Whom a sick person exposes: their household and family, at work, in taverns, baths, shops and temples, in their district and anywhere in town. Mild, usual and severe set them all at once." %}</li>
+      <li><strong>{% trans "What the town does." %}</strong> {% trans "The sick stay at home, taverns and temples close, districts are shut, healers look after the sick, clerics cast remove disease: each from the day you choose. The days are suggested for this town." %}</li>
+      <li><strong>{% trans "Let it spread." %}</strong> {% trans "Works it out, which may take a moment in a large town." %}</li>
+    {% endshot %}
+    <p>{% blocktrans %}A cult's form is much the same: what it believes, its deity and alignment, who leads it, how eagerly it recruits and how secret it is, and what the town does once it learns of it: the watch makes arrests, the temples preach against it.{% endblocktrans %}</p>
+  </section>
+
+  <section class="tutorial-step">
+    <h2>{% trans "Watching it spread" %}</h2>
+    {% shot shots.outbreaks_detail _("The river fever on its eighth day, with the map of the sick") %}
+      <li><strong>{% trans "In short." %}</strong> {% trans "The disease, where it started, what the town did and when, and how many it reached in the end." %}</li>
+      <li><strong>{% trans "Day." %}</strong> {% trans "Drag the slider or use the buttons to go from day to day." %}</li>
+      <li><strong>{% trans "Play." %}</strong> {% trans "Runs through the days by itself." %}</li>
+      <li><strong>{% trans "Counts." %}</strong> {% trans "How many are not infected, incubating, ill, bedridden, recovered or dead on that day." %}</li>
+      <li><strong>{% trans "The curve." %}</strong> {% trans "The whole course at a glance; the line marks the day you are looking at." %}</li>
+      <li><strong>{% trans "The map." %}</strong> {% trans "Each house in the colour of the worst off who live in it. Zoom in to see single houses." %}</li>
+    {% endshot %}
+    {% shot shots.outbreaks_real _("Making a day of the river fever real, and who has caught it") %}
+      <li><strong>{% trans "Make it real." %}</strong> {% trans "Writes the chosen day into the town: those who died leave their homes, offices and businesses, and everyone it reached has a note on their page. Undo brings them all back, at any time until you generate the people again." %}</li>
+      <li><strong>{% trans "Edit." %}</strong> {% trans "Changes the settings and works it out again." %}</li>
+      <li><strong>{% trans "Roll again." %}</strong> {% trans "The same settings with other luck. Most outbreaks die out early, so try a few times." %}</li>
+      <li><strong>{% trans "Today's people." %}</strong> {% trans "Works it out again after you have changed people or businesses by hand." %}</li>
+      <li><strong>{% trans "Who has caught it." %}</strong> {% trans "Everyone it reached by that day: how, from whom and where. The links above filter the list by state." %}</li>
+    {% endshot %}
+  </section>
+
+  <section class="tutorial-step">
+    <h2>{% trans "Good to know" %}</h2>
+    <ul>
+      <li>{% blocktrans %}Only one outbreak or cult can be real at a time. Undo it before making another one real.{% endblocktrans %}</li>
+      <li>{% blocktrans %}Made real, a cult gives its members and fanatics its faith, and its fanatics its alignment. Clerics, paladins, druids and adepts keep their own.{% endblocktrans %}</li>
+    </ul>
+  </section>
+
+  <p class="tutorial-try">{% include "core/tutorial/_example_button.html" with to="outbreaks" %}</p>
+{% endblock %}

@@ -5,7 +5,7 @@
 
 {% block content %}
   <p><a href="{% url 'rules:disease_list' %}">&larr; {% trans "Diseases" %}</a></p>
-  <h1>{% if disease.pk %}{{ disease.name }}{% else %}{% trans "A disease of my own" %}{% endif %}</h1>
+  <h1>{% if disease.pk %}{{ disease.name }}{% else %}{% trans "A disease of my own" %}{% endif %}{% include "core/tutorial/_help.html" with chapter="outbreaks" %}</h1>
   <form method="post">{% csrf_token %}{{ form.as_p }}<p class="actions"><button type="submit">{% trans "Save" %}</button> <a href="{% url 'rules:disease_list' %}">{% trans "Cancel" %}</a></p></form>
   {% if disease.pk %}<form method="post" action="{% url 'world:disease_delete' disease.pk %}">{% csrf_token %}<button type="submit" class="button-danger">{% trans "Delete" %}</button></form>{% endif %}
 {% endblock %}

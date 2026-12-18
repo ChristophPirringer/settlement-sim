@@ -5,7 +5,7 @@
 
 {% block content %}
   <p><a href="{% url 'world:settlement_detail' settlement.pk %}">&larr; {{ settlement.name }}</a></p>
-  <h1>{% trans "Organizations in" %} {{ settlement.name }}</h1>
+  <h1>{% trans "Organizations in" %} {{ settlement.name }}{% include "core/tutorial/_help.html" with chapter="roles" %}</h1>
   <p class="muted">{% blocktrans %}Mercenary companies, the city watch, adventuring parties and, if chosen for the settlement, criminal organizations. Their members are inhabitants; ranks go by the size of a group and to those whose class and level suit them.{% endblocktrans %}</p>
   {% if rows %}
     <div class="table-scroll">

@@ -4,7 +4,7 @@
 {% block title %}{% trans "Deities" %} | Settlement Simulator{% endblock %}
 
 {% block content %}
-  <h1>{% trans "Deities" %}</h1>
+  <h1>{% trans "Deities" %}{% include "core/tutorial/_help.html" with chapter="reference" %}</h1>
   {% rules_add "deities" %}
   {# "groups" is a list of (rank label, deities) pairs built in the view #}
   {% for label, deities in groups %}

@@ -5,7 +5,7 @@
 
 {% block content %}
   <p><a href="{% url 'world:role_list' settlement.pk %}">&larr; {% trans "Roles in" %} {{ settlement.name }}</a></p>
-  <h1>{{ office.title }}{% if office.seat > 1 and not office.guild %} <span class="muted">{{ office.seat }}</span>{% endif %}</h1>
+  <h1>{{ office.title }}{% if office.seat > 1 and not office.guild %} <span class="muted">{{ office.seat }}</span>{% endif %}{% include "core/tutorial/_help.html" with chapter="roles" %}</h1>
   <p class="muted">{{ office.role.description }}</p>
   <form method="post">
     {% csrf_token %}

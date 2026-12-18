@@ -5,7 +5,7 @@
 
 {% block content %}
   <p><a href="{% url 'world:settlement_detail' settlement.pk %}">&larr; {{ settlement.name }}</a> &middot; <a href="{% url 'world:all_marks' %}">{% trans "All settlements" %}</a></p>
-  <h1>{% trans "Bookmarks and notes" %}</h1>
+  <h1>{% trans "Bookmarks and notes" %}{% include "core/tutorial/_help.html" with chapter="bookmarks" %}</h1>
 
   {% if not bookmarks and not notes and not lost %}
     <p class="muted">{% trans "Nothing here yet. Use the Bookmark button on the page of a person, business or district, or on the map after clicking a building, square or park. Notes are written on the page of a person or business." %}</p>

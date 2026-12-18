@@ -8,7 +8,7 @@
   <p><a href="{% url 'world:settlement_detail' settlement.pk %}">&larr; {{ settlement.name }}</a></p>
   <div class="map-head">
     <div class="map-head-text">
-    <h1>{% blocktrans with name=settlement.name %}Map of {{ name }}{% endblocktrans %}</h1>
+    <h1>{% blocktrans with name=settlement.name %}Map of {{ name }}{% endblocktrans %}{% include "core/tutorial/_help.html" with chapter="map" %}</h1>
     <p class="muted map-hint">{% trans "Scroll or use the buttons to zoom, drag to move. Click a district for who lives and works there; hover over a street for its trade." %}</p>
     <p class="actions map-downloads">
       <button type="button" class="button" data-download="png" data-name="{{ settlement.name|slugify }}">{% trans "Download PNG" %}</button>

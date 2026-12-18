@@ -5,7 +5,7 @@
 
 {% block content %}
   <p><a href="{% url 'rules:item_list' %}?category={{ item.category }}">&larr; {{ item.get_category_display }}</a></p>
-  <h1>{{ item.name }}</h1>
+  <h1>{{ item.name }}{% include "core/tutorial/_help.html" with chapter="reference" %}</h1>
   {% if user.is_superuser %}<p><a href="{% url 'rules:editor_edit' 'items' item.pk %}">{% trans "Edit" %}</a></p>{% endif %}
   <p class="muted">{{ item.get_category_display }}{% if item.group %} &middot; {{ item.group|capfirst }}{% endif %}</p>
 

@@ -5,7 +5,7 @@
 
 {% block content %}
   <p><a href="{% url 'rules:editor_index' %}">&larr; {% trans "Rules editor" %}</a></p>
-  <h1>{{ kind.label }}</h1>
+  <h1>{{ kind.label }}{% include "core/tutorial/_help.html" with chapter="editor" %}</h1>
   <form method="get" class="filters">
     <label>{% trans "Name" %} <input type="search" name="q" value="{{ query }}"></label>
     <button type="submit">{% trans "Search" %}</button>

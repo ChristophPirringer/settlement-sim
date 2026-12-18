@@ -1338,3 +1338,9 @@ circle.map-person.is-selected { stroke: #ffb703; stroke-width: 2.5; }
 .help-link:hover, .help-link:focus-visible { opacity: 1; background: var(--accent); color: var(--bg); }
 h1 .help-link { font-size: 0.8rem; }
 .help-link-sample { vertical-align: baseline; margin: 0 0.1rem; }
+/* The tutorial's example town says so on its page. */
+.example-note { padding: 0.6rem 0.9rem; border-left: 3px solid var(--accent); border-radius: 4px;
+  background: color-mix(in srgb, var(--accent) 8%, transparent); }
+.tutorial-example { padding: 1rem 1.2rem; border-radius: 6px; margin: 1.5rem 0;
+  background: color-mix(in srgb, var(--accent) 8%, transparent); }
+.tutorial-example p { margin: 0 0 0.75rem; }

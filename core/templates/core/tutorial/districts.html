@@ -1,0 +1,39 @@
+{% extends "core/tutorial/_chapter.html" %}
+{% load i18n tutorial %}
+
+{% block chapter %}
+  <p class="tutorial-lead">{% blocktrans %}A town is made of districts: a market, a craft quarter, a temple district, the slums by the river. Each has its own wealth, its own trades and its own people, and the larger ones have streets where one trade gathers.{% endblocktrans %}</p>
+  <p>{% blocktrans %}The districts follow from the town's settings, so a town has them even before its people are generated. Open them with <strong>All districts</strong> on the town's page, or by clicking a district on the map.{% endblocktrans %}</p>
+
+  <section class="tutorial-step">
+    <h2>{% trans "All districts" %}</h2>
+    {% shot shots.districts_list _("The two districts of Millbrook") %}
+      <li><strong>{% trans "The town's layout." %}</strong> {% trans "How many districts, whether there are walls, where the river runs. The districts are numbered from the centre outwards." %}</li>
+      <li><strong>{% trans "District." %}</strong> {% trans "Its name, which leads to its page, and its kind, which leads to what that kind of district is like." %}</li>
+      <li><strong>{% trans "Wealth." %}</strong> {% trans "How rich it is, in a word and from 0 to 100." %}</li>
+      <li><strong>{% trans "Borders." %}</strong> {% trans "How many districts it touches." %}</li>
+    {% endshot %}
+  </section>
+
+  <section class="tutorial-step">
+    <h2>{% trans "A district" %}</h2>
+    {% shot shots.districts_detail _("Millbrook's Craftsmen's Quarter and its streets") %}
+      <li><strong>{% trans "Bookmark." %}</strong> {% trans "Keeps the district in your bookmarks." %}</li>
+      <li><strong>{% trans "Rename." %}</strong> {% trans "Give the district and its streets the names you want." %}</li>
+      <li><strong>{% trans "Facts." %}</strong> {% trans "Where it lies, how rich it is, how many adults live here and which districts it borders." %}</li>
+      <li><strong>{% trans "Streets." %}</strong> {% trans "Where many businesses of one trade gather, they line a street of their own: Skinners' Street, the Lane of the Wheelers." %}</li>
+      <li><strong>{% trans "A number." %}</strong> {% trans "Lists those businesses." %}</li>
+    {% endshot %}
+    <p>{% blocktrans %}Further down are the district's businesses by kind and its residents by race, every number leading to the list of them.{% endblocktrans %}</p>
+  </section>
+
+  <section class="tutorial-step">
+    <h2>{% trans "Good to know" %}</h2>
+    <ul>
+      <li>{% blocktrans %}On a character's page, Move the household moves a family to another district.{% endblocktrans %}</li>
+      <li>{% blocktrans %}With racial segregation set high on the town's form, some races gather in districts of their own.{% endblocktrans %}</li>
+    </ul>
+  </section>
+
+  <p class="tutorial-try">{% include "core/tutorial/_example_button.html" with to="districts" %}</p>
+{% endblock %}

@@ -5,7 +5,7 @@
 
 {% block content %}
   <p><a href="{% url 'rules:editor_index' %}">&larr; {% trans "Rules editor" %}</a></p>
-  <h1>{% trans "Rules settings" %}</h1>
+  <h1>{% trans "Rules settings" %}{% include "core/tutorial/_help.html" with chapter="editor" %}</h1>
   <p class="muted">{% trans "These apply to every settlement the next time its people are generated. Changing the ability method marks the people of existing settlements as outdated, until they are generated again." %}</p>
   <form method="post">
     {% csrf_token %}

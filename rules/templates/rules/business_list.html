@@ -4,7 +4,7 @@
 {% block title %}{% trans "Businesses" %} | Settlement Simulator{% endblock %}
 
 {% block content %}
-  <h1>{% trans "Businesses" %}</h1>
+  <h1>{% trans "Businesses" %}{% include "core/tutorial/_help.html" with chapter="reference" %}</h1>
   {% rules_add "businesses" %}
   <p><a href="{% url 'rules:guild_list' %}">{% trans "Guilds" %}</a></p>
   <p class="muted">{% trans "The kinds of business a settlement can have. One business of a kind per so many inhabitants (for holy sites: per so many followers of a faith), adjusted per settlement by the seed and the weight rules." %}</p>

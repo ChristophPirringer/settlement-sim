@@ -1,0 +1,43 @@
+{% extends "core/tutorial/_chapter.html" %}
+{% load i18n tutorial %}
+
+{% block chapter %}
+  <p class="tutorial-lead">{% blocktrans %}Every town has a map, drawn from its districts, river, roads and businesses: every house, square and market stall. Turn the dial and the town lives through its day, with its people out in the streets at any hour.{% endblocktrans %}</p>
+  <p>{% blocktrans %}Open it with <strong>Map</strong> on the town's page. A large town takes a moment to draw the first time.{% endblocktrans %}</p>
+
+  <section class="tutorial-step">
+    <h2>{% trans "The map and the time of day" %}</h2>
+    {% shot shots.map_day _("The map of Millbrook at noon, with its people in the streets") %}
+      <li><strong>{% trans "Downloads." %}</strong> {% trans "The map as you see it now, zoomed in or whole, as a picture (PNG), a drawing that stays sharp at any size (SVG) or for printing. PNG and print have the legend beside the map." %}</li>
+      <li><strong>{% trans "The dial." %}</strong> {% trans "Drag the sun or the moon round the dial to choose the hour, in half hours. The map darkens by night." %}</li>
+      <li><strong>{% trans "Who is out." %}</strong> {% trans "The colours of the dots: on the way somewhere, working outdoors, out shopping or walking, the watch on patrol." %}</li>
+      <li><strong>{% trans "Show the people." %}</strong> {% trans "Untick it for the map without the dots." %}</li>
+      <li><strong>{% trans "New day." %}</strong> {% trans "Draws a new day for the whole town: another kind of day, other errands, other walks." %}</li>
+      <li><strong>{% trans "Zoom." %}</strong> {% trans "Zoom in and out, or back to the whole town. The mouse wheel zooms too, and dragging moves the map." %}</li>
+      <li><strong>{% trans "Coat of arms." %}</strong> {% trans "The town's arms; click them to change them." %}</li>
+      <li><strong>{% trans "What you clicked." %}</strong> {% trans "Click a district, a house, a business, a square or a person on the map, and this box tells you about it: who lives in a house, who is inside at this hour, who works in a shop. From here you can bookmark it too." %}</li>
+      <li><strong>{% trans "Seats of power." %}</strong> {% trans "The town hall, the court, the temples and the garrisons, numbered on the map. Click a number to find it." %}</li>
+      <li><strong>{% trans "Legend." %}</strong> {% trans "What the colours and lines on the map mean." %}</li>
+    {% endshot %}
+  </section>
+
+  <section class="tutorial-step">
+    <h2>{% trans "Symbols and your own markers" %}</h2>
+    {% shot shots.map_lists _("The list of business symbols and the markers of your own") %}
+      <li><strong>{% trans "Show all, hide all." %}</strong> {% trans "Every kind of business has a symbol on the map. From afar the map shows only the rarer ones; those in grey appear as you zoom in." %}</li>
+      <li><strong>{% trans "Tick boxes." %}</strong> {% trans "Untick what you do not need." %}</li>
+      <li><strong>{% trans "A name." %}</strong> {% trans "Click it to see only that kind: every inn, every temple, every smith." %}</li>
+      <li><strong>{% trans "Add a marker." %}</strong> {% trans "Click the button, then the spot on the map, and give it a name, a symbol and a note: the hideout, the meeting place, where the body was found. Only you see your markers." %}</li>
+    {% endshot %}
+  </section>
+
+  <section class="tutorial-step">
+    <h2>{% trans "Good to know" %}</h2>
+    <ul>
+      <li>{% blocktrans %}The people's days are worked out from their jobs, the opening hours of their workplaces, their faith, family and friends. Each person's page shows their day hour by hour.{% endblocktrans %}</li>
+      <li>{% blocktrans %}A city of many thousands is drawn in blocks rather than single houses, and a business's symbol then shows its district and street, not its exact house.{% endblocktrans %}</li>
+    </ul>
+  </section>
+
+  <p class="tutorial-try">{% include "core/tutorial/_example_button.html" with to="map" %}</p>
+{% endblock %}

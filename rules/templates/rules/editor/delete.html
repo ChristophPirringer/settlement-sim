@@ -5,7 +5,7 @@
 
 {% block content %}
   <p><a href="{% if next %}{{ next }}{% else %}{% url 'rules:editor_edit' kind.key entry.pk %}{% endif %}">&larr; {% if next %}{% trans "Back" %}{% else %}{{ entry }}{% endif %}</a></p>
-  <h1>{% blocktrans with name=entry %}Delete {{ name }}?{% endblocktrans %}</h1>
+  <h1>{% blocktrans with name=entry %}Delete {{ name }}?{% endblocktrans %}{% include "core/tutorial/_help.html" with chapter="editor" %}</h1>
   {% if used_by %}
     <p>{% trans "This entry cannot be deleted: these settlements use it. Generate their people again without it, or delete the settlements first. You can also make it inactive instead: it then disappears from the catalog and from new generations." %}</p>
     <ul>

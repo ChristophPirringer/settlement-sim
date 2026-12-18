@@ -1,0 +1,76 @@
+{% extends "core/tutorial/_chapter.html" %}
+{% load i18n tutorial %}
+
+{% block chapter %}
+  <p class="tutorial-lead">{% blocktrans %}Every inhabitant has a page with everything you need to play them: who they are, what they look like, their character sheet, their family and friends, how they spend their day, and the secrets they keep.{% endblocktrans %}</p>
+  <p>{% blocktrans %}The screenshots show Dahaaia Camsonfield, an old wizard who is Millbrook's chancellor and works as a riding instructor.{% endblocktrans %}</p>
+
+  <section class="tutorial-step">
+    <h2>{% trans "Who they are" %}</h2>
+    {% shot shots.character_head _("The top of a character's page, with a note, the facts and a portrait") %}
+      <li><strong>{% trans "Buttons." %}</strong> {% trans "Bookmark keeps them in your bookmarks. Save to my account keeps a copy you can take to another town. Start an outbreak or a cult here lets a disease or a faith begin with them. Edit character sheet changes anything on the sheet." %}</li>
+      <li><strong>{% trans "Your note." %}</strong> {% trans "Write a note opens a box for whatever you need to remember about them. Only you can see it. The pencil changes it, the bin deletes it." %}</li>
+      <li><strong>{% trans "Lives in." %}</strong> {% trans "Their district. Choose another and press Move the household to move them with everyone who lives with them." %}</li>
+      <li><strong>{% trans "Personality." %}</strong> {% trans "One of sixteen personality types, with a few words on how they behave. Their description below follows from it." %}</li>
+      <li><strong>{% trans "Roles." %}</strong> {% trans "The offices they hold in the town, with their workplace and profession nearby." %}</li>
+      <li><strong>{% trans "Wealth." %}</strong> {% trans "What they own in gear, goods and savings. Their looks follow: height, weight, eyes, hair and skin." %}</li>
+      <li><strong>{% trans "Portrait." %}</strong> {% trans "Create portrait draws them from their looks, their clothes and the signs of their office. Click it to see it large." %}</li>
+      <li><strong>{% trans "Downloads." %}</strong> {% trans "Character sheet (PDF) gives a sheet to print for the table. Export (CSV) saves them as a file for a spreadsheet or another town." %}</li>
+    {% endshot %}
+    <p>{% blocktrans %}Below come two short texts: their appearance, and their character as the people around them would describe it. All traits lists every trait the description is made from.{% endblocktrans %}</p>
+  </section>
+
+  <section class="tutorial-step">
+    <h2>{% trans "The character sheet" %}</h2>
+    {% shot shots.character_sheet _("Abilities, saves, combat values and attacks, with a rolled Fortitude save") %}
+      <li><strong>{% trans "Abilities." %}</strong> {% trans "The six ability scores and their modifiers, and what they are with the items the person wears." %}</li>
+      <li><strong>{% trans "Saves." %}</strong> {% trans "Fortitude, Reflex and Will, with what each total is made of." %}</li>
+      <li><strong>{% trans "Roll." %}</strong> {% trans "Every die button rolls a d20 with the bonus beside it and shows the result next to it. Nothing is saved, so roll as often as you like." %}</li>
+      <li><strong>{% trans "Combat." %}</strong> {% trans "Hit points, armour class and how it adds up, initiative, speed, base attack and grapple." %}</li>
+      <li><strong>{% trans "Attacks." %}</strong> {% trans "One card for each weapon, with attack bonus, damage, critical, range and type, and buttons to roll the attack and the damage." %}</li>
+    {% endshot %}
+    {% url 'core:tutorial_chapter' 'spells' as spells_url %}
+    <p>{% blocktrans %}Further down: skills, feats, special abilities, languages, armour and load, possessions and money. A spellcaster has their spells per day and the spells they know, each worked out for them (see <a href="{{ spells_url }}">Spells</a>), and a familiar if they have one. On a wide screen a small menu at the side jumps to Combat, Skills, Spells, Social and Day.{% endblocktrans %}</p>
+  </section>
+
+  <section class="tutorial-step">
+    <h2>{% trans "Family and friends" %}</h2>
+    <p>{% blocktrans %}Under Family are their parents, partner, children and other relatives, living here, elsewhere or dead, each a click away. Relationships lists the people they know, how they know them, and how they feel about each other in both directions: a close friend may see them only as amicable, but never as an enemy.{% endblocktrans %}</p>
+  </section>
+
+  <section class="tutorial-step">
+    <h2>{% trans "A day in their life, and their secrets" %}</h2>
+    <p>{% blocktrans %}These two parts are folded away, so that you see them only when you want to. Secrets especially are not something to read out at the table by accident.{% endblocktrans %}</p>
+    {% shot shots.character_life _("A character's day hour by hour, and their secrets") %}
+      <li><strong>{% trans "Daily life." %}</strong> {% trans "Click to show what kind of day it is in town (a working day, a market day, a holy day) and what they do in it." %}</li>
+      <li><strong>{% trans "Where." %}</strong> {% trans "Each part of the day happens somewhere: the places link to the businesses and homes." %}</li>
+      <li><strong>{% trans "Another day." %}</strong> {% trans "Gives this person a different day, for instance when they should be somewhere else for your game. Back to the town's day undoes it." %}</li>
+      <li><strong>{% trans "On the map." %}</strong> {% trans "The map shows the whole town at any hour, with this person where their day puts them." %}</li>
+      <li><strong>{% trans "Secrets." %}</strong> {% trans "Click to show how many secrets they keep, and what they are." %}</li>
+      <li><strong>{% trans "How bad it is." %}</strong> {% trans "Embarrassing, ruinous or deadly if it came out. Below each, who knows about it and what would happen." %}</li>
+      <li><strong>{% trans "Edit and remove." %}</strong> {% trans "Rewrite a secret to suit your story, or remove it." %}</li>
+      <li><strong>{% trans "Draw more." %}</strong> {% trans "Draw one more adds a secret; Draw them all again replaces them all." %}</li>
+    {% endshot %}
+  </section>
+
+  <section class="tutorial-step">
+    <h2>{% trans "Changing the character sheet" %}</h2>
+    <p>{% blocktrans %}Edit character sheet opens a form with everything on the sheet. Change what you like: an NPC can grow into the villain your story needs.{% endblocktrans %}</p>
+    {% shot shots.character_edit _("The top of the form that changes a character sheet") %}
+      <li><strong>{% trans "Every change is saved." %}</strong> {% trans "Even one that breaks the rules. The person's page then lists what does not fit, so you can fix it or keep it on purpose." %}</li>
+      <li><strong>{% trans "Class." %}</strong> {% trans "For more than one class, write them in Class levels further down, such as “Fighter 1, Wizard 5”." %}</li>
+      <li><strong>{% trans "Level." %}</strong> {% trans "Class features, spells per day and caster level follow from class, level and abilities, and are worked out again when you save." %}</li>
+    {% endshot %}
+    <p>{% blocktrans %}Further down the form are the skills, feats, equipment, personal items, relationships and spells, each with empty rows to add more. Save to get more empty rows.{% endblocktrans %}</p>
+  </section>
+
+  <section class="tutorial-step">
+    <h2>{% trans "Good to know" %}</h2>
+    <ul>
+      <li>{% blocktrans %}Generating a town's people again replaces everyone, together with your changes; the site asks before it does. Keep the ones you have worked on with Save to my account.{% endblocktrans %}</li>
+      <li>{% blocktrans %}Relatives who do not live in the town have a short page of their own for the family tree, without a character sheet.{% endblocktrans %}</li>
+    </ul>
+  </section>
+
+  <p class="tutorial-try">{% include "core/tutorial/_example_button.html" with to="person" label=_("See Dahaaia in the example town") %}</p>
+{% endblock %}

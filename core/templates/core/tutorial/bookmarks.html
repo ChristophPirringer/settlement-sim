@@ -1,0 +1,33 @@
+{% extends "core/tutorial/_chapter.html" %}
+{% load i18n tutorial %}
+
+{% block chapter %}
+  <p class="tutorial-lead">{% blocktrans %}A town of thousands has more people than you will ever need. Bookmarks keep the ones that matter to your game within reach, and notes remember what happened with them.{% endblocktrans %}</p>
+  <p>{% blocktrans %}Bookmark a person, a business, a district or a hook with the <strong>Bookmark</strong> button on its page, or a building, square or park on the map after clicking it. Write a note with <strong>Write a note</strong> on the page of a person, a business or a hook. Only you can see either.{% endblocktrans %}</p>
+
+  <section class="tutorial-step">
+    <h2>{% trans "Bookmarks and notes of a town" %}</h2>
+    <p>{% blocktrans %}<strong>Bookmarks and notes</strong> on the town's page gathers them, with their number on the button.{% endblocktrans %}</p>
+    {% shot shots.bookmarks_list _("The bookmarks and the note of Millbrook") %}
+      <li><strong>{% trans "Bookmarks." %}</strong> {% trans "By kind: people, businesses, districts, places on the map, hooks. Each leads to its page." %}</li>
+      <li><strong>{% trans "Remove." %}</strong> {% trans "Takes the bookmark away; the person or place stays." %}</li>
+      <li><strong>{% trans "Notes." %}</strong> {% trans "Every note with the person or place it belongs to, and when you wrote it." %}</li>
+      <li><strong>{% trans "Change or delete." %}</strong> {% trans "The pencil changes the note, the bin deletes it." %}</li>
+    {% endshot %}
+  </section>
+
+  <section class="tutorial-step">
+    <h2>{% trans "All your bookmarks" %}</h2>
+    <p>{% blocktrans %}<strong>My bookmarks and notes</strong> in the menu under your name shows those of all your towns together, town by town.{% endblocktrans %}</p>
+  </section>
+
+  <section class="tutorial-step">
+    <h2>{% trans "Good to know" %}</h2>
+    <ul>
+      <li>{% blocktrans %}Bookmarks and notes are kept when you generate a town's people again. Whoever is no longer there afterwards is listed under “No longer found”, and comes back to the list if they come back to the town.{% endblocktrans %}</li>
+      <li>{% blocktrans %}Hooks you have bookmarked or written a note on stay when you draw other hooks.{% endblocktrans %}</li>
+    </ul>
+  </section>
+
+  <p class="tutorial-try">{% include "core/tutorial/_example_button.html" with to="marks" %}</p>
+{% endblock %}

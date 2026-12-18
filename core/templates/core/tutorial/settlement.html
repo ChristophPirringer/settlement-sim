@@ -1,0 +1,60 @@
+{% extends "core/tutorial/_chapter.html" %}
+{% load i18n tutorial %}
+
+{% block chapter %}
+  <p class="tutorial-lead">{% blocktrans %}Every town has a page of its own. It shows the town as a whole: who leads it, what the land gives, how many people of each race and class live there, and the way to everything else about it.{% endblocktrans %}</p>
+  <p>{% blocktrans %}<strong>Settlements</strong> in the header lists all your towns, with a pencil to change one and a bin to delete it. Click a name to open its page. The screenshots show Millbrook, the tutorial's example town.{% endblocktrans %}</p>
+
+  <section class="tutorial-step">
+    <h2>{% trans "At the top" %}</h2>
+    {% shot shots.settlement_head _("The top of Millbrook's page: its coat of arms, its buttons and its land") %}
+      <li><strong>{% trans "Coat of arms." %}</strong> {% trans "Drawn from the town's land and what it is known for. Click it to choose colours and charges yourself; Draw another gives you a new one." %}</li>
+      <li><strong>{% trans "Buttons." %}</strong> {% trans "Edit opens the form the town was made with. Roles, Organizations, Map, Hooks and rumours, Outbreaks and cults and Bookmarks and notes each have a chapter of their own. Export settlement saves the whole town as one file; Delete removes it with all its people." %}</li>
+      <li><strong>{% trans "Seed and land." %}</strong> {% trans "The seed and the land you chose. Known for: up to three of its rarest or most plentiful resources, which also show in the coat of arms." %}</li>
+      <li><strong>{% trans "Import." %}</strong> {% trans "Brings people or businesses into this town, from a file or from those you saved in your account." %}</li>
+    {% endshot %}
+  </section>
+
+  <section class="tutorial-step">
+    <h2>{% trans "Leading figures" %}</h2>
+    <p>{% blocktrans %}The people your players are most likely to deal with: the town's rulers, judges, priests, guildmasters and commanders.{% endblocktrans %}</p>
+    {% shot shots.settlement_leaders _("The leading figures of Millbrook, with their offices") %}
+      <li><strong>{% trans "Office and holder." %}</strong> {% trans "Each office of note, and who holds it, with class, level and profession. The office leads to what it means, the name to the person." %}</li>
+      <li><strong>{% trans "Where they sit." %}</strong> {% trans "The buildings their offices are in: a court of law, a town hall, a garrison. The number leads to those buildings in the list of businesses." %}</li>
+      <li><strong>{% trans "All roles." %}</strong> {% trans "Every office of the town, the lesser ones too, and who holds each." %}</li>
+    {% endshot %}
+  </section>
+
+  <section class="tutorial-step">
+    <h2>{% trans "Land, districts and people" %}</h2>
+    {% shot shots.settlement_figures _("Millbrook's local resources, needs, districts and people") %}
+      <li><strong>{% trans "Local resources." %}</strong> {% trans "What the land around the town gives. Goods made from them are cheaper here, and the trades that work them are more common." %}</li>
+      <li><strong>{% trans "Needs." %}</strong> {% trans "What the town has to bring in from elsewhere. Goods made from it cost more here." %}</li>
+      <li><strong>{% trans "Districts." %}</strong> {% trans "How many quarters the town has, whether it has walls, where the river runs. All districts lists them." %}</li>
+      <li><strong>{% trans "View people." %}</strong> {% trans "The list of everyone who lives here." %}</li>
+      <li><strong>{% trans "Generate again." %}</strong> {% trans "Makes all the people, businesses and roles anew, replacing your changes to them. If you have changed anything by hand, the site asks first. Your bookmarks and notes are kept." %}</li>
+    {% endshot %}
+    <p>{% blocktrans %}When you change a town's settings after its people were made, the people count as outdated, and this is where the page tells you so. They stay as they are until you generate them again, so nothing is lost by trying out a different setting.{% endblocktrans %}</p>
+  </section>
+
+  <section class="tutorial-step">
+    <h2>{% trans "The town in numbers" %}</h2>
+    {% shot shots.settlement_overview _("Millbrook's character, races and classes") %}
+      <li><strong>{% trans "Character." %}</strong> {% trans "The settings from the form. Where the land changes one, an arrow shows the value before and after: a trade route raises trade access from 50 to 70." %}</li>
+      <li><strong>{% trans "Inhabitants by race." %}</strong> {% trans "How many of each race live here. Click a number to list those people." %}</li>
+      <li><strong>{% trans "How this is worked out." %}</strong> {% trans "Each table can explain where its numbers come from." %}</li>
+      <li><strong>{% trans "Inhabitants by class." %}</strong> {% trans "How many of each class, and the highest level among them. The highest level leads to that character, often someone worth meeting." %}</li>
+    {% endshot %}
+    <p>{% blocktrans %}Further down are the followers of each deity, the holy sites and how many businesses of each kind the town has, every number leading to the people or places it counts.{% endblocktrans %}</p>
+  </section>
+
+  <section class="tutorial-step">
+    <h2>{% trans "Good to know" %}</h2>
+    <ul>
+      <li>{% blocktrans %}Most of the page is worked out from the settings alone, so you can look at a town before generating its people. The people's own numbers may then differ a little from the preview.{% endblocktrans %}</li>
+      <li>{% blocktrans %}Your towns are yours alone. Nobody else can see them.{% endblocktrans %}</li>
+    </ul>
+  </section>
+
+  <p class="tutorial-try">{% include "core/tutorial/_example_button.html" with to="settlement" %}</p>
+{% endblock %}

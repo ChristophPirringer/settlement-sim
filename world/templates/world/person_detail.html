@@ -5,7 +5,7 @@
 
 {% block content %}
   <p><a href="{% url 'world:person_list' settlement.pk %}">&larr; {% trans "People of" %} {{ settlement.name }}</a></p>
-  <h1>#{{ person.number }} {{ person.full_name }}</h1>
+  <h1>#{{ person.number }} {{ person.full_name }}{% include "core/tutorial/_help.html" with chapter="character" %}</h1>
   {% if person.is_resident %}{% url 'world:person_edit' settlement.pk person.number as sheet_edit %}{% endif %}
   {% include "world/_marks.html" %}
   {% if person.is_resident %}

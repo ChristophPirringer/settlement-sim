@@ -1,0 +1,38 @@
+{% extends "core/tutorial/_chapter.html" %}
+{% load i18n tutorial %}
+
+{% block chapter %}
+  <p class="tutorial-lead">{% blocktrans %}As the superadmin you can change the rules data itself: add a class or a spell, change a business type's goods, rename a deity, or switch off what does not belong in your world. Only you see this chapter and the editor.{% endblocktrans %}</p>
+  <p>{% blocktrans %}<strong>Rules editor</strong> is at the end of the rules menu. Changes apply to everyone: every user's towns are made from the same rules.{% endblocktrans %}</p>
+
+  <section class="tutorial-step">
+    <h2>{% trans "The editor" %}</h2>
+    {% shot shots.editor_index _("The rules editor, with every kind of rules data") %}
+      <li><strong>{% trans "A kind." %}</strong> {% trans "Classes, feats, spells and the rest, with how many entries each has. Click it to list them, change one or delete it." %}</li>
+      <li><strong>{% trans "Add." %}</strong> {% trans "A new entry of that kind." %}</li>
+      <li><strong>{% trans "The check." %}</strong> {% trans "A resource works through the goods of its businesses. The editor checks that every chain still holds, refuses a change that would break one, and lists what is worth a look." %}</li>
+      <li><strong>{% trans "Settings." %}</strong> {% trans "How ability scores are rolled, resource prices, and how districts and streets are made." %}</li>
+      <li><strong>{% trans "Reset." %}</strong> {% trans "Puts all rules data back to the standard: edited values are undone, deleted entries come back, and entries added by hand are deleted. It lists what would be lost and asks first." %}</li>
+    {% endshot %}
+  </section>
+
+  <section class="tutorial-step">
+    <h2>{% trans "Changing an entry" %}</h2>
+    {% shot shots.editor_form _("The form of the spell Acid Arrow in the editor") %}
+      <li><strong>{% trans "View page." %}</strong> {% trans "The entry as everyone sees it in the rules." %}</li>
+      <li><strong>{% trans "Slug." %}</strong> {% trans "The entry's short name in the data. It is fixed once the entry exists, because other data refers to it." %}</li>
+      <li><strong>{% trans "Format and example." %}</strong> {% trans "Under fields with structured data: how to write it, with an example." %}</li>
+      <li><strong>{% trans "Is active." %}</strong> {% trans "Untick it and generation no longer uses the entry, without deleting it." %}</li>
+    {% endshot %}
+  </section>
+
+  <section class="tutorial-step">
+    <h2>{% trans "Good to know" %}</h2>
+    <ul>
+      <li>{% blocktrans %}Changes apply the next time a town's people are generated. Existing towns keep what they have until then.{% endblocktrans %}</li>
+      <li>{% blocktrans %}The editor refuses entries that would break the data: a missing name, a link to something that does not exist.{% endblocktrans %}</li>
+    </ul>
+  </section>
+
+  <p class="tutorial-try"><a class="button" href="{% url 'rules:editor_index' %}">{% trans "Open the rules editor" %}</a></p>
+{% endblock %}

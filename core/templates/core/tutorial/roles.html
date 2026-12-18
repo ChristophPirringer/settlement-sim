@@ -1,0 +1,44 @@
+{% extends "core/tutorial/_chapter.html" %}
+{% load i18n tutorial %}
+
+{% block chapter %}
+  <p class="tutorial-lead">{% blocktrans %}Who runs the town, and who works together in it. Roles are the offices and positions of note, from the lord mayor to the harbour master. Organizations are the groups people belong to: the city watch, mercenary companies, adventuring parties and, if you chose them, the criminal gangs.{% endblocktrans %}</p>
+  <p>{% blocktrans %}Both open with their buttons on the town's page.{% endblocktrans %}</p>
+
+  <section class="tutorial-step">
+    <h2>{% trans "Roles" %}</h2>
+    {% shot shots.roles_list _("The government roles of Millbrook and who holds them") %}
+      <li><strong>{% trans "Groups." %}</strong> {% trans "The roles come in groups: government, law and security, the military, religion, trade and more. A larger town has more of them." %}</li>
+      <li><strong>{% trans "Role." %}</strong> {% trans "Click it for what the role means and who usually holds it." %}</li>
+      <li><strong>{% trans "Seats." %}</strong> {% trans "Some roles have several seats, such as a council of eleven. Each seat has its holder." %}</li>
+      <li><strong>{% trans "Holder." %}</strong> {% trans "The inhabitant who holds it, chosen by profession, workplace, class, level and standing. A seat nobody fits stays vacant, with the reason." %}</li>
+      <li><strong>{% trans "Edit." %}</strong> {% trans "Give the seat to anyone you like, fitting or not, or leave it vacant." %}</li>
+    {% endshot %}
+  </section>
+
+  <section class="tutorial-step">
+    <h2>{% trans "Organizations" %}</h2>
+    {% shot shots.roles_organizations _("Millbrook's organizations") %}
+      <li><strong>{% trans "Organization." %}</strong> {% trans "Its name; click it for its members." %}</li>
+      <li><strong>{% trans "Kind." %}</strong> {% trans "City watch, mercenary company, adventuring party or criminal organization." %}</li>
+      <li><strong>{% trans "Led by." %}</strong> {% trans "Its leader, with their rank, class and level." %}</li>
+      <li><strong>{% trans "Based at." %}</strong> {% trans "Where it meets: a watch house, an inn, a thieves' den." %}</li>
+    {% endshot %}
+    {% shot shots.roles_organization _("The Watch of Millbrook and its members") %}
+      <li><strong>{% trans "Edit." %}</strong> {% trans "Rename the group, move its base, change ranks, let members leave and take in new ones." %}</li>
+      <li><strong>{% trans "Its sign." %}</strong> {% trans "A mercenary company's standard, an adventuring party's badge, the watch's town arms, a gang's chalk mark. Members of a company or party wear its badge in their portraits." %}</li>
+      <li><strong>{% trans "Members." %}</strong> {% trans "Everyone in it, by rank, with class, race, alignment and profession. Ranks go to those whose class and level suit them." %}</li>
+    {% endshot %}
+  </section>
+
+  <section class="tutorial-step">
+    <h2>{% trans "Good to know" %}</h2>
+    <ul>
+      <li>{% blocktrans %}In a small village one person may hold several roles: the miller may also be the reeve.{% endblocktrans %}</li>
+      <li>{% blocktrans %}A character's page names their roles and their organization, with their rank.{% endblocktrans %}</li>
+      <li>{% blocktrans %}Criminal organizations appear only if you tick them on the town's form.{% endblocktrans %}</li>
+    </ul>
+  </section>
+
+  <p class="tutorial-try">{% include "core/tutorial/_example_button.html" with to="roles" %}</p>
+{% endblock %}

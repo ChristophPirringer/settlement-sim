@@ -5,7 +5,7 @@
 
 {% block content %}
   <p><a href="{% url 'world:organization_list' settlement.pk %}">&larr; {% trans "Organizations in" %} {{ settlement.name }}</a></p>
-  <h1>{{ organization.name }}</h1>
+  <h1>{{ organization.name }}{% include "core/tutorial/_help.html" with chapter="roles" %}</h1>
   <p><a href="{% url 'world:organization_edit' settlement.pk organization.number %}">{% trans "Edit" %}</a>{% if organization.edited %} <span class="muted">({% trans "edited" %})</span>{% endif %}</p>
   {% if sign %}
     <figure class="organization-sign">

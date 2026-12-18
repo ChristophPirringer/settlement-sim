@@ -5,7 +5,7 @@
 
 {% block content %}
   <p><a href="{% url 'rules:item_list' %}">&larr; {% trans "Equipment" %}</a></p>
-  <h1>{% trans "Personal items" %}</h1>
+  <h1>{% trans "Personal items" %}{% include "core/tutorial/_help.html" with chapter="reference" %}</h1>
   <p class="muted">{% trans "Things people carry that have no list price: keepsakes, charms, letters, habits. Every inhabitant gets one to three, chosen among those whose conditions they meet, each with one of its details." %}</p>
   {% rules_add "personal-items" %}
   {% for label, items in sections %}

@@ -5,7 +5,7 @@
 
 {% block content %}
   <p><a href="{% url 'world:settlement_detail' settlement.pk %}">&larr; {{ settlement.name }}</a></p>
-  <h1>{% trans "Hooks and rumours" %}</h1>
+  <h1>{% trans "Hooks and rumours" %}{% include "core/tutorial/_help.html" with chapter="hooks" %}</h1>
   {% if not settlement.people_fingerprint %}
     <p class="muted">{% trans "Generate the people first: the hooks are about them." %}</p>
   {% else %}

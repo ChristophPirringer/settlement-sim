@@ -5,7 +5,7 @@
 
 {% block content %}
   <p><a href="{% if outbreak.pk and not outbreak.lost %}{% url 'world:outbreak_detail' settlement.pk outbreak.number %}{% else %}{% url 'world:outbreak_list' settlement.pk %}{% endif %}">&larr; {% if outbreak.pk and not outbreak.lost %}{{ outbreak.name }}{% else %}{% trans "Outbreaks and cults" %}{% endif %}</a></p>
-  <h1>{% if outbreak.pk %}{% trans "Edit the outbreak" %}{% else %}{% trans "New outbreak" %}{% endif %}</h1>
+  <h1>{% if outbreak.pk %}{% trans "Edit the outbreak" %}{% else %}{% trans "New outbreak" %}{% endif %}{% include "core/tutorial/_help.html" with chapter="outbreaks" %}</h1>
   <form method="post" class="outbreak-form" data-loading="{% trans 'The disease spreads' %}" data-search-url="{% url 'world:outbreak_starts' settlement.pk %}" data-none="{% trans 'Nothing found.' %}">
     {% csrf_token %}
     <p><label for="o-name">{% trans "Name" %}</label><input id="o-name" type="text" name="name" maxlength="100" value="{{ values.name }}" placeholder="{% trans 'The name of the disease, if left empty' %}"></p>

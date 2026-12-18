@@ -5,7 +5,7 @@
 
 {% block content %}
   <p><a href="{% url 'world:settlement_detail' settlement.pk %}">&larr; {{ settlement.name }}</a></p>
-  <h1>{% trans "Districts of" %} {{ settlement.name }}</h1>
+  <h1>{% trans "Districts of" %} {{ settlement.name }}{% include "core/tutorial/_help.html" with chapter="districts" %}</h1>
   <p class="muted">{% blocktrans count counter=total %}{{ counter }} district{% plural %}{{ counter }} districts{% endblocktrans %}{% for note in notes %}, {{ note }}{% endfor %}. {% trans "Numbered from the centre outwards. They follow from the settlement's inputs and figures, so a settlement has them before its people are generated." %}</p>
   {% if filter_labels %}
     <p class="filter-note">

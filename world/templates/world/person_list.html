@@ -7,7 +7,7 @@
 
 {% block content %}
   <p><a href="{% url 'world:settlement_detail' settlement.pk %}">&larr; {{ settlement.name }}</a></p>
-  <h1>{% trans "People of" %} {{ settlement.name }}</h1>
+  <h1>{% trans "People of" %} {{ settlement.name }}{% include "core/tutorial/_help.html" with chapter="people" %}</h1>
 
   {% include "world/_import_box.html" with kind="people" %}
 

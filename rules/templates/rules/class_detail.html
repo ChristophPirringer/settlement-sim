@@ -5,7 +5,7 @@
 
 {% block content %}
   <p><a href="{% url 'rules:class_list' %}">&larr; {% trans "All classes" %}</a></p>
-  <h1>{{ cls.name }}</h1>
+  <h1>{{ cls.name }}{% include "core/tutorial/_help.html" with chapter="reference" %}</h1>
   {% if user.is_superuser %}<p><a href="{% url 'rules:editor_edit' 'classes' cls.pk %}">{% trans "Edit" %}</a></p>{% endif %}
   <p class="muted">{{ cls.get_class_type_display }}</p>
   {% srd cls.description %}

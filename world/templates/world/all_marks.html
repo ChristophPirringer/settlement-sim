@@ -4,7 +4,7 @@
 {% block title %}{% trans "Bookmarks and notes" %} | Settlement Simulator{% endblock %}
 
 {% block content %}
-  <h1>{% trans "Bookmarks and notes" %}</h1>
+  <h1>{% trans "Bookmarks and notes" %}{% include "core/tutorial/_help.html" with chapter="bookmarks" %}</h1>
   {% for town in towns %}
     <h2><a href="{% url 'world:mark_list' town.settlement.pk %}">{{ town.settlement.name }}</a></h2>
     {% if town.bookmarks %}

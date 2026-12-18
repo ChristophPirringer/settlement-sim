@@ -6,7 +6,7 @@
 {% block title %}{% trans "Equipment" %} | Settlement Simulator{% endblock %}
 
 {% block content %}
-  <h1>{% trans "Equipment" %}</h1>
+  <h1>{% trans "Equipment" %}{% include "core/tutorial/_help.html" with chapter="reference" %}</h1>
   {% rules_add "items" %}
   <p><a href="{% url 'rules:personal_item_list' %}">{% trans "Personal items" %}</a> <span class="muted">— {% trans "things people carry that have no list price" %}</span></p>
   <p class="muted">{% trans "Weapons, armor, goods and services, special materials and poisons from the SRD, with prices as the rules give them. Characters will get their equipment from this list." %}</p>

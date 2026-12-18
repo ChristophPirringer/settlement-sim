@@ -1,0 +1,40 @@
+{% extends "core/tutorial/_chapter.html" %}
+{% load i18n tutorial %}
+
+{% block chapter %}
+  <p class="tutorial-lead">{% blocktrans %}Once a town's people are generated, every one of them has a name, a race, a class, an age, a job and a home. The people list counts them in every way that matters for a game and finds the ones you are looking for.{% endblocktrans %}</p>
+  <p>{% blocktrans %}Open it with <strong>View people</strong> on the town's page.{% endblocktrans %}</p>
+
+  <section class="tutorial-step">
+    <h2>{% trans "The summary" %}</h2>
+    {% shot shots.people_summary _("The summary tables of Millbrook's people") %}
+      <li><strong>{% trans "Import people." %}</strong> {% trans "Brings people from a file exported from any of your towns. They join this town with new numbers." %}</li>
+      <li><strong>{% trans "Summary tables." %}</strong> {% trans "The people counted by race, class, prestige class and level, and below by age, sex, marital status, family, couples and work." %}</li>
+      <li><strong>{% trans "A number." %}</strong> {% trans "Click any underlined number to list exactly those people: all the rangers, all the 5th-level characters, all the widowed." %}</li>
+      <li><strong>{% trans "Level." %}</strong> {% trans "Most townsfolk are 1st level, as in the rules. The few of higher level are the people of note, and the first ones to look at." %}</li>
+    {% endshot %}
+  </section>
+
+  <section class="tutorial-step">
+    <h2>{% trans "The inhabitants" %}</h2>
+    <p>{% blocktrans %}Below the summary is the list itself. Here it shows the town's wizards, after a click on the wizards' number.{% endblocktrans %}</p>
+    {% shot shots.people_list _("The list of Millbrook's wizards") %}
+      <li><strong>{% trans "Export." %}</strong> {% trans "Saves the people listed as a CSV file, to open in a spreadsheet or to import into another town. With a filter on, only those people." %}</li>
+      <li><strong>{% trans "Filter." %}</strong> {% trans "What the list shows at the moment, and how many people that is." %}</li>
+      <li><strong>{% trans "Show everyone." %}</strong> {% trans "Takes the filter away." %}</li>
+      <li><strong>{% trans "Column headings." %}</strong> {% trans "Click one to sort by it, again to reverse: the oldest first, the highest level first." %}</li>
+      <li><strong>{% trans "Name." %}</strong> {% trans "Opens the person's page with the full character sheet." %}</li>
+      <li><strong>{% trans "District." %}</strong> {% trans "Lists everyone who lives in that district." %}</li>
+    {% endshot %}
+  </section>
+
+  <section class="tutorial-step">
+    <h2>{% trans "Good to know" %}</h2>
+    <ul>
+      <li>{% blocktrans %}Only adults are listed and counted. Children, relatives who live elsewhere and the dead appear in the families on each person's page.{% endblocktrans %}</li>
+      <li>{% blocktrans %}The notes under the summary explain how families, couples and work are worked out.{% endblocktrans %}</li>
+    </ul>
+  </section>
+
+  <p class="tutorial-try">{% include "core/tutorial/_example_button.html" with to="people" %}</p>
+{% endblock %}

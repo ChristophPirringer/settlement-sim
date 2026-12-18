@@ -5,7 +5,7 @@
 
 {% block content %}
   <p><a href="{% url 'world:district_detail' settlement.pk district.number %}">&larr; {{ district.name }}</a></p>
-  <h1>{% trans "Edit" %} {{ district.name }}</h1>
+  <h1>{% trans "Edit" %} {{ district.name }}{% include "core/tutorial/_help.html" with chapter="districts" %}</h1>
   <p class="muted">{{ district.district_type.name }} &middot; {% trans "district" %} {{ district.number }} {% trans "of" %} {{ settlement.name }}</p>
   <form method="post">
     {% csrf_token %}

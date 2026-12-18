@@ -1,0 +1,40 @@
+{% extends "core/tutorial/_chapter.html" %}
+{% load i18n tutorial %}
+
+{% block chapter %}
+  <p class="tutorial-lead">{% blocktrans %}Hooks are small adventures made from the people of your town: someone who needs help, someone behind the trouble, someone who knows more than they say. Each comes with what is really going on and with rumours the players can pick up.{% endblocktrans %}</p>
+  <p>{% blocktrans %}Open them with <strong>Hooks and rumours</strong> on the town's page, once its people are generated. Only you see them.{% endblocktrans %}</p>
+
+  <section class="tutorial-step">
+    <h2>{% trans "The hooks" %}</h2>
+    {% shot shots.hooks_list _("A hook in Millbrook, with its rumours") %}
+      <li><strong>{% trans "Rumours for the players." %}</strong> {% trans "All the rumours on one page to show or print, without saying which are true." %}</li>
+      <li><strong>{% trans "Add another hook." %}</strong> {% trans "One more hook for the list." %}</li>
+      <li><strong>{% trans "Draw others." %}</strong> {% trans "Replaces the hooks you have not kept with new ones." %}</li>
+      <li><strong>{% trans "The hook." %}</strong> {% trans "Its title and kind, then what the players learn: who wants help, what they offer and why." %}</li>
+      <li><strong>{% trans "What is really going on." %}</strong> {% trans "Folded away: the truth behind it, for you only." %}</li>
+      <li><strong>{% trans "Rumours." %}</strong> {% trans "What people say about it, where it is heard, and the Gather Information DC to hear it." %}</li>
+      <li><strong>{% trans "True or false." %}</strong> {% trans "Whether a rumour is true, false or half true, so you know how far it leads the players." %}</li>
+      <li><strong>{% trans "Who is in it." %}</strong> {% trans "Everyone the hook involves, with their part, each a click away." %}</li>
+      <li><strong>{% trans "Buttons." %}</strong> {% trans "Bookmark it, write a note, mark it as played (it moves to the end), replace it with another, or remove it." %}</li>
+    {% endshot %}
+  </section>
+
+  <section class="tutorial-step">
+    <h2>{% trans "Rumours for the players" %}</h2>
+    {% shot shots.hooks_rumours _("The rumours of Millbrook, ready to print") %}
+      <li><strong>{% trans "Print." %}</strong> {% trans "Prints the list without the site around it, to hand out at the table." %}</li>
+      <li><strong>{% trans "A rumour." %}</strong> {% trans "Each with where it was heard. True and false are mixed, and nothing says which is which. Rumours of hooks you have played are left out." %}</li>
+    {% endshot %}
+  </section>
+
+  <section class="tutorial-step">
+    <h2>{% trans "Good to know" %}</h2>
+    <ul>
+      <li>{% blocktrans %}The hooks stay as they are until you draw others or generate the people again. Hooks you have played, bookmarked or written a note on always stay.{% endblocktrans %}</li>
+      <li>{% blocktrans %}A character's page lists the hooks they are part of. Deadly secrets can turn into hooks too.{% endblocktrans %}</li>
+    </ul>
+  </section>
+
+  <p class="tutorial-try">{% include "core/tutorial/_example_button.html" with to="hooks" %}</p>
+{% endblock %}

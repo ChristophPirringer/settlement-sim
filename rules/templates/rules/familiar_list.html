@@ -5,7 +5,7 @@
 
 {% block content %}
   <p><a href="{% url 'rules:class_list' %}">&larr; {% trans "Classes" %}</a></p>
-  <h1>{% trans "Familiars" %}</h1>
+  <h1>{% trans "Familiars" %}{% include "core/tutorial/_help.html" with chapter="reference" %}</h1>
   <p class="muted">{% trans "Who has a familiar:" %}
     {% for slug, level, chance in masters %}{% blocktrans %}{{ chance }}% of {{ slug }}s from level {{ level }}{% endblocktrans %}{% if not forloop.last %}, {% endif %}{% endfor %}.
     {% trans "A wizard or sorcerer with the Improved Familiar feat always has an improved familiar that fits their arcane caster level and whose alignment is within one step of theirs on each axis. The familiar's hit points, attacks, saves, skills, natural armor and Intelligence follow from its master: the stat blocks below are the creatures' own." %}</p>

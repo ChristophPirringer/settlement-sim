@@ -5,7 +5,7 @@
 
 {% block content %}
   <p><a href="{% url 'world:settlement_detail' settlement.pk %}">&larr; {{ settlement.name }}</a></p>
-  <h1>{% trans "Outbreaks and cults" %}</h1>
+  <h1>{% trans "Outbreaks and cults" %}{% include "core/tutorial/_help.html" with chapter="outbreaks" %}</h1>
   <p class="muted">{% trans "Let a disease loose and see whom it reaches day by day, or a cult and see whom it wins over week by week. This changes nothing in the settlement unless you make a day or week of it real, and you can undo that." %}</p>
   {% if not possible %}
     <p>{% trans "Generate the people first: there is nobody to reach yet." %}</p>

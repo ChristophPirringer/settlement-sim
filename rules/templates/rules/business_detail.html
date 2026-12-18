@@ -5,7 +5,7 @@
 
 {% block content %}
   <p><a href="{% url 'rules:business_list' %}">&larr; {% trans "All businesses" %}</a></p>
-  <h1>{{ business_type.name }}</h1>
+  <h1>{{ business_type.name }}{% include "core/tutorial/_help.html" with chapter="reference" %}</h1>
   {% if user.is_superuser %}<p><a href="{% url 'rules:editor_edit' 'businesses' business_type.pk %}">{% trans "Edit" %}</a></p>{% endif %}
   {{ business_type.description|linebreaks }}
 

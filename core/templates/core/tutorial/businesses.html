@@ -1,0 +1,46 @@
+{% extends "core/tutorial/_chapter.html" %}
+{% load i18n tutorial %}
+
+{% block chapter %}
+  <p class="tutorial-lead">{% blocktrans %}When the people are generated, so are the town's businesses: shops, workshops, inns, temples, offices and more, each with an owner, staff and what it sells. When the players go shopping, you know at once who serves them, what is in stock and what it costs here.{% endblocktrans %}</p>
+  <p>{% blocktrans %}The list opens from the Work table of the people list, from a business's name anywhere on the site, or from the numbers on the town's page.{% endblocktrans %}</p>
+
+  <section class="tutorial-step">
+    <h2>{% trans "All businesses" %}</h2>
+    {% shot shots.businesses_list _("The list of Millbrook's businesses") %}
+      <li><strong>{% trans "Import businesses." %}</strong> {% trans "Brings businesses from a file exported from any of your towns, with their owners, staff and stock." %}</li>
+      <li><strong>{% trans "Export." %}</strong> {% trans "Saves the businesses listed, with their people, as one file." %}</li>
+      <li><strong>{% trans "A business." %}</strong> {% trans "Its name and kind. Click it for its page." %}</li>
+      <li><strong>{% trans "Edit." %}</strong> {% trans "Rename it, change its kind, owner, fortune, standing or street, and choose who works there." %}</li>
+      <li><strong>{% trans "Fortune and standing." %}</strong> {% trans "How well it does (struggling, getting by, doing well, thriving) and how fine a place it is. Both change its prices and its customers." %}</li>
+      <li><strong>{% trans "Staff." %}</strong> {% trans "Everyone who works there, with their job, class and level. The owner is one of them." %}</li>
+    {% endshot %}
+  </section>
+
+  <section class="tutorial-step">
+    <h2>{% trans "A business" %}</h2>
+    {% shot shots.businesses_detail _("The Dun Magpie, an inn in Millbrook, and the first of its goods") %}
+      <li><strong>{% trans "Buttons." %}</strong> {% trans "Bookmark it, keep a copy in your account, or start an outbreak or a cult here." %}</li>
+      <li><strong>{% trans "Write a note." %}</strong> {% trans "Your own note about the place, only for you." %}</li>
+      <li><strong>{% trans "Edit and export." %}</strong> {% trans "Change the business, or save it with its people as a file." %}</li>
+      <li><strong>{% trans "What it is like." %}</strong> {% trans "The building and the people it serves, a few lines to read out when the players walk in." %}</li>
+      <li><strong>{% trans "Fortune and standing." %}</strong> {% trans "Below them: where it is, who owns it." %}</li>
+      <li><strong>{% trans "Guild." %}</strong> {% trans "The guild of its trade, and who is its guildmaster here." %}</li>
+      <li><strong>{% trans "Price." %}</strong> {% trans "This business's own prices. They follow the town's wealth and how well the business does." %}</li>
+      <li><strong>{% trans "Local or imported." %}</strong> {% trans "Goods made from what the land gives are cheaper; goods the town has to bring in cost more." %}</li>
+      <li><strong>{% trans "Skill." %}</strong> {% trans "The skill of the trade it comes from, with the DC where the rules give one: useful when a player wants to make it themselves." %}</li>
+    {% endshot %}
+    <p>{% blocktrans %}Further down are the rest of the goods and services, the organizations that meet here, and the staff with their class, level and age.{% endblocktrans %}</p>
+  </section>
+
+  <section class="tutorial-step">
+    <h2>{% trans "Good to know" %}</h2>
+    <ul>
+      <li>{% blocktrans %}Goods dearer than the town can afford are not stocked; the rules set that limit by the size of the town. Services and commissions are made to order.{% endblocktrans %}</li>
+      <li>{% blocktrans %}A place nobody of a fitting class was free for stays empty, as it would in a real town.{% endblocktrans %}</li>
+      <li>{% blocktrans %}Temples and shrines are staffed by followers of their deity.{% endblocktrans %}</li>
+    </ul>
+  </section>
+
+  <p class="tutorial-try">{% include "core/tutorial/_example_button.html" with to="business" label=_("See the Dun Magpie in the example town") %}</p>
+{% endblock %}

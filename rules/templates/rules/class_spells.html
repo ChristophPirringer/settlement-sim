@@ -5,7 +5,7 @@
 
 {% block content %}
   <p><a href="{% url 'rules:class_detail' cls.slug %}">&larr; {{ cls.name }}</a></p>
-  <h1>{% blocktrans with name=cls.name %}{{ name }} spell list{% endblocktrans %}</h1>
+  <h1>{% blocktrans with name=cls.name %}{{ name }} spell list{% endblocktrans %}{% include "core/tutorial/_help.html" with chapter="reference" %}</h1>
   {% for level, spells in levels %}
     <h2 id="level-{{ level }}">{% blocktrans %}Level {{ level }}{% endblocktrans %}</h2>
     <table>

@@ -15,7 +15,7 @@
     </form>
   </figure>
   <div class="settlement-head-main">
-  <h1>{{ settlement.name }}</h1>
+  <h1>{{ settlement.name }}{% include "core/tutorial/_help.html" with chapter="settlement" %}</h1>
   <p class="muted">{{ settlement.size_class }} &middot; {{ settlement.population }} {% trans "inhabitants" %}</p>
 
   <p class="actions">
@@ -43,6 +43,7 @@
     {% endif %}
   </dl>
   </div>
+  {% if settlement.example %}<p class="example-note">{% url 'core:tutorial' as tutorial_url %}{% blocktrans %}This is the example town of the <a href="{{ tutorial_url }}">tutorial</a>. It is your own copy: change it, generate it again or delete it as you like. If you delete it, the tutorial makes a new one the next time you ask for it.{% endblocktrans %}</p>{% endif %}
   {% include "world/_import_box.html" %}
 
   {% if leaders %}

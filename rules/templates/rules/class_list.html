@@ -4,7 +4,7 @@
 {% block title %}{% trans "Classes" %} | Settlement Simulator{% endblock %}
 
 {% block content %}
-  <h1>{% trans "Classes" %}</h1>
+  <h1>{% trans "Classes" %}{% include "core/tutorial/_help.html" with chapter="reference" %}</h1>
   <p><a href="{% url 'rules:familiar_list' %}">{% trans "Familiars" %}</a></p>
   {% rules_add "classes" %}
   {# "groups" is a list of (label, classes) pairs built in the view #}

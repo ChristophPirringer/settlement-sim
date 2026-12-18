@@ -4,7 +4,7 @@
 {% block title %}{% trans "My settlements" %} | Settlement Simulator{% endblock %}
 
 {% block content %}
-  <h1>{% trans "My settlements" %}</h1>
+  <h1>{% trans "My settlements" %}{% include "core/tutorial/_help.html" with chapter="settlement" %}</h1>
   <p><a class="button" href="{% url 'world:settlement_create' %}">{% trans "New settlement" %}</a></p>
   <details class="import-box">
     <summary>{% trans "Import a settlement" %}</summary>

@@ -4,7 +4,7 @@
 {% block title %}{% trans "Personality types" %} | Settlement Simulator{% endblock %}
 
 {% block content %}
-  <h1>{% trans "Personality types" %}</h1>
+  <h1>{% trans "Personality types" %}{% include "core/tutorial/_help.html" with chapter="reference" %}</h1>
   <p class="muted">{% trans "Every inhabitant has one of sixteen personality types: one letter of each pair, I/E (introversion or extraversion), S/N (sensing or intuition), T/F (thinking or feeling) and J/P (judging: settled and planned, or perceiving: open and spontaneous). The type is drawn by its weight and how well it fits the person's alignment: judging types lean lawful and perceiving types chaotic, feeling types a little to good and thinking types a little to evil. The numbers below say how much likelier (above 1) or rarer (below 1) a type is for each alignment than for a true neutral. Personalities make friendships and enmities likelier or rarer." %}</p>
   {% rules_add "personalities" %}
   <div class="table-scroll">

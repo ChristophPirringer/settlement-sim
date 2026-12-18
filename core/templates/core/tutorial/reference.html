@@ -1,0 +1,41 @@
+{% extends "core/tutorial/_chapter.html" %}
+{% load i18n tutorial %}
+
+{% block chapter %}
+  <p class="tutorial-lead">{% blocktrans %}The rules the towns are made from are all here to read: races, classes, feats, spells, items, deities and domains, and the simulator's own lists of businesses, guilds, roles, resources, districts, diseases and personalities. Everything links to everything else, so a click on a name always takes you to its rules.{% endblocktrans %}</p>
+
+  <section class="tutorial-step">
+    <h2>{% trans "Finding your way" %}</h2>
+    {% shot shots.reference_class _("The wizard's page, with the rules menu beside it") %}
+      <li><strong>{% trans "The rules menu." %}</strong> {% trans "Every part of the rules, on the left of every page. On a narrow screen the ☰ button at the top left shows and hides it." %}</li>
+      <li><strong>{% trans "Facts." %}</strong> {% trans "A class's alignment, hit die, skill points, class skills and spellcasting." %}</li>
+      <li><strong>{% trans "Spell list." %}</strong> {% trans "The class's spells, by level." %}</li>
+      <li><strong>{% trans "Class table." %}</strong> {% trans "Base attack, saves, special abilities and spells per day for each level, as in the book." %}</li>
+      <li><strong>{% trans "A link." %}</strong> {% trans "Each special ability leads to its description further down the page." %}</li>
+    {% endshot %}
+  </section>
+
+  <section class="tutorial-step">
+    <h2>{% trans "What is in it" %}</h2>
+    <ul>
+      <li>{% blocktrans %}<strong>Races, classes, feats and spells</strong>: the rules of the System Reference Document, in full.{% endblocktrans %}</li>
+      <li>{% blocktrans %}<strong>Familiars and personalities</strong>: the animals a caster can call, and the sixteen personality types the townsfolk are made with.{% endblocktrans %}</li>
+      <li>{% blocktrans %}<strong>Deities and domains</strong>: the gods, what they stand for, and the domains their clerics draw on.{% endblocktrans %}</li>
+      <li>{% blocktrans %}<strong>Businesses, guilds, roles, resources and districts</strong>: what a town can have, who works where, and what each needs and gives.{% endblocktrans %}</li>
+      <li>{% blocktrans %}<strong>Diseases</strong>: the diseases of the rules, used by the outbreaks.{% endblocktrans %}</li>
+      <li>{% blocktrans %}<strong>Items and personal items</strong>: weapons, armour, gear and magic items with their prices, and the small things people carry.{% endblocktrans %}</li>
+    </ul>
+  </section>
+
+  <section class="tutorial-step">
+    <h2>{% trans "Good to know" %}</h2>
+    {% url 'core:tutorial_chapter' 'spells' as spells_url %}
+    <ul>
+      <li>{% blocktrans %}The spells have a search and filters of their own (see <a href="{{ spells_url }}">Spells</a>).{% endblocktrans %}</li>
+      <li>{% blocktrans %}The rules are the same for everyone on this site. Only the site's superadmin can change them.{% endblocktrans %}</li>
+      <li>{% blocktrans %}The license of the rules text is linked at the bottom of every page.{% endblocktrans %}</li>
+    </ul>
+  </section>
+
+  <p class="tutorial-try"><a class="button" href="{% url 'rules:race_list' %}">{% trans "Open the rules" %}</a></p>
+{% endblock %}

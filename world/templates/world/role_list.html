@@ -5,7 +5,7 @@
 
 {% block content %}
   <p><a href="{% url 'world:settlement_detail' settlement.pk %}">&larr; {{ settlement.name }}</a></p>
-  <h1>{% trans "Roles in" %} {{ settlement.name }}</h1>
+  <h1>{% trans "Roles in" %} {{ settlement.name }}{% include "core/tutorial/_help.html" with chapter="roles" %}</h1>
 
   {% if seat_count %}
     <p class="muted">{% blocktrans with size=size_name %}The offices and positions of note of a {{ size }}, from the settlement roles catalogue. A role is not a class or a profession: it is held by an inhabitant whose profession, workplace, class, level and standing fit, or it is vacant. In small places one person may hold several roles.{% endblocktrans %}</p>
