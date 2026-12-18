@@ -439,6 +439,9 @@ NEIGHBOURHOOD_SPREAD = 6.0        # x the concentration: they hardly clump
 TRAVELLERS_RING = {CENTRE: 1.2, INNER: 0.7, OUTER: 1.5, OUTSIDE: 2.0}
 TRAVELLERS_SPREAD = 4.0
 STREET_SHARE = (0.45, 0.85)       # the chance of each business to lie on its trade's street
+# Everyday and travellers' trades (taverns, inns) serve the whole district,
+# so their street holds only a few; the others are spread through it.
+STREET_GATHER = 4
 # Street names (street_candidates): suffixes, endings and words a little
 # like real medieval ones; themes by trade group, so a street of tailors may
 # be Needle Lane or Thimble Row.
@@ -546,13 +549,17 @@ def place_businesses(seed, districts, type_counts, info, catalog, layout, develo
     return result
 
 
-def street_members(rng, count):
+def street_members(rng, count, placement="quarter"):
     """How many of a district's `count` businesses of a trade lie on its
-    street: each with a chance drawn between STREET_SHARE, at least 2. The
-    others are spread through the district."""
+    street: each with a chance drawn between STREET_SHARE, at least 2, at
+    most STREET_GATHER for trades placed in every neighbourhood or by the
+    travellers (PLACEMENTS). The others are spread through the district."""
     share = rng.uniform(*STREET_SHARE)
     on = sum(1 for _ in range(count) if rng.random() < share)
-    return max(min(2, count), min(count, on))
+    on = max(min(2, count), min(count, on))
+    if (placement or "quarter") != "quarter":
+        on = min(on, STREET_GATHER)
+    return on
 
 
 def _plural(word):
@@ -609,7 +616,7 @@ def street_names(seed, districts, placed, trades, minimum):
     street word. Not all of them lie on it (street_members). Names come from
     street_candidates and are unique in the settlement.
 
-    trades: {type slug: {"street": word, "group": trade group}}."""
+    trades: {type slug: {"street": word, "group": trade group, "placement"}}."""
     rng = make_rng(seed, "streets")
     used = set()
     streets = {}
@@ -619,7 +626,7 @@ def street_names(seed, districts, placed, trades, minimum):
             word = info.get("street")
             if not word or placed[i][slug] < minimum:
                 continue
-            on = street_members(rng, placed[i][slug])
+            on = street_members(rng, placed[i][slug], info.get("placement"))
             candidates = street_candidates(rng, word, info.get("group", ""))
             name = next((c for c in candidates if c not in used), None)
             if name is None:

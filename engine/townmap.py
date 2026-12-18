@@ -24,7 +24,7 @@ from scipy.spatial import Voronoi
 
 from engine.rng import make_rng
 
-MAP_VERSION = 7
+MAP_VERSION = 8
 SPACING = 10.0              # map units between neighbouring town cells
 CELL_ADULTS = 300           # adults per town cell ...
 HOUSE_CELL_ADULTS = 180     # ... where houses are drawn (step 6): room for a house per household
@@ -67,6 +67,19 @@ GARDEN_BANK = 0.25          # ... but become gardens when all of them is this fa
 LOT_HOUSEHOLD = 1.4         # adults per household (generated towns average 1.4), for the number of lots
 LOT_SHARE = (0.55, 1.0)     # lots per household, poorest to richest district: the poor share
 TENEMENT = 4                # at most so many households in one building
+# Where a district's businesses go among its buildings (assign_homes): a
+# draw, each building weighted by how its trade leans (_pull) and by how
+# far it is from businesses already placed (_apart). Distances in map
+# units (45 m), each counted from the district's nearest building.
+BUSY_REACH = 2.5            # most trades: by a busy lane (a main road, the market, a block's main lane)
+MAIN_REACH = 4.0            # travellers' trades (inns, stables): by a main road, a gate or the market
+NEIGHBOURHOOD_FLOOR = 0.6   # everyday trades (taverns, bakers): this much of the weight anywhere
+WATER_REACH = 3.0           # sea trades: by the water
+EDGE_REACH = 4.0            # nuisance trades (tanners, dyers): at the town's edge
+KEEP_APART = 3.0            # businesses of one trade keep about this far apart ...
+LODGING_APART = 8.0         # ... inns, taverns and the like from each other much further ...
+CROWD = (1.2, 0.7)          # ... and any business a little from its neighbours: (reach, strength)
+STREET_LEAN = 3             # a trade street follows its trade's pull to this power: more surely than one shop
 
 
 def cell_counts(districts, population, houses=False):
@@ -575,19 +588,73 @@ def _segment_distances(points, segments):
     return np.sqrt(((p - nearest) ** 2).sum(-1)).min(1).tolist()
 
 
-def build_map(seed, districts, layout, streets=(), population=0, lots=False, businesses=0):
+def _relative(values):
+    """Distances as a numpy array counted from the smallest, or None when
+    there are none (no water, say)."""
+    if values is None or any(v is None for v in values):
+        return None
+    a = np.array(values, dtype=float)
+    if not len(a) or not np.isfinite(a).all():
+        return None
+    return a - a.min()
+
+
+def _pull(info, lane, main, water, edge):
+    """How strongly a business of one trade is drawn to each of some places,
+    from their distances (numpy arrays from _relative; water and edge may
+    be None): by its placement (engine/districts.py PLACEMENTS) most trades
+    to a busy lane, travellers' trades to a main road, a gate or the market,
+    everyday trades nearly anywhere; sea trades also to the water, nuisance
+    trades to the town's edge.
+
+    info: {"placement", "group", "nuisance"} of the trade."""
+    placement = info.get("placement") or "quarter"
+    if placement == "travellers":
+        weight = np.exp(-main / MAIN_REACH)
+    elif placement == "neighbourhood":
+        weight = NEIGHBOURHOOD_FLOOR + (1 - NEIGHBOURHOOD_FLOOR) * np.exp(-lane / BUSY_REACH)
+    else:
+        weight = np.exp(-lane / BUSY_REACH)
+    if info.get("group") == "maritime" and water is not None:
+        weight = weight * np.exp(-water / WATER_REACH)
+    if info.get("nuisance") and edge is not None:
+        weight = weight * np.exp(-edge / EDGE_REACH)
+    return weight
+
+
+def _apart(distance, reach, strength=1.0):
+    """1 far from the nearest business counted, down to 1 - strength on it."""
+    if distance is None:
+        return 1.0
+    return 1 - strength * np.exp(-(distance / reach) ** 2)
+
+
+def _pick(rng, weights):
+    """An index drawn by the weights (uniform if they are all 0)."""
+    total = float(weights.sum())
+    if not total > 0:
+        return rng.randrange(len(weights))
+    k = int(np.searchsorted(np.cumsum(weights), rng.random() * total, side="right"))
+    return min(k, len(weights) - 1)
+
+
+def build_map(seed, districts, layout, streets=(), population=0, lots=False, businesses=0, trades=None):
     """The geometry of the town map.
 
     districts: [{"number", "ring", "angle", "adults", "wealth"}] (empty for a
     settlement without districts); layout: {"walled", "water_side", "river",
     "island"} (engine/districts.py plan_layout); streets: [(district number,
-    business type slug)]. Returns a JSON-ready dict:
+    business type slug)]; trades: {type slug: {"placement", "group",
+    "nuisance"}}, for where its street lies (_pull). Returns a JSON-ready dict:
       vertices [[x, y]]; cells [{"v": [vertex ids], "d": district number or
       None, "k": "town" | "plaza" | "farm" | "water"}]; wall {"loop",
       "gates", "towers"} or None; roads, country_roads [[vertex ids]];
       river {"points", "width"} or None; bridges [[x, y, angle]];
       blocks per town cell ("b": [polygons]) up to BLOCK_LIMIT cells;
       streets [{"d", "trade", "points"}]; labels {number: [x, y, size]};
+      lots [{"d", "q", "a", "r" (to a main road or the market), "s" (to a
+      busy lane), "e" (to the town's edge), "w" (to the water, if any),
+      "seat"}];
       radius (of the map), town_radius, version.
     """
     rng = make_rng(seed, "town map")
@@ -737,6 +804,31 @@ def build_map(seed, districts, layout, streets=(), population=0, lots=False, bus
     segments = [(vertices[a], vertices[b]) for path in roads + country_roads for a, b in zip(path, path[1:])]
     square = cells[plaza]
     segments += [(vertices[a], vertices[b]) for a, b in zip(square, square[1:] + square[:1])]
+    # Busy lanes: those and the main lane through each block of town; the
+    # shore (river banks too); the town's edge, where its cells meet the
+    # fields or the water.
+    lanes = segments + [(tuple(main[0]), tuple(main[1])) for main in main_cuts.values()]
+    town_kinds = ("town", "plaza")
+    shore = [(vertices[a], vertices[b]) for (a, b), o in edges.items()
+             if any(kinds[c] == "water" for c in o) and any(kinds[c] != "water" for c in o)]
+    if course:
+        shore += list(zip(course, course[1:]))
+    rim = [(vertices[a], vertices[b]) for (a, b), o in edges.items()
+           if any(kinds[c] in town_kinds for c in o)
+           and (len(o) == 1 or any(kinds[c] not in town_kinds for c in o))]
+
+    def nearness(points):
+        """The distances of some points to the main roads, busy lanes, water
+        and edge, for _pull."""
+        return {"main": _relative(_segment_distances(points, segments)),
+                "lane": _relative(_segment_distances(points, lanes)),
+                "water": _relative(_segment_distances(points, shore)) if shore else None,
+                "edge": _relative(_segment_distances(points, rim)) if rim else None}
+
+    def street_pull(info, points):
+        """A trade street's pull to each of some places (every one on a busy lane)."""
+        near = nearness(points)
+        return _pull(info, np.zeros(len(points)), near["main"], near["water"], near["edge"]) ** STREET_LEAN
     furnished = {"lots": [], "spaces": [], "courts": [], "trees": []}
     if lots and blocks:
         from engine.townplots import furnish
@@ -757,7 +849,9 @@ def build_map(seed, districts, layout, streets=(), population=0, lots=False, bus
                          for x, y, a in _stalls(make_rng(seed, "town map", "market"), plaza_poly)]}
 
     # Trade streets: the main cut through a cell of the district; in a
-    # large city (no blocks) an edge of the district.
+    # large city (no blocks) an edge of the district. Which one, by how the
+    # trade leans (_pull, with every main cut a busy lane): a street of
+    # boatmen by the water, of tanners at the edge.
     street_rows = []
     taken = set()
     district_cells, district_edges = {}, {}
@@ -772,9 +866,10 @@ def build_map(seed, districts, layout, streets=(), population=0, lots=False, bus
                 district_edges.setdefault(owners[c], []).append(e)
     for number, slug in sorted(streets, key=lambda s: (s[0], s[1])):
         with_cut = [c for c in district_cells.get(number, []) if c in main_cuts]
+        info = (trades or {}).get(slug) or {}
         if with_cut:
             free = [c for c in with_cut if ("cell", c) not in taken] or with_cut
-            c = free[rng.randrange(len(free))]
+            c = free[_pick(rng, street_pull(info, [_centroid([vertices[v] for v in cells[c]]) for c in free]))]
             taken.add(("cell", c))
             points = main_cuts[c]
         else:
@@ -782,19 +877,23 @@ def build_map(seed, districts, layout, streets=(), population=0, lots=False, bus
             if not options:
                 continue
             free = [e for e in options if e not in taken] or options
-            e = free[rng.randrange(len(free))]
+            e = free[_pick(rng, street_pull(info, [((vertices[a][0] + vertices[b][0]) / 2,
+                                                    (vertices[a][1] + vertices[b][1]) / 2) for a, b in free]))]
             taken.add(e)
             points = [vertices[e[0]], vertices[e[1]]]
         street_rows.append({"d": number, "trade": slug,
                             "points": [[round(x, 2), round(y, 2)] for x, y in points]})
 
-    # How far each lot lies from a main road or the market square: shops
-    # like a busy street.
+    # How far each lot lies from a main road or the market square, a busy
+    # lane, the town's edge and the water: where businesses go (assign_homes).
     if lot_rows:
-        reach = _segment_distances([(sum(row["q"][0::2]) / 4, sum(row["q"][1::2]) / 4) for row in lot_rows],
-                                   segments)
-        for row, r in zip(lot_rows, reach):
-            row["r"] = round(r, 2)
+        middles = [(sum(row["q"][0::2]) / 4, sum(row["q"][1::2]) / 4) for row in lot_rows]
+        columns = {"r": segments, "s": lanes, "e": rim, "w": shore}
+        for key, lines in columns.items():
+            if not lines:
+                continue
+            for row, d in zip(lot_rows, _segment_distances(middles, lines)):
+                row[key] = round(d, 2)
 
     # Labels: on the cell nearest the middle of the district.
     labels = {}
@@ -835,19 +934,71 @@ def build_map(seed, districts, layout, streets=(), population=0, lots=False, bus
     }
 
 
+def _spread(rng, rest, free, lots, centres, placed):
+    """Lots for the businesses in `rest`, one each from `free` while they
+    last (None after): each drawn with a weight by how its trade leans
+    (_pull) x how far the lot is from businesses already there (_apart:
+    from any a little, from its own trade more, inns and taverns from each
+    other most). placed: [(lot, business)] already in the district."""
+    xy = np.array([centres[i] for i in free], dtype=float)
+
+    def column(key, fallback=None):
+        return _relative([lots[i].get(key, lots[i].get(fallback)) for i in free])
+
+    zeros = np.zeros(len(free))
+    main = column("r")
+    main = zeros if main is None else main
+    lane = column("s", "r")
+    lane = zeros if lane is None else lane
+    water, edge = column("w"), column("e")
+    open_lots = np.ones(len(free), dtype=bool)
+    near_any = np.full(len(free), np.inf)
+    near_kind, near_lodging = {}, np.full(len(free), np.inf)
+
+    def mark(x, y, b):
+        d = np.hypot(xy[:, 0] - x, xy[:, 1] - y)
+        np.minimum(near_any, d, out=near_any)
+        kind = b.get("type")
+        near_kind[kind] = np.minimum(near_kind[kind], d) if kind in near_kind else d
+        if b.get("group") == "lodging":
+            np.minimum(near_lodging, d, out=near_lodging)
+
+    for i, b in placed:
+        mark(*centres[i], b)
+    chosen = []
+    for b in rest:
+        if not open_lots.any():
+            chosen.append(None)
+            continue
+        weight = (_pull(b, lane, main, water, edge) * _apart(near_any, *CROWD)
+                  * _apart(near_kind.get(b.get("type")), KEEP_APART))
+        if b.get("group") == "lodging":
+            weight = weight * _apart(near_lodging, LODGING_APART)
+        weight = np.where(open_lots, weight, 0.0)
+        if not weight.sum() > 0:
+            weight = open_lots.astype(float)
+        k = _pick(rng, weight)
+        open_lots[k] = False
+        chosen.append(free[k])
+        mark(xy[k, 0], xy[k, 1], b)
+    return chosen
+
+
 def assign_homes(seed, lots, businesses, households):
     """Who lives and works in which building (map step 6).
 
-    lots: the map's lots [{"d", "q", "a", "r", "seat"}]; businesses: [{"id",
-    "d", "type", "street": [[x, y], [x, y]] or None}]; households: [{"id", "d",
+    lots: the map's lots [{"d", "q", "a", "r", "s", "e", "w", "seat"}];
+    businesses: [{"id", "d", "type", "placement", "group", "nuisance",
+    "street": [[x, y], [x, y]] or None}]; households: [{"id", "d",
     "wealth", "rank" (0-1 in the settlement), "business": id of a business
     in its district that one of its adults owns, or None}]. Returns {lot
     index: {"b": business id or None, "h": [household ids], "t": tier}}.
 
     Per district: the seats' buildings (lots with "seat") go to businesses
     of their type, and are nobody's home otherwise; businesses on a trade
-    street take the lots nearest that
-    street, the others those nearest a main road or the market; an owner's
+    street take the lots nearest that street; the others are drawn over
+    the district (_spread): near where their trade leans, apart from their
+    own kind (inns and taverns far apart), never in one heap; an owner's
     household lives in the business (the shop-house). The other households
     take the rest by wealth, the richest the largest lot; when there are
     more households than lots the poorest share the smallest (two to a
@@ -885,11 +1036,12 @@ def assign_homes(seed, lots, businesses, households):
                 free.remove(i)
         rest = [b for b in mine if b["id"] not in business_lot]
         rng.shuffle(rest)
-        free.sort(key=lambda i: (lots[i]["r"] if "r" in lots[i] else 0, i))
-        for b in rest:
-            if free:
-                i = free.pop(0)
-            else:
+        placed = [(business_lot[b["id"]], b) for b in mine if b["id"] in business_lot]
+        spots = _spread(rng, rest, free, lots, centres, placed) if free else [None] * len(rest)
+        taken = {i for i in spots if i is not None}
+        free = [i for i in free if i not in taken]
+        for b, i in zip(rest, spots):
+            if i is None:
                 i = rng.choice(by_district[number])
             if homes.get(i, {}).get("b") is None:
                 home(i)["b"] = b["id"]

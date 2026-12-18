@@ -80,7 +80,7 @@ SAVE_BATCH = 1000               # people stored per batch
 # Raise this number whenever a change to the engine makes the people of
 # existing settlements different. Their stored fingerprints then no longer
 # match, and the page marks them as outdated.
-GENERATION_VERSION = 35
+GENERATION_VERSION = 36
 
 
 class GenerationError(Exception):

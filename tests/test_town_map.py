@@ -150,7 +150,9 @@ def test_a_village_map_and_someone_elses(make_town, client, django_user_model):
 
 # --- step 6: buildings and homes ----------------------------------------------------------
 
-from engine.townmap import assign_homes, lot_targets  # noqa: E402
+import math  # noqa: E402
+
+from engine.townmap import LODGING_APART, assign_homes, lot_targets  # noqa: E402
 
 
 def test_lots_follow_the_districts_needs():
@@ -180,9 +182,72 @@ def test_homes_shops_on_their_street_owners_above_the_shop():
     where = {h: i for i, home in homes.items() for h in home["h"]}
     shop = {home["b"]: i for i, home in homes.items() if home["b"]}
     assert shop[1] == 8  # on its street
-    assert shop[2] == 0  # nearest the road
+    assert shop[2] != shop[1] and lots[shop[2]]["r"] < 5  # near the road
     assert where[10] == shop[1]  # the owner lives above the shop
     assert lots[where[11]]["a"] > lots[where[12]]["a"]  # the rich in the larger house
+
+
+def _middle(lot):
+    return sum(lot["q"][0::2]) / 4, sum(lot["q"][1::2]) / 4
+
+
+def _mean(values):
+    values = list(values)
+    return sum(values) / len(values)
+
+
+def test_businesses_spread_through_the_district_as_their_trade_leans():
+    districts = [dict(d, businesses=60) for d in DISTRICTS]
+    data = build_map(5, districts, {**LAYOUT, "water_side": 200.0}, lots=True, population=12500)
+    lots = data["lots"]
+    # The district by the water (3 lies towards 200 degrees).
+    mine = [i for i, lot in enumerate(lots) if lot["d"] == 3]
+    assert all("w" in lots[i] and "e" in lots[i] and "s" in lots[i] for i in mine)
+    kinds = ([("smiths", {"placement": "quarter", "group": "metal"})] * 40
+             + [("taverns", {"placement": "neighbourhood", "group": "lodging"})] * 10
+             + [("inns", {"placement": "travellers", "group": "lodging"})] * 4
+             + [("shipyards", {"placement": "quarter", "group": "maritime"})] * 8
+             + [("tanners", {"placement": "quarter", "group": "cloth", "nuisance": True})] * 8)
+    businesses = [{"id": k + 1, "d": 3, "type": kind, "street": None, **info} for k, (kind, info) in enumerate(kinds)]
+    homes = assign_homes(1, lots, businesses, [])
+    where = {home["b"]: i for i, home in homes.items() if home["b"]}
+    assert len(set(where.values())) == len(businesses)  # one building each
+
+    def spread(indexes):
+        xs, ys = zip(*(_middle(lots[i]) for i in indexes))
+        return math.hypot(max(xs) - min(xs), max(ys) - min(ys))
+
+    def placed(kind):
+        return [where[b["id"]] for b in businesses if b["type"] == kind]
+
+    # Not in a heap or two: the smiths reach across most of the district.
+    assert spread(placed("smiths")) > 0.6 * spread(mine)
+    # Taverns and inns keep far apart.
+    lodging = placed("taverns") + placed("inns")
+    nearest = [min(math.dist(_middle(lots[i]), _middle(lots[j])) for j in lodging if j != i) for i in lodging]
+    assert sorted(nearest)[len(nearest) // 2] > 0.7 * LODGING_APART
+    # Shipyards by the water, tanners at the town's edge, smiths near a busy lane.
+    assert _mean(lots[i]["w"] for i in placed("shipyards")) < 0.6 * _mean(lots[i]["w"] for i in mine)
+    assert _mean(lots[i]["e"] for i in placed("tanners")) < 0.7 * _mean(lots[i]["e"] for i in mine)
+    assert _mean(lots[i]["s"] for i in placed("smiths")) < _mean(lots[i]["s"] for i in mine)
+    # The same every time.
+    assert assign_homes(1, lots, businesses, []) == homes
+
+
+def test_a_trade_street_lies_where_its_trade_leans():
+    trades = {"shipyards": {"placement": "quarter", "group": "maritime"},
+              "tanners": {"placement": "quarter", "group": "cloth", "nuisance": True}}
+    nearer = {"shipyards": [], "tanners": []}
+    for seed in range(1, 7):
+        data = build_map(seed, DISTRICTS, {**LAYOUT, "water_side": 200.0}, [(3, "shipyards"), (4, "tanners")],
+                         lots=True, population=12500, trades=trades)
+        for street in data["streets"]:
+            key = "w" if street["trade"] == "shipyards" else "e"
+            mine = [lot for lot in data["lots"] if lot["d"] == street["d"]]
+            x, y = (sum(p[0] for p in street["points"]) / 2, sum(p[1] for p in street["points"]) / 2)
+            by_street = min(mine, key=lambda lot: math.dist(_middle(lot), (x, y)))
+            nearer[street["trade"]].append(by_street[key] < _mean(lot[key] for lot in mine))
+    assert sum(nearer["shipyards"]) >= 5 and sum(nearer["tanners"]) >= 5
 
 
 def test_the_poorest_share_when_lots_run_short():

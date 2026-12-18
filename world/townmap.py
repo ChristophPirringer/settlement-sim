@@ -76,6 +76,14 @@ def seat_business_types():
     return types & set(SEAT_SIZES)
 
 
+def trade_leanings():
+    """{type slug: {"placement", "group", "nuisance"}}: where each trade's
+    businesses go on the map (engine/townmap.py _pull)."""
+    return {slug: {"placement": placement, "group": group, "nuisance": nuisance}
+            for slug, placement, group, nuisance in BusinessType.objects.values_list(
+                "slug", "placement", "trade_group", "nuisance")}
+
+
 def ensure_map(settlement):
     """The settlement's map geometry, made (and stored) when missing or when
     the districts it was drawn for have changed."""
@@ -103,7 +111,8 @@ def ensure_map(settlement):
             layout["gates"] = options["gates"]
     data = build_map(settlement.seed, districts, layout, streets, settlement.population,
                      lots=settlement.population <= GENERATION_LIMIT,
-                     businesses=settlement.businesses.count() if not districts else 0)
+                     businesses=settlement.businesses.count() if not districts else 0,
+                     trades=trade_leanings())
     # update() instead of save(), so "last changed" does not move.
     Settlement.objects.filter(pk=settlement.pk).update(map_data=data, map_fingerprint=fingerprint)
     rescale_markers(settlement, settlement.map_data, data)
@@ -139,8 +148,9 @@ def ensure_homes(settlement, data):
         row = households.setdefault(household, {"id": household, "d": district, "wealth": 0.0, "business": None})
         row["wealth"] += float(wealth or 0)
     businesses = []
+    leanings = trade_leanings()
     for pk, district, street_district, street_trade, owner, kind in rows:
-        businesses.append({"id": pk, "d": district, "type": kind,
+        businesses.append({"id": pk, "d": district, "type": kind, **leanings.get(kind, {}),
                            "street": lines.get((street_district, street_trade)) if street_trade else None})
         if owner in person_household:
             household, home_district = person_household[owner]

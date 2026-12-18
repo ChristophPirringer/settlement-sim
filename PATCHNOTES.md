@@ -9,6 +9,20 @@ existing settlements show as outdated until they are generated again.
 
 Versions up to 0.8.0 were put together afterwards from the commit history.
 
+## 0.23.1 (2026-12-18)
+
+Generation 36.
+
+### Changed
+- On the map, businesses are spread through their district instead of
+  crowding into one or two spots by a main road. Most trades still like a
+  busy street; boat trades lie by the water, smelly ones (tanners, dyers)
+  at the town's edge, and inns and taverns are spread out, each with its
+  own corner of the district. Maps show this straight away.
+- A street of taverns or inns now holds only a few of them; the rest are
+  spread through the district. This needs the settlement generated again
+  (it shows as outdated until then; generation 36).
+
 ## 0.23.0 (2026-12-18)
 
 ### Added

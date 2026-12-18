@@ -357,7 +357,7 @@ def test_streets_need_a_few_businesses_and_have_unique_names():
 
 
 def test_street_names_vary():
-    from engine.districts import is_agent, street_candidates, street_members
+    from engine.districts import STREET_GATHER, is_agent, street_candidates, street_members
 
     rng = random.Random(1)
     names = street_candidates(rng, "Tailor", "cloth")
@@ -368,6 +368,10 @@ def test_street_names_vary():
     assert not any("Breads" in name for name in street_candidates(rng, "Bread", "food"))
     members = [street_members(random.Random(seed), 18) for seed in range(50)]
     assert min(members) >= 2 and max(members) < 18 and 8 < sum(members) / 50 < 15
+    # Taverns and inns serve the whole district: only a few on their street.
+    for placement in ("neighbourhood", "travellers"):
+        gathered = [street_members(random.Random(seed), 18, placement) for seed in range(50)]
+        assert 2 <= min(gathered) and max(gathered) == STREET_GATHER
 
 
 def test_stored_districts_hold_the_settlements_businesses_and_streets(town):

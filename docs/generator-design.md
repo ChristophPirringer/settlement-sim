@@ -2744,7 +2744,11 @@ A town of 30,000 has about 250, a city of 2,000,000 about 15,000.
 - Not all of them lie on it (`street_members`, asked for by the user): each
   has a chance drawn between 45% and 85% for the street, at least 2 do;
   the others are elsewhere in the district (`Street.count` is the number on
-  it). Of 18 tailors, 8 to 17 line Tailors' Row, 12 on average.
+  it). Of 18 tailors, 8 to 17 line Tailors' Row, 12 on average. Trades
+  placed in every neighbourhood or by the travellers (taverns, inns,
+  bakers) have at most `STREET_GATHER` (4) on their street: they serve the
+  whole district, so a street of 13 taverns while the rest of the district
+  has none would be wrong (the user's wish, 2026-12-18; generation 36).
 - Names (`street_candidates`, a small generator, asked for by the user):
   weighted patterns, so a street of tailors may be Tailor Lane (the word),
   Tailors' Row or Street of the Tailors (only for words naming people:
@@ -2963,7 +2967,10 @@ diagram, randomness only from `make_rng(seed, "town map", ...)`),
    map shows cells only, his block view of large cities.
 10. Trade streets: each `Street` of a district takes the first cut of one of
     its cells (in a block view: one of its edges); hovering shows its name,
-    trade and how many businesses lie on it.
+    trade and how many businesses lie on it. Which cell: drawn by its
+    trade's pull (below, `_pull`) to the power `STREET_LEAN` (3), so a
+    street of shipwrights lies by the water and one of tanners at the
+    town's edge more surely than a single shop would.
 11. Labels on the cell nearest the middle of the district; landmark symbols
     for the market, castle, temple quarter, garrison, university and docks.
 
@@ -3056,9 +3063,31 @@ the map shows every building. Larger cities keep the block view.
   fingerprint of the people's households and districts and the businesses'
   places and owners, so it is redone after generating, moving a household
   or moving a business), per district:
-  1. Businesses on a trade street take the plots nearest that street; the
-     others those nearest a main road or the market (shops like a busy
-     street). Businesses that find no plot share one.
+  1. Businesses on a trade street take the plots nearest that street. The
+     others are drawn one by one over the district's free plots
+     (`_spread`, the user's wish, 2026-12-18: they used to take the plots
+     nearest a main road or the market, so a district that a main road
+     only touches had all its shops in a heap or two). Each plot's weight
+     is its trade's pull (`_pull`) x how far it is from the businesses
+     already placed (`_apart`, 1 - e^-(d/reach)^2):
+     - pull by placement (`BusinessType.placement`): most trades
+       e^-(d/2.5) from a busy lane (a main road, the market square or the
+       main cut through a block of town, `BUSY_REACH`); travellers' trades
+       (inns, stables) e^-(d/4) from a main road or the market, the roads
+       starting at the gates (`MAIN_REACH`); everyday trades (taverns,
+       bakers) 0.6 + 0.4 x the busy-lane pull, so nearly anywhere
+       (`NEIGHBOURHOOD_FLOOR`); x e^-(d/3) from the water for the maritime
+       group (`WATER_REACH`), x e^-(d/4) from the town's edge for nuisance
+       trades (`EDGE_REACH`). Distances count from the district's nearest
+       plot, so a district far from the water still has its shipwrights on
+       its watery side.
+     - apart: from any business a little (reach 1.2, at most 70% less,
+       `CROWD`), from its own trade more (reach 3, `KEEP_APART`), the
+       lodging group (inns, taverns, wine sellers) from each other most
+       (reach 8, about 360 m, `LODGING_APART`).
+     Each plot stores its distances to a main road or the market (`r`), a
+     busy lane (`s`), the town's edge (`e`) and the water (`w`, none
+     without water). Businesses that find no plot share one.
   2. A household one of whose adults owns a business in its own district
      lives in that building (the shop-house).
   3. The other households by wealth (their adults' wealth together): the
@@ -3082,7 +3111,8 @@ the map shows every building. Larger cities keep the block view.
   landmark symbols stay readable when zoomed in (at most 20 px); thin
   lines (district borders, trade streets, building outlines) keep their
   width on screen.
-- `MAP_VERSION` 7; migration world 0034 (`homes_data`).
+- `MAP_VERSION` 8 (7: businesses by the nearest main road; 8: spread by
+  their trade's pull); migration world 0034 (`homes_data`).
 - Downloads: SVG (the map as shown, its styles copied in); PNG and PDF the
   same picture: the map as shown at four times the size on screen, with the
   side panel's legend and seats drawn beside it on the canvas. The PDF
@@ -3447,3 +3477,48 @@ Decided with the user 2026-12-18. `engine/schedules.py` (pure),
   looks like it too; ideas are a real crop, a short fringe, a buzz cut, a
   centre parting and inherited hairlines.
 - Upload an image of one's own as a person's portrait.
+- A harbour on the map for towns on the water (the user's wish,
+  2026-12-18). Decided with the user:
+  - Size by the settlement's water: large for a delta or estuary, the
+    coast or an island; smaller on a river; smaller still on a lake; none
+    at a spring or oasis, or without water. "A port" makes it a step
+    larger. Within its kind, how many piers it has follows the town's sea
+    trades (fishing boats, shipyards, shipping companies, boatmen,
+    harbour offices).
+  - Drawn: quays, piers and (large kind only) a breakwater round a
+    sheltered basin. No ships or boats.
+  - One clearly bounded harbour, never a strip along the whole
+    waterfront.
+  - A click on it shows its facts, like a square: its name, kind, piers,
+    the sea trades and their businesses, and its officials.
+  - Officials: where there is a harbour, there must be people who run it.
+    Today only the Harbourmaster exists (from a large town up, and only
+    with a harbour office), plus the customs officers. Missing are smaller
+    officials, for example a quay keeper (wharfinger) for a river or lake
+    landing, a harbour pilot and a water bailiff or harbour watch; a
+    harbour should also make a harbour office more likely. They are
+    rules data (Role rows), editable by the superadmin.
+  Design thoughts (Claude):
+  - Where: on the docks district's waterfront (`waterfront` district
+    type); a town without docks puts it on the town cell nearest the
+    water, by the market side. One stretch of shore, its length by size.
+  - Geometry (engine/townmap.py): for a coast or lake, the shore edges
+    between town cells and water cells; for a river, a bank of the
+    `course`. Quay: a paved strip along that stretch on the water side.
+    Piers: square to the shore, reaching into the water, cut short before
+    the far bank, spaced evenly, never at a bridge. Breakwater: an arm
+    from each end of the quay curving round the basin, its mouth facing
+    the open water. Stored in `map_data` ("harbour": quay, piers,
+    breakwater, kind); `MAP_VERSION` goes up, no `GENERATION_VERSION`
+    (only the map changes) unless the officials change who holds offices.
+  - The harbour's size is worked out from the settlement's tags (no new
+    draws, so the rest of the map stays as it is) and passed in `layout`.
+  - Blocks of town (cities over about 450,000) show the harbour as an
+    outline with a symbol.
+  - Legend: one line, "Harbour". The boat trades already lean to the
+    water (`_pull`); with a harbour they lean to it instead.
+  - Tests: the harbour lies in the water and on the town's shore, does
+    not cross a bridge or the far bank, its size follows the tags, none at
+    an oasis; the click shows its facts; strangers get a 404.
+  - Retake the tutorial's map pictures (Millbrook is on a river) and add
+    the harbour to the map chapter.
