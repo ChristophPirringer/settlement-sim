@@ -11,6 +11,11 @@ Versions up to 0.8.0 were put together afterwards from the commit history.
 
 ## Unreleased
 
+## 0.26.1 (2026-12-21)
+
+### Fixed
+- The map fixes of 0.25.1 below are in the double-click program too.
+
 ## 0.26.0 (2026-12-21)
 
 ### Added
@@ -24,6 +29,23 @@ Versions up to 0.8.0 were put together afterwards from the commit history.
 
 ### Fixed
 - The d20 icon now shows in the browser tab.
+
+## 0.25.1 (2026-12-21)
+
+### Fixed
+- On the town map, fountains, ponds, halls, trees and other landmarks stuck out
+  over the edge of small squares and gardens. They now stand inside their place,
+  clear of the well and of each other, and are drawn smaller where there is
+  little room.
+- Trees keep inside their garden or park and off the wings of the houses.
+- Houses, squares and gardens no longer reach under the river.
+- Walls, gates, towers and bridges no longer cover the houses beside them: they
+  are drawn as wide as the street they stand in.
+- Harbour cranes reach over the water, whichever way the quay faces.
+- The program's icon in the browser tab was missing.
+
+Maps are drawn anew the first time you open them. In some towns this moves a
+few houses and squares, so a household or business may be in another building.
 
 ## 0.25.0 (2026-12-21)
 

@@ -3322,6 +3322,29 @@ and the place's number; a click shows them.
 - Drawn as small symbols (fountain, statue, cross, shrine, gallows, post,
   stone, pond, hall, stalls, pens, tree, maze, beds), clickable like their
   place; trees standing where a landmark is are left out.
+- A landmark lies inside its place with all of its symbol (`SYMBOLS` has their
+  sizes, for placing and drawing alike): `_settle` moves it to the nearest spot
+  to the drawn point (`_point`) where it is `EDGE` clear of the sides, the well
+  and the other landmarks, and of the stalls while that leaves it 70% of its
+  size. Where there is no such spot it gets smaller, down to 40% (`SMALLER`);
+  one that fits nowhere is left out, stalls under one are not drawn. It draws
+  nothing, so the names do not depend on it.
+
+### On their own ground
+What is drawn on the map is not cut off by what is drawn over it
+(`tests/test_map_ground.py`; `MAP_VERSION` 13):
+- Trees keep their crown on their ground (`_grown`: moved in from the sides, or
+  smaller) and off the seats' buildings; a garden's tree stands beside, between
+  or behind the house's wings, where there is most room.
+- Blocks, the ring round the market and the market itself are cut back to
+  `GARDEN_BANK` from the river (`_off_water`), not only those without houses.
+- A cell with a very short side is cut back like the others (`_trim`), so its
+  blocks leave the street free.
+- Where houses are drawn, walls and roads are 0.66 wide like the streets
+  (2 x `STREET`), towers, gates and bridges about as wide; a bridge is as long
+  as the river is wide along its road (`_bridge_length`). Maps drawn in blocks
+  (large cities) keep the bold lines.
+- A crane is turned to the water (`"a"` in the harbour's structures).
 
 ### Building descriptions
 `engine/house_descriptions.py` writes 3 to 7 sentences about a clicked

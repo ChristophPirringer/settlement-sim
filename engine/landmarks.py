@@ -22,6 +22,20 @@ OPEN = ("square", "market", "main")          # paved places
 GREEN = ("green", "park")
 PER_PLACE = {"main": (2, 4), "market": (1, 3), "square": (1, 2), "green": (1, 2), "park": (1, 3), "garden": (1, 1)}
 
+# The symbols' sizes on the map: half their width and half their depth, and
+# whether they are round; x SYMBOL_SCALE map units (15 m) as drawn
+# (world/townmap.py _landmark). In a place too small for its landmark it is
+# drawn smaller, down to the last of SMALLER.
+SYMBOLS = {"fountain": (0.17, 0.17, True), "statue": (0.08, 0.08, False), "cross": (0.13, 0.18, False),
+           "shrine": (0.1, 0.13, False), "gallows": (0.1, 0.14, False), "post": (0.05, 0.05, True),
+           "stone": (0.09, 0.13, True), "pond": (0.3, 0.2, True), "hall": (0.22, 0.14, False),
+           "stalls": (0.22, 0.06, False), "pens": (0.2, 0.14, False), "tree": (0.26, 0.26, True),
+           "maze": (0.2, 0.2, False), "beds": (0.2, 0.15, False)}
+SYMBOL_SCALE = 1.8
+SMALLER = (1.0, 0.85, 0.7, 0.55, 0.4)
+EDGE = 0.06                  # a landmark keeps this clear of its place's sides, the well and other landmarks
+WELL, STALL = 0.09, 0.12     # radius of a well; of a market stall, turned any way
+
 # A landmark: where it may stand ("kinds", "districts" (any if missing),
 # "tags" (one of them), "no_tags", "resources" (one of them), "races" (one
 # of them living in the town or the district), "deity" (needs a god),
@@ -542,7 +556,8 @@ def _fields(rng, place, town):
 
 
 def _point(rng, poly, avoid, spacing=0.6):
-    """A point inside a convex polygon, away from the points in avoid."""
+    """A point inside a convex polygon, away from the points in avoid: where
+    a landmark would like to stand (_settle finds its place)."""
     xs, ys = [p[0] for p in poly], [p[1] for p in poly]
     cx, cy = sum(xs) / len(xs), sum(ys) / len(ys)
     best = None
@@ -563,16 +578,60 @@ def _point(rng, poly, avoid, spacing=0.6):
     return best[1] if best else (cx, cy)
 
 
+def _settle(poly, symbol, wish, solid, stalls=()):
+    """Where a landmark stands: (x, y, share of its full size), the nearest
+    to the wished point where all of it lies inside its place, clear of
+    what is solid (boxes: x, y, half width, half depth) and, while that
+    leaves it a fair size, of the stalls; those under it are not drawn
+    (covers). No draws, so the names stay as they are."""
+    half_w, half_d, is_round = SYMBOLS[symbol]
+    sides = []
+    for (x1, y1), (x2, y2) in zip(poly, poly[1:] + poly[:1]):
+        length = math.hypot(x2 - x1, y2 - y1)
+        if length > 1e-9:
+            sides.append((x1, y1, (y1 - y2) / length, (x2 - x1) / length))   # a point and the way inwards
+    reach = max(math.dist(wish, p) for p in poly)
+    spots = [wish]
+    for ring in range(1, int(reach / 0.12) + 2):
+        count = 6 * ring
+        spots += [(wish[0] + 0.12 * ring * math.cos(2 * math.pi * k / count),
+                   wish[1] + 0.12 * ring * math.sin(2 * math.pi * k / count)) for k in range(count)]
+    tries = [(size, [*solid, *stalls]) for size in SMALLER if size >= 0.7] if stalls else []
+    for size, others in tries + [(size, solid) for size in SMALLER]:
+        a, b = half_w * SYMBOL_SCALE * size, half_d * SYMBOL_SCALE * size
+        room = [(x, y, nx, ny, EDGE + (math.hypot(a * nx, b * ny) if is_round else a * abs(nx) + b * abs(ny)))
+                for x, y, nx, ny in sides]
+        boxes = [(x, y, a + w + EDGE, b + d + EDGE) for x, y, w, d in others]
+        for px, py in spots:
+            if (all((px - x) * nx + (py - y) * ny >= need for x, y, nx, ny, need in room)
+                    and not any(abs(px - x) < w and abs(py - y) < d for x, y, w, d in boxes)):
+                return px, py, size
+    return None
+
+
+def _half(landmark):
+    """Half the width and depth of a landmark on the map."""
+    half_w, half_d, _round = SYMBOLS[landmark["symbol"]]
+    return half_w * landmark["scale"], half_d * landmark["scale"]
+
+
+def covers(landmark, x, y, radius):
+    """Whether a landmark stands on something round (a tree, a stall)."""
+    w, d = _half(landmark)
+    return abs(x - landmark["x"]) < w + radius and abs(y - landmark["y"]) < d + radius
+
+
 def plan_places(seed, places, town):
     """Names, landmarks and descriptions of the open places.
 
     places: [{"kind" (KINDS), "poly": [[x, y]] (counter-clockwise), "well":
-    [x, y] or None, "district_type", "wealth", "race" (slug of a racial
+    [x, y] or None, "stalls": [[x, y, angle]] (if any), "district_type", "wealth", "race" (slug of a racial
     quarter), "race_name"}]; town: {"population", "tags": set,
     "resources": {slug: abundance}, "races": [slug of races living there],
     "deities": {name: weight}, "families": [family names]}.
     Returns, per place, {"name", "kind", "text", "landmarks": [{"key",
-    "name", "text", "symbol", "x", "y"}]}."""
+    "name", "text", "symbol", "x", "y", "scale"}]}; one that fits nowhere is
+    left out."""
     used = set()          # keys and names of the landmarks placed so far
     names = set()
     out = []
@@ -587,6 +646,8 @@ def plan_places(seed, places, town):
                 and _fill(e["name"], fields) not in used}
         landmarks = []
         avoid = [tuple(place["well"])] if place.get("well") else []
+        solid = [(x, y, WELL, WELL) for x, y in avoid]
+        stalls = [(x, y, STALL, STALL) for x, y, _angle in place.get("stalls") or ()]
         for _ in range(count):
             if not pool:
                 break
@@ -596,9 +657,15 @@ def plan_places(seed, places, town):
             pool = {j: e for j, e in pool.items() if _fill(e["name"], fields) not in used}
             x, y = _point(rng, place["poly"], avoid)
             avoid.append((x, y))
-            landmarks.append({"key": entry["key"], "name": _fill(entry["name"], fields),
-                              "text": _fill(_pick(rng, entry["text"]), fields), "symbol": entry["symbol"],
-                              "x": round(x, 2), "y": round(y, 2), "word": _fill(entry["word"], fields)})
+            text = _fill(_pick(rng, entry["text"]), fields)
+            spot = _settle(place["poly"], entry["symbol"], (x, y), solid, stalls)
+            if not spot:
+                continue
+            landmark = {"key": entry["key"], "name": _fill(entry["name"], fields), "text": text,
+                        "symbol": entry["symbol"], "x": round(spot[0], 2), "y": round(spot[1], 2),
+                        "scale": round(SYMBOL_SCALE * spot[2], 2), "word": _fill(entry["word"], fields)}
+            solid.append((landmark["x"], landmark["y"], *_half(landmark)))
+            landmarks.append(landmark)
         name = _name(rng, kind, landmarks, fields, town, names)
         names.add(name)
         text = [_pick(rng, OPENINGS[kind])]

@@ -47,6 +47,7 @@ TREES = {"green": 0.5, "park": 1.2, "garden": 0.9}   # trees per map unit^2
 SURPLUS = 1.05               # a district with this much more street front than its plots need ...
 SURPLUS_SHARE = 0.5          # ... turns up to this share of its blocks into gardens and orchards,
 SURPLUS_RICH = 0.75          # a rich one already when its plots would be this much narrower than the widest
+SMALLEST_TREE = 0.07         # its radius (map units): 1 m
 GARDEN_SPREAD = 4.0          # gardens chosen this far apart where they can be (map units)
 COURT_TREES = 0.8            # trees per map unit^2 in a rich court (x wealth share)
 STALL = (0.2, 0.13, 0.45)    # market stall width, depth, spacing (map units): 3 x 2 m
@@ -143,6 +144,34 @@ def _inset(poly, d):
         if (q[0] - p[0]) * line[2] + (q[1] - p[1]) * line[3] <= 0:
             return None
     return out
+
+
+def _trim(poly, d):
+    """Like _inset, also where a short side vanishes on the way: the
+    polygon cut back by d from every side, or None when nothing is left."""
+    out = list(poly)
+    for (x1, y1), (x2, y2) in zip(poly, poly[1:] + poly[:1]):
+        length = math.hypot(x2 - x1, y2 - y1)
+        if length < 1e-9:
+            continue
+        nx, ny = (y1 - y2) / length, (x2 - x1) / length
+
+        def room(p):
+            return (p[0] - x1) * nx + (p[1] - y1) * ny - d
+
+        kept = []
+        for p, q in zip(out, out[1:] + out[:1]):
+            a, b = room(p), room(q)
+            if a >= 0:
+                kept.append(p)
+            if a * b < 0:
+                t = a / (a - b)
+                kept.append((p[0] + t * (q[0] - p[0]), p[1] + t * (q[1] - p[1])))
+        # Cuts that meet in one point leave it twice.
+        out = [p for p, before in zip(kept, kept[-1:] + kept[:-1]) if math.dist(p, before) > 1e-6]
+        if len(out) < 3:
+            return None
+    return out if _signed(out) > 1e-6 else None
 
 
 def _edges(poly, depth):
@@ -252,8 +281,9 @@ def _overlap(a, b, slack=1e-4):
     return True
 
 
-def _scatter(rng, poly, count, spacing, radius):
-    """Up to `count` trees inside a polygon, not too close together."""
+def _scatter(rng, poly, count, spacing, radius, ground=None):
+    """Up to `count` trees inside a polygon, not too close together; their
+    crowns stay on the ground (the polygon unless given)."""
     xs, ys = [p[0] for p in poly], [p[1] for p in poly]
     trees = []
     for _ in range(count * 8):
@@ -262,7 +292,38 @@ def _scatter(rng, poly, count, spacing, radius):
         x, y = rng.uniform(min(xs), max(xs)), rng.uniform(min(ys), max(ys))
         if _inside(poly, x, y) and all(math.hypot(x - a, y - b) >= spacing for a, b, _r in trees):
             trees.append((x, y, radius * rng.uniform(0.75, 1.25)))
-    return trees
+    return [tree for tree in (_grown(ground or poly, *tree) for tree in trees) if tree]
+
+
+def _grown(ground, x, y, r):
+    """A tree moved off the sides of its ground, or smaller where there is
+    no room for it; None where not even a bush fits."""
+    def gaps():
+        for (x1, y1), (x2, y2) in zip(ground, ground[1:] + ground[:1]):
+            length = math.hypot(x2 - x1, y2 - y1)
+            if length > 1e-9:
+                nx, ny = (y1 - y2) / length, (x2 - x1) / length
+                yield (x - x1) * nx + (y - y1) * ny, nx, ny
+
+    for _ in range(4):
+        gap, nx, ny = min(gaps())
+        if gap >= r:
+            return x, y, r
+        x, y = x + nx * (r - gap), y + ny * (r - gap)
+    r = min(gaps())[0]
+    return (x, y, r) if r >= SMALLEST_TREE else None
+
+
+def _beside(rect, x, y):
+    """How far a point lies from a rectangle (0 inside)."""
+    if _inside(rect, x, y):
+        return 0.0
+    best = math.inf
+    for (x1, y1), (x2, y2) in zip(rect, rect[1:] + rect[:1]):
+        dx, dy = x2 - x1, y2 - y1
+        t = max(0.0, min(1.0, ((x - x1) * dx + (y - y1) * dy) / ((dx * dx + dy * dy) or 1e-12)))
+        best = min(best, math.hypot(x - x1 - t * dx, y - y1 - t * dy))
+    return best
 
 
 def _stalls(rng, poly):
@@ -346,8 +407,7 @@ def furnish(seed, blocks, districts, targets, block_road, fixed=(), seats=None, 
                                     "g": not yard})
                 if not yard:
                     trees += [t for t in _scatter(seat_rng, ground, round(_area(poly) * (1.6 if own else 0.5)), 0.3, 0.16)
-                              if not _inside(rect, t[0], t[1])
-                              and min(math.dist((t[0], t[1]), c) for c in rect) > 0.2]
+                              if _beside(rect, t[0], t[1]) > t[2]]
                 break
     for number in sorted(by_district, key=lambda n: (n is None, n or 0)):
         members = by_district[number]
@@ -385,9 +445,9 @@ def furnish(seed, blocks, districts, targets, block_road, fixed=(), seats=None, 
             if what in TREES:
                 inner = _inset(poly, 0.15) or poly
                 count_trees = max(1, round(_area(poly) * TREES[what]))
-                trees += _scatter(rng, inner, count_trees, 0.3, 0.2 if what == "park" else 0.17)
+                trees += _scatter(rng, inner, count_trees, 0.3, 0.2 if what == "park" else 0.17, poly)
                 if space["well"]:
-                    trees = [t for t in trees if math.hypot(t[0] - mid[0], t[1] - mid[1]) > 0.3]
+                    trees = [t for t in trees if math.hypot(t[0] - mid[0], t[1] - mid[1]) > t[2] + 0.12]
             spaces.append(space)
 
     # Plots: first how much street front each district has, then a plot
@@ -413,7 +473,7 @@ def furnish(seed, blocks, districts, targets, block_road, fixed=(), seats=None, 
         spaces.append({"d": number, "k": "garden", "p": [[round(x, 2), round(y, 2)] for x, y in poly],
                        "well": None, "stalls": []})
         inner = _inset(poly, 0.15) or poly
-        trees += _scatter(rng, inner, max(1, round(_area(poly) * TREES["garden"])), 0.32, 0.17)
+        trees += _scatter(rng, inner, max(1, round(_area(poly) * TREES["garden"])), 0.32, 0.17, poly)
 
     # Ground without houses: gardens and orchards.
     for number, poly in spare:
@@ -535,7 +595,7 @@ def furnish(seed, blocks, districts, targets, block_road, fixed=(), seats=None, 
             courts.append({"d": number, "p": [[round(x, 2), round(y, 2)] for x, y in inner], "g": garden})
             if garden and (wealth > 0.35 or room > 2):
                 count_trees = round(room * COURT_TREES * max(wealth, 0.4) + rng.random())
-                trees += _scatter(rng, _inset(inner, 0.08) or inner, count_trees, 0.28, 0.16)
+                trees += _scatter(rng, _inset(inner, 0.08) or inner, count_trees, 0.28, 0.16, inner)
     return {"lots": lots, "spaces": spaces, "courts": courts,
             "trees": [[round(x, 2), round(y, 2), round(r, 2)] for x, y, r in trees]}
 
@@ -638,9 +698,20 @@ def house_shape(lot, tier, kind, index, seed):
     ground = "garden" if tier >= 3 and kind in ("home", "shop") else "kitchen" if tier == 2 else "yard"
     tree = None
     if ground == "garden" and behind > 0.35:
-        # In the garden, clear of the wings.
-        mid = (x0 + ux * w / 2 + nx * (d - behind * 0.3), y0 + uy * w / 2 + ny * (d - behind * 0.3))
-        tree = (mid[0], mid[1], min(inner * 0.3, behind * 0.25))
+        # In the garden: beside or between the wings, or behind them where
+        # there is more room.
+        left, right = gap, w - gap
+        for a, b in spans:
+            if a <= gap + 1e-9:
+                left = b
+            else:
+                right = a
+        most = min(inner * 0.3, behind * 0.25)
+        beside = min(most, (right - left) * 0.42)
+        after = min(most, (d - reach) * 0.42) if spans else 0.0
+        across, deep, radius = max(((left + right) / 2, d - behind * 0.3, beside), (w / 2, (d + reach) / 2, after),
+                                   key=lambda spot: spot[2])
+        tree = (*_local(x0, y0, ux, uy, nx, ny, across, deep), radius)
     return {"house": house, "outline": outline, "parts": parts, "ground": ground, "tree": tree, "width": inner,
             "depth": depth, "plot_depth": d}
 

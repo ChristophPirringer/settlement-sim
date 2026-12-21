@@ -25,7 +25,7 @@ from scipy.spatial import Voronoi
 from engine import harbour as harbours
 from engine.rng import make_rng
 
-MAP_VERSION = 12
+MAP_VERSION = 13
 SPACING = 10.0              # map units between neighbouring town cells
 CELL_ADULTS = 300           # adults per town cell ...
 HOUSE_CELL_ADULTS = 180     # ... where houses are drawn (step 6): room for a house per household
@@ -485,9 +485,9 @@ def _blocks(rng, poly, smallest, empty=EMPTY_LOT):
 def _shrink(poly, by, keep=True):
     """A convex polygon moved inwards by `by` (counter-clockwise first);
     when too small, the polygon itself (keep) or None."""
-    from engine.townplots import _ccw, _inset
+    from engine.townplots import _ccw, _inset, _trim
 
-    inner = _inset(_ccw(poly), by)
+    inner = _inset(_ccw(poly), by) or (_trim(_ccw(poly), by) if keep else None)
     return inner if inner else (list(poly) if keep else None)
 
 
@@ -523,20 +523,22 @@ def _market_ring(cell, population):
 def _off_water(poly, course, margin):
     """A convex polygon cut back to `margin` from the river's centre line,
     or None when too little of it is left."""
-    for _ in range(4):
-        if min(_distance_to_line(x, y, course) for x, y in poly) > margin - 1e-6:
+    for _ in range(8):
+        wx, wy = min(poly, key=lambda p: _distance_to_line(*p, course))
+        if _distance_to_line(wx, wy, course) > margin - 1e-6:
             return poly
         cx, cy = _centroid(poly)
         if _distance_to_line(cx, cy, course) <= margin:
             return None
+        # Cut along the stretch of river nearest its wettest corner.
         best = None
         for (x1, y1), (x2, y2) in zip(course, course[1:]):
             dx, dy = x2 - x1, y2 - y1
             length = math.hypot(dx, dy)
             if not length:
                 continue
-            t = max(0.0, min(1.0, ((cx - x1) * dx + (cy - y1) * dy) / length ** 2))
-            gap = math.hypot(cx - x1 - t * dx, cy - y1 - t * dy)
+            t = max(0.0, min(1.0, ((wx - x1) * dx + (wy - y1) * dy) / length ** 2))
+            gap = math.hypot(wx - x1 - t * dx, wy - y1 - t * dy)
             if best is None or gap < best[0]:
                 best = (gap, x1, y1, dx / length, dy / length)
         _gap, x1, y1, ux, uy = best
@@ -878,7 +880,8 @@ def build_map(seed, districts, layout, streets=(), population=0, lots=False, bus
                 water = RIVER_WIDTH * SPACING / 2 + GARDEN_BANK
                 empty += [p for p in pieces if _distance_to_line(*_centroid(p), course) <= bank]
                 pieces = [p for p in pieces if _distance_to_line(*_centroid(p), course) > bank]
-                empty = [p for p in (_off_water(p, course, water) for p in empty) if p]
+                pieces, empty = ([p for p in (_off_water(p, course, water) for p in some) if p]
+                                 for some in (pieces, empty))
             spare_blocks += [(owners[c], p) for p in empty]
             blocks[c] = pieces
             if main and not (course and min(_distance_to_line(x, y, course) for x, y in
@@ -893,10 +896,15 @@ def build_map(seed, districts, layout, streets=(), population=0, lots=False, bus
         ring, square_poly = _market_ring([tuple(vertices[v]) for v in cells[plaza]], population)
         if course:
             bank = RIVER_WIDTH * SPACING / 2 + RIVER_BANK
+            water = RIVER_WIDTH * SPACING / 2 + GARDEN_BANK
             ring = [p for p in ring if _distance_to_line(*_centroid(p), course) > bank]
+            ring = [p for p in (_off_water(p, course, water) for p in ring) if p]
         if ring:
             blocks[plaza] = ring
             plaza_poly = square_poly
+
+    if course and lots:
+        plaza_poly = _off_water(plaza_poly, course, RIVER_WIDTH * SPACING / 2 + GARDEN_BANK) or plaza_poly
 
     # Plots, open spaces, courts and trees (engine/townplots.py).
     segments = [(vertices[a], vertices[b]) for path in roads + country_roads for a, b in zip(path, path[1:])]
