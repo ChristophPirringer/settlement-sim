@@ -8,7 +8,7 @@ them members, two successes in a row end it. Members may become fanatics or
 leave; fanatics stay. Whoever turns a cult down may report it; after enough
 reports it is discovered, and the town's measures count from there.
 """
-from .plague import _amount, saves
+from .plague import STAFFED, _amount, circles, met_there, saves, serving
 from .rng import make_rng
 
 WEEKS_MOST = 52
@@ -18,7 +18,7 @@ CLOSE_CIRCLES = ("household", "family", "friends")        # percent per member, 
 OPEN_CIRCLES = ("work", "visits", "district", "town")     # people approached per member and week
 CIRCLES = CLOSE_CIRCLES + OPEN_CIRCLES
 # All numbers below are project decisions.
-SPREAD = {"household": 15, "family": 8, "friends": 10, "work": 0.25, "visits": 0.25, "district": 0.08, "town": 0.02}
+SPREAD = {"household": 15, "family": 8, "friends": 10, "work": 0.25, "visits": 0.16, "district": 0.08, "town": 0.02}
 MEASURES = ("arrests", "sermons", "close_visits")  # weeks after the discovery, None: never
 OUTSIDER_DC = 15       # a travelling preacher: 5th level, Charisma 16
 REPORT = 0.04          # chance that someone who refuses tells the watch
@@ -28,6 +28,7 @@ HIDING = 0.4           # of the approaches beyond family and friends, once disco
 SERMONS = 2            # on the saves of those who hear the temples preach against it
 HEADLESS = 4           # off the DC once the leader is arrested
 PATIENCE = 4           # weeks as a member before one may become a fanatic
+SOUGHT = 0.5           # how often a member looks for someone who serves customers, where there is one
 LEAVING = 5            # a member leaves who beats the DC by so much
 
 AXES = {"L": 0, "N": 1, "C": 2, "G": 0, "E": 2}
@@ -90,13 +91,8 @@ def simulate(seed, people, cult, settings, start, friends=lambda index: ()):
     weeks, spread, secrecy = min(settings["weeks"], WEEKS_MOST), settings["spread"], settings["secrecy"]
     leader = start.get("person")
     dc = settings["dc"] or (leader_dc(people[leader]) if leader is not None else OUTSIDER_DC)
-    pools = {circle: {} for circle in ("household", "work", "visits", "district")}
-    for index in sorted(people):
-        for circle in ("household", "work", "district"):
-            if people[index][circle] is not None:
-                pools[circle].setdefault(people[index][circle], []).append(index)
-        for place in people[index]["visits"]:
-            pools["visits"].setdefault(place, []).append(index)
+    pools = circles(people)
+    served = serving(people, pools)
     everyone = sorted(people)
     stubborn, state, since, row, events = {}, {}, {}, {}, {}
     reports, discovered, needed = 0, None, reports_needed(len(people))
@@ -177,12 +173,12 @@ def simulate(seed, people, cult, settings, start, friends=lambda index: ()):
         open_ = (1 - 0.6 * secrecy / 100) * (HIDING if discovered is not None else 1)
         for index in faithful:
             if state[index] in (MEMBER, FANATIC):
-                _recruit(rng, index, week, people, pools, everyone, spread, open_, "close_visits" in begun, approach,
-                         friends)
+                _recruit(rng, index, week, people, pools, served, everyone, spread, open_, "close_visits" in begun,
+                         approach, friends)
     return {"days": last, "events": list(events.values()), "discovered": discovered}
 
 
-def _recruit(rng, index, week, people, pools, everyone, spread, open_, shut, approach, friends):
+def _recruit(rng, index, week, people, pools, served, everyone, spread, open_, shut, approach, friends):
     """Whom one member approaches in a week."""
     person = people[index]
     for circle, others in (("household", pools["household"].get(person["household"], ())), ("family", person["family"]),
@@ -191,16 +187,24 @@ def _recruit(rng, index, week, people, pools, everyone, spread, open_, shut, app
             if other != index and other in people and rng.random() * 100 < spread[circle]:
                 approach(other, week, index, circle)
 
-    def meets(pool, circle):
-        for _k in range(_amount(rng, spread[circle] * open_)):
+    def meets(pool, circle, times=1):
+        for _k in range(_amount(rng, spread[circle] * open_ * times)):
             other = pool[int(rng.random() * len(pool))]
+            # Whoever serves customers reaches many: they are worth a second look.
+            if people[other]["work"] not in served and rng.random() < SOUGHT:
+                second = pool[int(rng.random() * len(pool))]
+                if people[second]["work"] in served:
+                    other = second
             if other != index:
                 approach(other, week, index, circle)
 
     if person["work"] is not None:
         meets(pools["work"][person["work"]], "work")
-    if person["visits"] and not shut:
-        meets(pools["visits"][person["visits"][int(rng.random() * len(person["visits"]))]], "visits")
+    if not shut:
+        if person["visits"]:
+            meets(met_there(rng, pools, person["visits"][int(rng.random() * len(person["visits"]))]), "visits")
+        if person["work"] in served:  # those who come to them
+            meets(pools["visits"][person["work"]], "visits", served[person["work"]])
     if person["district"] is not None:
         meets(pools["district"][person["district"]], "district")
     meets(everyone, "town")
@@ -268,8 +272,9 @@ def simulate_districts(districts, cult, settings, start):
         faithful = {n: row[MEMBER] + row[FANATIC] for n, row in now.items()}
         everywhere = sum(faithful.values())
         caught = min(1.0, settings["watch"] * 0.25 / everywhere) if "arrests" in begun and everywhere else 0
-        local = near + open_ * (spread["district"] + 0.5 * (spread["work"] + (0 if "close_visits" in begun else spread["visits"])))
-        far = open_ * (spread["town"] + 0.5 * (spread["work"] + (0 if "close_visits" in begun else spread["visits"])))
+        both = spread["work"] + (0 if "close_visits" in begun else spread["visits"] * STAFFED)
+        local = near + open_ * (spread["district"] + 0.5 * both)
+        far = open_ * (spread["town"] + 0.5 * both)
         for n, row in now.items():
             approached = faithful[n] * local + everywhere * far * districts[n] / town
             if n == start and week < settings["source_days"] and discovered is None:

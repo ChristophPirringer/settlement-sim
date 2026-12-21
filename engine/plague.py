@@ -12,6 +12,8 @@ Two ways, the same settings:
 
 Who exposes whom goes by circles (CIRCLES): the household and family by a
 chance per person and day, the others by a number of people per day.
+Whoever works where people come (a tavern, a baker's, a temple) meets them all
+day long, and they meet whoever serves them (serving()).
 """
 import re
 
@@ -29,11 +31,18 @@ OPEN_CIRCLES = ("work", "visits", "district", "town")
 CIRCLES = CLOSE_CIRCLES + OPEN_CIRCLES
 # How a disease of each kind usually goes round (project decision).
 SPREAD = {
-    "inhaled": {"household": 30, "family": 4, "work": 0.3, "visits": 0.25, "district": 0.2, "town": 0.04},
-    "contact": {"household": 30, "family": 5, "work": 0.3, "visits": 0.25, "district": 0.15, "town": 0.03},
-    "ingested": {"household": 12, "family": 1, "work": 0.05, "visits": 0.1, "district": 0.05, "town": 0.01},
-    "injury": {"household": 6, "family": 0.5, "work": 0.1, "visits": 0.05, "district": 0.2, "town": 0.02},
+    "inhaled": {"household": 30, "family": 4, "work": 0.3, "visits": 0.18, "district": 0.2, "town": 0.04},
+    "contact": {"household": 30, "family": 5, "work": 0.3, "visits": 0.18, "district": 0.15, "town": 0.03},
+    "ingested": {"household": 12, "family": 1, "work": 0.05, "visits": 0.06, "district": 0.05, "town": 0.01},
+    "injury": {"household": 6, "family": 0.5, "work": 0.1, "visits": 0.04, "district": 0.2, "town": 0.02},
 }
+# Places people visit (project decisions): how many of the people a visitor
+# meets there are its staff, how many times as many people the staff meet as a
+# visitor does (at most), and how much more they pass on through what they sell
+# if it is food or drink and the disease is ingested.
+SERVED, BUSIEST, FOOD = 0.3, 8, 2
+# The same for a city's averages: x the visits, for what the staff pass on.
+STAFFED, STAFFED_FOOD = 1.4, 1.7
 # Measures and the day they begin (None: never).
 MEASURES = ("sick_home", "close_visits", "close_districts", "care", "magic")
 PATIENTS = 6          # one healer looks after so many (SRD Heal: long-term care)
@@ -41,6 +50,34 @@ HEAL_BONUS = 6        # an ordinary healer's Heal check: ranks, Wisdom, healer's
 STAYS_HOME = 0.9      # of the sick, once they are told to
 CITY_MAGIC = 4000     # inhabitants per daily remove disease where nobody is generated
 SAMPLE = 600          # ordinary people whose course stands for a city's
+
+
+def circles(people):
+    """{circle: {household, workplace, place or district: [indexes]}}."""
+    pools = {"household": {}, "work": {}, "visits": {}, "district": {}}
+    for index in sorted(people):
+        person = people[index]
+        for circle in ("household", "work", "district"):
+            if person[circle] is not None:
+                pools[circle].setdefault(person[circle], []).append(index)
+        for place in person["visits"]:
+            pools["visits"].setdefault(place, []).append(index)
+    return pools
+
+
+def serving(people, pools):
+    """{workplace people visit: how many times as many of them each of its
+    staff meets in a day as a visitor meets others}. It comes from the same
+    meetings: every visitor is served by someone."""
+    there = {place: sum(1 / len(people[i]["visits"]) for i in pool) for place, pool in pools["visits"].items()}
+    return {place: min(BUSIEST, SERVED * there[place] / len(pools["work"][place]))
+            for place in there if place in pools["work"]}
+
+
+def met_there(rng, pools, place):
+    """Those among whom a visitor of a place meets someone: staff or visitors."""
+    staff = pools["work"].get(place)
+    return staff if staff and rng.random() < SERVED else pools["visits"][place]
 
 
 def usual_measures(values, tags, districts, healers, casters):
@@ -116,6 +153,7 @@ class _Disease:
         self.incubation = parse_dice(row["incubation"])
         self.saves = row["saves_to_recover"]  # 0: saves do not cure it
         self.magical, self.early = row["magical"], row["contagious_early"]
+        self.ingested = row["infection"] == "ingested"
 
 
 def fortitude(person, con_damage=0):
@@ -178,7 +216,7 @@ class _Case:
         return [self.index, self.caught, self.source, self.circle, self.ill, self.down, self.end, self.fate]
 
 
-def simulate(seed, people, disease, settings, start):
+def simulate(seed, people, disease, settings, start, food=frozenset()):
     """people: {index: {"fort" (base save and bonuses, without Constitution),
     the six abilities, "immune", "household", "family" [indexes living
     elsewhere], "work", "visits" [places], "district", "healer" (bool),
@@ -187,7 +225,8 @@ def simulate(seed, people, disease, settings, start):
     "measures": {name: day or None}, "source_days", "source_people", and
     optionally "healers" and "casters": how many of them help (None: all)}.
     start: {"person": index} or {"place": key, "pool": [indexes]} (those who
-    pass by the corpse, the well or through the business).
+    pass by the corpse, the well or through the business). food: the places
+    that sell food or drink. A place in "visits" and in "work" has staff.
 
     Returns {"days": number of days shown, "events": [[index, day caught,
     source index or None, circle, day ill, day helpless or None, day it ended
@@ -197,14 +236,10 @@ def simulate(seed, people, disease, settings, start):
     days, spread = min(settings["days"], DAYS_MOST), settings["spread"]
     weak_die = settings["weak_die"] / 100
     begins = {name: day if day is not None else DAYS_MOST + 1 for name, day in settings["measures"].items()}
-    pools = {"household": {}, "work": {}, "visits": {}, "district": {}}
-    for index in sorted(people):
-        person = people[index]
-        for circle in ("household", "work", "district"):
-            if person[circle] is not None:
-                pools[circle].setdefault(person[circle], []).append(index)
-        for place in person["visits"]:
-            pools["visits"].setdefault(place, []).append(index)
+    pools = circles(people)
+    served = serving(people, pools)
+    if ill.ingested:
+        served = {place: times * FOOD if place in food else times for place, times in served.items()}
     everyone = sorted(people)
     cases, active = {}, []  # both in the order of infection
     exposed = 0
@@ -263,11 +298,11 @@ def simulate(seed, people, disease, settings, start):
                     continue
             active.append(case)
             if day >= case.ill or (ill.early and day > case.caught):
-                _meet(rng, case, day, person, people, pools, everyone, spread, begins, expose)
+                _meet(rng, case, day, person, people, pools, served, everyone, spread, begins, expose)
     return {"days": last, "events": [case.event() for case in cases.values()], "exposed": exposed}
 
 
-def _meet(rng, case, day, person, people, pools, everyone, spread, begins, expose):
+def _meet(rng, case, day, person, people, pools, served, everyone, spread, begins, expose):
     """Whom a contagious person exposes on one day."""
     for other in pools["household"].get(person["household"], ()):
         if other != case.index and rng.random() * 100 < spread["household"]:
@@ -287,8 +322,12 @@ def _meet(rng, case, day, person, people, pools, everyone, spread, begins, expos
             expose(other, day, case.index, "family")
     if person["work"] is not None:
         meets(pools["work"][person["work"]], spread["work"], "work")
-    if person["visits"] and day < begins["close_visits"]:
-        meets(pools["visits"][person["visits"][int(rng.random() * len(person["visits"]))]], spread["visits"], "visits")
+    if day < begins["close_visits"]:
+        if person["visits"]:
+            place = person["visits"][int(rng.random() * len(person["visits"]))]
+            meets(met_there(rng, pools, place), spread["visits"], "visits")
+        if person["work"] in served:  # those who come to them
+            meets(pools["visits"][person["work"]], spread["visits"] * served[person["work"]], "visits")
     if person["district"] is not None:
         meets(pools["district"][person["district"]], spread["district"], "district")
     meets(everyone, spread["town"], "town")
@@ -422,7 +461,7 @@ def simulate_districts(seed, districts, disease, settings, start):
         walking = {n: row[1] + (row[0] if ill.early else 0) for n, row in sick.items()}
         if day >= begins["sick_home"]:
             walking = {n: value * (1 - STAYS_HOME) for n, value in walking.items()}
-        both = spread["work"] + (spread["visits"] if day < begins["close_visits"] else 0)
+        both = spread["work"] + (spread["visits"] * (STAFFED_FOOD if ill.ingested else STAFFED) if day < begins["close_visits"] else 0)
         far = spread["town"] + both * (1 - HOME_SHARE) + RELATIVES * spread["family"] / 100
         shared = 0 if day >= begins["close_districts"] else sum(walking.values()) * far / max(1, town)
         for n in number:

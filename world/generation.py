@@ -63,7 +63,7 @@ from .organizations import store as store_organizations
 from .marks import refresh as refresh_marks, settle as settle_marks
 from .models import (
     Business, District, MaritalStatus, MarkKind, Office, Person, Presence, Settlement, StockEntry, Vacancy,
-    stored_spellcasting,
+    delete_people, stored_spellcasting,
 )
 from .previews import (
     business_rows, class_counts, faith_counts, highest_levels, holy_site_rows, race_counts, race_stages, resource_catalog,
@@ -557,7 +557,7 @@ def generate_people(settlement, progress=None):
         settlement.offices.all().delete()
         settlement.organizations.all().delete()
         settlement.businesses.all().delete()
-        Person.records.filter(settlement=settlement).delete()
+        delete_people(settlement)
         # The districts and their streets first (world/districts.py), so each
         # business can be placed in one; made again with every generation.
         district_rows, street_rows = store_districts(settlement, Counter(slug for slug, _n in businesses))

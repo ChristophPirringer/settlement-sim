@@ -1,17 +1,18 @@
 from collections import Counter
 
 import pytest
+from django.urls import reverse
 
 from engine.families import YOUNG
 from engine.people import ADULT, MIDDLE, OLD, SEXES, VENERABLE, age_ranges
-from rules.models import CharacterClass, Race
+from rules.models import BusinessType, CharacterClass, Race
 from world.generation import (
     GENERATION_MAX,
     GenerationError,
     generate_people,
     people_status,
 )
-from world.models import AgeGroup, Person, Settlement, Sex
+from world.models import AgeGroup, Business, Person, Relationship, Settlement, Sex
 from world.previews import highest_levels, race_counts
 
 pytestmark = pytest.mark.django_db
@@ -149,6 +150,33 @@ def test_deleting_a_settlement_deletes_its_people(town):
     town.delete()
 
     assert Person.objects.count() == 0
+
+
+@pytest.mark.parametrize("way", ["settlement", "owner"])
+def test_a_large_city_can_be_deleted(town, way, admin_client, django_user_model):
+    """More people than SQLite takes values in one query (32,766)."""
+    neighbour = django_user_model.objects.create_user(username="neighbour", password="a-long-test-password-2")
+    other = Settlement.objects.create(owner=neighbour, name="Other", population=100, seed=3)
+    race, trade = Race.objects.first(), BusinessType.objects.first()
+    for place, count in ((town, 40_000), (other, 10)):
+        Person.records.bulk_create([Person(
+            settlement=place, index=i, race=race, sex=Sex.MALE, age_group=AgeGroup.ADULT, age=30, given_name="A")
+            for i in range(count)], batch_size=2000)
+        first, second = place.people.order_by("index")[:2]
+        Person.records.filter(settlement=place).exclude(pk=first.pk).update(mother=first)
+        Person.records.filter(pk=first.pk).update(partner=second)
+        Relationship.objects.create(person=first, other=second, category="close", source="work")
+        Business.objects.create(settlement=place, business_type=trade, number=1, owner=first)
+    if way == "settlement":
+        town.delete()
+    else:
+        response = admin_client.post(reverse("admin:auth_user_changelist"), {
+            "action": "delete_selected", "_selected_action": [town.owner_id], "post": "yes"})
+        assert response.status_code == 302 and not django_user_model.objects.filter(username="mapmaker").exists()
+    assert list(Settlement.objects.all()) == [other]
+    assert Person.records.count() == Person.records.filter(settlement=other).count() == 10
+    assert Person.records.filter(mother=None).count() == 1 and Person.records.exclude(partner=None).count() == 1
+    assert Business.objects.get().owner_id and Relationship.objects.count() == 1
 
 def test_every_person_gets_a_name(town):
     generate_people(town)

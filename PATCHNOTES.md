@@ -11,6 +11,24 @@ Versions up to 0.8.0 were put together afterwards from the commit history.
 
 ## Unreleased
 
+## 0.25.0 (2026-12-21)
+
+### Added
+- Outbreaks and cults now spread through busy workplaces: an innkeeper, a baker
+  or a priest meets people all day, catches a disease sooner and passes it on
+  to many more than a bookbinder does. Bakers, butchers, street vendors and
+  other food shops count as places people visit, and food and drink spread
+  diseases that are caught by eating most of all.
+- Cults seek out people who work in such places.
+- An outbreak of a disease caught by eating may now start in a food shop.
+- Overall, outbreaks and cults are about as large as before. Those you already
+  have keep their outcome until you work them out again.
+
+### Fixed
+- Deleting a settlement of more than about 30,000 people failed with an error,
+  and so could generating its people again. The same goes for deleting an
+  account that has such settlements.
+
 ## 0.24.0 (2026-12-21)
 
 Generation 39.

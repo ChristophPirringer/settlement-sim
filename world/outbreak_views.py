@@ -27,13 +27,13 @@ SPREAD_FIELDS = {
     "household": (gettext_lazy("Everyone in the same household"), gettext_lazy("chance per day, in percent")),
     "family": (gettext_lazy("Close family living elsewhere"), gettext_lazy("chance per day, in percent")),
     "work": (gettext_lazy("At work"), gettext_lazy("people exposed per day")),
-    "visits": (gettext_lazy("In taverns, baths, shops and temples"), gettext_lazy("people exposed per day")),
+    "visits": (gettext_lazy("In taverns, baths, food shops and temples"), gettext_lazy("people exposed per day")),
     "district": (gettext_lazy("In the district"), gettext_lazy("people exposed per day")),
     "town": (gettext_lazy("Anywhere in town"), gettext_lazy("people exposed per day")),
 }
 MEASURE_FIELDS = {
     "sick_home": (gettext_lazy("The sick stay at home"), gettext_lazy("Nine in ten of them obey and no longer infect anyone outside their household.")),
-    "close_visits": (gettext_lazy("Taverns, baths, shops and temples close"), gettext_lazy("All of them, in the whole town. Nobody is infected there any longer.")),
+    "close_visits": (gettext_lazy("Taverns, baths, shops and temples close"), gettext_lazy("All of them, in the whole town. Nobody is infected there any longer; food is handed out at the door.")),
     "close_districts": (gettext_lazy("Nobody leaves their district"), gettext_lazy("All districts are closed. The disease can no longer pass from one to another.")),
     "care": (gettext_lazy("Healers look after the sick"), gettext_lazy("Each healer has up to six patients at a time, who get a second chance at every saving throw.")),
     "magic": (gettext_lazy("Remove disease is cast"), gettext_lazy("The clerics, druids and paladins who help cast it as often as they can. Each casting cures one sick person.")),

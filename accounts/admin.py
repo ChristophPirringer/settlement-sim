@@ -1,4 +1,9 @@
 from django.contrib import admin
+from django.contrib.auth import get_user_model
+from django.contrib.auth.admin import UserAdmin
+from django.db import transaction
+
+from world.models import Settlement
 
 from .models import Invite
 
@@ -16,3 +21,20 @@ class InviteAdmin(admin.ModelAdmin):
         if not change:
             obj.created_by = request.user
         super().save_model(request, obj, form, change)
+
+
+admin.site.unregister(get_user_model())
+
+
+@admin.register(get_user_model())
+class AccountAdmin(UserAdmin):
+    """Django's own, but the settlements go first: only their own deletion
+    copes with very large ones (world/models.py, delete_people)."""
+
+    def delete_model(self, request, obj):
+        self.delete_queryset(request, get_user_model().objects.filter(pk=obj.pk))
+
+    def delete_queryset(self, request, queryset):
+        with transaction.atomic():
+            Settlement.objects.filter(owner__in=queryset).delete()
+            queryset.delete()

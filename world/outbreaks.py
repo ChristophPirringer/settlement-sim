@@ -30,9 +30,12 @@ from .models import Business, MarkKind, MaritalStatus, Office, Outbreak, OwnDise
 
 OUTBREAKS_MOST = 30  # of one settlement
 HERE = (Presence.RESIDENT, Presence.CHILD)
-# Where people go besides home and work; each has one, and their holy site.
-VENUES = ("taverns-restaurants", "inns", "beer-sellers", "bathers", "barbers", "gambling-halls", "theatres",
-          "music-halls", "general-stores")
+# Where people go besides home and work, by whom a business draws
+# (BusinessType.customers): each has one place of each kind, and their holy site.
+VENUES = {"company": Q(business_type__customers__in=("drink", "entertainment", "night"))
+          | Q(business_type__slug__in=("bathers", "barbers")),
+          "daily": Q(business_type__customers="daily")}
+FOOD = Q(business_type__customers="drink") | Q(business_type__customers="daily", business_type__trade_group="food")
 HOLY = ("shrines", "chapels", "temples", "great-temples", "monasteries")
 START_KINDS = {MarkKind.PERSON: gettext_lazy("Person"), MarkKind.BUSINESS: gettext_lazy("Business"),
                MarkKind.PLACE: gettext_lazy("Place"), MarkKind.DISTRICT: gettext_lazy("District")}
@@ -76,6 +79,11 @@ def _racial_bonuses(save):
             for race in Race.objects.prefetch_related("traits")}
 
 
+def food_places(settlement):
+    """The businesses that sell food or drink."""
+    return frozenset(settlement.businesses.filter(FOOD).values_list("pk", flat=True))
+
+
 def gather(settlement):
     """(people for engine/plague.simulate, {index: district number}). Adults
     also have "will", their Will save."""
@@ -87,25 +95,28 @@ def gather(settlement):
         *[f"{a}_score" for a in ABILITIES], "household", "district__number", "workplace_id", "partner_id", "mother_id",
         "father_id", "deity_id", "profession__category"))
     index_of = {row["pk"]: row["index"] for row in rows}
-    children, shops, temples = {}, {}, {}
+    children, temples = {}, {}
     for row in rows:
         for parent in (row["mother_id"], row["father_id"]):
             if parent is not None:
                 children.setdefault(parent, set()).add(row["index"])
-    for pk, kind, district, deity in settlement.businesses.order_by("pk").values_list(
-            "pk", "business_type__slug", "district__number", "deity_id"):
-        if kind in VENUES:
-            shops.setdefault(district, []).append(pk)
-        elif kind in HOLY:
-            temples.setdefault(deity, []).append(pk)
-    every_shop = [pk for pks in shops.values() for pk in pks]
+    for pk, deity in settlement.businesses.filter(business_type__slug__in=HOLY).order_by("pk").values_list(
+            "pk", "deity_id"):
+        temples.setdefault(deity, []).append(pk)
+    venues = []  # of each kind: (by district, all)
+    for which in VENUES.values():
+        found = list(settlement.businesses.filter(which).order_by("pk").values_list("pk", "district__number"))
+        near = {}
+        for pk, district in found:
+            near.setdefault(district, []).append(pk)
+        venues.append((near, [pk for pk, _district in found]))
     rng = make_rng(settlement.seed, "visits")
     home = {row["index"]: row["household"] for row in rows}
     people = {}
     for row in rows:
         index, district = row["index"], row["district__number"]
-        near = shops.get(district) or every_shop
-        visits = [near[int(rng.random() * len(near))]] if near else []
+        places = [near.get(district) or every for near, every in venues]
+        visits = [some[int(rng.random() * len(some))] for some in places if some]
         holy = temples.get(row["deity_id"]) if row["deity_id"] else None
         if holy:
             visits.append(holy[int(rng.random() * len(holy))])
@@ -152,18 +163,21 @@ def start_target(settlement, kind, key, what=PLAGUE):
 
 def some_start(settlement, infection, seed):
     """(kind, key) of a fitting start: tainted water or filth in an open
-    place, anything else in an inn or shop, where one traveller meets many;
-    a person where there is neither."""
+    place, tainted food where it is sold, anything else in an inn or shop,
+    where one traveller meets many; a person where there is neither."""
     rng = make_rng(seed, "start")
     if not has_people(settlement):
         ensure_districts(settlement)
         numbers = list(settlement.districts.order_by("number").values_list("number", flat=True))
         return (MarkKind.DISTRICT, str(rng.choice(numbers))) if numbers else None
-    if infection in ("ingested", "injury"):
+    where = VENUES["company"] | VENUES["daily"]
+    if infection == "ingested" and rng.random() < 0.5:
+        where = FOOD
+    elif infection in ("ingested", "injury"):
         places = _places(settlement)
         if places:
             return MarkKind.PLACE, str(rng.randrange(len(places)))
-    busy = [business_mark_key(b) for b in settlement.businesses.filter(business_type__slug__in=VENUES).select_related(
+    busy = [business_mark_key(b) for b in settlement.businesses.filter(where).select_related(
         "business_type").order_by("pk")]
     if busy:
         return MarkKind.BUSINESS, rng.choice(busy)
@@ -323,7 +337,7 @@ def work_out(outbreak):
             people, found = cults.simulate(outbreak, people)
         else:
             found = simulate(outbreak.seed, people, outbreak.disease, outbreak.settings,
-                             start_of(settlement, outbreak, people))
+                             start_of(settlement, outbreak, people), food_places(settlement))
         found["districts"] = daily_counts(found["events"], found["days"], district_of, STEPS_OF[outbreak.what])
         found["people"] = len(people)
     else:

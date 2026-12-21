@@ -46,7 +46,7 @@ def test_the_same_seed_gives_the_same_cult():
 
 
 def test_the_stages_follow_each_other():
-    found = run(measures={"arrests": 0}, watch=5)
+    found = run(seed=5, measures={"arrests": 0}, watch=5)
     assert len(found["events"]) > 100 and found["events"][0] == [0, 0, None, "start", found["events"][0][4]]
     follows = {CURIOUS: {MEMBER, LEFT}, MEMBER: {FANATIC, LEFT, ARRESTED}, FANATIC: {ARRESTED}, LEFT: set(), ARRESTED: set()}
     seen, states = set(), set()
@@ -98,6 +98,23 @@ def test_what_helps_and_what_hinders_it():
     quiet = {"spread": {**SPREAD, **dict.fromkeys((*CLOSE_CIRCLES, "work", "district", "town"), 0), "visits": 2}}
     assert reached(measures={"close_visits": 0}, secrecy=0, **quiet) < reached(secrecy=0, **quiet)
     assert not any(event[3] == "friends" for event in run(spread={**SPREAD, "friends": 0})["events"])
+
+
+def test_people_who_serve_customers_are_sought_out_and_reach_many():
+    people = crowd()
+    for i, person in people.items():
+        person.update(work="inn" if i < 6 else f"alone {i}", visits=["inn"], household=i, family=[], district=None)
+    circle = {**dict.fromkeys(SPREAD, 0)}
+
+    def events(start, **spread):
+        return [event for seed in range(30) for event in run(
+            people, seed=seed, start={"person": start}, friends=lambda index: (), secrecy=0, weeks=8,
+            spread={**circle, **spread})["events"] if event[0] != start]
+    assert sum(e[2] == 0 for e in events(0, visits=0.3)) > 2 * sum(e[2] == 300 for e in events(300, visits=0.3))
+    for i in range(100):
+        people[i]["work"] = "inn"
+    met = events(300, town=1)  # anyone in town: one in six works at the inn
+    assert sum(event[0] < 100 for event in met) > 0.2 * len(met) > 40
 
 
 def test_only_those_who_hear_the_sermons_are_warned():

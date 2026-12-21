@@ -3,7 +3,7 @@ import secrets
 from django.conf import settings
 from django.core.exceptions import ValidationError
 from django.core.validators import MaxValueValidator, MinValueValidator
-from django.db import models
+from django.db import models, transaction
 from django.utils import timezone
 from django.utils.translation import gettext_lazy as _
 
@@ -24,6 +24,31 @@ def generate_seed():
     return secrets.randbelow(MAX_SEED + 1)
 
 
+# People deleted in one go. Django clears the links to them (partner, parents,
+# owner ...) in a single query with a value for each: SQLite takes 32,766.
+PEOPLE_AT_ONCE = 5000
+
+
+def delete_people(settlement):
+    """Delete everyone of a settlement, however many there are. Part of a
+    transaction of the caller's."""
+    people = Person.records.filter(settlement=settlement).order_by("pk")
+    people.update(partner=None, mother=None, father=None)
+    while numbers := list(people.values_list("pk", flat=True)[:PEOPLE_AT_ONCE]):
+        Person.records.filter(pk__in=numbers).delete()
+
+
+class SettlementQuerySet(models.QuerySet):
+    def delete(self):
+        with transaction.atomic():
+            for settlement in self:
+                delete_people(settlement)
+            return super().delete()
+
+    delete.alters_data = True
+    delete.queryset_only = True
+
+
 class Settlement(models.Model):
     """The inputs that define one settlement.
 
@@ -31,7 +56,10 @@ class Settlement(models.Model):
     generated from these inputs plus the seed.
     """
 
-    # CASCADE: deleting a user also deletes their settlements.
+    objects = SettlementQuerySet.as_manager()
+
+    # CASCADE: deleting a user also deletes their settlements (with very large
+    # ones: delete the settlements first, as accounts/admin.py does).
     owner = models.ForeignKey(
         settings.AUTH_USER_MODEL,
         on_delete=models.CASCADE,
@@ -106,6 +134,11 @@ class Settlement(models.Model):
 
     class Meta:
         ordering = ["-updated_at"]  # most recently changed first
+
+    def delete(self, *args, **kwargs):
+        with transaction.atomic():
+            delete_people(self)
+            return super().delete(*args, **kwargs)
 
     def __str__(self):
         return self.name

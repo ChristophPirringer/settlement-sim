@@ -22,7 +22,7 @@
       <li><strong>{% trans "Name." %}</strong> {% trans "Left empty, it takes the name of the disease." %}</li>
       <li><strong>{% trans "Disease." %}</strong> {% trans "Each disease has its own saving throw, damage and time before it shows." %}</li>
       <li><strong>{% trans "Where it starts." %}</strong> {% trans "A person who falls ill first, or a place where those who pass are exposed: a tainted well, spoiled meat at the market. Left empty, a fitting start is drawn." %}</li>
-      <li><strong>{% trans "How it spreads." %}</strong> {% trans "Whom a sick person exposes: their household and family, at work, in taverns, baths, shops and temples, in their district and anywhere in town. Mild, usual and severe set them all at once." %}</li>
+      <li><strong>{% trans "How it spreads." %}</strong> {% trans "Whom a sick person exposes: their household and family, at work, in taverns, baths, food shops and temples, in their district and anywhere in town. Mild, usual and severe set them all at once." %}</li>
       <li><strong>{% trans "What the town does." %}</strong> {% trans "The sick stay at home, taverns and temples close, districts are shut, healers look after the sick, clerics cast remove disease: each from the day you choose. The days are suggested for this town." %}</li>
       <li><strong>{% trans "Let it spread." %}</strong> {% trans "Works it out, which may take a moment in a large town." %}</li>
     {% endshot %}
@@ -51,6 +51,7 @@
   <section class="tutorial-step">
     <h2>{% trans "Good to know" %}</h2>
     <ul>
+      <li>{% blocktrans %}Who catches it first matters: an innkeeper, a baker or a priest meets people all day and passes a disease on to many more than a bookbinder does. Cults know this too and like to win such people over.{% endblocktrans %}</li>
       <li>{% blocktrans %}Only one outbreak or cult can be real at a time. Undo it before making another one real.{% endblocktrans %}</li>
       <li>{% blocktrans %}Made real, a cult gives its members and fanatics its faith, and its fanatics its alignment. Clerics, paladins, druids and adepts keep their own.{% endblocktrans %}</li>
     </ul>

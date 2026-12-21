@@ -2252,7 +2252,7 @@ or district, where "source_people" are exposed on each of the first
 "source_days" (a corpse, a tainted well). Those who pass a place are its
 district's inhabitants, the main market everyone, a business its staff and
 customers (with its district where they are fewer than ten). Left empty, a
-start is drawn: an open place for ingested diseases and wounds, else an inn or
+start is drawn: an open place (or, for ingested diseases, a food shop), else an inn or
 shop. The start is followed like a bookmark; if it is lost, the owner chooses
 another.
 
@@ -2270,9 +2270,7 @@ as written); ability damage does not heal while ill.
 
 Whom a contagious person exposes goes by circles, each with a slider: for the
 household and close family elsewhere a chance per person and day, for work,
-the places they visit (one tavern, bath or shop, in their district if there is
-one, and a holy site of their deity), the district and the town a number of
-people per day. `SPREAD` has the usual numbers by kind of infection, tuned on
+the places they visit, the district and the town a number of people per day. `SPREAD` has the usual numbers by kind of infection, tuned on
 a town of 8,000. Friends are not a circle: working out everyone's
 relationships takes too long (1 ms each). The helpless expose only their
 household. Measures, each from a day of choice: the sick stay at home (90%
@@ -2288,6 +2286,26 @@ to 4, day 3 with the plague condition), healers and casters help if it has any,
 sooner with religiosity and magic; keeping the sick at home goes by order (the
 mean of militarization and development), closing venues needs order 35 and
 comes later in a trading town, closing districts needs militarization 60.
+
+**Places people visit** (2026-12-21). Every adult has one place for company
+(business types whose `customers` are drink, entertainment or night, and baths
+and barbers), one for daily needs (`customers` daily: bakers, butchers, street
+vendors, general stores ...), both in their district if there is one, and a
+holy site of their deity. It goes by the rules data, so the buildings of the
+peoples and new types take part. Shops for goods, offices and healers do not:
+people go there seldom. Whoever works in such a place meets its visitors:
+- of the people a visitor meets there, 30% (`SERVED`) are staff;
+- the staff meet the same people from the other side (`serving`): 0.3 x the
+  visitors of a day / the staff, times the "visits" number, at most 8 times
+  (`BUSIEST`), which most taverns and bakers reach;
+- with an ingested disease, twice that (`FOOD`) where food or drink is sold;
+- closing the venues stops all of it.
+The usual "visits" numbers were lowered in return (0.25 to 0.18, ingested 0.1
+to 0.06, wounds 0.05 to 0.04, cults 0.25 to 0.16), so that outbreaks are as
+large as before on average: compared on towns of 3,000, 6,000 and 13,000. What
+changed is who matters. Averages for cities use `STAFFED` instead. An ingested
+disease without a chosen start begins half the time where food is sold.
+Outbreaks keep the outcome they had until they are worked out again.
 
 **By district** (`simulate_districts`), where no people are generated: cities
 above 120,000, or any town before its people are. 600 ordinary people go
@@ -2340,6 +2358,10 @@ their own: close and amicable relationships, stored or as they would be made
 (`world/cults.py` `_friends`; only members need theirs, so it is fast enough,
 and above 20,000 inhabitants only the stored ones count). Everyone beyond
 household, family and friends is approached less often by a secret cult.
+Members who serve customers reach many more of them, as with diseases
+("Places people visit"), and members look for such people: whoever they would
+approach beyond family and friends is swapped half the time (`SOUGHT`) for a
+second random one if that one serves customers.
 
 **Discovery.** Whoever refuses or leaves may tell the watch (4% at secrecy 50,
 0 at 100, 8% at 0; more for lawful people, and for good ones if the cult is

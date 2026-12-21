@@ -6,15 +6,15 @@ import pytest
 from django.urls import reverse
 
 from engine.plague import (
-    ABILITIES, CHILD, MEASURES, SPREAD, daily_counts, parse_damage, parse_dice, simulate, simulate_districts, state_on,
-    usual_measures,
+    ABILITIES, BUSIEST, CHILD, MEASURES, SERVED, SPREAD, circles, daily_counts, parse_damage, parse_dice, serving, simulate,
+    simulate_districts, state_on, usual_measures,
 )
 from rules.models import Disease
 from rules.reset import reset_to_standard
 from world.generation import generate_people
 from world.models import Business, MaritalStatus, Office, Outbreak, OwnDisease, Person, Presence, Settlement, Vacancy
 from world.outbreaks import (
-    apply_day, clean_settings, gather, next_number, on_day, outcome, relief, search_starts, set_start, some_start, start_target,
+    apply_day, clean_settings, food_places, gather, next_number, on_day, outcome, relief, search_starts, set_start, some_start, start_target,
     status_note, suggested_measures, totals, undo,
 )
 
@@ -94,6 +94,50 @@ def test_a_disease_only_magic_cures():
     people[0].update(magic=50, immune="all")
     healed = run(people, disease={"saves_to_recover": 0}, measures={"magic": 5})
     assert "recovered" in {event[7] for event in healed["events"]}
+
+
+def market(count=400, staff=2, **changes):
+    """Everyone works alone but the staff of one place, which all visit."""
+    people = crowd(count, **changes)
+    for i, person in people.items():
+        person.update(work="shop" if i < staff else f"alone {i}", visits=["shop"], household=i, family=[], district=None)
+    return people
+
+
+ONLY_THERE = {"spread": {**dict.fromkeys(SPREAD["contact"], 0), "visits": 0.2}}
+
+
+def test_staff_meet_many_more_people_than_their_customers():
+    people = market()
+    pools = circles(people)
+    assert serving(people, pools) == {"shop": BUSIEST}  # not the 60 of the bare numbers
+    few = market(20)
+    assert serving(few, circles(few))["shop"] == pytest.approx(SERVED * 20 / 2)
+
+    def caught(start, **changes):
+        return sum(event[2] == start for seed in range(20)
+                   for event in run(people, start={"person": start}, seed=seed, **ONLY_THERE, **changes)["events"])
+    assert caught(0) > 3 * caught(300) > 0
+    assert caught(0, measures={"close_visits": 0}) == 0
+
+
+def test_customers_infect_the_staff():
+    people = market()
+    first = [run(people, start={"person": 300}, seed=seed, **ONLY_THERE)["events"][1:2] for seed in range(60)]
+    first = [events[0] for events in first if events]
+    staff = sum(event[0] < 2 for event in first)
+    assert staff > len(first) / 10  # two of 400 people: 0.5% if they were met like anyone else
+    assert {event[3] for event in first} == {"visits"}
+
+
+def test_food_carries_only_what_is_eaten():
+    people = market()
+
+    def caught(infection, food):
+        return [simulate(seed, people, {**DISEASE, "infection": infection}, settings(**ONLY_THERE), {"person": 0},
+                         food)["events"] for seed in range(12)]
+    assert sum(map(len, caught("ingested", {"shop"}))) > sum(map(len, caught("ingested", frozenset())))
+    assert caught("inhaled", {"shop"}) == caught("inhaled", frozenset())
 
 
 @pytest.mark.parametrize("measure", ["sick_home", "close_visits", "close_districts", "care", "magic"])
@@ -243,6 +287,24 @@ def test_the_people_are_gathered_with_their_rules(town):
     assert all(people[i]["household"] is not None for i in children)
     assert all(index not in person["family"] for index, person in people.items())
     assert set(district_of.values()) == set(town.districts.values_list("number", flat=True))
+
+
+@pytest.mark.django_db
+def test_people_visit_a_tavern_a_food_shop_and_their_temple(town):
+    people, _districts = gather(town)
+    kinds = {b.pk: b.business_type for b in town.businesses.select_related("business_type")}
+    food = food_places(town)
+    visited = {place for person in people.values() for place in person["visits"]}
+    slugs = {kinds[pk].slug for pk in visited}
+    assert {"taverns-restaurants", "bakers", "barbers", "shrines"} <= slugs and not slugs & {"bookbinders", "blacksmiths"}
+    assert {"taverns-restaurants", "bakers"} <= {kinds[pk].slug for pk in food}
+    assert not {"chandlers", "barbers", "shrines"} & {kinds[pk].slug for pk in food}
+    for person in people.values():
+        assert sum(kinds[pk].customers == "daily" for pk in person["visits"]) == (person["work"] is not None or bool(person["visits"]))
+    # Those who work there are found by their customers, and find them.
+    assert visited & {person["work"] for person in people.values()}
+    starts = {some_start(town, "ingested", seed) for seed in range(30)}
+    assert {kind for kind, _key in starts} == {"place", "business"}
 
 
 @pytest.mark.django_db
