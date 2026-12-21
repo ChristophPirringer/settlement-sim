@@ -497,6 +497,34 @@
       place.landmarks.forEach(function (name) { list.append(element("li", name)); });
       body.append(list);
     }
+    // The harbour: its facts, the trades on the water and who runs it.
+    if (place.facts) {
+      var facts = element("dl", undefined, "facts");
+      place.facts.forEach(function (row) { facts.append(element("dt", row[0]), element("dd", String(row[1]))); });
+      body.append(facts);
+    }
+    [[texts.quayside, place.quayside], [texts.sea_trades, place.trades]].forEach(function (part) {
+      if (!part[1] || !part[1].length) return;
+      body.append(element("h3", part[0]));
+      var rows = element("ul");
+      part[1].forEach(function (row) {
+        var item = element("li");
+        item.append(row.url ? link(row.url, row.name) : row.name, row.count === "" ? "" : ": " + row.count);
+        rows.append(item);
+      });
+      body.append(rows);
+    });
+    if (place.officials && place.officials.length) {
+      body.append(element("h3", texts.officials));
+      var officials = element("ul");
+      place.officials.forEach(function (row) {
+        var item = element("li", row.role + ": ");
+        item.append(row.url ? link(row.url, row.name) : row.name);
+        officials.append(item);
+      });
+      if (place.more) officials.append(element("li", "+ " + place.more + " " + texts.more, "muted"));
+      body.append(officials);
+    }
   }
 
   // --- symbols of the businesses, and the owner's markers ---------------------------
@@ -585,16 +613,25 @@
                -p[1] > view.y - margin && -p[1] < view.y + view.size + margin;
       }) };
     }).filter(function (row) { return row.points.length; })
-      .sort(function (a, b) { return a.points.length - b.points.length; })
+      .sort(function (a, b) {
+        // The peoples' buildings are never left out for another symbol.
+        return !symbols.kinds[a.kind].race - !symbols.kinds[b.kind].race || a.points.length - b.points.length;
+      })
       .forEach(function (row) {
         if (count && count + row.points.length > MOST) { waiting[row.kind] = true; return; }
         count += row.points.length;
         row.points.forEach(function (p) {
           // Above the number of a seat of power, not on it.
           var x = p[0], y = -p[1] - (p[4] ? SIZE * 1.05 / scale : 0);
+          if (symbols.kinds[row.kind].race) {
+            // Never hidden by a district's name: it moves above it.
+            names.forEach(function (box) {
+              if (x > box[0] && x < box[2] && y > box[1] && y < box[3]) y = box[1] - 1 / scale;
+            });
+          }
           if (!free(x, y)) return;
           drawn[row.kind] = true;
-          var node = badge(x, y, scale, symbols.kinds[row.kind].key, "map-symbol", symbols.kinds[row.kind].label);
+          var node = badge(x, y, scale, symbols.kinds[row.kind].key, symbols.kinds[row.kind].race ? "map-symbol is-people" : "map-symbol", symbols.kinds[row.kind].label);
           node.dataset.ref = p[3];
           symbolLayer.append(node);
         });
@@ -603,6 +640,19 @@
       row.classList.toggle("is-waiting", !!waiting[row.dataset.kind]);
     });
   }
+
+  // A people's building in the legend: show it, in the middle of the map.
+  document.querySelectorAll("[data-people]").forEach(function (link) {
+    link.addEventListener("click", function (event) {
+      event.preventDefault();
+      var at = byKind[Number(link.dataset.people)][0];
+      if (!at) return;
+      var size = Math.min(view.size, 40);
+      view = { x: at[0] - size / 2, y: -at[1] - size / 2, size: size };
+      apply();
+      showSymbol(at[3]);
+    });
+  });
 
   symbolRows.forEach(function (row) {
     var box = row.querySelector("input");

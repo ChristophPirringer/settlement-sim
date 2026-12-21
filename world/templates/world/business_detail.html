@@ -10,8 +10,13 @@
   <p><a href="{% url 'world:business_edit' settlement.pk business.pk %}">{% trans "Edit" %}</a>{% if business.edited %} <span class="muted">({% trans "edited" %})</span>{% endif %}
     &middot; <a href="{% url 'world:business_export' settlement.pk business.pk %}">{% trans "Export with its people (ZIP)" %}</a></p>
 
-  <p class="premises">{{ premises }}</p>
-  {{ business.business_type.description|linebreaks }}
+  {% if not stage %}<p class="premises">{{ premises }}</p>{% endif %}
+  {% if stage %}
+    <p>{{ stage.description }}</p>
+    <p class="muted">{% blocktrans with race=stage.race.name name=stage.name %}The building of a dominant people ({{ race }}), now: {{ name }}.{% endblocktrans %}{% if stage.next %} {% blocktrans with name=stage.next.name size=stage.next.from %}From the size of a {{ size }}: {{ name }}.{% endblocktrans %}{% endif %}</p>
+  {% else %}
+    {{ business.business_type.description|linebreaks }}
+  {% endif %}
 
   <dl class="facts">
     <dt>{% trans "Kind" %}</dt>
@@ -35,6 +40,29 @@
     <dt>{% trans "Owner" %}</dt>
     <dd>{% if business.owner %}<a href="{% url 'world:person_detail' settlement.pk business.owner.number %}">{{ business.owner.full_name }}</a> <span class="muted">({{ business.owner.profession.name }})</span>{% else %}—{% endif %}</dd>
   </dl>
+
+  {% if bouts %}
+    <h2 id="bouts">{% trans "Today's bouts" %}</h2>
+    <p class="muted">{% trans "Bets go into one pot: the house keeps a tenth and those who backed the winners share the rest. The odds are what one coin brings back, the stake included. The prize goes to the winning side." %}</p>
+    <p><a href="?day={{ bout_day|add:1 }}#bouts">{% trans "Another day" %}</a></p>
+    <div class="table-scroll bouts">
+      <table>
+        <thead><tr><th>{% trans "Bout" %}</th><th>{% trans "One side" %}</th><th>{% trans "Against" %}</th><th class="number">{% trans "Prize" %}</th><th>{% trans "Result" %}</th></tr></thead>
+        <tbody>
+          {% for bout in bouts %}
+            <tr>
+              <td>{{ bout.name }}</td>
+              {% for team in bout.teams %}
+                <td>{% for fighter in team.fighters %}{% if fighter.number %}<a href="{% url 'world:person_detail' settlement.pk fighter.number %}">{{ fighter.name }}</a>{% else %}{{ fighter.name }}{% endif %} <span class="muted">({% if fighter.about %}{{ fighter.about }} {% else %}{% trans "level" %} {% endif %}{{ fighter.level }})</span><br>{% endfor %}<span class="muted">{% blocktrans with odds=team.odds|floatformat:2 %}odds {{ odds }}{% endblocktrans %}</span></td>
+              {% endfor %}
+              <td class="number">{{ bout.prize }}</td>
+              <td><details><summary>{% trans "Show" %}</summary>{% for team in bout.teams %}{% if team.won %}{% for fighter in team.fighters %}{{ fighter.name }}{% if not forloop.last %}, {% endif %}{% endfor %}{% endif %}{% endfor %} {% trans "won." %}</details></td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% endif %}
 
   <h2>{% trans "For sale" %}</h2>
   {% if stock %}

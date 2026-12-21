@@ -21350,6 +21350,14 @@
       {
         "boost_tag": "port",
         "strength": 3.0
+      },
+      {
+        "boost_tag": "river",
+        "strength": 1.5
+      },
+      {
+        "boost_tag": "lake",
+        "strength": 1.5
       }
     ],
     "professions": [
@@ -33849,5 +33857,1985 @@
     "naming": {},
     "guards": {},
     "hours": "temple"
+  },
+  {
+    "name": "Dwarven Forges",
+    "slug": "dwarven-forges",
+    "description": "The forge of a dwarven community. The clans work here together and sell what they do not need themselves.",
+    "race": "dwarf",
+    "stages": [
+      {
+        "from": "Thorp",
+        "name": "Forge",
+        "description": "The dwarves of the town share this forge. They mend tools for their neighbours and take orders for weapons and armour of dwarven quality.",
+        "trade": [
+          "Forge"
+        ],
+        "patterns": [
+          "The {word} Forge",
+          "{compound} Forge"
+        ],
+        "staff": [
+          2,
+          3
+        ],
+        "map": "large"
+      },
+      {
+        "from": "Large town",
+        "name": "Clan forge",
+        "description": "Several clans work here, each at its own hearth. The best smiths make weapons and shields of dwarven quality and put the mark of their clan on them.",
+        "trade": [
+          "Clan Forge"
+        ],
+        "patterns": [
+          "The {word} Clan Forge",
+          "{compound} Clan Forge"
+        ],
+        "staff": [
+          4,
+          8
+        ],
+        "map": "large"
+      },
+      {
+        "from": "Large city",
+        "name": "Great forge of the clans",
+        "description": "All dwarven clans of the city keep a hall here around one great furnace. They work mithral and adamantine and arm people from far away. Guards watch the store day and night.",
+        "trade": [
+          "Great Forge"
+        ],
+        "patterns": [
+          "The Great Forge of the Clans",
+          "The Great {word} Forge"
+        ],
+        "staff": [
+          10,
+          18
+        ],
+        "map": "huge"
+      }
+    ],
+    "support_value": 10000,
+    "staff": [
+      2,
+      4
+    ],
+    "trade_group": "metal",
+    "symbol": "anvil",
+    "source": "HOUSE",
+    "rules": [],
+    "professions": [
+      "blacksmith",
+      "weaponsmith",
+      "armorer",
+      "smelter",
+      "rune-carver",
+      "chain-maker"
+    ],
+    "stock": [
+      {
+        "items": [
+          "warhammer",
+          "battleaxe",
+          "handaxe",
+          "shield-light-steel",
+          "shield-heavy-steel",
+          "hammer-light"
+        ],
+        "count": [
+          2,
+          4
+        ],
+        "skill": "Craft (weaponsmithing)",
+        "dc": 20,
+        "masterwork": 0.5
+      },
+      {
+        "items": [
+          "waraxe-dwarven",
+          "urgrosh-dwarven",
+          "greataxe",
+          "mace-heavy",
+          "pick-heavy",
+          "longsword",
+          "spear"
+        ],
+        "count": [
+          2,
+          5
+        ],
+        "skill": "Craft (weaponsmithing)",
+        "dc": 22,
+        "quality": {
+          "name": "Clan-forged {item}",
+          "description": "Dwarven quality, better than masterwork: +2 hardness, +10 hit points and +2 on its saving throws.",
+          "price_cp": {
+            "weapon": 60000,
+            "armor": 30000,
+            "shield": 30000
+          }
+        },
+        "stage": 2
+      },
+      {
+        "items": [
+          "breastplate",
+          "chainmail",
+          "scale-mail",
+          "chain-shirt",
+          "shield-heavy-steel"
+        ],
+        "count": [
+          1,
+          3
+        ],
+        "skill": "Craft (armorsmithing)",
+        "dc": 22,
+        "quality": {
+          "name": "Clan-forged {item}",
+          "description": "Dwarven quality, better than masterwork: +2 hardness, +10 hit points and +2 on its saving throws.",
+          "price_cp": {
+            "weapon": 60000,
+            "armor": 30000,
+            "shield": 30000
+          }
+        },
+        "stage": 2
+      },
+      {
+        "items": [
+          "full-plate",
+          "half-plate",
+          "banded-mail",
+          "splint-mail"
+        ],
+        "count": [
+          1,
+          3
+        ],
+        "skill": "Craft (armorsmithing)",
+        "dc": 22,
+        "quality": {
+          "name": "Clan-forged {item}",
+          "description": "Dwarven quality, better than masterwork: +2 hardness, +10 hit points and +2 on its saving throws.",
+          "price_cp": {
+            "weapon": 60000,
+            "armor": 30000,
+            "shield": 30000
+          }
+        },
+        "stage": 3
+      },
+      {
+        "name": "Clan-forged weapon to order",
+        "description": "A metal or stone weapon of dwarven quality: +2 hardness, +10 hit points, +2 on its saving throws. The price of the weapon itself comes on top.",
+        "tier": "rich",
+        "kind": "service",
+        "unit": "weapon",
+        "price_cp": 60000,
+        "skill": "Craft (weaponsmithing)",
+        "dc": 22,
+        "always": true
+      },
+      {
+        "name": "Clan-forged armour or shield to order",
+        "description": "Metal armour or a shield of dwarven quality: +2 hardness, +10 hit points, +2 on its saving throws. The price of the armour itself comes on top.",
+        "tier": "rich",
+        "kind": "service",
+        "unit": "piece",
+        "price_cp": 30000,
+        "skill": "Craft (armorsmithing)",
+        "dc": 22,
+        "always": true
+      },
+      {
+        "name": "Mending of ironware",
+        "description": "A broken tool, hinge or kettle is mended while the owner waits.",
+        "tier": "poor",
+        "kind": "service",
+        "unit": "piece",
+        "price_cp": 10,
+        "skill": "Craft (blacksmithing)",
+        "dc": 10
+      },
+      {
+        "name": "Clan nails",
+        "description": "Square iron nails that hold in stone and oak.",
+        "tier": "poor",
+        "kind": "goods",
+        "unit": "hundred",
+        "price_cp": 50,
+        "skill": "Craft (blacksmithing)",
+        "dc": 10
+      },
+      {
+        "name": "Miner's lamp",
+        "description": "A closed iron lamp with a hook for the belt. It burns six hours on a pint of oil.",
+        "tier": "average",
+        "kind": "goods",
+        "unit": "each",
+        "price_cp": 800,
+        "skill": "Craft (blacksmithing)",
+        "dc": 15
+      },
+      {
+        "name": "Stonecutter's chisels",
+        "description": "Five hardened chisels in a leather roll.",
+        "tier": "average",
+        "kind": "goods",
+        "unit": "set",
+        "price_cp": 1200,
+        "skill": "Craft (blacksmithing)",
+        "dc": 15
+      },
+      {
+        "name": "Dwarven strongbox",
+        "description": "An iron box with walls half an inch thick and a good lock (Open Lock DC 30).",
+        "tier": "rich",
+        "kind": "goods",
+        "unit": "each",
+        "price_cp": 12000,
+        "skill": "Craft (locksmithing)",
+        "dc": 25,
+        "stage": 2
+      },
+      {
+        "name": "Clan rings",
+        "description": "Two plain rings of steel and gold with the names of both families inside.",
+        "tier": "rich",
+        "kind": "goods",
+        "unit": "pair",
+        "price_cp": 9000,
+        "skill": "Craft (jewelry making)",
+        "dc": 20,
+        "stage": 2
+      },
+      {
+        "name": "Mithral shirt",
+        "description": "A chain shirt of mithral (SRD special material).",
+        "tier": "rich",
+        "kind": "goods",
+        "unit": "each",
+        "price_cp": 110000,
+        "skill": "Craft (armorsmithing)",
+        "dc": 20,
+        "stage": 3
+      },
+      {
+        "name": "Mithral armour to order",
+        "description": "Medium armour of mithral; light armour costs less, heavy armour more. The price of the armour itself comes on top.",
+        "tier": "rich",
+        "kind": "service",
+        "unit": "suit",
+        "price_cp": 400000,
+        "skill": "Craft (armorsmithing)",
+        "dc": 20,
+        "stage": 3
+      },
+      {
+        "name": "Adamantine weapon to order",
+        "description": "A weapon of adamantine (SRD special material). The price of the weapon itself comes on top.",
+        "tier": "rich",
+        "kind": "service",
+        "unit": "weapon",
+        "price_cp": 300000,
+        "skill": "Craft (weaponsmithing)",
+        "dc": 20,
+        "stage": 3,
+        "always": true
+      }
+    ],
+    "naming": {
+      "style": "house",
+      "trade": [
+        "Forge"
+      ],
+      "words": [
+        "Hammer",
+        "Anvil",
+        "Granite",
+        "Iron",
+        "Ember",
+        "Deep",
+        "Oath"
+      ],
+      "owner": 0.8
+    },
+    "guards": {
+      "count": [
+        0,
+        3
+      ],
+      "profession": "guard"
+    },
+    "hours": "day",
+    "customers": "goods"
+  },
+  {
+    "name": "Elven Groves",
+    "slug": "elven-groves",
+    "description": "A park of old trees kept by the elves of a town. They meet and celebrate here, sell what the grove gives, and cast spells for hire if casters live among them.",
+    "race": "elf",
+    "stages": [
+      {
+        "from": "Thorp",
+        "name": "Grove",
+        "description": "A ring of trees that the elves of the place planted and look after. They meet here in the evening. Visitors are welcome if they are quiet and break nothing.",
+        "trade": [
+          "Grove"
+        ],
+        "patterns": [
+          "The {word} Grove",
+          "{compound} Grove"
+        ],
+        "staff": [
+          1,
+          3
+        ],
+        "map": "large"
+      },
+      {
+        "from": "Large town",
+        "name": "Sacred grove",
+        "description": "A small park of old trees with paths, a pool and wooden platforms in the branches. The elves hold weddings and funerals here, and their armourers and healers work at its edge.",
+        "trade": [
+          "Sacred Grove"
+        ],
+        "patterns": [
+          "The Sacred Grove of the {word}",
+          "The {word} Grove"
+        ],
+        "staff": [
+          3,
+          6
+        ],
+        "map": "huge"
+      },
+      {
+        "from": "Large city",
+        "name": "Great grove",
+        "description": "A large park in the middle of the city, with trees several hundred years old. Walkways of rope and wood lead from tree to tree. Elves come here from the whole region, and the city's people walk here on rest days.",
+        "trade": [
+          "Great Grove"
+        ],
+        "patterns": [
+          "The Great Grove of the {word}",
+          "The Great {word} Grove"
+        ],
+        "staff": [
+          6,
+          12
+        ],
+        "map": "huge"
+      }
+    ],
+    "support_value": 10000,
+    "staff": [
+      2,
+      4
+    ],
+    "trade_group": "service",
+    "symbol": "tree",
+    "source": "HOUSE",
+    "rules": [],
+    "professions": [
+      "gardener",
+      "herbalist",
+      "forester",
+      "bowyer",
+      "singer",
+      "naturalist"
+    ],
+    "stock": [
+      {
+        "spells": [
+          "mending",
+          "detect-magic",
+          "purify-food-and-drink",
+          "cure-light-wounds",
+          "goodberry",
+          "comprehend-languages",
+          "speak-with-animals",
+          "animal-messenger"
+        ],
+        "count": [
+          3,
+          6
+        ]
+      },
+      {
+        "spells": [
+          "cure-moderate-wounds",
+          "delay-poison",
+          "plant-growth",
+          "speak-with-plants",
+          "remove-disease",
+          "remove-curse",
+          "neutralize-poison",
+          "tongues",
+          "water-breathing"
+        ],
+        "count": [
+          3,
+          6
+        ],
+        "stage": 2
+      },
+      {
+        "spells": [
+          "cure-serious-wounds",
+          "freedom-of-movement",
+          "sending",
+          "break-enchantment",
+          "commune-with-nature",
+          "teleport",
+          "heal",
+          "control-weather"
+        ],
+        "count": [
+          3,
+          6
+        ],
+        "stage": 3
+      },
+      {
+        "items": [
+          "longbow",
+          "shortbow",
+          "longbow-composite",
+          "shortbow-composite"
+        ],
+        "count": [
+          1,
+          3
+        ],
+        "skill": "Craft (bowmaking)",
+        "dc": 15,
+        "masterwork": 0.6
+      },
+      {
+        "items": [
+          "leather",
+          "studded-leather",
+          "hide"
+        ],
+        "count": [
+          1,
+          2
+        ],
+        "skill": "Craft (alchemy)",
+        "dc": 25,
+        "quality": {
+          "name": "Woven-leaf {item}",
+          "description": "Treated leaves in place of leather: maximum Dexterity bonus +1, arcane spell failure 5% lower. Druids may wear it.",
+          "price_cp": {
+            "armor": 74000
+          }
+        },
+        "stage": 2
+      },
+      {
+        "name": "Silk-padded suit",
+        "description": "Padded armour of thin layers of spider silk: half the usual weight, arcane spell failure 5% lower.",
+        "tier": "rich",
+        "kind": "goods",
+        "unit": "suit",
+        "price_cp": 25000,
+        "skill": "Craft (tailoring)",
+        "dc": 15,
+        "stage": 2
+      },
+      {
+        "name": "Seedling from the grove",
+        "description": "A young oak, ash or birch, with advice on where to plant it.",
+        "tier": "poor",
+        "kind": "goods",
+        "unit": "each",
+        "price_cp": 20,
+        "skill": "Profession (gardener)",
+        "dc": 10,
+        "always": true
+      },
+      {
+        "name": "Leaf tea",
+        "description": "A mixture of dried leaves and flowers.",
+        "tier": "poor",
+        "kind": "goods",
+        "unit": "bag",
+        "price_cp": 15,
+        "skill": "Profession (herbalist)",
+        "dc": 10
+      },
+      {
+        "name": "Grove honey",
+        "description": "Dark honey from hives in the old trees.",
+        "tier": "average",
+        "kind": "goods",
+        "unit": "jar",
+        "price_cp": 100,
+        "skill": null,
+        "dc": null
+      },
+      {
+        "name": "Healing salve",
+        "description": "A herbal salve for cuts and burns.",
+        "tier": "average",
+        "kind": "goods",
+        "unit": "pot",
+        "price_cp": 300,
+        "skill": "Profession (herbalist)",
+        "dc": 15
+      },
+      {
+        "name": "Elven rope",
+        "description": "Silk rope, 50 feet, thin and very light.",
+        "tier": "average",
+        "kind": "goods",
+        "unit": "coil",
+        "price_cp": 1500,
+        "skill": "Craft (weaving)",
+        "dc": 15
+      },
+      {
+        "name": "Evening of songs",
+        "description": "Elven singers perform under the trees after sunset. Listeners bring their own blankets.",
+        "tier": "average",
+        "kind": "event",
+        "unit": "seat",
+        "price_cp": 10,
+        "skill": "Perform (sing)",
+        "dc": 15
+      },
+      {
+        "name": "Wedding under the trees",
+        "description": "The grove is closed to others for an afternoon, with music and garlands.",
+        "tier": "rich",
+        "kind": "service",
+        "unit": "wedding",
+        "price_cp": 3000,
+        "skill": null,
+        "dc": null,
+        "stage": 2
+      },
+      {
+        "name": "Burial tree",
+        "description": "A tree is planted on the grave and cared for as long as the grove stands.",
+        "tier": "rich",
+        "kind": "service",
+        "unit": "grave",
+        "price_cp": 5000,
+        "skill": "Profession (gardener)",
+        "dc": 15,
+        "stage": 2
+      }
+    ],
+    "naming": {
+      "style": "site",
+      "trade": [
+        "Grove"
+      ],
+      "words": [
+        "Silver",
+        "Moon",
+        "Birch",
+        "Evening",
+        "Star",
+        "Willow",
+        "Heron"
+      ],
+      "owner": 0
+    },
+    "guards": {},
+    "hours": "temple",
+    "customers": "entertainment",
+    "park": true
+  },
+  {
+    "name": "Gnomish Workshops",
+    "slug": "gnomish-workshops",
+    "description": "The shared workshop of a gnomish community. Gnomes invent, build and repair unusual devices here and take orders for new ones.",
+    "race": "gnome",
+    "stages": [
+      {
+        "from": "Thorp",
+        "name": "Tinkers' workshop",
+        "description": "The gnomes of the place share this workshop and its tools. They repair locks and clocks and sell toys, lenses and small devices.",
+        "trade": [
+          "Workshop"
+        ],
+        "patterns": [
+          "The {word} Workshop",
+          "{compound} Tinkers"
+        ],
+        "staff": [
+          2,
+          3
+        ],
+        "map": "large"
+      },
+      {
+        "from": "Large town",
+        "name": "Crafts hall",
+        "description": "A hall with separate workshops for clockwork, lenses, locks and alchemy. Customers describe what they need, and the gnomes try to build it.",
+        "trade": [
+          "Crafts Hall"
+        ],
+        "patterns": [
+          "The {word} Crafts Hall",
+          "The Hall of {word2} and {word}"
+        ],
+        "staff": [
+          4,
+          9
+        ],
+        "map": "large"
+      },
+      {
+        "from": "Large city",
+        "name": "Airship wharf",
+        "description": "Workshops and slipways around a tall mooring mast. Gnomish crews build airships here and carry passengers and freight to other cities.",
+        "trade": [
+          "Airship Wharf"
+        ],
+        "patterns": [
+          "The {word} Airship Wharf",
+          "The Wharf of {word2} and {word}"
+        ],
+        "staff": [
+          10,
+          20
+        ],
+        "map": "huge",
+        "not_with": [
+          "no-airships"
+        ]
+      }
+    ],
+    "support_value": 10000,
+    "staff": [
+      2,
+      4
+    ],
+    "trade_group": "metal",
+    "symbol": "gear",
+    "source": "HOUSE",
+    "rules": [],
+    "professions": [
+      "clockmaker",
+      "engineer",
+      "lens-grinder",
+      "toymaker",
+      "alchemist",
+      "instrument-maker"
+    ],
+    "stock": [
+      {
+        "items": [
+          "smokestick",
+          "sunrod",
+          "thunderstone",
+          "tanglefoot-bag",
+          "alchemists-fire-flask",
+          "acid-flask"
+        ],
+        "count": [
+          2,
+          4
+        ],
+        "skill": "Craft (alchemy)",
+        "dc": 20
+      },
+      {
+        "name": "Clockwork mouse",
+        "description": "A wound-up toy that runs in circles for a minute.",
+        "tier": "poor",
+        "kind": "goods",
+        "unit": "each",
+        "price_cp": 150,
+        "skill": "Craft (clockmaking)",
+        "dc": 15,
+        "always": true
+      },
+      {
+        "name": "Puzzle box",
+        "description": "A small wooden box that opens only after six moves in the right order.",
+        "tier": "average",
+        "kind": "goods",
+        "unit": "each",
+        "price_cp": 800,
+        "skill": "Craft (woodworking)",
+        "dc": 15
+      },
+      {
+        "name": "Music box",
+        "description": "It plays one short tune when the lid is opened.",
+        "tier": "average",
+        "kind": "goods",
+        "unit": "each",
+        "price_cp": 2500,
+        "skill": "Craft (clockmaking)",
+        "dc": 20
+      },
+      {
+        "name": "Reading lenses",
+        "description": "Two ground lenses in a wire frame, fitted to the buyer's eyes.",
+        "tier": "average",
+        "kind": "goods",
+        "unit": "pair",
+        "price_cp": 3000,
+        "skill": "Craft (glassmaking)",
+        "dc": 20
+      },
+      {
+        "name": "Magnifying glass",
+        "description": "A lens for fine work and lighting fires (SRD).",
+        "tier": "rich",
+        "kind": "goods",
+        "unit": "each",
+        "price_cp": 10000,
+        "skill": "Craft (glassmaking)",
+        "dc": 20
+      },
+      {
+        "name": "Repair of a device",
+        "description": "A lock, clock, toy or lamp is taken apart and made to work again.",
+        "tier": "poor",
+        "kind": "service",
+        "unit": "device",
+        "price_cp": 50,
+        "skill": "Craft (clockmaking)",
+        "dc": 15
+      },
+      {
+        "name": "Singing lock",
+        "description": "A good lock (Open Lock DC 30) that chimes loudly when someone fails to open it.",
+        "tier": "rich",
+        "kind": "goods",
+        "unit": "each",
+        "price_cp": 12000,
+        "skill": "Craft (locksmithing)",
+        "dc": 25,
+        "stage": 2
+      },
+      {
+        "name": "Clockwork songbird",
+        "description": "A brass bird that sings and moves its wings for five minutes.",
+        "tier": "rich",
+        "kind": "goods",
+        "unit": "each",
+        "price_cp": 7500,
+        "skill": "Craft (clockmaking)",
+        "dc": 25,
+        "stage": 2
+      },
+      {
+        "name": "Folding ladder",
+        "description": "Ten feet long when opened, two feet when folded; 15 lb.",
+        "tier": "average",
+        "kind": "goods",
+        "unit": "each",
+        "price_cp": 2000,
+        "skill": "Craft (woodworking)",
+        "dc": 20,
+        "stage": 2
+      },
+      {
+        "name": "Spyglass",
+        "description": "Things seen through it look twice as large (SRD).",
+        "tier": "rich",
+        "kind": "goods",
+        "unit": "each",
+        "price_cp": 100000,
+        "skill": "Craft (glassmaking)",
+        "dc": 25,
+        "stage": 2
+      },
+      {
+        "name": "Invention to order",
+        "description": "The customer describes the task, the gnomes build a device for it. The price is agreed after the first drawing.",
+        "tier": "rich",
+        "kind": "service",
+        "unit": "commission",
+        "price_cp": 0,
+        "skill": "Knowledge (architecture and engineering)",
+        "dc": 25,
+        "stage": 2,
+        "always": true
+      },
+      {
+        "name": "Flight over the city",
+        "description": "Half an hour in a small airship, with an explanation of the sights.",
+        "tier": "average",
+        "kind": "event",
+        "unit": "seat",
+        "price_cp": 500,
+        "skill": null,
+        "dc": null,
+        "stage": 3,
+        "always": true
+      },
+      {
+        "name": "Airship passage",
+        "description": "A seat and a small bag to a city with a mooring mast, about 150 miles a day.",
+        "tier": "average",
+        "kind": "service",
+        "unit": "100 miles",
+        "price_cp": 5000,
+        "skill": null,
+        "dc": null,
+        "stage": 3,
+        "always": true
+      },
+      {
+        "name": "Airship freight",
+        "description": "Goods carried by air, for those who cannot wait for a wagon.",
+        "tier": "average",
+        "kind": "service",
+        "unit": "100 lb. per 100 miles",
+        "price_cp": 2000,
+        "skill": null,
+        "dc": null,
+        "stage": 3,
+        "always": true
+      },
+      {
+        "name": "Mooring at the mast",
+        "description": "A place at the mast for an airship from elsewhere, with a watch.",
+        "tier": "average",
+        "kind": "service",
+        "unit": "night",
+        "price_cp": 2000,
+        "skill": null,
+        "dc": null,
+        "stage": 3
+      },
+      {
+        "name": "Airship to order",
+        "description": "A small airship for a crew of six and two tons of freight. It takes a year to build.",
+        "tier": "rich",
+        "kind": "service",
+        "unit": "airship",
+        "price_cp": 5000000,
+        "skill": "Knowledge (architecture and engineering)",
+        "dc": 30,
+        "stage": 3,
+        "always": true
+      }
+    ],
+    "naming": {
+      "style": "shop",
+      "trade": [
+        "Workshop"
+      ],
+      "words": [
+        "Cog",
+        "Spring",
+        "Whistle",
+        "Lens",
+        "Copper",
+        "Spark",
+        "Pendulum"
+      ],
+      "owner": 0.8
+    },
+    "guards": {},
+    "hours": "day",
+    "customers": "goods"
+  },
+  {
+    "name": "Halfling Kitchens",
+    "slug": "halfling-kitchens",
+    "description": "The kitchen and store of a halfling community. It feeds the poor, keeps food for bad times and pays for both by selling provisions and cooking for celebrations.",
+    "race": "halfling",
+    "stages": [
+      {
+        "from": "Thorp",
+        "name": "Common kitchen",
+        "description": "The halflings of the place cook here together. At noon everyone who has nothing to eat gets a free bowl of stew. The kitchen pays for it by selling bread and food for the road.",
+        "trade": [
+          "Kitchen"
+        ],
+        "patterns": [
+          "The {word} Kitchen",
+          "The {adj} {word} Kitchen"
+        ],
+        "staff": [
+          2,
+          4
+        ],
+        "map": "large"
+      },
+      {
+        "from": "Large town",
+        "name": "Provisioners' hall",
+        "description": "A large kitchen with a bakery, a smokehouse and cellars. It gives several hundred free meals a day, supplies inns and caravans, and stores grain for the winter.",
+        "trade": [
+          "Provisioners' Hall"
+        ],
+        "patterns": [
+          "The {word} Provisioners",
+          "The {adj} {word} Hall"
+        ],
+        "staff": [
+          5,
+          10
+        ],
+        "map": "large"
+      },
+      {
+        "from": "Large city",
+        "name": "Great larder",
+        "description": "Long storehouses around a kitchen that never closes. The city's food for a siege or a famine lies here, and the poor of every quarter are fed from it. The halflings also cook the city's festival banquets.",
+        "trade": [
+          "Great Larder"
+        ],
+        "patterns": [
+          "The Great Larder",
+          "The Great {word} Larder"
+        ],
+        "staff": [
+          12,
+          22
+        ],
+        "map": "huge"
+      }
+    ],
+    "support_value": 10000,
+    "staff": [
+      2,
+      4
+    ],
+    "trade_group": "food",
+    "symbol": "pot",
+    "source": "HOUSE",
+    "rules": [],
+    "professions": [
+      "victualler",
+      "cook",
+      "baker",
+      "smokehouse-operator",
+      "household-cook",
+      "granary-keeper"
+    ],
+    "stock": [
+      {
+        "name": "Road ration",
+        "description": "Dried fruit, hard sausage, nuts and biscuit for one day. It keeps for two months.",
+        "tier": "average",
+        "kind": "goods",
+        "unit": "day",
+        "price_cp": 60,
+        "skill": "Profession (cook)",
+        "dc": 10,
+        "always": true
+      },
+      {
+        "name": "Meat pie",
+        "description": "Hot from the oven, enough for one halfling or two humans.",
+        "tier": "poor",
+        "kind": "menu",
+        "unit": "pie",
+        "price_cp": 6,
+        "skill": "Profession (cook)",
+        "dc": 10,
+        "always": true
+      },
+      {
+        "name": "Stew of the day",
+        "description": "Whatever the market had, with bread. Free for those who cannot pay.",
+        "tier": "poor",
+        "kind": "menu",
+        "unit": "bowl",
+        "price_cp": 2,
+        "skill": "Profession (cook)",
+        "dc": 10,
+        "always": true
+      },
+      {
+        "name": "Honey cake",
+        "description": "A heavy cake that stays fresh for a month.",
+        "tier": "average",
+        "kind": "goods",
+        "unit": "cake",
+        "price_cp": 30,
+        "skill": "Profession (cook)",
+        "dc": 15
+      },
+      {
+        "name": "Smoked ham",
+        "description": "Smoked over apple wood.",
+        "tier": "average",
+        "kind": "goods",
+        "unit": "each",
+        "price_cp": 200,
+        "skill": "Profession (cook)",
+        "dc": 15
+      },
+      {
+        "name": "Pipe leaf",
+        "description": "Mild tobacco from halfling gardens.",
+        "tier": "average",
+        "kind": "goods",
+        "unit": "pouch",
+        "price_cp": 50,
+        "skill": null,
+        "dc": null
+      },
+      {
+        "name": "Skipping stone",
+        "description": "A polished throwing stone: 1d4 damage, range 10 ft. After a hit it can bounce on to a second target beside the first.",
+        "tier": "average",
+        "kind": "goods",
+        "unit": "each",
+        "price_cp": 300,
+        "skill": "Craft (stonemasonry)",
+        "dc": 15
+      },
+      {
+        "name": "Halfling war sling",
+        "description": "A long braided sling: 1d6 damage, range increment 50 ft.",
+        "tier": "average",
+        "kind": "goods",
+        "unit": "each",
+        "price_cp": 2500,
+        "skill": "Craft (leatherworking)",
+        "dc": 15
+      },
+      {
+        "name": "Feast for twenty",
+        "description": "Cooks, servers, dishes and a meal of five courses, at the customer's house.",
+        "tier": "average",
+        "kind": "service",
+        "unit": "feast",
+        "price_cp": 2000,
+        "skill": "Profession (cook)",
+        "dc": 15,
+        "always": true
+      },
+      {
+        "name": "Provisions for a caravan",
+        "description": "Food for twenty people and two weeks, packed in barrels and sacks.",
+        "tier": "rich",
+        "kind": "service",
+        "unit": "load",
+        "price_cp": 14000,
+        "skill": "Profession (cook)",
+        "dc": 10,
+        "stage": 2
+      },
+      {
+        "name": "Share in the winter store",
+        "description": "The holder can collect a sack of grain a month in winter, whatever it costs elsewhere.",
+        "tier": "average",
+        "kind": "service",
+        "unit": "winter",
+        "price_cp": 800,
+        "skill": null,
+        "dc": null,
+        "stage": 2
+      },
+      {
+        "name": "Festival banquet",
+        "description": "Food and drink for five hundred guests, with tables and lanterns.",
+        "tier": "rich",
+        "kind": "service",
+        "unit": "banquet",
+        "price_cp": 50000,
+        "skill": "Profession (cook)",
+        "dc": 20,
+        "stage": 3
+      },
+      {
+        "name": "Siege stores",
+        "description": "Food for a hundred people and one month, sealed and guarded in the larder until it is needed.",
+        "tier": "rich",
+        "kind": "service",
+        "unit": "contract",
+        "price_cp": 30000,
+        "skill": null,
+        "dc": null,
+        "stage": 3
+      }
+    ],
+    "naming": {
+      "style": "sign",
+      "trade": [
+        "Kitchen"
+      ],
+      "words": [
+        "Kettle",
+        "Ladle",
+        "Spoon",
+        "Pie",
+        "Barrel",
+        "Goose",
+        "Apron"
+      ],
+      "owner": 0.8
+    },
+    "guards": {},
+    "hours": "early",
+    "customers": "daily"
+  },
+  {
+    "name": "Half-Orc Fighting Pits",
+    "slug": "half-orc-fighting-pits",
+    "description": "The place where a half-orc community holds its fights. Anyone may enter, and everyone may bet.",
+    "race": "half-orc",
+    "stages": [
+      {
+        "from": "Thorp",
+        "name": "Fighting pit",
+        "description": "A sanded pit with rope around it and logs to sit on. The half-orcs of the place settle quarrels here, and fighters from outside can try themselves against them. A fight ends when one side gives up.",
+        "trade": [
+          "Pit"
+        ],
+        "patterns": [
+          "The {word} Pit",
+          "The {adj} {word}"
+        ],
+        "staff": [
+          2,
+          4
+        ],
+        "map": "large"
+      },
+      {
+        "from": "Large town",
+        "name": "Fighting hall",
+        "description": "A round hall with benches on three sides, a surgeon and a betting table. Besides simple bouts there are fights in armour, against two opponents and against animals.",
+        "trade": [
+          "Fighting Hall"
+        ],
+        "patterns": [
+          "The {word} Hall",
+          "The Hall of the {adj} {word}"
+        ],
+        "staff": [
+          5,
+          10
+        ],
+        "map": "large"
+      },
+      {
+        "from": "Large city",
+        "name": "Grand arena",
+        "description": "A stone arena for several thousand people. Its sand floor can be raised, flooded and covered with walls. Mages fight here as well as warriors, and famous fighters come from other cities.",
+        "trade": [
+          "Grand Arena"
+        ],
+        "patterns": [
+          "The Grand Arena",
+          "The {word} Arena"
+        ],
+        "staff": [
+          12,
+          25
+        ],
+        "map": "huge"
+      }
+    ],
+    "support_value": 10000,
+    "staff": [
+      2,
+      4
+    ],
+    "trade_group": "entertainment",
+    "symbol": "ring",
+    "source": "HOUSE",
+    "rules": [],
+    "professions": [
+      "arena-master",
+      "pit-fighter",
+      "wrestler",
+      "prizefighter",
+      "surgeon",
+      "animal-trainer"
+    ],
+    "stock": [
+      {
+        "name": "Unarmed bout",
+        "description": "Fists, feet and holds, one against one.",
+        "tier": "poor",
+        "kind": "event",
+        "unit": "ticket",
+        "price_cp": 3,
+        "skill": null,
+        "dc": null,
+        "always": true,
+        "bout": {
+          "fighters": "martial",
+          "sides": [
+            1,
+            1
+          ],
+          "prize_cp": 100
+        }
+      },
+      {
+        "name": "Armed bout to first blood",
+        "description": "One against one with a weapon of choice and no armour. It ends at the first bleeding wound.",
+        "tier": "poor",
+        "kind": "event",
+        "unit": "ticket",
+        "price_cp": 5,
+        "skill": null,
+        "dc": null,
+        "always": true,
+        "bout": {
+          "fighters": "martial",
+          "sides": [
+            1,
+            1
+          ],
+          "prize_cp": 300
+        }
+      },
+      {
+        "name": "Bout in full arms",
+        "description": "One against one with weapons, armour and shield, until one side gives up.",
+        "tier": "average",
+        "kind": "event",
+        "unit": "ticket",
+        "price_cp": 20,
+        "skill": null,
+        "dc": null,
+        "stage": 2,
+        "always": true,
+        "bout": {
+          "fighters": "martial",
+          "sides": [
+            1,
+            1
+          ],
+          "prize_cp": 1000
+        }
+      },
+      {
+        "name": "One against two",
+        "description": "A strong fighter against two weaker ones.",
+        "tier": "average",
+        "kind": "event",
+        "unit": "ticket",
+        "price_cp": 20,
+        "skill": null,
+        "dc": null,
+        "stage": 2,
+        "always": true,
+        "bout": {
+          "fighters": "martial",
+          "sides": [
+            1,
+            2
+          ],
+          "prize_cp": 1500
+        }
+      },
+      {
+        "name": "Fight against a beast",
+        "description": "A fighter against a wild animal. Handlers with nets stand ready.",
+        "tier": "average",
+        "kind": "event",
+        "unit": "ticket",
+        "price_cp": 30,
+        "skill": null,
+        "dc": null,
+        "stage": 2,
+        "always": true,
+        "bout": {
+          "fighters": "martial",
+          "sides": [
+            1,
+            1
+          ],
+          "prize_cp": 1500,
+          "beasts": [
+            {
+              "name": "wolf",
+              "level": 1
+            },
+            {
+              "name": "wild boar",
+              "level": 2
+            },
+            {
+              "name": "black bear",
+              "level": 3
+            },
+            {
+              "name": "dire wolf",
+              "level": 5
+            },
+            {
+              "name": "dire boar",
+              "level": 7
+            },
+            {
+              "name": "dire bear",
+              "level": 10
+            }
+          ]
+        }
+      },
+      {
+        "name": "Duel of magic",
+        "description": "Two spellcasters, without weapons. A ward protects the seats.",
+        "tier": "rich",
+        "kind": "event",
+        "unit": "ticket",
+        "price_cp": 100,
+        "skill": null,
+        "dc": null,
+        "stage": 3,
+        "always": true,
+        "bout": {
+          "fighters": "magic",
+          "sides": [
+            1,
+            1
+          ],
+          "prize_cp": 4000
+        }
+      },
+      {
+        "name": "Steel and magic",
+        "description": "Weapons and spells are both allowed.",
+        "tier": "rich",
+        "kind": "event",
+        "unit": "ticket",
+        "price_cp": 100,
+        "skill": null,
+        "dc": null,
+        "stage": 3,
+        "always": true,
+        "bout": {
+          "fighters": "any",
+          "sides": [
+            1,
+            1
+          ],
+          "prize_cp": 5000
+        }
+      },
+      {
+        "name": "One against three",
+        "description": "A champion against three challengers.",
+        "tier": "rich",
+        "kind": "event",
+        "unit": "ticket",
+        "price_cp": 80,
+        "skill": null,
+        "dc": null,
+        "stage": 3,
+        "always": true,
+        "bout": {
+          "fighters": "martial",
+          "sides": [
+            1,
+            3
+          ],
+          "prize_cp": 5000
+        }
+      },
+      {
+        "name": "Team battle",
+        "description": "Three against three, among walls built for the day.",
+        "tier": "rich",
+        "kind": "event",
+        "unit": "ticket",
+        "price_cp": 80,
+        "skill": null,
+        "dc": null,
+        "stage": 3,
+        "always": true,
+        "bout": {
+          "fighters": "any",
+          "sides": [
+            3,
+            3
+          ],
+          "prize_cp": 4000
+        }
+      },
+      {
+        "name": "Everything goes",
+        "description": "Any weapon, any spell, any trick. Killing is forbidden, but it happens.",
+        "tier": "rich",
+        "kind": "event",
+        "unit": "ticket",
+        "price_cp": 200,
+        "skill": null,
+        "dc": null,
+        "stage": 3,
+        "always": true,
+        "bout": {
+          "fighters": "any",
+          "sides": [
+            1,
+            1
+          ],
+          "prize_cp": 10000
+        }
+      },
+      {
+        "name": "Sausage on a stick",
+        "description": "Hot and very spicy.",
+        "tier": "poor",
+        "kind": "menu",
+        "unit": "each",
+        "price_cp": 2,
+        "skill": null,
+        "dc": null
+      },
+      {
+        "name": "Pit ale",
+        "description": "Strong dark ale, brewed for the pit.",
+        "tier": "poor",
+        "kind": "menu",
+        "unit": "mug",
+        "price_cp": 5,
+        "skill": null,
+        "dc": null
+      },
+      {
+        "name": "Training for an afternoon",
+        "description": "A fighter of the house shows holds, blows and how to fall.",
+        "tier": "average",
+        "kind": "service",
+        "unit": "afternoon",
+        "price_cp": 200,
+        "skill": null,
+        "dc": null
+      },
+      {
+        "name": "Wounds dressed",
+        "description": "Cleaned, sewn and bandaged by someone who does it every day.",
+        "tier": "poor",
+        "kind": "service",
+        "unit": "wound",
+        "price_cp": 20,
+        "skill": "Heal",
+        "dc": 15,
+        "always": true
+      },
+      {
+        "name": "Fighter's grease",
+        "description": "Rubbed on the skin, it makes holds slip: +2 on Escape Artist checks for an hour.",
+        "tier": "average",
+        "kind": "goods",
+        "unit": "pot",
+        "price_cp": 500,
+        "skill": "Craft (alchemy)",
+        "dc": 15
+      },
+      {
+        "name": "Hire of a fighter",
+        "description": "A fighter of the house as a bodyguard.",
+        "tier": "average",
+        "kind": "service",
+        "unit": "day",
+        "price_cp": 300,
+        "skill": null,
+        "dc": null,
+        "stage": 2
+      },
+      {
+        "name": "Box above the sand",
+        "description": "Cushioned seats for six with food and wine.",
+        "tier": "rich",
+        "kind": "service",
+        "unit": "evening",
+        "price_cp": 2000,
+        "skill": null,
+        "dc": null,
+        "stage": 3
+      }
+    ],
+    "naming": {
+      "style": "house",
+      "trade": [
+        "Pit"
+      ],
+      "words": [
+        "Bull",
+        "Tusk",
+        "Champion",
+        "Boar",
+        "Fist",
+        "Shield"
+      ],
+      "owner": 0.6
+    },
+    "guards": {
+      "count": [
+        1,
+        4
+      ],
+      "profession": "guard"
+    },
+    "hours": "evening",
+    "customers": "entertainment"
+  },
+  {
+    "name": "Half-Elven Schools",
+    "slug": "half-elven-schools",
+    "description": "A school founded by half-elves. It teaches children of two peoples about the parent's people they did not grow up with, and is open to everyone else.",
+    "race": "half-elf",
+    "stages": [
+      {
+        "from": "Thorp",
+        "name": "Evening school",
+        "description": "On some evenings of the week an elven and a human teacher give lessons in this house. Half-elves who grew up with one people learn the language, songs and customs of the other.",
+        "trade": [
+          "Evening School"
+        ],
+        "patterns": [
+          "The {word} School",
+          "The School of the {word}"
+        ],
+        "staff": [
+          1,
+          3
+        ],
+        "map": "large"
+      },
+      {
+        "from": "Large town",
+        "name": "School of two peoples",
+        "description": "A school with classrooms, a workshop and a practice yard. Half the lessons are taught the elven way and half the human way. Interpreters and go-betweens can be hired here.",
+        "trade": [
+          "School"
+        ],
+        "patterns": [
+          "The School of Two Peoples",
+          "The {word} School"
+        ],
+        "staff": [
+          4,
+          8
+        ],
+        "map": "large"
+      },
+      {
+        "from": "Large city",
+        "name": "College of two peoples",
+        "description": "A college with a library, a garden and rooms for students from other cities. Its graduates work as interpreters, envoys and teachers. Humans and elves send their children here too.",
+        "trade": [
+          "College"
+        ],
+        "patterns": [
+          "The College of Two Peoples",
+          "The {word} College"
+        ],
+        "staff": [
+          9,
+          16
+        ],
+        "map": "huge"
+      }
+    ],
+    "support_value": 10000,
+    "staff": [
+      2,
+      4
+    ],
+    "trade_group": "learned",
+    "symbol": "rings",
+    "source": "HOUSE",
+    "rules": [],
+    "professions": [
+      "schoolmaster",
+      "schoolmistress",
+      "tutor",
+      "public-lecturer",
+      "scholar",
+      "fencing-master"
+    ],
+    "stock": [
+      {
+        "name": "Lessons in Elven",
+        "description": "Speaking and writing, in a small group.",
+        "tier": "average",
+        "kind": "service",
+        "unit": "month",
+        "price_cp": 400,
+        "skill": "Speak Language (Elven)",
+        "dc": null,
+        "always": true
+      },
+      {
+        "name": "Lessons in human trade and law",
+        "description": "Contracts, coins, weights and what a guild expects.",
+        "tier": "average",
+        "kind": "service",
+        "unit": "month",
+        "price_cp": 400,
+        "skill": "Knowledge (local)",
+        "dc": 15,
+        "always": true
+      },
+      {
+        "name": "Lessons in elven customs",
+        "description": "Names, greetings, songs, festivals and how elves count years.",
+        "tier": "average",
+        "kind": "service",
+        "unit": "month",
+        "price_cp": 300,
+        "skill": "Knowledge (local)",
+        "dc": 15,
+        "always": true
+      },
+      {
+        "name": "Letter to unknown kin",
+        "description": "The school finds out where relatives live and writes to them in their language.",
+        "tier": "poor",
+        "kind": "service",
+        "unit": "letter",
+        "price_cp": 50,
+        "skill": "Gather Information",
+        "dc": 15
+      },
+      {
+        "name": "Interpreter",
+        "description": "Someone who speaks Common and Elven well, for a day.",
+        "tier": "average",
+        "kind": "service",
+        "unit": "day",
+        "price_cp": 100,
+        "skill": null,
+        "dc": null
+      },
+      {
+        "name": "Phrase book, Elven and Common",
+        "description": "Six hundred useful sentences, copied by the students.",
+        "tier": "average",
+        "kind": "goods",
+        "unit": "each",
+        "price_cp": 500,
+        "skill": null,
+        "dc": null
+      },
+      {
+        "name": "Almanac of two peoples",
+        "description": "The festivals and calendars of humans and elves side by side.",
+        "tier": "average",
+        "kind": "goods",
+        "unit": "each",
+        "price_cp": 300,
+        "skill": null,
+        "dc": null
+      },
+      {
+        "name": "Lessons with bow and long blade",
+        "description": "Elven archery and fencing in the practice yard.",
+        "tier": "average",
+        "kind": "service",
+        "unit": "month",
+        "price_cp": 1500,
+        "skill": null,
+        "dc": null,
+        "stage": 2
+      },
+      {
+        "name": "Lessons in woodcraft",
+        "description": "A week in the forest: tracks, plants and sleeping in trees.",
+        "tier": "average",
+        "kind": "service",
+        "unit": "week",
+        "price_cp": 1000,
+        "skill": "Survival",
+        "dc": 15,
+        "stage": 2
+      },
+      {
+        "name": "Go-between in a quarrel",
+        "description": "A teacher listens to both sides, of whatever people, and proposes a settlement.",
+        "tier": "average",
+        "kind": "service",
+        "unit": "quarrel",
+        "price_cp": 1000,
+        "skill": "Diplomacy",
+        "dc": 20,
+        "stage": 2
+      },
+      {
+        "name": "Year at the college",
+        "description": "Teaching, a bed and meals for a year.",
+        "tier": "rich",
+        "kind": "service",
+        "unit": "year",
+        "price_cp": 12000,
+        "skill": null,
+        "dc": null,
+        "stage": 3,
+        "always": true
+      },
+      {
+        "name": "Envoy",
+        "description": "A graduate travels to an elven or human court and negotiates for the customer.",
+        "tier": "rich",
+        "kind": "service",
+        "unit": "journey",
+        "price_cp": 10000,
+        "skill": "Diplomacy",
+        "dc": 25,
+        "stage": 3
+      }
+    ],
+    "naming": {
+      "style": "house",
+      "trade": [
+        "School"
+      ],
+      "words": [
+        "Lantern",
+        "Bridge",
+        "Linden",
+        "Open Door",
+        "Swallow",
+        "Two Lamps"
+      ],
+      "owner": 0.4
+    },
+    "guards": {},
+    "hours": "office",
+    "customers": "learning"
+  },
+  {
+    "name": "Human Archives",
+    "slug": "human-archives",
+    "description": "The place where a human community keeps its records: births, deeds, contracts, maps and the town's history.",
+    "race": "human",
+    "stages": [
+      {
+        "from": "Thorp",
+        "name": "Record house",
+        "description": "One dry room with chests and shelves. The town's births, deaths, deeds and contracts are written down here, and a clerk finds them again when someone asks.",
+        "trade": [
+          "Record House"
+        ],
+        "patterns": [
+          "The {word} Record House",
+          "The House of Records"
+        ],
+        "staff": [
+          1,
+          3
+        ],
+        "map": "large"
+      },
+      {
+        "from": "Large town",
+        "name": "Archive",
+        "description": "A stone house with an iron door and a reading room. Copyists work at its desks. It keeps court rolls, maps, family trees and letters of the last centuries.",
+        "trade": [
+          "Archive"
+        ],
+        "patterns": [
+          "The {word} Archive",
+          "The Town Archive"
+        ],
+        "staff": [
+          4,
+          7
+        ],
+        "map": "large"
+      },
+      {
+        "from": "Large city",
+        "name": "Great library",
+        "description": "Several halls of books and scrolls, with galleries and a room for maps. Scholars travel for weeks to read here. Copyists and researchers work for anyone who pays.",
+        "trade": [
+          "Great Library"
+        ],
+        "patterns": [
+          "The Great Library",
+          "The Great {word} Library"
+        ],
+        "staff": [
+          9,
+          18
+        ],
+        "map": "huge"
+      }
+    ],
+    "support_value": 10000,
+    "staff": [
+      2,
+      4
+    ],
+    "trade_group": "learned",
+    "symbol": "scroll",
+    "source": "HOUSE",
+    "rules": [],
+    "professions": [
+      "archivist",
+      "librarian",
+      "copyist",
+      "genealogy-clerk",
+      "cartographer",
+      "record-keeper"
+    ],
+    "stock": [
+      {
+        "name": "Search of the records",
+        "description": "A clerk looks for a name, a deed or an event and copies what is written about it.",
+        "tier": "poor",
+        "kind": "service",
+        "unit": "search",
+        "price_cp": 50,
+        "skill": "Knowledge (local)",
+        "dc": 15,
+        "always": true
+      },
+      {
+        "name": "Copy of a document",
+        "description": "A clean copy on good paper.",
+        "tier": "poor",
+        "kind": "service",
+        "unit": "page",
+        "price_cp": 10,
+        "skill": "Profession (scribe)",
+        "dc": 10,
+        "always": true
+      },
+      {
+        "name": "Certified deed",
+        "description": "A copy with the seal of the house, which courts accept.",
+        "tier": "average",
+        "kind": "service",
+        "unit": "deed",
+        "price_cp": 200,
+        "skill": "Profession (scribe)",
+        "dc": 15,
+        "always": true
+      },
+      {
+        "name": "Family tree",
+        "description": "Three generations or more, as far as the records go, drawn on parchment.",
+        "tier": "average",
+        "kind": "service",
+        "unit": "tree",
+        "price_cp": 2000,
+        "skill": "Knowledge (nobility and royalty)",
+        "dc": 15
+      },
+      {
+        "name": "Map of the area",
+        "description": "Roads, villages, rivers and fords for two days' journey around.",
+        "tier": "average",
+        "kind": "goods",
+        "unit": "each",
+        "price_cp": 1000,
+        "skill": "Craft (mapmaking)",
+        "dc": 15
+      },
+      {
+        "name": "Town chronicle",
+        "description": "The history of the town, copied and bound.",
+        "tier": "average",
+        "kind": "goods",
+        "unit": "volume",
+        "price_cp": 1500,
+        "skill": "Knowledge (history)",
+        "dc": 15
+      },
+      {
+        "name": "Safekeeping of papers",
+        "description": "A sealed box on a locked shelf.",
+        "tier": "average",
+        "kind": "service",
+        "unit": "year",
+        "price_cp": 100,
+        "skill": null,
+        "dc": null,
+        "always": true
+      },
+      {
+        "name": "Research by a scholar",
+        "description": "A scholar reads everything here about one question and writes a report.",
+        "tier": "average",
+        "kind": "service",
+        "unit": "day",
+        "price_cp": 500,
+        "skill": "Knowledge (any)",
+        "dc": 20,
+        "stage": 2
+      },
+      {
+        "name": "Detailed map",
+        "description": "A region, a city or a coast, drawn from the archive's surveys.",
+        "tier": "rich",
+        "kind": "goods",
+        "unit": "each",
+        "price_cp": 10000,
+        "skill": "Craft (mapmaking)",
+        "dc": 20,
+        "stage": 2
+      },
+      {
+        "name": "Copied treatise",
+        "description": "A work on history, nature or magic, copied by hand and bound: +2 on Knowledge checks on its subject while it is at hand.",
+        "tier": "rich",
+        "kind": "goods",
+        "unit": "volume",
+        "price_cp": 10000,
+        "skill": "Profession (scribe)",
+        "dc": 20,
+        "stage": 2
+      },
+      {
+        "name": "Desk in the reading room",
+        "description": "A place to work, lamp oil included, and as many books as the desk holds.",
+        "tier": "average",
+        "kind": "service",
+        "unit": "month",
+        "price_cp": 1000,
+        "skill": null,
+        "dc": null,
+        "stage": 3
+      },
+      {
+        "name": "Atlas",
+        "description": "The known lands on forty sheets.",
+        "tier": "rich",
+        "kind": "goods",
+        "unit": "each",
+        "price_cp": 50000,
+        "skill": "Craft (mapmaking)",
+        "dc": 25,
+        "stage": 3
+      },
+      {
+        "name": "Expert opinion",
+        "description": "Three scholars examine a document, an old object or a claim and sign what they found.",
+        "tier": "rich",
+        "kind": "service",
+        "unit": "opinion",
+        "price_cp": 15000,
+        "skill": "Knowledge (any)",
+        "dc": 25,
+        "stage": 3
+      }
+    ],
+    "naming": {
+      "style": "house",
+      "trade": [
+        "Archive"
+      ],
+      "words": [
+        "Quill",
+        "Seal",
+        "Ledger",
+        "Lamp",
+        "Oak",
+        "Old Key"
+      ],
+      "owner": 0.2
+    },
+    "guards": {},
+    "hours": "office",
+    "customers": "official"
   }
 ]

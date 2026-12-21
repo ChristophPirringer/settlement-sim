@@ -92,16 +92,21 @@ def _buildings(settlement, keys):
 
 
 def _places(settlement, keys):
-    from .townmap import district_rows, ensure_map, open_places, place_kinds
+    from .townmap import district_rows, ensure_map, harbour_place, open_places, place_kinds
 
     data = ensure_map(settlement)
-    # The same order as open_places: the spaces, then the main market.
+    # The same order as open_places: the spaces, then the main market; then the harbour.
     areas = [(space["k"], space["p"], space["d"]) for space in data.get("spaces") or ()]
     if data.get("market") and data.get("lots"):
         areas.append(("main", data["market"]["p"], None))
     districts = district_rows(settlement)
     places = open_places(settlement, data, districts)
     kinds = place_kinds()
+    harbour = harbour_place(settlement, data)
+    if harbour:
+        areas.append(("harbour", data["harbour"]["area"], None))
+        places.append(harbour)
+        kinds["harbour"] = harbour["kind"]
     for index, key in _numbers(keys).items():
         if index < len(places):
             kind, points, number = areas[index]

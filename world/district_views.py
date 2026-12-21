@@ -28,7 +28,7 @@ from .heraldry import arms_of
 from .models import District, MarkKind, Person, Presence, Settlement
 from .sheet_forms import DistrictForm, MoveHouseholdForm
 from .townmap import (
-    building_info, building_titles, district_info, district_rows, ensure_homes, ensure_map, legend, open_places,
+    building_info, building_titles, district_info, district_rows, ensure_homes, ensure_map, harbour_place, legend, open_places,
     place_kinds, render_svg, seat_rows, street_lookup,
 )
 
@@ -187,6 +187,10 @@ def town_map(request, pk):
     districts = district_rows(settlement)
     places = open_places(settlement, data, districts)
     kinds = place_kinds()
+    # After the open places, as world/townmap.py harbour_index() counts.
+    harbour = harbour_place(settlement, data)
+    if harbour:
+        places.append(harbour)
     marked = set(settlement.bookmarks.filter(kind=MarkKind.PLACE, lost=False).values_list("key", flat=True))
     symbols = business_symbols(settlement, data, homes)
     # The settlement's banner in the corner (world/heraldry.py): drawn only from
@@ -198,7 +202,8 @@ def town_map(request, pk):
         "symbol_paths": {key: path for key, (_name, path) in SYMBOLS.items()},
         "svg": render_svg(data, districts, street_lookup(settlement), homes, building_titles(settlement, homes),
                           settlement.seed, places),
-        "places": [{"name": place["name"], "kind": kinds[place["kind"]], "text": place["text"],
+        "places": [{"name": place["name"], "kind": kinds.get(place["kind"], place["kind"]), "text": place["text"],
+                    **{key: place[key] for key in ("facts", "quayside", "trades", "officials", "more") if key in place},
                     "mark": {"kind": MarkKind.PLACE.value, "key": str(index), "on": str(index) in marked},
                     "landmarks": [landmark["name"][:1].upper() + landmark["name"][1:]
                                   for landmark in place["landmarks"]]} for index, place in enumerate(places)],
@@ -207,8 +212,10 @@ def town_map(request, pk):
         "info": district_info(settlement, districts),
         "seats": seat_rows(settlement, data, homes),
         "legend": legend(districts),
+        "peoples": [{**kind, "index": n} for n, kind in enumerate(symbols["kinds"]) if kind["race"]],
         "walled": bool(data.get("wall")),
         "river": bool(data.get("river")),
+        "harbour": bool(harbour),
         "water": any(cell["k"] == "water" for cell in data["cells"]),
         "has_streets": bool(data["streets"]),
         "day_legend": schedules.legend_rows() if schedules.has_day(settlement) else None,
@@ -222,7 +229,8 @@ def town_map(request, pk):
                   "people": _("List the residents"), "more": _("more"), "district": _("District"),
                   "owner": _("Owner"), "staff": _("Staff"), "street": _("Street"),
                   "household": _("Household"), "nobody": _("Nobody lives or works here."),
-                  "building": _("Building"), "landmarks": _("Landmarks"),
+                  "building": _("Building"), "landmarks": _("Landmarks"), "sea_trades": _("Trades on the water"),
+                  "officials": _("Officials"), "quayside": _("By the quay"),
                   "bookmark": _("Bookmark"), "unbookmark": _("Remove bookmark"),
                   "stale": _("The map has changed since this marker was "
                   "placed: check that it still stands where it should."),

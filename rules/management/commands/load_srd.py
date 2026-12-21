@@ -164,7 +164,7 @@ class Command(BaseCommand):
         # model has them; a role's "professions" and "rules" are plain JSON).
         links = [key for key in ("domains", "traits", "professions") if _is_m2m(model, key)]
         has_rules = model in RULE_MODELS
-        special = {"slug", "source", *links, *(["rules"] if has_rules else [])}
+        special = {"slug", "source", *(["race"] if model is BusinessType else []), *links, *(["rules"] if has_rules else [])}
         for entry in entries:
             # "slug" identifies the entry; "source", "domains" and "rules" need
             # special handling; everything else is plain data to write.
@@ -179,6 +179,8 @@ class Command(BaseCommand):
 
             # Entries without a "source" key (races, classes) default to SRD.
             source = sources[entry.get("source", "SRD")]
+            if model is BusinessType:
+                fields["race"] = Race.objects.get(slug=entry["race"]) if entry.get("race") else None
             if self.reset:
                 # Fields the file does not mention go back to their default too.
                 fields = {**field_defaults(model), **fields}

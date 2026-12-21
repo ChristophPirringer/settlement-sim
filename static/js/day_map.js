@@ -222,6 +222,7 @@
   shade.setAttribute("y", -radius);
   shade.setAttribute("width", 2 * radius);
   shade.setAttribute("height", 2 * radius);
+  shade.setAttribute("opacity", 0);   // else the page opens dark and fades to day
   var dots = node("g", { "class": "map-day-dots" });
   var under = map.symbolLayer || null;
   [shade, dots].forEach(function (layer) { svg.insertBefore(layer, under); });

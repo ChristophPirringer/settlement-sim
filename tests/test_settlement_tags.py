@@ -26,7 +26,7 @@ def test_condition_shifts_name_real_conditions_and_sliders():
 
 
 def test_water_is_derived_and_temperate_is_the_default():
-    assert full_tags(["lake"]) == {"lake", "water", "temperate"}
+    assert full_tags(["lake"]) == {"lake", "water", "harbour", "temperate"}
     assert full_tags(["arid", "desert"]) == {"arid", "desert"}
 
 

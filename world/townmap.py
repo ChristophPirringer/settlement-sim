@@ -16,6 +16,7 @@ from django.utils.html import escape
 from django.utils.translation import gettext as _
 from django.utils.translation import gettext_lazy as _lazy
 
+from engine import harbour as harbours
 from engine.townmap import MAP_VERSION, SPACING, assign_homes, build_map
 from engine.house_descriptions import describe
 from engine.landmarks import plan_places
@@ -24,9 +25,10 @@ from rules.map_symbols import SYMBOLS
 from rules.models import BusinessType
 
 from .districts import ensure_districts
+from .race_buildings import stage_of
 from .map_symbols import rescale_markers
 from .marks import MAP_KINDS, business_mark_key, settle as settle_marks
-from .models import Business, MarkKind, Person, Presence, Settlement, Street
+from .models import Business, MarkKind, Office, Person, Presence, Settlement, Street
 
 # Fill colours of the district types; a type added in the rules editor gets
 # one from its slug.
@@ -42,6 +44,7 @@ STREET = "#efe6d2"
 INK = "#4a3b2c"
 INSET = 0.07 * SPACING  # half the width of the streets between cells
 PAVED = "#e8dec8"
+QUAY = "#cfc4ad"
 GROUNDS = {"yard": "#d9c9a3", "kitchen": "#cdd39c", "garden": "#b3cb8a"}
 COURTS = {True: "#bfd297", False: "#ddcfaa"}
 SPACE_FILLS = {"square": PAVED, "market": PAVED, "green": "#c6d89e", "park": "#b4cd8c", "garden": "#bfd39a"}
@@ -76,12 +79,34 @@ def seat_business_types():
     return types & set(SEAT_SIZES)
 
 
+def people_buildings(settlement):
+    """{type slug: (stage, in a park, symbol, race name)} of the peoples'
+    buildings here (engine/race_buildings.py)."""
+    from .previews import race_stages
+
+    stages = race_stages(settlement)
+    return {slug: (stages[slug][1], park, symbol, race) for slug, park, symbol, race in
+            BusinessType.objects.filter(slug__in=stages).values_list(
+                "slug", "park", "symbol", "race__name").order_by("race__name", "slug")}
+
+
 def trade_leanings():
     """{type slug: {"placement", "group", "nuisance"}}: where each trade's
     businesses go on the map (engine/townmap.py _pull)."""
     return {slug: {"placement": placement, "group": group, "nuisance": nuisance}
             for slug, placement, group, nuisance in BusinessType.objects.values_list(
                 "slug", "placement", "trade_group", "nuisance")}
+
+
+def sea_trades(settlement):
+    """{type slug: count} of the businesses that live from the water (trade
+    group maritime), from the districts' planned counts: there before the
+    people are."""
+    kinds = set(BusinessType.objects.filter(trade_group="maritime").values_list("slug", flat=True))
+    counts = Counter()
+    for businesses in settlement.districts.values_list("businesses", flat=True):
+        counts.update({slug: n for slug, n in (businesses or {}).items() if slug in kinds and n})
+    return counts
 
 
 def ensure_map(settlement):
@@ -93,10 +118,13 @@ def ensure_map(settlement):
         return settlement.map_data
     from .generation import GENERATION_LIMIT
 
+    peoples = {slug: {"size": stage.get("map", "large"), "park": park} for slug, (stage, park, *_rest)
+               in people_buildings(settlement).items()}
     seat_types = seat_business_types()
     districts = [{"number": d.number, "ring": d.ring, "angle": d.angle, "adults": d.adults, "wealth": d.wealth,
                   "businesses": d.business_total, "type": d.district_type.slug,
-                  "seats": [slug for slug in sorted(seat_types) for _k in range(min(SEAT_MOST,
+                  "waterfront": d.district_type.waterfront,
+                  "seats": [slug for slug in [*sorted(seat_types), *sorted(peoples)] for _k in range(min(SEAT_MOST,
                                                                                     (d.businesses or {}).get(slug, 0)))]}
                  for d in settlement.districts.select_related("district_type")]
     streets = list(Street.objects.filter(district__settlement=settlement)
@@ -109,6 +137,10 @@ def ensure_map(settlement):
         layout["walled"] = options.get("walls") == "walled"
         if options.get("gates"):
             layout["gates"] = options["gates"]
+    else:
+        layout["harbour"] = harbours.plan(settlement.tag_set, sum(sea_trades(settlement).values()),
+                                           settlement.population)
+    layout["peoples"] = peoples
     data = build_map(settlement.seed, districts, layout, streets, settlement.population,
                      lots=settlement.population <= GENERATION_LIMIT,
                      businesses=settlement.businesses.count() if not districts else 0,
@@ -285,6 +317,8 @@ def render_svg(data, districts, street_names, homes=None, titles=None, seed=0, p
         out.append(f'<path class="map-river" d="{_line(data["river"]["points"])}" fill="none" stroke="{WATER}" '
                    f'stroke-width="{_n(data["river"]["width"])}" stroke-linecap="round" stroke-linejoin="round"/>')
 
+    out += _harbour(data, places)
+
     # District borders: edges between cells of different districts.
     owner = {}
     for cell in data["cells"]:
@@ -308,9 +342,11 @@ def render_svg(data, districts, street_names, homes=None, titles=None, seed=0, p
     if data["country_roads"]:
         out.append('<path class="map-road map-country-road" d="'
                    + "".join(_line(pts(p)) for p in data["country_roads"]) + '"/>')
-    if data["roads"]:
+    harbour = data.get("harbour") or {}
+    roads = data["roads"] + ([harbour["road"]] if harbour.get("road") else [])
+    if roads:
         fine = " is-fine" if data.get("lots") else ""
-        out.append(f'<path class="map-road{fine}" d="' + "".join(_line(pts(p)) for p in data["roads"]) + '"/>')
+        out.append(f'<path class="map-road{fine}" d="' + "".join(_line(pts(p)) for p in roads) + '"/>')
     for x, y, angle in data["bridges"]:
         width = (data["river"] or {}).get("width", SPACING / 2) * 1.8
         out.append(f'<rect class="map-bridge" x="{_n(-width / 2)}" y="-0.7" width="{_n(width)}" height="1.4" '
@@ -327,6 +363,10 @@ def render_svg(data, districts, street_names, homes=None, titles=None, seed=0, p
             x, y = vertices[v]
             out.append(f'<circle class="map-gate" cx="{_n(x)}" cy="{_n(-y)}" r="0.9"><title>'
                        f'{escape(_("Gate"))}</title></circle>')
+        if harbour.get("gate") is not None:
+            x, y = vertices[harbour["gate"]]
+            out.append(f'<circle class="map-gate" cx="{_n(x)}" cy="{_n(-y)}" r="0.9"><title>'
+                       f'{escape(_("Harbour gate"))}</title></circle>')
 
     # Labels and landmarks.
     for number, (x, y, size) in sorted(data["labels"].items(), key=lambda item: int(item[0])):
@@ -458,12 +498,125 @@ def _open_spaces(data, places=None):
             out.append(_well(*well))
         for landmark in (place or {}).get("landmarks", ()):
             marks.append(_landmark(landmark, index))
-    spots = [(lm["x"], lm["y"]) for place in places for lm in place.get("landmarks", ())]
+    spots = [(lm["x"], lm["y"]) for place in places[:len(rows)]  # not the harbour, drawn by _harbour
+             for lm in place.get("landmarks", ())]
     trees = [t for t in data.get("trees") or ()
              if not any(abs(t[0] - x) < 0.5 and abs(t[1] - y) < 0.5 for x, y in spots)]
     out += [_tree(x, y, r) for x, y, r in trees]
     out += marks
     return out
+
+
+def _light(r):
+    """A lighthouse seen from above: its footing, gallery and lamp."""
+    return (f'<circle class="map-light-base" r="{r}"/><circle class="map-light-tower" r="{round(r * 0.66, 2)}"/>'
+            f'<circle class="map-light-lamp" r="{round(r * 0.32, 2)}"/>')
+
+
+# A crane: its house with the treadwheel, and the arm over the water.
+STRUCTURES = {"beacon": _light(0.6), "lighthouse": _light(1.0), "great-lighthouse": _light(1.5),
+              "crane": '<path class="map-crane-arm" d="M0 0L.9 -.5"/><rect class="map-crane" x="-.35" y="-.3" width=".7" height=".6"/>'}
+
+
+def harbour_structures():
+    return {"beacon": _("Harbour light"), "lighthouse": _("Lighthouse"),
+            "great-lighthouse": _("Great lighthouse"), "crane": _("Treadwheel crane")}
+
+
+def harbour_index(data):
+    """The harbour's number among the map's places: after the open places
+    and the main market (open_places)."""
+    return len(data.get("spaces") or ()) + bool(data.get("market") and data.get("lots"))
+
+
+def _harbour(data, places=None):
+    """The harbour: its basin (what a click selects), quay, piers and
+    breakwater; its symbol where the city is drawn in blocks."""
+    harbour = data.get("harbour")
+    if not harbour:
+        return []
+    index = harbour_index(data)
+    title = places[index]["name"] if places and index < len(places) else _("Harbour")
+    out = [f'<g class="map-harbour" data-s="{index}"><title>{escape(title)}</title>',
+           f'<path class="map-space map-basin" data-s="{index}" d="{_poly(harbour["area"])}" fill="{WATER}"/>',
+           f'<path class="map-quay" d="{_poly(harbour["quay"])}" fill="{QUAY}"/>']
+    if harbour["piers"]:
+        out.append(f'<path class="map-pier" d="{"".join(_line(pier) for pier in harbour["piers"])}"/>')
+    if harbour["breakwater"]:
+        out.append(f'<path class="map-breakwater" d="{"".join(_line(arm) for arm in harbour["breakwater"])}"/>')
+    names = harbour_structures()
+    for row in harbour.get("structures") or ():
+        out.append(f'<g transform="translate({_n2(row["x"])},{_n2(-row["y"])})"><title>{escape(names[row["k"]])}</title>'
+                   f'{STRUCTURES[row["k"]]}</g>')
+    if not data.get("lots"):
+        (x, y), size = harbour["middle"], 0.4 * SPACING
+        out.append(f'<use href="#icon-anchor" class="map-icon" x="{_n(x - size / 2)}" y="{_n(-y - size * 0.3)}" '
+                   f'width="{_n(size)}" height="{_n(size)}"/>')
+    out.append("</g>")
+    return out
+
+
+HARBOUR_KINDS = {harbours.SEA: _lazy("Sea harbour"), harbours.RIVER: _lazy("River harbour"),
+                 harbours.LAKE: _lazy("Lake harbour")}
+CUSTOMS = ("customs-officer", "customs-master", "customs-commissioner")
+OFFICIALS_SHOWN = 12
+
+
+def harbour_businesses(settlement, data):
+    """The businesses by the harbour's entrance (engine/harbour.py row),
+    nearest first; none before the people are generated."""
+    harbour = data.get("harbour")
+    if not harbour:
+        return []
+    ids = harbours.row(list(settlement.businesses.filter(
+        business_type__slug__in=harbours.ROW, district__number=harbour["d"]).annotate(
+        on=Count("street")).values_list("pk", "business_type__slug", "district__number", "on")), harbour["d"])
+    found = Business.objects.select_related("business_type").in_bulk(ids)
+    return [found[pk] for pk in ids]
+
+
+def harbour_place(settlement, data):
+    """The harbour as a place of the map, None without one: {"name", "kind",
+    "text", "landmarks", "facts": [[label, value]], "trades": [{"name",
+    "count", "url"}], "quayside": [{"name", "count", "url"}] (the
+    businesses by its entrance), "officials": [{"role", "name", "url"}], "more"}."""
+    from rules.models import Role
+
+    harbour = data.get("harbour")
+    if not harbour:
+        return None
+    name, text = harbours.describe(settlement.seed, harbour,
+                                   set(settlement.districts.values_list("name", flat=True)))
+    counts = sea_trades(settlement)
+    listed = reverse("world:business_list", args=[settlement.pk]) if settlement.people.exists() else ""
+    trades = [{"name": type_name, "count": counts[slug], "url": f"{listed}?type={slug}" if listed else ""}
+              for slug, type_name in BusinessType.objects.filter(slug__in=counts).order_by("name")
+              .values_list("slug", "name")]
+    trades.sort(key=lambda row: -row["count"])
+    # Who runs it: the offices only a harbour has, those of the harbour
+    # office, and customs.
+    roles = [role.pk for role in Role.objects.all()
+             if role.slug in CUSTOMS or "harbour-offices" in (role.businesses or ())
+             or any(rule.get("requires_tag") == "harbour" for rule in role.rules or ())]
+    offices = list(Office.objects.filter(settlement=settlement, role__in=roles).select_related("role", "holder", "guild")
+                   .order_by("role__importance", "role__name", "seat"))
+    # The harbour's own first, the customs officers after them.
+    offices.sort(key=lambda office: office.role.slug in CUSTOMS)
+    officials = [{"role": office.title, "name": office.holder.full_name if office.holder else _("vacant"),
+                  "url": reverse("world:person_detail", args=[settlement.pk, office.holder.number])
+                  if office.holder else ""} for office in offices[:OFFICIALS_SHOWN]]
+    names = harbour_structures()
+    built = Counter(names[row["k"]] for row in harbour.get("structures") or ())
+    return {"name": name, "kind": str(HARBOUR_KINDS[harbour["kind"]]), "text": text,
+            "landmarks": [{"name": f"{what} ({n})" if n > 1 else what} for what, n in built.items()],
+            "facts": [[_("Piers"), harbour["n"]], [_("Breakwater"), _("yes") if harbour["breakwater"] else _("no")]],
+            "quayside": [{"name": str(business),
+                          # The kind, unless the name says it already.
+                          "count": "" if business.business_type.name in str(business)
+                          else business.business_type.name,
+                          "url": reverse("world:business_detail", args=[settlement.pk, business.pk])}
+                         for business in harbour_businesses(settlement, data)],
+            "trades": trades, "officials": officials, "more": max(0, len(offices) - OFFICIALS_SHOWN)}
 
 
 LANDMARK_INK = "#4a3b2c"
@@ -547,8 +700,12 @@ def open_places(settlement, data, districts):
 def building_titles(settlement, homes):
     """Hover texts of the buildings: the business, or the family names of
     the household(s). {lot index: text}."""
+    # The peoples' buildings are on the map before the people are.
+    peoples = people_buildings(settlement)
+    titles = {i: peoples[lot["seat"]][0]["name"] for i, lot in enumerate((settlement.map_data or {}).get("lots") or ())
+              if lot.get("seat") in peoples}
     if not homes:
-        return {}
+        return titles
     names = dict(settlement.businesses.values_list("pk", "name"))
     types = dict(settlement.businesses.values_list("pk", "business_type__name"))
     family = {}
@@ -556,7 +713,6 @@ def building_titles(settlement, homes):
                                       .exclude(household=None).order_by("index")
                                       .values_list("household", "given_name", "family_name")):
         family.setdefault(household, surname or given)
-    titles = {}
     for i, home in homes.items():
         if home["b"]:
             titles[i] = names.get(home["b"]) or types.get(home["b"], "")
@@ -576,7 +732,7 @@ def business_info(settlement, business):
     without a building: all there is where a city is drawn in blocks. A
     bookmark on it is one on the business, which has a page."""
     return {
-        "description": "", "households": [], "has_homes": False, "seat": None,
+        "description": (stage_of(business) or {}).get("description", ""), "households": [], "has_homes": False, "seat": None,
         "district": _district_link(settlement, business.district) if business.district else None,
         "mark": {"kind": MarkKind.BUSINESS.value, "key": business_mark_key(business)},
         "business": {
@@ -594,13 +750,14 @@ def building_info(settlement, home, lot, index=0, has_homes=True):
     household."""
     info = {"description": "", "district": None, "business": None, "households": [], "has_homes": has_homes,
             "seat": None, "mark": {"kind": MarkKind.BUILDING.value, "key": str(index)}}
-    if lot.get("seat"):
+    if lot.get("seat") in SEAT_NAMES:
         info["seat"] = {"n": seat_numbers(settlement.map_data or {}).get(index),
                         "name": str(SEAT_NAMES.get(lot["seat"], lot["seat"]))}
     district = (settlement.districts.select_related("district_type").filter(number=lot["d"]).first()
                 if lot["d"] is not None else None)
     if district:
         info["district"] = _district_link(settlement, district)
+    business = None
     if home and home.get("b"):
         business = (Business.objects.filter(pk=home["b"], settlement=settlement)
                     .select_related("business_type", "owner", "street").first())
@@ -620,6 +777,13 @@ def building_info(settlement, home, lot, index=0, has_homes=True):
                         _("child") if person.presence == Presence.CHILD else ""),
             })
         info["households"] = [groups[h] for h in home["h"] if h in groups]
+    stage = stage_of(business) if business else None
+    if stage or lot.get("seat") and lot["seat"] not in SEAT_NAMES:
+        # A people's building: its own words.
+        found = stage or people_buildings(settlement).get(lot["seat"], (None,))[0]
+        if found:
+            info["description"] = found["description"]
+            return info
     info["description"] = describe(settlement.seed, index, building_facts(settlement, home, lot, index, district,
                                                                           has_homes))
     return info
@@ -724,7 +888,7 @@ def seat_numbers(data):
     """{lot index: number} of the seats' buildings, numbered by district
     and type."""
     seats = sorted((lot["d"] if lot["d"] is not None else 0, lot["seat"], i)
-                   for i, lot in enumerate(data.get("lots") or ()) if lot.get("seat"))
+                   for i, lot in enumerate(data.get("lots") or ()) if lot.get("seat") in SEAT_NAMES)
     return {i: n for n, (_d, _slug, i) in enumerate(seats, start=1)}
 
 

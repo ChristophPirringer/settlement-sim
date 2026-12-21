@@ -16,7 +16,9 @@ from collections import Counter
 from django.db import transaction
 from django.db.models import Count, Max
 
+from engine import harbour as harbours
 from engine.districts import place_businesses, plan_districts, street_names
+from engine.race_buildings import ensure_quarter
 from engine.rng import make_rng
 from rules.models import BusinessType, DistrictType, DistrictTypeWeightRule, Guild, Race, RulesSettings
 from rules.weighting import district_type_weights
@@ -71,9 +73,27 @@ def plan(settlement, type_counts=None):
     trades = {slug: {"group": group, "nuisance": nuisance, "street": street, "placement": placement}
               for slug, group, nuisance, street, placement in BusinessType.objects.values_list(
                   "slug", "trade_group", "nuisance", "street", "placement")}
+    # Where the harbour will lie, so its businesses are given to that district.
+    wharf = harbours.plan(tags, 0, settlement.population)
+    if wharf:
+        from engine.townmap import build_map
+
+        from .generation import GENERATION_LIMIT
+
+        harbour = build_map(settlement.seed,
+                            [{**d, "waterfront": catalog[d["type"]]["waterfront"]} for d in districts],
+                            {**layout, "harbour": wharf}, population=settlement.population,
+                            lots=settlement.population <= GENERATION_LIMIT, harbour_only=True)
+        if harbour:
+            layout["harbour_district"] = harbour["d"]
     guild_types = {slug for guild in Guild.objects.filter(is_active=True) for slug in guild.businesses or ()}
     placed = place_businesses(settlement.seed, districts, type_counts, trades, catalog, layout,
                               parameters.get("development", 50), guild_types)
+    if "harbour_district" in layout:
+        harbours.ensure_row(placed, next(i for i, d in enumerate(districts)
+                                         if d["number"] == layout["harbour_district"]))
+    ensure_quarter(placed, districts, dict(BusinessType.objects.filter(
+        slug__in=type_counts).exclude(race=None).values_list("slug", "race__slug")))
     for district, businesses in zip(districts, placed):
         district["businesses"] = businesses
     names = street_names(settlement.seed, districts, placed, trades, settings.street_minimum)

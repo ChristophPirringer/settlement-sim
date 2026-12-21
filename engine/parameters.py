@@ -79,6 +79,7 @@ TAG_GROUPS = {
         "boomtown": "A boomtown",
         "declining": "In decline",
         "polluted": "Heavily polluted land or water",
+        "no-airships": "No airships in this world",
     }),
 }
 TEMPERATE = "temperate"
@@ -86,10 +87,12 @@ TEMPERATE = "temperate"
 # island is also "coastal".
 DERIVED_TAGS = {
     "water": "Has access to fresh or salt water",
+    "harbour": "Has a harbour: on the sea, a river or a lake",
 }
 TAGS = {slug: label for _key, (_label, tags) in TAG_GROUPS.items() for slug, label in tags.items()}
 TAGS.update(DERIVED_TAGS)
 WATER_TAGS = {"river", "lake", "coastal", "delta", "oasis"}
+HARBOUR_TAGS = {"river", "lake", "coastal", "delta"}  # where boats land (engine/harbour.py)
 
 # Conditions that move the sliders (project decisions): added to the chosen
 # value, kept within 0 to 100.
@@ -124,6 +127,8 @@ def full_tags(tags):
         tags.add("coastal")
     if tags & WATER_TAGS or "port" in tags:
         tags.add("water")
+    if tags & HARBOUR_TAGS:
+        tags.add("harbour")
     return tags
 
 

@@ -51,6 +51,7 @@ def race_detail(request, slug):
             )
         ],
         "palette": _palette_rows(race),
+        "buildings": race.buildings.filter(is_active=True),
     }
     return render(request, "rules/race_detail.html", context)
 
@@ -454,16 +455,18 @@ def business_list(request):
 @login_required
 def business_detail(request, slug):
     business_type = get_object_or_404(
-        BusinessType.objects.select_related("source", "owner_profession")
+        BusinessType.objects.select_related("source", "owner_profession", "race")
         .prefetch_related("professions"),
         slug=slug, is_active=True)
     from engine.stock import TIERS
     from engine.wealth import format_cp
     labels = {"poor": _("Plain"), "average": _("Good"), "rich": _("Fine")}
     kinds = {"goods": _("goods"), "menu": _("food and drink"), "magic": _("magic"), "service": _("service"),
-             "fee": _("fee")}
+             "fee": _("fee"), "event": _("show or bout")}
     fixed = [e for e in business_type.stock or [] if "name" in e]
+    stage_names = {n: stage["name"] for n, stage in enumerate(business_type.stages or [], 1) if n > 1}
     tiers = [(labels[tier], [dict(e, price=format_cp(e["price_cp"]) if e["price_cp"] else _("on request"),
+                                 stage_name=stage_names.get(e.get("stage"), ""),
                                  kind_label=kinds.get(e["kind"], e["kind"]) if not e.get("from") else
                                  _("%(kind)s, from %(size)s") % {"kind": kinds.get(e["kind"], e["kind"]),
                                                                  "size": _(e["from"])})
@@ -473,13 +476,19 @@ def business_detail(request, slug):
     for entry in business_type.stock or []:
         if "items" in entry:
             what = ", ".join(names.get(slug, slug) for slug in entry["items"])
+        elif "spells" in entry:
+            spells = dict(Spell.objects.filter(slug__in=entry["spells"]).values_list("slug", "name"))
+            what = _("spells for hire, if someone here can cast them: %(spells)s") % {
+                "spells": ", ".join(spells.get(slug, slug) for slug in entry["spells"])}
         elif "pool" in entry:
             what = _("SRD %(category)s: %(group)s") % entry["pool"]
         else:
             continue
         low, high = entry["count"]
         draws.append({"what": what, "count": str(low) if low == high else f"{low}\u2013{high}",
-                      "masterwork": entry.get("masterwork", 0)})
+                      "masterwork": entry.get("masterwork", 0),
+                      "quality": (entry.get("quality") or {}).get("name", "").replace("{item}", "\u2026"),
+                      "stage_name": stage_names.get(entry.get("stage"), "")})
     return render(request, "rules/business_detail.html", {
         "business_type": business_type, "stock_tiers": [t for t in tiers if t[1]], "stock_draws": draws})
 

@@ -86,6 +86,15 @@
     </table>
   {% endif %}
 
+  {% if buildings %}
+    <h2>{% trans "Building in the town" %}</h2>
+    <p class="muted">{% trans "Every settlement where this race is dominant has one. It is a business and grows with the settlement." %}</p>
+    <ul>{% for building in buildings %}<li><a href="{% url 'rules:business_detail' building.slug %}">{{ building.name }}</a>: {{ building.description }}</li>{% endfor %}</ul>
+  {% elif user.is_superuser %}
+    <h2>{% trans "Building in the town" %}</h2>
+    <p class="muted">{% trans "This race has none yet: add a business type and choose the race there." %} <a href="{% url 'rules:editor_add' 'businesses' %}">{% trans "Add one" %}</a></p>
+  {% endif %}
+
   {% if palette %}
     <h2>{% trans "Colours in portraits" %}</h2>
     <dl class="palette-list">

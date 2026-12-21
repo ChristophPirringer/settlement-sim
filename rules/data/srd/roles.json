@@ -4391,6 +4391,179 @@
     "source": "HOUSE"
   },
   {
+    "slug": "quay-keeper",
+    "name": "Quay Keeper",
+    "category": "trade",
+    "description": "The quay keeper looks after the quay and its piers, gives boats their berths and collects the landing dues. In a small town this is the only harbour official; elsewhere the quay keepers answer to the harbourmaster.",
+    "seats": {
+      "small-town": [
+        1,
+        1
+      ],
+      "large-town": [
+        1,
+        2
+      ],
+      "small-city": [
+        1,
+        3
+      ],
+      "large-city": [
+        2,
+        4
+      ],
+      "metropolis": [
+        2,
+        6
+      ]
+    },
+    "npc_classes": [
+      "expert",
+      "commoner"
+    ],
+    "pc_classes": [
+      "rogue",
+      "fighter"
+    ],
+    "professions": [
+      "dockworker",
+      "stevedore",
+      "lock-keeper",
+      "boatman",
+      "harbourmaster"
+    ],
+    "profession_categories": [],
+    "businesses": [
+      "harbour-offices"
+    ],
+    "requires_business": false,
+    "qualities": [],
+    "rules": [
+      {
+        "requires_tag": "harbour"
+      }
+    ],
+    "successor": "",
+    "importance": 3,
+    "source": "HOUSE"
+  },
+  {
+    "slug": "harbour-pilot",
+    "name": "Harbour Pilot",
+    "category": "trade",
+    "description": "The harbour pilot guides ships and barges past shoals and currents to their berths. Masters who do not know the water pay for this service.",
+    "seats": {
+      "small-town": [
+        0,
+        1
+      ],
+      "large-town": [
+        0,
+        2
+      ],
+      "small-city": [
+        1,
+        3
+      ],
+      "large-city": [
+        1,
+        4
+      ],
+      "metropolis": [
+        2,
+        6
+      ]
+    },
+    "npc_classes": [
+      "expert"
+    ],
+    "pc_classes": [
+      "ranger",
+      "rogue"
+    ],
+    "professions": [
+      "river-pilot",
+      "navigator",
+      "sailor",
+      "boatman",
+      "ship-captain"
+    ],
+    "profession_categories": [],
+    "businesses": [
+      "harbour-offices"
+    ],
+    "requires_business": false,
+    "qualities": [],
+    "rules": [
+      {
+        "requires_tag": "harbour"
+      },
+      {
+        "parameter": "trade_access",
+        "strength": 2.0
+      }
+    ],
+    "successor": "",
+    "importance": 3,
+    "source": "HOUSE"
+  },
+  {
+    "slug": "water-bailiff",
+    "name": "Water Bailiff",
+    "category": "trade",
+    "description": "The water bailiff keeps order on the water and the quays. They stop smugglers, settle quarrels between crews and enforce the fishing rights.",
+    "seats": {
+      "small-town": [
+        0,
+        1
+      ],
+      "large-town": [
+        1,
+        1
+      ],
+      "small-city": [
+        1,
+        2
+      ],
+      "large-city": [
+        1,
+        3
+      ],
+      "metropolis": [
+        2,
+        4
+      ]
+    },
+    "npc_classes": [
+      "warrior",
+      "expert"
+    ],
+    "pc_classes": [
+      "fighter",
+      "ranger"
+    ],
+    "professions": [
+      "bailiff",
+      "marine",
+      "watchman",
+      "guard"
+    ],
+    "profession_categories": [],
+    "businesses": [
+      "harbour-offices"
+    ],
+    "requires_business": false,
+    "qualities": [],
+    "rules": [
+      {
+        "requires_tag": "harbour"
+      }
+    ],
+    "successor": "",
+    "importance": 3,
+    "source": "HOUSE"
+  },
+  {
     "slug": "master-of-the-mint",
     "name": "Master of the Mint",
     "category": "trade",

@@ -94,11 +94,11 @@ def make_town(module_owner, django_db_blocker):
     from world.generation import generate_people
     from world.models import Settlement
 
-    def make(name, population, seed, races=("human",), parameters=None, generate=True):
+    def make(name, population, seed, races=("human",), parameters=None, generate=True, tags=()):
         with django_db_blocker.unblock():
             town = Settlement.objects.create(
                 owner=module_owner, name=name, population=population, seed=seed,
-                parameters=parameters or {})
+                parameters=parameters or {}, tags=list(tags))
             town.dominant_races.set(Race.objects.filter(slug__in=races))
             if generate:
                 generate_people(town)

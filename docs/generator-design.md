@@ -36,7 +36,8 @@ building is in a settlement.
   - Conditions, on/off: capital, trade route, port, frontier, fortress, mining
     town, university town, pilgrimage site, holy city, magical nexus, haunted,
     monster-threatened, bandit country, war-torn, plague, occupied, boomtown,
-    declining, polluted.
+    declining, polluted, and "No airships in this world" (rules out the
+    airship wharf, see "Buildings of the peoples").
 - Derived tags (`full_tags`, used by `Settlement.tag_set`): "water" for any
   water tag or a port; "coastal" for an island; the default climate. Rules
   keep using "water" for "any water". Settlements saved with the old plain
@@ -1047,7 +1048,7 @@ The offices and positions of note a settlement has (mayor, council, reeve,
 parish priest, captain of the watch, guildmasters, court wizard...): not a
 class or a profession, but a position an adult inhabitant holds
 (`world.Office`, one row per seat), or that is vacant.
-- Data: `rules/data/srd/roles.json` (`rules.Role`, 261 house entries,
+- Data: `rules/data/srd/roles.json` (`rules.Role`, 264 house entries,
   editable, part of the SRD reset), converted once by a script outside the
   project from the user's catalogue "D&D 3.5 Settlement Roles Catalogue"
   (one sheet per community size). Each role appears once with its seat
@@ -1230,6 +1231,63 @@ What each business has for sale (`engine/stock.py`; `rules.BusinessType.stock`,
   magic, services, fees and dues) with quality, price, unit, how many and the skill; the
   business list shows the fortune; the rules page of a business type shows
   its catalogue stock and draws. The fortune can be edited by hand.
+
+## Buildings of the peoples
+`engine/race_buildings.py`, `engine/bouts.py`, `world/race_buildings.py`
+(built 2026-12-21, decided with the user the same day; `GENERATION_VERSION`
+39, `MAP_VERSION` 12, migrations rules 0045, world 0053).
+
+Every dominant race of a settlement has exactly one building, minorities have
+none; several dominant races have one each. It is a business type with
+`race`, `stages` and `park`, so it has an owner, staff, stock, a name and a
+place like any business, and a new race gets one in the rules editor. Support
+value and weight rules do not count for it. A race with a building cannot be
+deleted before the building is (PROTECT).
+- Stages: "from" a community size (the core races: thorp, large town, large
+  city), with name, description, staff, name patterns, size on the map and
+  "not_with" (tags that rule the stage out; the one before stays). The stage
+  is worked out from the settlement (`previews.race_stages`), not stored.
+- Dwarf: forge, clan forge, great forge of the clans. Elf: grove, sacred
+  grove, great grove (in a park). Gnome: tinkers' workshop, crafts hall,
+  airship wharf (not with "no-airships"; elsewhere there are no airships).
+  Halfling: common kitchen, provisioners' hall, great larder: it feeds the
+  poor and stores food; it does not slow outbreaks (user's decision).
+  Half-orc: fighting pit, fighting hall, grand arena. Half-elf: evening
+  school, school and college of two peoples. Human: record house, archive,
+  great library.
+- Staff: these are staffed before all other businesses, owner and staff only
+  from the race (`plan_jobs`, `race_of`). Guards count as staff.
+- Stock (`engine/stock.py`, usable by any type): "stage" (from which stage an
+  entry is sold), "always", "quality" (a way of making with its own name and
+  price on top of the item's), "spells" (spells for hire) and kind "event".
+  - Dwarven quality, called clan-forged: +600 gp a weapon, +300 gp armour or
+    a shield, +2 hardness, +10 hit points, +2 on saving throws, Craft DC 22
+    (numbers given by the user). Woven-leaf armour +740 gp, silk-padded suit
+    250 gp, skipping stone 3 gp, halfling war sling 25 gp: the numbers follow
+    3.5 supplements, names and wording are our own (the supplements are not
+    open content).
+  - Spells for hire: only what a caster of the race living here can cast, by
+    the one with the lowest caster level who can, at the SRD price (caster
+    level x spell level x 10 gp, level 0 half of level 1). Sorcerers and bards
+    are left out, since their known spells may not be drawn yet. The lists
+    hold no spells with costly components.
+  - Everything else, airships included, has house prices.
+- Bouts (house rules throughout): a stock entry's "bout" gives who may enter
+  (martial: full or medium attack bonus, but no experts or aristocrats; magic:
+  full casters), the sides, the
+  prize per level of the best fighter and beasts. `day_card` draws a day's
+  bouts (3, 5 or 7 by stage) from the town's adults, shown on the business
+  page with "Another day"; never stored. More of the pit's own people fight,
+  and in later stages the more experienced. A fighter is worth level + half
+  the ability modifier; sides win by the square of their sums. Bets are one
+  pot, the house keeps 10%, the crowd misjudges the chance by up to 12 points.
+- Districts: a race with a quarter of its own has the building there
+  (`ensure_quarter`).
+- Map: a block of its own, like the seats of power but without a number; a
+  yard, or a garden with trees for a park. Its symbol has a golden disc, is
+  drawn before all others, and the legend names each by its stage; a click
+  shows it on the map. On the map before the people are generated. Villages
+  (no districts) give it an ordinary building.
 
 ## Local resources
 What a settlement's land and water give, and what it lacks
@@ -1850,7 +1908,12 @@ of a race in `looks.RACES` have looks; the others keep the placeholder.
   the arms large (a town crier a coat halved in the two colours), envoys a
   medallion on a ribbon, clerks, treasurers, the learned and the town's
   mages a stole, keepers of markets, tolls, the harbour and the water a
-  badge. All in the two tinctures of the livery. A grade of 0 to 3 makes
+  badge. The harbour's officials add a sign of their own (`SIGNS`, the
+  user's wish, 2026-12-21): the harbourmaster an anchor, the pilot a whistle
+  on a cord, the water bailiff an oar (the historical sign of that office),
+  the quay keeper a coil of mooring rope over the shoulder (nothing at the
+  belt shows in a bust); silver, in the poorest towns pewter; only with the
+  badge, not with a higher office's dress. All in the two tinctures of the livery. A grade of 0 to 3 makes
   them finer: (size − 1) / 2 + (wealth − 50) / 35, + 1 for a capital,
   rounded (pewter, silver, gold; wool, fur, ermine; a rosette, the arms in
   enamel, a gold fringe). A seeded variant (`make_rng(seed, "regalia",
@@ -3111,8 +3174,9 @@ the map shows every building. Larger cities keep the block view.
   landmark symbols stay readable when zoomed in (at most 20 px); thin
   lines (district borders, trade streets, building outlines) keep their
   width on screen.
-- `MAP_VERSION` 8 (7: businesses by the nearest main road; 8: spread by
-  their trade's pull); migration world 0034 (`homes_data`).
+- `MAP_VERSION` 9 (7: businesses by the nearest main road; 8: spread by
+  their trade's pull; 9 to 11: the harbour, its lights and its businesses;
+  12: the buildings of the peoples); migration world 0034 (`homes_data`).
 - Downloads: SVG (the map as shown, its styles copied in); PNG and PDF the
   same picture: the map as shown at four times the size on screen, with the
   side panel's legend and seats drawn beside it on the canvas. The PDF
@@ -3146,6 +3210,65 @@ and general stores stay ordinary buildings (a city has dozens of shrines).
 - The description names them (town hall, court house, barracks, temple,
   cathedral, watch house, militia hall, trading house) and gives two
   details and their yard or garden.
+
+### Harbour
+`engine/harbour.py` (built 2026-12-21, decided with the user 2026-12-18).
+Every town with districts (small town and up) on the sea, a river or a lake
+has one harbour. Villages have no water on their map, so none either.
+- Kind and size (`plan`, no random draws): sea (coast, delta, island) 3,
+  river 2, lake 1; "A port" one more; none at an oasis or for a port without
+  water. River and lake together count as a river. Piers by size (1-3, 2-4,
+  3-6, 4-9), within that by the number of maritime businesses (log scale,
+  30 give the most).
+- Quay: 7, 11, 16 or 22 map units (15 m) long by size, x sqrt(town radius /
+  30) in larger towns, at most 0.9 of the town's radius. One bounded
+  stretch, by the shore of the `waterfront` districts; without them where
+  the water comes nearest the market.
+- Sea and lake (`_on_shore`): the shoreline between town and water cells,
+  seen along its mean direction, levelled out by its upper hull (bays up to
+  4 units deep are paved over). The first stretch of at least 75% of the
+  length wins, otherwise the longest. Piers stand square to it, at least 2
+  units apart. From size 3 two breakwater arms, half an ellipse with its
+  mouth to the open water; piers stop short of them. It keeps clear of a
+  river's mouth.
+- Island: fields lie between the town and the sea, so a bay (water instead
+  of fields) opens before the docks, or in a seeded direction. Only here
+  does the rest of the map change.
+- River (`_on_river`): along one bank inside the town, clear of bridges and
+  the town wall; piers end before 0.45 of the river's width.
+- A road to the market along the streets where one stays dry, and a harbour
+  gate where the town wall runs along the quay. Neither counts as a main
+  road for the plots, so the houses stay as they were.
+- `_pull`: with a harbour, the maritime trades lean to its quay instead of
+  any water (lots' `w`).
+- Cities drawn in blocks: quay and breakwater with an anchor, no piers.
+- Cities (`CITY`, `_structures`; the user's wish, 2026-12-21): from 5,001
+  people a lighthouse at one end of the breakwater, from 12,001 also a
+  beacon at the other end, from 25,001 a great lighthouse. Treadwheel cranes
+  on the quay: 0-1, 1-2, 2-4 (`CRANES`, seeded; at least 3 units apart). Without a breakwater (rivers, lakes) a
+  beacon on the last pier. Listed as the harbour's landmarks.
+- Click: name and description (seeded), piers, breakwater, maritime trades
+  with their numbers (linked to the business list) and officials. It is a
+  place like the squares, numbered after them (`harbour_index`), so it can
+  be bookmarked; hooks and outbreaks do not use it.
+- Officials: the derived tag `harbour` (river, lake, coast, delta) gates the
+  roles Quay Keeper (at least one in every town with a harbour), Harbour
+  Pilot and Water Bailiff. The Harbourmaster still needs a harbour office,
+  which rivers and lakes now have more often (x1.5 each; the coast had its
+  boost). The panel lists every role with a `requires_tag` harbour rule or a
+  harbour office as workplace, then the customs officers.
+- By the entrance (the user's wish, 2026-12-21): one business of each kind of
+  `ROW` (harbour office, customs office, ship chandler, tavern, warehouse,
+  fishmonger, shipping company), as far as the town has them. The planner
+  (`world/districts.plan`) asks the map where the harbour will lie
+  (`build_map(harbour_only=True)`, the same inputs, so the same answer;
+  `layout["harbour_district"]`) and gives that district one of each from the
+  district with the most (`ensure_row`; the totals stay). `assign_homes`
+  puts them on the plots nearest the gate or quay (lots' `h`), in cities
+  drawn in blocks their symbols on the nearest blocks. One whose kind lies
+  wholly on a trade street there stays on its street.
+- `MAP_VERSION` 11, `GENERATION_VERSION` 38 (the officials; the businesses by
+  the entrance).
 
 ### Open places and landmarks
 `engine/landmarks.py` (`plan_places`), drawn and explained by
@@ -3477,48 +3600,3 @@ Decided with the user 2026-12-18. `engine/schedules.py` (pure),
   looks like it too; ideas are a real crop, a short fringe, a buzz cut, a
   centre parting and inherited hairlines.
 - Upload an image of one's own as a person's portrait.
-- A harbour on the map for towns on the water (the user's wish,
-  2026-12-18). Decided with the user:
-  - Size by the settlement's water: large for a delta or estuary, the
-    coast or an island; smaller on a river; smaller still on a lake; none
-    at a spring or oasis, or without water. "A port" makes it a step
-    larger. Within its kind, how many piers it has follows the town's sea
-    trades (fishing boats, shipyards, shipping companies, boatmen,
-    harbour offices).
-  - Drawn: quays, piers and (large kind only) a breakwater round a
-    sheltered basin. No ships or boats.
-  - One clearly bounded harbour, never a strip along the whole
-    waterfront.
-  - A click on it shows its facts, like a square: its name, kind, piers,
-    the sea trades and their businesses, and its officials.
-  - Officials: where there is a harbour, there must be people who run it.
-    Today only the Harbourmaster exists (from a large town up, and only
-    with a harbour office), plus the customs officers. Missing are smaller
-    officials, for example a quay keeper (wharfinger) for a river or lake
-    landing, a harbour pilot and a water bailiff or harbour watch; a
-    harbour should also make a harbour office more likely. They are
-    rules data (Role rows), editable by the superadmin.
-  Design thoughts (Claude):
-  - Where: on the docks district's waterfront (`waterfront` district
-    type); a town without docks puts it on the town cell nearest the
-    water, by the market side. One stretch of shore, its length by size.
-  - Geometry (engine/townmap.py): for a coast or lake, the shore edges
-    between town cells and water cells; for a river, a bank of the
-    `course`. Quay: a paved strip along that stretch on the water side.
-    Piers: square to the shore, reaching into the water, cut short before
-    the far bank, spaced evenly, never at a bridge. Breakwater: an arm
-    from each end of the quay curving round the basin, its mouth facing
-    the open water. Stored in `map_data` ("harbour": quay, piers,
-    breakwater, kind); `MAP_VERSION` goes up, no `GENERATION_VERSION`
-    (only the map changes) unless the officials change who holds offices.
-  - The harbour's size is worked out from the settlement's tags (no new
-    draws, so the rest of the map stays as it is) and passed in `layout`.
-  - Blocks of town (cities over about 450,000) show the harbour as an
-    outline with a symbol.
-  - Legend: one line, "Harbour". The boat trades already lean to the
-    water (`_pull`); with a harbour they lean to it instead.
-  - Tests: the harbour lies in the water and on the town's shore, does
-    not cross a bridge or the far bank, its size follows the tags, none at
-    an oasis; the click shows its facts; strangers get a 404.
-  - Retake the tutorial's map pictures (Millbrook is on a river) and add
-    the harbour to the map chapter.

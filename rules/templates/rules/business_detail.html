@@ -10,8 +10,13 @@
   {{ business_type.description|linebreaks }}
 
   <dl class="facts">
+    {% if business_type.race %}
+      <dt>{% trans "Building of a people" %}</dt>
+      <dd><a href="{% url 'rules:race_detail' business_type.race.slug %}">{{ business_type.race.name }}</a>: {% trans "one in every settlement where this race is dominant, run by its people" %}</dd>
+    {% else %}
     <dt>{% if business_type.holy_site %}{% trans "One per followers" %}{% else %}{% trans "One per inhabitants" %}{% endif %}</dt>
     <dd>{{ business_type.support_value }}</dd>
+    {% endif %}
     <dt>{% trans "People working there" %}</dt>
     <dd>{{ business_type.staff.0 }}&ndash;{{ business_type.staff.1 }} {% trans "(owner included)" %}</dd>
     {% if business_type.basic_from %}
@@ -41,6 +46,17 @@
     <dd>{% if business_type.street %}{% blocktrans with word=business_type.street %}Where a few of them cluster in a district they line a street of their own: {{ word }} Street, {{ word }} Lane ...{% endblocktrans %}{% else %}<span class="muted">{% trans "never a street of their own" %}</span>{% endif %}</dd>
   </dl>
 
+  {% if business_type.stages %}
+    <h2>{% trans "Stages" %}</h2>
+    <p class="muted">{% trans "What the building grows into with the settlement. Later stages sell more." %}</p>
+    <dl class="facts">
+      {% for stage in business_type.stages %}
+        <dt>{{ stage.name }}</dt>
+        <dd>{% blocktrans with size=stage.from %}from {{ size }}{% endblocktrans %}{% if stage.staff %}, {{ stage.staff.0 }}&ndash;{{ stage.staff.1 }} {% trans "people" %}{% endif %}{% if stage.not_with %} <span class="muted">({% trans "not where the settlement has the condition" %} {{ stage.not_with|join:", " }})</span>{% endif %}<br>{{ stage.description }}</dd>
+      {% endfor %}
+    </dl>
+  {% endif %}
+
   <h2>{% trans "Stock" %}</h2>
   <p class="muted">{% trans "What a business of this kind may sell. Each business carries its own selection: plain goods nearly always, good and fine ones more often in larger and wealthier places and when the business does well. Prices vary from shop to shop; goods above the DMG gp limit of the community size are not stocked. Fees are the settlement's official charges: always listed, at the same price at every office of the kind, following only the settlement's wealth." %}</p>
   {% for label, entries in stock_tiers %}
@@ -50,7 +66,7 @@
       <tbody>
         {% for entry in entries %}
           <tr><td>{{ entry.name }}{% if entry.description %}<br><span class="muted">{{ entry.description }}</span>{% endif %}</td>
-            <td>{{ entry.kind_label }}</td><td class="number">{{ entry.price }}</td><td>{{ entry.unit }}</td>
+            <td>{{ entry.kind_label }}{% if entry.stage_name %}, {{ entry.stage_name }}{% endif %}</td><td class="number">{{ entry.price }}</td><td>{{ entry.unit }}</td>
             <td>{{ entry.skill|default:"—" }}{% if entry.dc %} ({{ entry.dc }}){% endif %}</td></tr>
         {% endfor %}
       </tbody>
@@ -60,7 +76,7 @@
     <h3>{% trans "Drawn from the SRD items" %}</h3>
     <ul>
       {% for draw in stock_draws %}
-        <li>{{ draw.count }} {% trans "of" %} {{ draw.what }}{% if draw.masterwork %} <span class="muted">({% blocktrans with chance=draw.masterwork|floatformat:2 %}masterwork chance {{ chance }}{% endblocktrans %})</span>{% endif %}</li>
+        <li>{{ draw.count }} {% trans "of" %} {{ draw.what }}{% if draw.masterwork %} <span class="muted">({% blocktrans with chance=draw.masterwork|floatformat:2 %}masterwork chance {{ chance }}{% endblocktrans %})</span>{% endif %}{% if draw.quality %} <span class="muted">({{ draw.quality }})</span>{% endif %}{% if draw.stage_name %} <span class="muted">({{ draw.stage_name }})</span>{% endif %}</li>
       {% endfor %}
     </ul>
   {% endif %}

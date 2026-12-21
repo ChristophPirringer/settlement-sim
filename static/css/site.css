@@ -1000,6 +1000,11 @@ table.leaders .line.muted { font-size: 0.9em; }
 .map-symbol, .map-marker { cursor: pointer; }
 .map-symbol circle { fill: #fbf7ee; stroke: #4a3b2c; stroke-width: 1; }
 .map-symbol use { fill: #4a3b2c; }
+/* The buildings of the peoples stand out among the businesses. */
+.map-symbol.is-people circle { fill: #e8c258; stroke-width: 1.8; }
+.bouts td.number, .bouts summary { white-space: nowrap; }
+.legend-people .legend-icon { box-sizing: border-box; width: 1.3rem; height: 1.3rem; padding: 0.15rem; border: 1px solid #4a3b2c;
+  border-radius: 50%; background: #e8c258; }
 .map-marker circle { fill: #8c2f1b; stroke: #fff; stroke-width: 1.5; }
 .map-marker use { fill: #fff; }
 .map-symbol:hover circle { stroke: #7a2e12; stroke-width: 2; }
@@ -1033,6 +1038,7 @@ table.leaders .line.muted { font-size: 0.9em; }
 .swatch { display: inline-block; width: 1rem; height: 1rem; border: 1px solid #8f7f66; flex: none; }
 .swatch-water { background: #a9c7d8; }
 .swatch-farm { background: #dfe3c3; }
+.swatch-quay { background: #cfc4ad; }
 .legend-icon { width: 1rem; height: 1rem; flex: none; fill: #4a3b2c; vertical-align: -0.15em; }
 /* Choosing a symbol: the rules editor and the map's markers. */
 .symbol-picker { display: flex; flex-wrap: wrap; gap: 0.3rem; }
@@ -1079,6 +1085,17 @@ table.leaders .line.muted { font-size: 0.9em; }
 .map-well { fill: #7fa7bf; stroke: #4a3b2c; stroke-width: 1px; vector-effect: non-scaling-stroke; }
 .map-stall { stroke: #4a3b2c; stroke-width: 0.5px; vector-effect: non-scaling-stroke; pointer-events: none; }
 .map-space { stroke: #b9a888; stroke-width: 0.5px; vector-effect: non-scaling-stroke; }
+/* The harbour: map units, so it grows with the zoom like the houses. */
+.map-harbour { cursor: pointer; }
+.map-basin { stroke: none; }
+.map-quay { stroke: #8f7f66; stroke-width: 0.5px; vector-effect: non-scaling-stroke; }
+.map-pier { fill: none; stroke: #8a6f4d; stroke-width: 0.4; }
+.map-light-base { fill: #a59d8f; stroke: #5e574b; stroke-width: 0.12; }
+.map-light-tower { fill: #f3ead6; stroke: #8c2f1b; stroke-width: 0.16; }
+.map-light-lamp { fill: #f2b632; stroke: #4a3b2c; stroke-width: 0.08; }
+.map-crane { fill: #8a6f4d; stroke: #4a3b2c; stroke-width: 0.1; }
+.map-crane-arm { fill: none; stroke: #4a3b2c; stroke-width: 0.18; }
+.map-breakwater { fill: none; stroke: #9c9486; stroke-width: 0.7; stroke-linecap: round; stroke-linejoin: round; }
 
 
 /* Printing the town map (Print or save as PDF): only the map and its legend. */

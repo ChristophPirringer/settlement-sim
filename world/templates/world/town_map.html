@@ -84,6 +84,13 @@
             {% endfor %}
           </ul>
         {% endif %}
+        {% if peoples %}
+          <ul class="legend-people">
+            {% for kind in peoples %}
+              <li>{% map_symbol kind.key %} <a href="#" data-people="{{ kind.index }}">{{ kind.label }}</a> <span class="muted">({{ kind.race }})</span></li>
+            {% endfor %}
+          </ul>
+        {% endif %}
         <ul>
           {% if walled %}<li><span class="key key-wall"></span>{% trans "Town wall with towers" %}</li>
           <li><span class="key key-gate"></span>{% trans "Gate" %}</li>{% endif %}
@@ -92,6 +99,7 @@
           {% if legend %}<li><span class="key key-border"></span>{% trans "District border" %}</li>{% endif %}
           {% if river %}<li><span class="key key-river"></span>{% trans "River and bridges" %}</li>{% endif %}
           {% if water %}<li><span class="swatch swatch-water"></span>{% trans "Water" %}</li>{% endif %}
+          {% if harbour %}<li><span class="swatch swatch-quay"></span>{% trans "Harbour (click for who works there)" %}</li>{% endif %}
           <li><span class="swatch swatch-farm"></span>{% trans "Fields" %}</li>
           {% if homes %}
             <li><span class="swatch swatch-home"></span>{% trans "House (click for who lives there)" %}</li>

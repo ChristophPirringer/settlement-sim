@@ -6,6 +6,8 @@ profession, business type) or by slug inside their feats and spellcasting.
 Deleting entries (the rules editor) and resetting to the SRD (rules/reset.py)
 both ask here first.
 """
+from django.db.models import Q
+
 from .models import (
     BusinessType, CharacterClass, Deity, Domain, Familiar, Feat, Guild, Item, PersonalItem, Profession, Race, Resource, Role,
     Spell, DistrictType,
@@ -26,8 +28,9 @@ def settlements_using(entry):
     settlements = Settlement.objects.none()
     if isinstance(entry, Race):
         people = Person.records.filter(race=entry)
-        settlements = Settlement.objects.filter(pk__in=Settlement.objects.filter(dominant_races=entry).values("pk")
-                                                | District.objects.filter(race=entry).values("settlement_id"))
+        settlements = Settlement.objects.filter(
+            Q(pk__in=Settlement.objects.filter(dominant_races=entry).values("pk"))
+            | Q(pk__in=District.objects.filter(race=entry).values("settlement_id")))
     elif isinstance(entry, CharacterClass):
         people = Person.records.filter(character_class=entry)
     elif isinstance(entry, Deity):

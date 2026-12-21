@@ -17,6 +17,27 @@ def test_the_most_important_office_decides_and_unofficial_roles_wear_nothing():
     assert set(regalia.KIND_OF.values()) == set(regalia.KINDS)
 
 
+def test_the_harbours_officials_wear_a_sign_of_their_own():
+    signs = {role: regalia.choose(5, 9, [role], 4, 50)["sign"]
+             for role in ("harbourmaster", "harbour-pilot", "water-bailiff", "quay-keeper")}
+    assert signs == regalia.SIGNS and len(set(signs.values())) == 4
+    assert "sign" not in regalia.choose(5, 9, ["customs-officer"], 4, 50)
+    # A higher office's dress comes first, without the sign.
+    assert "sign" not in regalia.choose(5, 9, ["quay-keeper", "mayor"], 4, 50)
+    person = {"race": "human", "sex": "male", "age": 40, "ages": (15, 35, 53, 70), "str": 11, "class": None, "level": 2,
+              "category": "labour", "profession": None, "wealth": 100, "items": set(), "office": False}
+    drawn = set()
+    for sign, word in (("anchor", "anchor"), ("whistle", "whistle"), ("oar", "oar"), ("rope", "rope"), (None, "badge")):
+        for grade in range(4):
+            office = {"kind": "badge", "grade": grade, "variant": 0, "crier": False, **({"sign": sign} if sign else {})}
+            found = looks(3, 1, {**person, "livery": {"arms": ARMS, "office": office}}, {})
+            svg = portrait(found)
+            assert "NaN" not in svg and word in regalia.words(office, ARMS)
+            assert regalia.words(office, ARMS) in describe(found, "Ada", True)
+            drawn.add(svg)
+    assert len(drawn) == 20
+
+
 def test_grade_grows_with_size_wealth_and_a_capital():
     assert regalia.grade(0, 50) == 0 and regalia.grade(7, 50) == 3
     assert regalia.grade(3, 20) < regalia.grade(3, 50) < regalia.grade(3, 95)

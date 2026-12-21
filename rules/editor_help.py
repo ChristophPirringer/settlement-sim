@@ -269,15 +269,40 @@ HELP = {
                            "{\"boost_tag\": \"forest\", \"strength\": 2}, {\"requires_tag\": \"coastal\"}. "
                            "They change how likely an optional role is and how many seats it has."), []),
     ("businesses", "stock"): (_("What a business of this kind may sell. A list of fixed entries {\"name\", "
-                                "\"description\", \"tier\": poor/average/rich, \"kind\": goods/menu/magic/service/fee, "
+                                "\"description\", \"tier\": poor/average/rich, \"kind\": goods/menu/magic/service/event/fee, "
                                 "\"price_cp\", \"unit\", \"skill\", \"dc\", \"from\": optional smallest "
                                 "community size, e.g. \"Large town\"} and draws from the SRD items: "
                                 "{\"items\": [slugs] or \"pool\": {\"category\", \"group\"}, \"count\": [fewest, most], "
                                 "\"masterwork\": chance, \"kind\": optional}. Each business carries its own "
                                 "selection and prices; goods above the DMG gp limit of the community size are left out. "
                                 "Fees (official charges: tolls, taxes, court fees) are always listed, at the same "
-                                "price at every office of the kind, following only the settlement's wealth."),
-                              []),
+                                "price at every office of the kind, following only the settlement's wealth. "
+                                "For the building of a race see also the rows below."),
+                              [("stage", _("Any entry: sold from this stage of the building on (1 is the first).")),
+                               ("always", _("true: this fixed entry is never missing.")),
+                               ("quality", _("For a draw: a way of making of its own, e.g. {\"name\": \"Clan-forged "
+                                             "{item}\", \"description\": \"what it does\", \"price_cp\": {\"weapon\": 60000, "
+                                             "\"armor\": 30000}}. The price comes on top of the item's.")),
+                               ("spells", _("A draw of spells for hire: {\"spells\": [spell slugs], \"count\": [3, 6]}. "
+                                            "Only those are sold that someone of the building's race living in the "
+                                            "settlement can cast, at caster level x spell level x 10 gp. Leave out "
+                                            "spells with costly components.")),
+                               ("bout", _("For an entry of kind event: a fight with betting. {\"fighters\": "
+                                          "martial/magic/any, \"sides\": [1, 2] (one against two), \"prize_cp\": prize per "
+                                          "level of the best fighter, \"beasts\": optional [{\"name\": \"wolf\", "
+                                          "\"level\": 1}] in place of the second side}."))]),
+    ("businesses", "stages"): (
+        _("Only for the building of a race: what it grows into, from the smallest settlement to the largest. "
+          "A list of objects; empty [] for an ordinary business."),
+        [("from", _("The community size the stage begins at: Thorp, Hamlet, Village, Small town, Large town, "
+                    "Small city, Large city or Metropolis.")),
+         ("name", _("What the building is called then, in the singular: \"Clan forge\". Shown in the map's legend.")),
+         ("description", _("A few plain sentences: how it looks and what happens there.")),
+         ("staff", _("Optional: [fewest, most] people, in place of the type's.")),
+         ("trade", _("Optional: the trade's nouns for the name, in place of the naming's.")),
+         ("patterns", _("Optional: name patterns, in place of the naming's.")),
+         ("map", _("Its building on the town map: \"large\" or \"huge\".")),
+         ("not_with", _("Optional: settlement conditions that rule the stage out, e.g. [\"no-airships\"]."))]),
     ("businesses", "guards"): (_("Guards on top of the staff, for businesses that deal in valuables: "
                                  "{\"count\": [fewest, most], \"profession\": \"guard\"}; empty {} for none. The "
                                  "number drawn grows by a quarter per step of the business's fortune and by up to 30 % "

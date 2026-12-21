@@ -6,6 +6,7 @@ from engine.classes import class_expectations, highest_level
 from engine.noise import NOISE, jitter_weights
 from engine.presence import distribute
 from engine.quotas import seeded_quotas
+from engine.race_buildings import stage_at
 from engine.races import noisy_dominant_share, race_weights
 from engine.resources import business_factors, draw_resources, needs_and_surplus
 from engine.rng import make_rng
@@ -143,8 +144,19 @@ def resource_summary(settlement, business_counts):
     }
 
 
+def race_stages(settlement):
+    """{type slug: (number, stage)}: the buildings of the peoples here, one
+    per active type of a dominant race (engine/race_buildings.py)."""
+    types = BusinessType.objects.filter(
+        is_active=True, race__is_active=True, race__in=settlement.dominant_races.all()).values_list("slug", "stages")
+    size, tags = settlement.size_class, settlement.tag_set
+    found = {slug: stage_at(stages or [], size, tags) for slug, stages in types}
+    return {slug: (number, stage) for slug, (number, stage) in found.items() if stage}
+
+
 def business_rows(settlement):
-    """How many businesses of each kind the settlement supports.
+    """How many businesses of each kind the settlement supports, one of each
+    building of a dominant race included.
 
     Returns (rows, ruled_out): rows are sorted by count, biggest first, and
     leave out kinds with a count of zero; ruled_out is the number of kinds
@@ -153,7 +165,12 @@ def business_rows(settlement):
     multipliers = settlement_multipliers(settlement)
 
     rows = []
+    peoples = race_stages(settlement)
     for business in BusinessType.objects.filter(is_active=True, holy_site=False):
+        if business.race_id:
+            if business.slug in peoples:
+                rows.append({"slug": business.slug, "name": business.name, "count": 1, "basic": False})
+            continue
         count = business_count(
             settlement.seed,
             business.slug,

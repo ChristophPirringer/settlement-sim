@@ -291,7 +291,7 @@ def _stalls(rng, poly):
     return stalls
 
 
-def furnish(seed, blocks, districts, targets, block_road, fixed=(), seats=None, spare=()):
+def furnish(seed, blocks, districts, targets, block_road, fixed=(), seats=None, spare=(), peoples=None):
     """Plots, open spaces, courts and trees for the blocks.
 
     blocks: [(district number or None, block polygon)]; districts: {number:
@@ -301,6 +301,8 @@ def furnish(seed, blocks, districts, targets, block_road, fixed=(), seats=None, 
     fixed: blocks that never become open spaces (the ring of the market);
     seats: {number: [business type slug]}: the seats of the leading
     figures (SEAT_SIZES), each given a block of its own first;
+    peoples: {type slug: {"size": "large" or "huge", "park": bool}}: the
+    buildings of the peoples among the seats, which are treated like them;
     spare: [(district number or None, polygon)]: ground without houses
     (left empty, or on the river bank), drawn as gardens.
     Returns {"lots": [{"d", "q" (front-left, front-right, back-right,
@@ -321,7 +323,9 @@ def furnish(seed, blocks, districts, targets, block_road, fixed=(), seats=None, 
     for number in sorted(seats or {}, key=lambda n: (n is None, n or 0)):
         members = by_district.get(number, [])
         for slug in seats[number]:
-            size = SEAT_SIZES.get(slug)
+            own = (peoples or {}).get(slug)
+            size = own["size"] if own else SEAT_SIZES.get(slug)
+            yard = not own["park"] if own else slug in SEAT_YARDS
             if not size:
                 continue
             smallest = SEAT_BLOCK[size]
@@ -339,9 +343,9 @@ def furnish(seed, blocks, districts, targets, block_road, fixed=(), seats=None, 
                                   "dp": round(depth, 3), "a": round(width * depth, 3), "seat": slug})
                 ground = _inset(poly, 0.05) or poly
                 seat_courts.append({"d": number, "p": [[round(x, 2), round(y, 2)] for x, y in ground],
-                                    "g": slug not in SEAT_YARDS})
-                if slug not in SEAT_YARDS:
-                    trees += [t for t in _scatter(seat_rng, ground, round(_area(poly) * 0.5), 0.3, 0.16)
+                                    "g": not yard})
+                if not yard:
+                    trees += [t for t in _scatter(seat_rng, ground, round(_area(poly) * (1.6 if own else 0.5)), 0.3, 0.16)
                               if not _inside(rect, t[0], t[1])
                               and min(math.dist((t[0], t[1]), c) for c in rect) > 0.2]
                 break

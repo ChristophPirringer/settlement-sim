@@ -15,7 +15,7 @@ from rules.models import BusinessType, DistrictType
 from world.generation import generate_people
 from world.map_symbols import business_symbols
 from world.models import MARKERS_MOST, Business, MapMarker
-from world.townmap import ensure_homes, ensure_map
+from world.townmap import SEAT_NAMES, ensure_homes, ensure_map
 from world.transfer import import_settlement, read_upload, settlement_zip
 
 pytestmark = pytest.mark.django_db
@@ -90,7 +90,7 @@ def test_symbols_stand_on_their_buildings(town):
     kinds = dict(Business.objects.filter(settlement=town).values_list("pk", "business_type__symbol"))
     for _x, _y, kind, lot, seat in symbols["points"]:
         assert kinds[homes[lot]["b"]] == symbols["kinds"][kind]["key"]
-        assert seat == int(bool(data["lots"][lot].get("seat")))
+        assert seat == int(data["lots"][lot].get("seat") in SEAT_NAMES)
 
 
 def test_a_city_in_blocks_shows_its_businesses_in_their_districts(city):

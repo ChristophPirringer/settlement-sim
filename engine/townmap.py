@@ -22,9 +22,10 @@ import math
 import numpy as np
 from scipy.spatial import Voronoi
 
+from engine import harbour as harbours
 from engine.rng import make_rng
 
-MAP_VERSION = 8
+MAP_VERSION = 12
 SPACING = 10.0              # map units between neighbouring town cells
 CELL_ADULTS = 300           # adults per town cell ...
 HOUSE_CELL_ADULTS = 180     # ... where houses are drawn (step 6): room for a house per household
@@ -638,12 +639,75 @@ def _pick(rng, weights):
     return min(k, len(weights) - 1)
 
 
-def build_map(seed, districts, layout, streets=(), population=0, lots=False, businesses=0, trades=None):
+def _harbour(plan, town_r, vertices, cells, kinds, owners, edges, docks, course, bridges, wall_edges, middle,
+             detailed, rng):
+    """engine/harbour.py place() with the map's cells and edges."""
+    middles = {}
+
+    def centre(c):
+        if c not in middles:
+            middles[c] = _centroid([vertices[v] for v in cells[c]])
+        return middles[c]
+
+    shore = []
+    for (a, b), o in edges.items():
+        wet = [c for c in o if kinds[c] == "water"]
+        dry = [c for c in o if kinds[c] != "water"]
+        if not (wet and dry):
+            continue
+        (x1, y1), (x2, y2) = vertices[a], vertices[b]
+        size = math.hypot(x2 - x1, y2 - y1)
+        if size < 1e-9:
+            continue
+        nx, ny = (y2 - y1) / size, (x1 - x2) / size
+        (lx, ly), (wx, wy) = centre(dry[0]), centre(wet[0])
+        if nx * (wx - lx) + ny * (wy - ly) < 0:
+            nx, ny = -nx, -ny
+        shore.append(((x1, y1), (x2, y2), (nx, ny), owners[dry[0]], kinds[dry[0]] in ("town", "plaza")))
+    return harbours.place(
+        plan, town_r, shore,
+        [[tuple(vertices[v]) for v in poly] for c, poly in enumerate(cells) if kinds[c] == "water"],
+        [([tuple(vertices[v]) for v in poly], owners[c]) for c, poly in enumerate(cells)
+         if kinds[c] in ("town", "plaza")],
+        docks, course, RIVER_WIDTH * SPACING, bridges, [(vertices[a], vertices[b]) for a, b in wall_edges],
+        middle, detailed, rng)
+
+
+def _harbour_way(harbour, vertices, inner, wall_edges, gates, goals, used, course):
+    """Adds the harbour's "road" to the market along the streets (none that
+    would need another bridge) and, where the town wall runs along the quay,
+    its "gate"."""
+    def dry(path):
+        """Not through the river, nor over it."""
+        points = [tuple(vertices[v]) for v in path]
+        points += [((x1 + x2) / 2, (y1 + y2) / 2) for (x1, y1), (x2, y2) in zip(points, points[1:])]
+        return not course or (not _crossings(path, vertices, course) and min(
+            _segment_distances(points, list(zip(course, course[1:])))) > RIVER_WIDTH * SPACING / 2 + 0.3)
+
+    harbour["gate"] = harbour["road"] = None
+    line = list(zip(harbour["line"], harbour["line"][1:]))
+    reach = 0.7 * SPACING if harbour["kind"] == harbours.RIVER else 0.5
+    ids = sorted(inner)
+    x, y = harbour["line"][len(harbour["line"]) // 2]
+    near = [v for v, d in zip(ids, _segment_distances([tuple(vertices[v]) for v in ids], line)) if d <= reach]
+    for v in sorted(near, key=lambda v: (math.hypot(vertices[v][0] - x, vertices[v][1] - y), v)):
+        path = _astar(inner, vertices, v, goals, used)
+        if path and len(path) > 1 and dry(path):
+            harbour["road"] = path
+            if v not in gates and any(v in edge for edge in wall_edges):
+                harbour["gate"] = v
+            return
+
+
+def build_map(seed, districts, layout, streets=(), population=0, lots=False, businesses=0, trades=None,
+              harbour_only=False):
     """The geometry of the town map.
 
-    districts: [{"number", "ring", "angle", "adults", "wealth"}] (empty for a
-    settlement without districts); layout: {"walled", "water_side", "river",
-    "island"} (engine/districts.py plan_layout); streets: [(district number,
+    districts: [{"number", "ring", "angle", "adults", "wealth",
+    "waterfront"}] (empty for a settlement without districts); layout:
+    {"walled", "water_side", "river", "island"} (engine/districts.py
+    plan_layout) and perhaps "harbour" (engine/harbour.py plan) and
+    "peoples" (engine/townplots.py furnish); streets: [(district number,
     business type slug)]; trades: {type slug: {"placement", "group",
     "nuisance"}}, for where its street lies (_pull). Returns a JSON-ready dict:
       vertices [[x, y]]; cells [{"v": [vertex ids], "d": district number or
@@ -655,7 +719,14 @@ def build_map(seed, districts, layout, streets=(), population=0, lots=False, bus
       lots [{"d", "q", "a", "r" (to a main road or the market), "s" (to a
       busy lane), "e" (to the town's edge), "w" (to the water, if any),
       "seat"}];
+      harbour (engine/harbour.py place, with "gate", a vertex of the town
+      wall, and "road" [vertex ids] to the market, both or None, its
+      "entrance" [x, y] and district "d") or None; lots of that district
+      carry "h", how far they are from the entrance;
       radius (of the map), town_radius, version.
+    harbour_only: stop at the harbour and return only it (world/districts.py
+    asks where it will lie before it places the businesses; the same
+    districts and layout always give the same harbour).
     """
     rng = make_rng(seed, "town map")
     counts = cell_counts(districts, population, houses=lots)
@@ -678,6 +749,17 @@ def build_map(seed, districts, layout, streets=(), population=0, lots=False, bus
             kinds[i] = "water"
         elif water_side is not None and _gap(_angle(x, y), water_side) < WATER_ARC:
             kinds[i] = "water"
+    docks = {d["number"] for d in districts if d.get("waterfront")}
+    wharf = layout.get("harbour")
+    if wharf and layout.get("island"):
+        # Fields lie between an island's town and the sea: a bay lets the
+        # harbour in, before the docks where there are any.
+        bay = next((d["angle"] for d in districts if d["number"] in docks and d["ring"] > 0), None)
+        if bay is None:
+            bay = make_rng(seed, "town map", "harbour").uniform(0, 360)
+        for i in range(n_town, len(cells)):
+            if _gap(_angle(*_centroid([vertices[v] for v in cells[i]])), bay) < harbours.cove(town_r, wharf["size"]):
+                kinds[i] = "water"
 
     # Walls round the inner rings (all of the town without an outside ring);
     # without walls the same outline only gives the roads their entries.
@@ -756,6 +838,22 @@ def build_map(seed, districts, layout, streets=(), population=0, lots=False, bus
     if course:
         for path in roads + country_roads:
             bridges += [[round(x, 2), round(y, 2), round(a, 1)] for x, y, a in _crossings(path, vertices, course)]
+    harbour = None
+    if wharf:
+        harbour = _harbour(wharf, town_r, vertices, cells, kinds, owners, edges, docks, course, bridges,
+                           wall_edges if walled else (), centres[plaza], n_town <= BLOCK_LIMIT, make_rng(seed, "town map", "cranes"))
+    if harbour:
+        _harbour_way(harbour, vertices, inner, wall_edges if walled else (), gates, plaza_vertices, used, course)
+        x, y = harbour["line"][len(harbour["line"]) // 2]
+        if harbour["road"]:
+            x, y = (round(v, 2) for v in vertices[harbour["road"][0]])
+        harbour["entrance"] = [x, y]
+        nearest = min((c for c in range(len(cells)) if kinds[c] in ("town", "plaza")), key=lambda c: (
+            min(_segment_distances([(x, y)], [(vertices[a], vertices[b]) for a, b in zip(
+                cells[c], cells[c][1:] + cells[c][:1])])), math.dist(_centroid([vertices[v] for v in cells[c]]), (x, y)), c))
+        harbour["d"] = owners[nearest]
+    if harbour_only:
+        return harbour
 
     # Blocks: town cells cut into blocks (small and middling towns); none
     # by the river. The plaza stays open.
@@ -813,6 +911,8 @@ def build_map(seed, districts, layout, streets=(), population=0, lots=False, bus
              if any(kinds[c] == "water" for c in o) and any(kinds[c] != "water" for c in o)]
     if course:
         shore += list(zip(course, course[1:]))
+    if harbour:  # the boat trades gather by the harbour, not anywhere on the water
+        shore = list(zip(harbour["line"], harbour["line"][1:]))
     rim = [(vertices[a], vertices[b]) for (a, b), o in edges.items()
            if any(kinds[c] in town_kinds for c in o)
            and (len(o) == 1 or any(kinds[c] not in town_kinds for c in o))]
@@ -839,7 +939,7 @@ def build_map(seed, districts, layout, streets=(), population=0, lots=False, bus
         info = {d["number"]: {"type": d.get("type"), "wealth": d.get("wealth", 50)} for d in districts}
         seats = {d["number"]: d["seats"] for d in districts if d.get("seats")}
         furnished = furnish(seed, block_list, info, lot_targets(districts, population, businesses), block_road,
-                            fixed=ring, seats=seats, spare=spare_blocks)
+                            fixed=ring, seats=seats, spare=spare_blocks, peoples=layout.get("peoples"))
     lot_rows = furnished["lots"]
     from engine.townplots import _stalls
 
@@ -894,6 +994,10 @@ def build_map(seed, districts, layout, streets=(), population=0, lots=False, bus
                 continue
             for row, d in zip(lot_rows, _segment_distances(middles, lines)):
                 row[key] = round(d, 2)
+        if harbour:
+            for row, middle in zip(lot_rows, middles):
+                if row["d"] == harbour["d"]:
+                    row["h"] = round(math.dist(middle, harbour["entrance"]), 2)
 
     # Labels: on the cell nearest the middle of the district.
     labels = {}
@@ -912,7 +1016,8 @@ def build_map(seed, districts, layout, streets=(), population=0, lots=False, bus
         size = max(0.3 * SPACING, min(1.0 * SPACING, 0.1 * math.sqrt(total)))
         labels[number] = [round(x, 2), round(y, 2), round(size, 2)]
 
-    towers = [v for k, v in enumerate(loop) if v not in gates and k % 2 == 0] if walled else []
+    towers = [v for k, v in enumerate(loop) if v not in gates and k % 2 == 0
+              and not (harbour and v == harbour["gate"])] if walled else []
     return {
         "version": MAP_VERSION,
         "radius": round(edge, 2), "town_radius": round(town_r, 2), "spacing": SPACING,
@@ -926,6 +1031,7 @@ def build_map(seed, districts, layout, streets=(), population=0, lots=False, bus
         "river": {"points": [[round(x, 2), round(y, 2)] for x, y in course],
                   "width": RIVER_WIDTH * SPACING} if course else None,
         "bridges": bridges,
+        "harbour": harbour,
         "streets": street_rows,
         "labels": labels,
         "lots": lot_rows,
@@ -995,7 +1101,9 @@ def assign_homes(seed, lots, businesses, households):
     index: {"b": business id or None, "h": [household ids], "t": tier}}.
 
     Per district: the seats' buildings (lots with "seat") go to businesses
-    of their type, and are nobody's home otherwise; businesses on a trade
+    of their type, and are nobody's home otherwise; in the harbour's
+    district (lots with "h") one business of each kind of
+    engine/harbour.py ROW takes the lots nearest its entrance; businesses on a trade
     street take the lots nearest that street; the others are drawn over
     the district (_spread): near where their trade leans, apart from their
     own kind (inns and taverns far apart), never in one heap; an owner's
@@ -1023,6 +1131,15 @@ def assign_homes(seed, lots, businesses, households):
             if seat and match:
                 home(i)["b"] = match["id"]
                 business_lot[match["id"]] = i
+        # The harbour's businesses by its entrance.
+        by_quay = [i for i in free if "h" in lots[i]]
+        if by_quay:
+            row = harbours.row([(b["id"], b.get("type"), number, bool(b.get("street"))) for b in mine
+                                if b["id"] not in business_lot], number)
+            for key, i in zip(row, sorted(by_quay, key=lambda i: (lots[i]["h"], i))):
+                home(i)["b"] = key
+                business_lot[key] = i
+                free.remove(i)
         streets = {}
         for b in mine:
             if b.get("street") and b["id"] not in business_lot:

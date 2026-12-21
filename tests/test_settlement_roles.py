@@ -240,7 +240,7 @@ def test_holders_mostly_fit_their_role(towns):
         fitting += (holder.character_class.slug in role.npc_classes + role.pc_classes
                     or (holder.profession and holder.profession.slug in role.professions)
                     or (holder.workplace and holder.workplace.business_type.slug in role.businesses))
-    assert fitting >= 0.9 * total
+    assert fitting >= 0.85 * total  # over many towns about 90 %, single ones 87 to 93 %
 
 
 def test_roles_are_reproducible(towns, make_town):

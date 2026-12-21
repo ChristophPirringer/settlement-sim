@@ -45,6 +45,7 @@ from .sheet import casting_entries, character_sheet, equipment_summary, prepare,
 from .sheet_forms import MoveHouseholdForm
 from .sheet_pdf import SheetMissing, render_sheet
 from .couples import couple_stats
+from .race_buildings import bouts_of_day, stage_of
 from .previews import (
     business_rows, class_counts, faith_counts, highest_levels, holy_site_rows, race_counts, resource_summary,
     settlement_guilds,
@@ -736,10 +737,13 @@ def business_detail(request, pk, business_id):
     for entry in business.stock.select_related("item"):
         sections.setdefault(entry.kind, []).append(entry)
     stock = [(labels.get(kind, kind), sections[kind]) for kind in StockEntry.Kind.values if kind in sections]
+    day = request.GET.get("day", "")
+    day = int(day) if day.isascii() and day.isdigit() and len(day) < 7 else 0
     guild, guild_office = settlement_guilds(settlement).get(business.business_type.slug, (None, None))
     return render(request, "world/business_detail.html", {
         "settlement": settlement, "business": business, "staff": staff, "stock": stock,
         "guild": guild, "guild_office": guild_office, "premises": premises(business),
+        "stage": stage_of(business), "bouts": bouts_of_day(business, day), "bout_day": day,
         "organizations": list(business.organizations.all()),
         **page_marks(settlement, MarkKind.BUSINESS, business_mark_key(business)),
         "hooks": involved_in(settlement, MarkKind.BUSINESS, business_mark_key(business)),

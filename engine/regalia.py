@@ -19,7 +19,8 @@ offices wears the first):
   tabard   heralds and criers: the arms large on a tabard or a parti-coloured coat
   ribbon   envoys: a medallion with the arms on a ribbon in the colours
   stole    clerks, treasurers, the learned and the town's mages: a stole
-  badge    keepers of markets, tolls, the harbour, the water and the like
+  badge    keepers of markets, tolls, the harbour, the water and the like;
+           the harbour's officials with a sign of their own (SIGNS)
 """
 import math
 
@@ -56,12 +57,17 @@ ROLES = {
               "magical-law-officer", "master-of-wards", "containment-master", "university-chancellor", "chief-historian", "royal-historian",
               "chief-cartographer", "master-of-the-observatory", "public-health-commissioner", "master-of-the-arts"),
     "badge": ("tax-collector", "customs-master", "customs-commissioner", "customs-officer", "toll-keeper", "toll-officer", "harbourmaster",
+              "quay-keeper", "water-bailiff", "harbour-pilot",
               "market-master", "master-of-markets", "master-of-the-markets", "market-keeper", "market-reeve", "grain-supply-director",
               "food-distribution-director", "waterworks-director", "waterworks-master", "waterworks-keeper", "public-works-director",
               "public-works-overseer", "chief-engineer", "sanitation-director", "courier-service-director"),
 }
 KIND_OF = {slug: kind for kind, slugs in ROLES.items() for slug in slugs}
 CRIERS = ("town-crier",)
+# The harbour's officials wear a sign of their own with the town's badge
+# (someone with two of these offices, the first).
+SIGNS = {"harbourmaster": "anchor", "harbour-pilot": "whistle", "water-bailiff": "oar", "quay-keeper": "rope"}
+ROPE = "#b59a68"
 
 # The tinctures as dyed cloth (as engine/livery.py), and the metals.
 CLOTH = {"or": "#c79a32", "argent": "#e4ded0", "ermine": "#e4ded0", "gules": "#9b2a25", "azure": "#2d4f88",
@@ -87,13 +93,23 @@ def grade(size, wealth, capital=False):
 
 
 def choose(seed, index, roles, size, wealth, capital=False):
-    """{"kind", "grade", "variant", "crier"} for an office holder, else None."""
+    """{"kind", "grade", "variant", "crier"} for an office holder, for the
+    harbour's officials also "sign" (SIGNS), else None."""
     kind = kind_of(roles)
     if kind is None:
         return None
     rng = make_rng(seed, "regalia", index)
-    return {"kind": kind, "grade": grade(size, wealth, capital), "variant": rng.randrange(3),
-            "crier": kind == "tabard" and not any(slug in KIND_OF and slug not in CRIERS and KIND_OF[slug] == "tabard" for slug in roles)}
+    office = {"kind": kind, "grade": grade(size, wealth, capital), "variant": rng.randrange(3),
+              "crier": kind == "tabard" and not any(slug in KIND_OF and slug not in CRIERS and KIND_OF[slug] == "tabard" for slug in roles)}
+    sign = next((sign for slug, sign in SIGNS.items() if slug in roles), None)
+    if kind == "badge" and sign:
+        office["sign"] = sign
+    return office
+
+
+def sign_metal(office):
+    """The metal of an anchor, whistle or oar: silver, in the poorest towns pewter."""
+    return "silver" if office["grade"] else "pewter"
 
 
 def colours(arms):
@@ -139,8 +155,11 @@ def words(office, arms):
         return f"a {metal} medallion with the town's arms on a {pair} ribbon"
     if kind == "stole":
         return f"a {pair} stole" + ("", "", " with the town's arms", " with the town's arms, edged in gold")[g]
-    return (f"a cloth badge with the town's arms", f"a pewter badge with the town's arms", f"a silver badge with the town's arms on a {pair} rosette",
+    text = (f"a cloth badge with the town's arms", f"a pewter badge with the town's arms", f"a silver badge with the town's arms on a {pair} rosette",
             f"a gilt badge with the town's arms on a {pair} rosette")[g]
+    signs = {"anchor": f"a {sign_metal(office)} anchor on the other side of the chest", "whistle": f"a pilot's {sign_metal(office)} whistle on a cord",
+             "oar": f"a small {sign_metal(office)} oar pinned across the chest", "rope": "a coil of mooring rope over the shoulder"}
+    return f"{text} and {signs[office['sign']]}" if office.get("sign") else text
 
 
 # --- Drawing --------------------------------------------------------------------------------
@@ -435,11 +454,92 @@ def _stole(s, arms, office, main, second):
             badge(s, arms, CX + side * (n * 0.7 + 11), base + 40, width * 1.15, name="stolearms")
 
 
+def _anchor(s, x, y, size, metal):
+    """An anchor: x, y the middle of its ring."""
+    colour = METAL[metal]
+    k = size / 24
+    d = (f"M{f_(x)} {f_(y + 3 * k)}L{f_(x)} {f_(y + 22 * k)}M{f_(x - 6 * k)} {f_(y + 7 * k)}L{f_(x + 6 * k)} {f_(y + 7 * k)}"
+         f"M{f_(x - 9 * k)} {f_(y + 14 * k)}C{f_(x - 8 * k)} {f_(y + 20 * k)} {f_(x - 4 * k)} {f_(y + 22 * k)} {f_(x)} {f_(y + 22 * k)}"
+         f"C{f_(x + 4 * k)} {f_(y + 22 * k)} {f_(x + 8 * k)} {f_(y + 20 * k)} {f_(x + 9 * k)} {f_(y + 14 * k)}"
+         f"M{f_(x - 12 * k)} {f_(y + 17 * k)}L{f_(x - 9 * k)} {f_(y + 13 * k)}L{f_(x - 5.5 * k)} {f_(y + 16 * k)}"
+         f"M{f_(x + 12 * k)} {f_(y + 17 * k)}L{f_(x + 9 * k)} {f_(y + 13 * k)}L{f_(x + 5.5 * k)} {f_(y + 16 * k)}")
+    for stroke, width in ((tint(colour, 0.3), 4.6 * k), (colour, 2.6 * k)):
+        s.add(f'<circle cx="{f_(x)}" cy="{f_(y)}" r="{f_(3 * k)}" fill="none" stroke="{stroke}" stroke-width="{f_(width * 0.8)}"/>')
+        s.path(d, stroke=stroke, width=width)
+
+
+def _whistle(s, office):
+    """A pilot's call on a cord round the neck: a pipe with a ball below it."""
+    f = s.face
+    base, n = f.neck_y, f.neck
+    colour, x, y = METAL[sign_metal(office)], CX - 4, base + 60
+    for side in (-1, 1):
+        cord = [(CX + side * (n + 6), base - 16), (CX + side * n * 0.72, base + 14), (x, y)]
+        s.path(smooth(cord), stroke=tint(ROPE, 0.35), width=4)
+        s.path(smooth(cord), stroke=mix(ROPE, "#ffffff", 0.25), width=2.4)
+    s.spot(x + 2, y + 16, 12, 14, "#120c08", 0.3, 3)
+    pipe = f"M{f_(x - 14)} {f_(y + 6)}L{f_(x + 6)} {f_(y + 9)}C{f_(x + 13)} {f_(y + 10)} {f_(x + 15)} {f_(y + 14)} {f_(x + 14)} {f_(y + 19)}"
+    s.path(pipe, stroke=tint(colour, 0.3), width=7.4)
+    s.path(pipe, stroke=colour, width=5)
+    s.path(f"M{f_(x - 13)} {f_(y + 5)}L{f_(x + 6)} {f_(y + 7.8)}", stroke=mix(colour, "#ffffff", 0.6), width=1.3)
+    s.add(f'<circle cx="{f_(x + 13)}" cy="{f_(y + 21)}" r="6" fill="{colour}" stroke="{tint(colour, 0.3)}" stroke-width="1.3"/>'
+          f'<circle cx="{f_(x + 11)}" cy="{f_(y + 19)}" r="1.7" fill="{mix(colour, "#ffffff", 0.7)}"/>')
+    s.path(f"M{f_(x)} {f_(y - 1)}L{f_(x)} {f_(y + 6)}", stroke=tint(colour, 0.45), width=2.2)
+
+
+def _oar(s, office):
+    """The water bailiff's oar, slanting across the other side of the chest."""
+    f = s.face
+    base, n = f.neck_y, f.neck
+    colour = METAL[sign_metal(office)]
+    (x0, y0), (x1, y1) = (CX - n - 52, base + 88), (CX - n + 14, base + 36)   # blade, grip
+    long = math.hypot(x1 - x0, y1 - y0)
+    ux, uy = (x1 - x0) / long, (y1 - y0) / long
+
+    def at(a, b):
+        return f"{f_(x0 + ux * a - uy * b)} {f_(y0 + uy * a + ux * b)}"
+
+    blade = (f"M{at(0, -4)}C{at(-3, -2)} {at(-3, 2)} {at(0, 4)}L{at(24, 5.5)}C{at(30, 5)} {at(33, 2)} {at(36, 1.6)}"
+             f"L{at(36, -1.6)}C{at(33, -2)} {at(30, -5)} {at(24, -5.5)}Z")
+    shaft, grip = f"M{at(34, 0)}L{at(long, 0)}", f"M{at(long, -4)}L{at(long, 4)}"
+    s.path(f"M{at(2, 5)}L{at(long, 5)}", stroke="#120c08", width=4, opacity=0.25)
+    s.path(shaft + grip, stroke=tint(colour, 0.3), width=5.4)
+    s.path(blade, fill=colour, stroke=tint(colour, 0.3), width=1.3)
+    s.path(shaft + grip, stroke=colour, width=3.2)
+    s.path(f"M{at(3, 0)}L{at(long - 2, 0)}", stroke=mix(colour, "#ffffff", 0.6), width=1)
+
+
+def _rope(s):
+    """A coil of rope hung over the other shoulder, bound at the front."""
+    f = s.face
+    x, top = CX - f.neck - 44, f.neck_y - 2
+    s.spot(x + 5, top + 60, 34, 60, "#120c08", 0.3, 5)
+    for k, (half, drop) in enumerate(((31, 112), (24, 104), (17, 97), (10, 90))):
+        turn = [(x + half * 0.45, top + 4 + k), (x - half * 0.7, top + 26), (x - half, top + 62), (x - half * 0.6, top + drop - 8),
+                (x, top + drop), (x + half * 0.6, top + drop - 8), (x + half, top + 62), (x + half * 0.8, top + 26), (x + half * 0.45, top + 4 + k)]
+        line = smooth(turn)
+        s.path(line, stroke=tint(ROPE, 0.35), width=8)
+        s.path(line, stroke=ROPE, width=6)
+        s.path(line, stroke=tint(ROPE, 0.68), width=6, extra=' stroke-dasharray="1.3 3.6" stroke-linecap="butt"')
+    for y in (52, 58, 64):   # the end wound round the turns
+        s.path(f"M{f_(x - 33)} {f_(top + y + 2)}C{f_(x - 12)} {f_(top + y + 6)} {f_(x + 12)} {f_(top + y + 6)} {f_(x + 33)} {f_(top + y)}", stroke=tint(ROPE, 0.35), width=7)
+        s.path(f"M{f_(x - 33)} {f_(top + y + 2)}C{f_(x - 12)} {f_(top + y + 6)} {f_(x + 12)} {f_(top + y + 6)} {f_(x + 33)} {f_(top + y)}", stroke=mix(ROPE, "#ffffff", 0.15), width=5)
+
+
 def _badge(s, arms, office, main, second):
     f = s.face
     base, n = f.neck_y, f.neck
     g = office["grade"]
     x, y = CX + n + 24, base + 66
+    sign = office.get("sign")
+    if sign == "anchor":
+        _anchor(s, CX - n - 24, y - 4, 38, sign_metal(office))   # the other side: a fur collar would hide it above
+    elif sign == "whistle":
+        _whistle(s, office)
+    elif sign == "oar":
+        _oar(s, office)
+    elif sign == "rope":
+        _rope(s)
     if g >= 2:  # a rosette in the colours behind it
         for k in range(14):
             a = k * math.tau / 14

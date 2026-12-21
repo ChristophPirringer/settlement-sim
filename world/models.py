@@ -638,6 +638,7 @@ class StockEntry(models.Model):
         MENU = "menu", _("Food and drink")
         MAGIC = "magic", _("Magic")
         SERVICE = "service", _("Services")
+        EVENT = "event", _("Shows and bouts")
         FEE = "fee", _("Fees and dues")
 
     business = models.ForeignKey(Business, on_delete=models.CASCADE, related_name="stock")

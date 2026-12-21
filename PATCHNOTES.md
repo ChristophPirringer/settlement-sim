@@ -9,6 +9,57 @@ existing settlements show as outdated until they are generated again.
 
 Versions up to 0.8.0 were put together afterwards from the commit history.
 
+## Unreleased
+
+## 0.24.0 (2026-12-21)
+
+Generation 39.
+
+### Added
+- Buildings of the peoples: every dominant race of a settlement has a building
+  of its own, which is also a business and grows with the settlement. Dwarves
+  have a forge, later a clan forge and the great forge of the clans; elves a
+  grove; gnomes a workshop that ends as an airship wharf; halflings a kitchen
+  that feeds the poor; half-orcs a fighting pit that ends as a grand arena;
+  half-elves a school of two peoples; humans an archive that ends as a great
+  library. They stand on the map with a golden symbol and are in its legend.
+  They need the settlement generated again.
+- They sell goods of their own, among them clan-forged weapons and armour,
+  woven-leaf armour, clockwork, halfling slings and airship passages. An elven
+  grove casts spells for hire if elven casters live in the settlement.
+- Fighting pits show the day's bouts on their page, with fighters from the
+  town, odds, prizes and the result, and a new card for every day.
+- A new condition "No airships in this world" for settlements without them.
+- For the superadmin: a new race can be given such a building in the rules
+  editor (business types), with its stages, goods, spells and bouts.
+- A harbour on the map of every town on the sea, a river or a lake (from a
+  small town up), with a quay and piers, and a breakwater where it is a
+  large sea harbour. It is largest on the coast, smaller on a river and
+  smallest on a lake; "A port" makes it larger. Click it for its name, its
+  piers, the trades on the water and who runs it; it can be bookmarked.
+  Maps show it straight away.
+- In cities the harbour has more: a lighthouse at the end of the breakwater
+  (a light on the last pier on rivers and lakes), in larger cities a second
+  light, in a metropolis a great lighthouse. The number of cranes on the
+  quay varies from city to city.
+- By the harbour's entrance there is always a harbour office, a customs
+  office, a ship chandler, a tavern, a warehouse, a fishmonger and a shipping
+  company, as far as the town has them. The harbour's panel lists them.
+- Three new offices for towns with a harbour: the quay keeper (every
+  harbour has one), the harbour pilot and the water bailiff. They need the
+  settlement generated again (it shows as outdated until then).
+- The harbour's officials can be told apart in their portraits: beside the
+  town's badge a harbourmaster wears an anchor, a pilot a whistle on a cord,
+  a water bailiff a small oar and a quay keeper a coil of mooring rope.
+
+### Changed
+- Shipwrights, boatmen and other trades on the water gather by the harbour.
+- Towns on a river or a lake have harbour offices more often.
+
+### Fixed
+- Deleting a race in the rules editor no longer ends in an error page.
+- The map no longer flashes dark for a moment when the page opens.
+
 ## 0.23.1 (2026-12-18)
 
 Generation 36.

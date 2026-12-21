@@ -12,7 +12,7 @@ from django.core.exceptions import ValidationError
 
 from engine.resources import audit
 
-from .models import BusinessType, Item, Resource
+from .models import BusinessType, Item, Resource, Spell
 
 
 def _resources():
@@ -70,5 +70,9 @@ def check_business_type(business_type):
     named = {slug for slug, r in resources.items()
              if slugs & (set(r.get("producers") or ()) | set(r.get("users") or ()))}
     errors = _new_errors(resources, stock, _items(), named, slugs)
+    spells = {slug for entry in business_type.stock or [] for slug in entry.get("spells") or ()}
+    unknown = sorted(spells - set(Spell.objects.filter(slug__in=spells).values_list("slug", flat=True)))
+    if unknown:
+        errors.append(f"unknown spell(s): {', '.join(unknown)}")
     if errors:
         raise ValidationError({"stock": errors})

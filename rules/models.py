@@ -14,6 +14,7 @@ from engine.prestige import validate_requirements
 from engine.employment import CATEGORIES, validate_class_weights, validate_guards
 from engine.parameters import PARAMETERS, TAGS
 from engine.roles import validate_role_data
+from engine.race_buildings import validate_stages
 from engine.stock import validate_stock
 from engine.business_names import validate_naming
 from engine.districts import PLACEMENTS, TRADE_GROUPS, validate_district_type
@@ -830,6 +831,21 @@ class BusinessType(RulesEntity):
         default=False,
         help_text="Counted per faith (followers instead of population) and dedicated to its deity.")
 
+    # The building of a people (engine/race_buildings.py): one in every
+    # settlement where the race is dominant, none elsewhere. PROTECT: else
+    # the building would turn into an ordinary business.
+    race = models.ForeignKey(
+        Race, null=True, blank=True, on_delete=models.PROTECT, related_name="buildings",
+        verbose_name=_("building of a race"),
+        help_text=_("Set: every settlement where this race is dominant has exactly one, staffed by its people, "
+                    "and the inhabitants per business and the weight rules do not count. Empty: an ordinary business."))
+    stages = models.JSONField(
+        default=list, blank=True,
+        help_text=_("What a race's building grows into with the settlement; empty [] for ordinary businesses."))
+    park = models.BooleanField(
+        default=False, verbose_name=_("in a park"),
+        help_text=_("A race's building that stands among trees on the town map, not on a yard."))
+
     # How many people work at one business of this kind, owner included:
     # [fewest, most].
     staff = models.JSONField(
@@ -919,6 +935,16 @@ class BusinessType(RulesEntity):
             validate_naming(self.naming)
         except ValueError as error:
             raise ValidationError({"naming": str(error)})
+        try:
+            validate_stages(self.stages, TAGS)
+        except ValueError as error:
+            raise ValidationError({"stages": str(error)})
+        if self.race_id and not self.stages:
+            raise ValidationError({"stages": _("The building of a race needs at least one stage.")})
+        if self.stages and not self.race_id:
+            raise ValidationError({"race": _("Only the building of a race has stages: choose the race.")})
+        if self.race_id and self.holy_site:
+            raise ValidationError({"holy_site": _("The building of a race cannot be a holy site.")})
         staff = self.staff
         if (not isinstance(staff, list) or len(staff) != 2
                 or not all(isinstance(n, int) and not isinstance(n, bool) for n in staff)

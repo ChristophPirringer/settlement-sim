@@ -39,7 +39,17 @@ Each business of the type carries its own selection:
    offices, tolls and the like. They are the settlement's tariff, not a
    shop's prices: always listed (from their size on), priced at the base x
    the settlement's price level only, the same at every office of the kind.
+9. Buildings of the peoples (engine/race_buildings.py): any entry may have a
+   "stage" (sold from that stage of the building on). A draw may have a
+   "quality", a way of making of their own: {"name": "Clan-forged {item}",
+   "description", "price_cp": {"weapon": 60000, ...} on top of the item's
+   price}. {"spells": [slugs], "count"} are spells for hire: only those that
+   a caster of the building's race who lives here can cast, at the SRD's
+   price (caster level x spell level x 10 gp, half of it for level 0).
+   Kind "event" is a show or bout (engine/bouts.py); "always": true marks an
+   entry that is never missing.
 """
+from engine.bouts import validate_bout
 from engine.resources import AVAILABILITY_SHIFT, price_effect
 
 
@@ -50,7 +60,8 @@ SIZE_GP_LIMIT = {             # DMG Table 5-2, gp
 SIZE_ORDER = list(SIZE_GP_LIMIT)
 
 TIERS = ("poor", "average", "rich")
-KINDS = ("goods", "menu", "magic", "service", "fee")
+KINDS = ("goods", "menu", "magic", "service", "event", "fee")
+UNCOUNTED = ("service", "event", "fee")  # made to order or watched: no gp limit, no number in stock
 FORTUNES = {-2: "failing", -1: "struggling", 0: "getting by", 1: "doing well", 2: "thriving"}
 
 MARKUP = {-2: 0.85, -1: 0.93, 0: 1.0, 1: 1.07, 2: 1.15}
@@ -115,7 +126,7 @@ def _tier_of(cp):
 
 
 def _quantity(rng, tier, kind, fortune):
-    if kind in ("service", "menu", "fee"):
+    if kind == "menu" or kind in UNCOUNTED:
         return None
     if kind == "magic":
         count = rng.randint(1, 2)
@@ -127,7 +138,8 @@ def _quantity(rng, tier, kind, fortune):
     return count
 
 
-def stock_for(rng, entries, catalog, size, wealth, magic, fortune, prices=(), local=()):
+def stock_for(rng, entries, catalog, size, wealth, magic, fortune, prices=(), local=(), stage=0,
+              casters=(), spells=None):
     """The stock of one business: a list of rows ("name", "description",
     "tier", "kind", "unit", "price_cp", "quantity", "skill", "dc", "item",
     "masterwork"), goods first, then cheapest first within each kind.
@@ -136,7 +148,11 @@ def stock_for(rng, entries, catalog, size, wealth, magic, fortune, prices=(), lo
     "category", "group", "cost_cp"}} with the SRD items the draws may use;
     size: the community size name; wealth, magic: the sliders (0-100);
     prices: engine.resources.price_rules for the settlement; local: the
-    slugs of its local resources (an entry with "local" needs one of them)."""
+    slugs of its local resources (an entry with "local" needs one of them);
+    stage: the building's stage (0: an ordinary business); casters: the
+    spellcasters of its race who live here, [{"name": the class, "list": its
+    spell list, "level": caster level, "top": highest spell level}]; spells:
+    {slug: {"name", "levels": {spell list: level}}} for the spells for hire."""
     limit = SIZE_GP_LIMIT[size] * 100
     chances = tier_chances(size, wealth, fortune)
     level = 1 + (wealth - 50) / 50 * PRICE_LEVEL_SPAN
@@ -151,6 +167,13 @@ def stock_for(rng, entries, catalog, size, wealth, magic, fortune, prices=(), lo
 
     rank = SIZE_ORDER.index(size)
     for entry in entries:
+        if entry.get("stage", 0) > stage:
+            continue
+        if "spells" in entry:
+            for row in _spells_for_hire(rng, entry, casters, spells or {}):
+                add(row.pop("base"), "rich" if row["cp"] > AVERAGE_TOP_CP else "average", "service", CATALOG_JITTER,
+                    **{key: value for key, value in row.items() if key != "cp"})
+            continue
         if "name" in entry:
             kind = entry["kind"]
             if entry.get("from") and SIZE_ORDER.index(entry["from"]) > rank:
@@ -164,12 +187,12 @@ def stock_for(rng, entries, catalog, size, wealth, magic, fortune, prices=(), lo
                              "skill": entry.get("skill") or "", "dc": entry.get("dc"), "item": None,
                              "masterwork": False})
                 continue
-            if kind not in ("service", "fee") and entry["price_cp"] > limit:
+            if kind not in UNCOUNTED and entry["price_cp"] > limit:
                 continue
-            chance = chances[entry["tier"]] + (0.1 if kind == "service" else 0)
+            chance = chances[entry["tier"]] + (0.1 if kind in UNCOUNTED else 0)
             origin = price_effect(prices, entry["name"], kind)[1]
             chance += AVAILABILITY_SHIFT if origin == "local" else -AVAILABILITY_SHIFT if origin else 0
-            if rng.random() >= chance:
+            if rng.random() >= chance and not entry.get("always"):
                 skipped.append(entry)
                 continue
             add(entry["price_cp"], entry["tier"], kind, JITTER, name=entry["name"],
@@ -190,14 +213,18 @@ def stock_for(rng, entries, catalog, size, wealth, magic, fortune, prices=(), lo
         count = _clip(count + (1 if fortune > 0 else -1 if fortune < 0 else 0), 0, len(slugs))
         for slug in rng.sample(slugs, count):
             item = catalog[slug]
-            extra = MASTERWORK_CP.get(item["category"], 0)
-            masterwork = bool(extra) and item["cost_cp"] + extra <= limit and \
+            quality = entry.get("quality")
+            extra = quality["price_cp"].get(item["category"], 0) if quality else MASTERWORK_CP.get(item["category"], 0)
+            if quality and (item["cost_cp"] + extra > limit or item["category"] not in quality["price_cp"]):
+                continue
+            masterwork = not quality and bool(extra) and item["cost_cp"] + extra <= limit and \
                 rng.random() < entry.get("masterwork", 0)
-            base = item["cost_cp"] + (extra if masterwork else 0)
+            base = item["cost_cp"] + (extra if masterwork or quality else 0)
             kind = entry.get("kind") or CATEGORY_KINDS.get(item["category"], "goods")
             add(base, _tier_of(base), kind, CATALOG_JITTER,
-                name=("Masterwork " + item["name"].lower()) if masterwork else item["name"],
-                description="", unit="each", skill=entry.get("skill") or "", dc=entry.get("dc"),
+                name=quality["name"].format(item=item["name"].lower()) if quality
+                else ("Masterwork " + item["name"].lower()) if masterwork else item["name"],
+                description=quality.get("description", "") if quality else "", unit="each", skill=entry.get("skill") or "", dc=entry.get("dc"),
                 item=slug, masterwork=masterwork)
 
     # Even a failing shop has something on the shelf: the cheapest it skipped.
@@ -212,6 +239,24 @@ def stock_for(rng, entries, catalog, size, wealth, magic, fortune, prices=(), lo
     return rows
 
 
+def _spells_for_hire(rng, entry, casters, spells):
+    """The spells of an entry that someone here can cast, by the caster with
+    the lowest level who can (the price goes by it)."""
+    rows = []
+    for slug in entry["spells"]:
+        spell = spells.get(slug)
+        able = [(caster["level"], caster["name"], spell["levels"][caster["list"]]) for caster in casters
+                if caster["level"] and spell["levels"].get(caster["list"], 99) <= caster["top"]] if spell else []
+        if able:
+            level, name, spell_level = min(able)
+            cp = level * (spell_level * 1000 if spell_level else 500)
+            rows.append({"base": cp, "cp": cp, "name": f"Spell: {spell['name']}",
+                         "description": f"The caster is {'an' if name[0] in 'AEIOU' else 'a'} {name.lower()} of caster level {level}.",
+                         "unit": "casting", "skill": "", "dc": None, "item": None, "masterwork": False})
+    low, high = entry["count"]
+    return rng.sample(rows, min(len(rows), rng.randint(low, high)))
+
+
 def validate_stock(stock):
     """Raise ValueError if a business type's stock list is malformed."""
     if not isinstance(stock, list):
@@ -220,6 +265,9 @@ def validate_stock(stock):
         where = f"stock entry {number}"
         if not isinstance(entry, dict):
             raise ValueError(f"{where}: must be an object")
+        stage = entry.get("stage", 0)
+        if not isinstance(stage, int) or isinstance(stage, bool) or stage < 0:
+            raise ValueError(f"{where}: stage must be a number, 0 or more")
         if "name" in entry:
             if not entry["name"]:
                 raise ValueError(f"{where}: name is empty")
@@ -233,11 +281,22 @@ def validate_stock(stock):
                 raise ValueError(f"{where}: dc must be a number or null")
             if entry.get("from") is not None and entry["from"] not in SIZE_ORDER:
                 raise ValueError(f"{where}: from must be one of {', '.join(SIZE_ORDER)}")
+            if entry.get("bout") is not None:
+                if entry["kind"] != "event":
+                    raise ValueError(f"{where}: only an entry of kind event can have a bout")
+                try:
+                    validate_bout(entry["bout"])
+                except ValueError as error:
+                    raise ValueError(f"{where}: {error}")
             local = entry.get("local")
             if local is not None and not (isinstance(local, list) and all(isinstance(r, str) and r for r in local)):
                 raise ValueError(f"{where}: local must be a list of resource slugs")
             continue
-        if "items" in entry:
+        if "spells" in entry:
+            if not isinstance(entry["spells"], list) or not entry["spells"] \
+                    or not all(isinstance(slug, str) for slug in entry["spells"]):
+                raise ValueError(f"{where}: spells must be a list of spell slugs")
+        elif "items" in entry:
             if not isinstance(entry["items"], list) or not entry["items"]:
                 raise ValueError(f"{where}: items must be a list of item slugs")
         elif "pool" in entry:
@@ -245,7 +304,9 @@ def validate_stock(stock):
             if not isinstance(pool, dict) or not pool.get("category") or "group" not in pool:
                 raise ValueError(f"{where}: pool needs a category and a group")
         else:
-            raise ValueError(f"{where}: needs a name (a fixed entry), items or a pool")
+            raise ValueError(f"{where}: needs a name (a fixed entry), items, a pool or spells")
+        if entry.get("quality") is not None:
+            _validate_quality(entry["quality"], where)
         count = entry.get("count")
         if not (isinstance(count, list) and len(count) == 2 and all(isinstance(n, int) for n in count)
                 and 0 <= count[0] <= count[1]):
@@ -254,3 +315,16 @@ def validate_stock(stock):
             raise ValueError(f"{where}: kind must be one of {', '.join(KINDS)}")
         if not 0 <= entry.get("masterwork", 0) <= 1:
             raise ValueError(f"{where}: masterwork is a chance from 0 to 1")
+
+
+def _validate_quality(quality, where):
+    if not isinstance(quality, dict) or not isinstance(quality.get("name"), str) or "{item}" not in quality["name"]:
+        raise ValueError(f"{where}: quality needs a name with {{item}} in it, e.g. \"Clan-forged {{item}}\"")
+    try:
+        quality["name"].format(item="x")
+    except (KeyError, IndexError, ValueError):
+        raise ValueError(f"{where}: the quality's name may use only {{item}}")
+    prices = quality.get("price_cp")
+    if not isinstance(prices, dict) or not prices or not all(
+            isinstance(cp, int) and not isinstance(cp, bool) and cp >= 0 for cp in prices.values()):
+        raise ValueError(f"{where}: quality needs price_cp by item category, e.g. {{\"weapon\": 60000}}")
