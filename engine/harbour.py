@@ -138,7 +138,7 @@ def place(plan, town_r, shore, water, town, docks, course=None, river_width=0.0,
     outline only); rng: for the number of cranes.
     Returns {"kind", "size", "n" (piers), "quay", "area", "piers",
     "breakwater", "structures" [{"k": "lighthouse", "great-lighthouse",
-    "beacon" or "crane", "x", "y"}], "line" (the shore along the quay),
+    "beacon" or "crane", "x", "y", "a" (a crane's angle)}], "line" (the shore along the quay),
     "middle"}."""
     if plan["kind"] == RIVER:
         shapes = _on_river(plan, town_r, town, docks, course, river_width, bridges, walls, middle)
@@ -156,13 +156,13 @@ def place(plan, town_r, shore, water, town, docks, course=None, river_width=0.0,
     return {"kind": plan["kind"], "size": plan["size"], "n": shapes["n"],
             "quay": tidy(shapes["quay"]), "area": tidy(shapes["area"]), "line": tidy(shapes["line"]),
             "piers": [tidy(p) for p in shapes["piers"]],
-            "structures": [{"k": key, "x": round(float(x), 2), "y": round(float(y), 2)}
-                           for key, (x, y) in structures],
+            "structures": [{"k": key, "x": round(float(x), 2), "y": round(float(y), 2), **({"a": turn[0]} if turn else {})}
+                           for key, (x, y), *turn in structures],
             "breakwater": [tidy(p) for p in shapes["breakwater"]], "middle": tidy([shapes["middle"]])[0]}
 
 
 def _structures(city, shapes, rng):
-    """[(kind, (x, y))]: lights at the ends of the breakwater, or on the
+    """[(kind, (x, y)) and for cranes the angle to the water]: lights at the ends of the breakwater, or on the
     outermost pier where there is none, and cranes on the quay."""
     if not city:
         return []
@@ -182,7 +182,9 @@ def _structures(city, shapes, rng):
     for number in range(count):
         k = round((half - 1) * (number + 0.5) / count)
         (x1, y1), (x2, y2) = quay[k], quay[-1 - k]
-        found.append(("crane", (x1 * 0.65 + x2 * 0.35, y1 * 0.65 + y2 * 0.35)))
+        # Turned so that its arm reaches over the water.
+        found.append(("crane", (x1 * 0.65 + x2 * 0.35, y1 * 0.65 + y2 * 0.35),
+                      round(math.degrees(math.atan2(y1 - y2, x1 - x2)), 1)))
     return found
 
 

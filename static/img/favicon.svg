@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
-  <!-- A d20 in the site's accent colour (static/css/site.css --accent). -->
+  <!-- A d20 in the site's accent colour (static/css/site.css, "accent"). -->
   <polygon points="32,3 57,17.5 57,46.5 32,61 7,46.5 7,17.5" fill="#7a3b1d"/>
   <polygon points="32,14 49,42 15,42" fill="#a2532c"/>
   <g fill="none" stroke="#fbf8f1" stroke-width="2" stroke-linejoin="round">

@@ -990,9 +990,13 @@ table.leaders .line.muted { font-size: 0.9em; }
 .map-road.is-fine { stroke-width: 0.66; }
 .map-country-road { stroke: #b9a888; stroke-width: 0.9; }
 .map-bridge { fill: #8f7f66; stroke: #4a3b2c; stroke-width: 0.25; }
+/* Nor do bridges, walls and gates cover the buildings beside the street they stand in. */
+.map-bridge.is-fine { stroke-width: 0.12; }
 .map-wall { fill: none; stroke: #4a3b2c; stroke-width: 1.1; stroke-linejoin: round; }
+.map-wall.is-fine { stroke-width: 0.66; }
 .map-tower { fill: #4a3b2c; }
 .map-gate { fill: #efe6d2; stroke: #4a3b2c; stroke-width: 0.5; }
+.map-gate.is-fine { stroke-width: 0.15; }
 .map-label { text-anchor: middle; dominant-baseline: middle; font-family: Georgia, serif; fill: #2b2118;
   stroke: #f7f0e1; stroke-width: 0.25em; paint-order: stroke; stroke-linejoin: round; pointer-events: none; }
 .map-icon { pointer-events: none; opacity: 0.85; fill: #4a3b2c; }

@@ -8,6 +8,7 @@ labels and the click information, never the drawing.
 """
 import hashlib
 import json
+import math
 from collections import Counter
 
 from django.db.models import Count
@@ -19,7 +20,7 @@ from django.utils.translation import gettext_lazy as _lazy
 from engine import harbour as harbours
 from engine.townmap import MAP_VERSION, SPACING, assign_homes, build_map
 from engine.house_descriptions import describe
-from engine.landmarks import plan_places
+from engine.landmarks import STALL, covers, plan_places
 from engine.townplots import METRES, house_shape
 from rules.map_symbols import SYMBOLS
 from rules.models import BusinessType
@@ -230,6 +231,18 @@ def _inset(points, by):
     return out
 
 
+def _bridge_length(river, x, y, angle):
+    """How long a bridge is drawn: bank to bank along its road, which may
+    cross the river at a slant, and a little beyond."""
+    if not river:
+        return SPACING * 0.9
+    points = river["points"]
+    (x1, y1), (x2, y2) = min(zip(points, points[1:]), key=lambda s: math.dist(
+        ((s[0][0] + s[1][0]) / 2, (s[0][1] + s[1][1]) / 2), (x, y)))
+    slant = abs(math.sin(math.radians(angle) - math.atan2(y2 - y1, x2 - x1)))
+    return river["width"] * min(1.8, 1 / max(slant, 0.1) + 0.15)
+
+
 def render_svg(data, districts, street_names, homes=None, titles=None, seed=0, places=None):
     """The map as an SVG text. districts: {number: District} (with
     district_type); street_names: {(district number, trade slug): (name,
@@ -339,33 +352,36 @@ def render_svg(data, districts, street_names, homes=None, titles=None, seed=0, p
         tip = _("%(street)s: %(count)s %(trade)s") % {"street": name, "count": count, "trade": trade}
         out.append(f'<path class="map-street" data-d="{street["d"]}" d="{_line(street["points"])}">'
                    f'<title>{escape(tip)}</title></path>')
+    # Where houses are drawn, roads, bridges, walls and gates keep to the
+    # width of the streets, so they cover no buildings.
+    fine = " is-fine" if data.get("lots") else ""
     if data["country_roads"]:
-        out.append('<path class="map-road map-country-road" d="'
+        out.append(f'<path class="map-road map-country-road{fine}" d="'
                    + "".join(_line(pts(p)) for p in data["country_roads"]) + '"/>')
     harbour = data.get("harbour") or {}
     roads = data["roads"] + ([harbour["road"]] if harbour.get("road") else [])
     if roads:
-        fine = " is-fine" if data.get("lots") else ""
         out.append(f'<path class="map-road{fine}" d="' + "".join(_line(pts(p)) for p in roads) + '"/>')
+    deep, tower, gate = (0.76, 0.42, 0.4) if fine else (1.4, 0.7, 0.9)
     for x, y, angle in data["bridges"]:
-        width = (data["river"] or {}).get("width", SPACING / 2) * 1.8
-        out.append(f'<rect class="map-bridge" x="{_n(-width / 2)}" y="-0.7" width="{_n(width)}" height="1.4" '
+        width = _bridge_length(data["river"], x, y, angle)
+        out.append(f'<rect class="map-bridge{fine}" x="{_n(-width / 2)}" y="{-deep / 2}" width="{_n(width)}" height="{deep}" '
                    f'transform="translate({_pt(x, y)}) rotate({_n(-angle)})"/>')
 
     # Walls, towers, gates.
     wall = data.get("wall")
     if wall and wall["loop"]:
-        out.append(f'<path class="map-wall" d="{_poly(pts(wall["loop"]))}"/>')
+        out.append(f'<path class="map-wall{fine}" d="{_poly(pts(wall["loop"]))}"/>')
         for v in wall["towers"]:
             x, y = vertices[v]
-            out.append(f'<circle class="map-tower" cx="{_n(x)}" cy="{_n(-y)}" r="0.7"/>')
+            out.append(f'<circle class="map-tower" cx="{_n(x)}" cy="{_n(-y)}" r="{tower}"/>')
         for v in wall["gates"]:
             x, y = vertices[v]
-            out.append(f'<circle class="map-gate" cx="{_n(x)}" cy="{_n(-y)}" r="0.9"><title>'
+            out.append(f'<circle class="map-gate{fine}" cx="{_n(x)}" cy="{_n(-y)}" r="{gate}"><title>'
                        f'{escape(_("Gate"))}</title></circle>')
         if harbour.get("gate") is not None:
             x, y = vertices[harbour["gate"]]
-            out.append(f'<circle class="map-gate" cx="{_n(x)}" cy="{_n(-y)}" r="0.9"><title>'
+            out.append(f'<circle class="map-gate{fine}" cx="{_n(x)}" cy="{_n(-y)}" r="{gate}"><title>'
                        f'{escape(_("Harbour gate"))}</title></circle>')
 
     # Labels and landmarks.
@@ -493,15 +509,16 @@ def _open_spaces(data, places=None):
         title = place["name"] if place else names[kind]
         out.append(f'<path class="map-space" data-s="{index}" d="{_poly(poly)}" '
                    f'fill="{SPACE_FILLS.get(kind, PAVED)}"><title>{escape(title)}</title></path>')
-        out += [_stall(x, y, a, k) for k, (x, y, a) in enumerate(stalls)]
+        stood = (place or {}).get("landmarks", ())
+        out += [_stall(x, y, a, k) for k, (x, y, a) in enumerate(stalls)
+                if not any(covers(landmark, x, y, STALL) for landmark in stood)]
         if well:
             out.append(_well(*well))
-        for landmark in (place or {}).get("landmarks", ()):
+        for landmark in stood:
             marks.append(_landmark(landmark, index))
-    spots = [(lm["x"], lm["y"]) for place in places[:len(rows)]  # not the harbour, drawn by _harbour
+    spots = [lm for place in places[:len(rows)]  # not the harbour, drawn by _harbour
              for lm in place.get("landmarks", ())]
-    trees = [t for t in data.get("trees") or ()
-             if not any(abs(t[0] - x) < 0.5 and abs(t[1] - y) < 0.5 for x, y in spots)]
+    trees = [t for t in data.get("trees") or () if not any(covers(landmark, *t) for landmark in spots)]
     out += [_tree(x, y, r) for x, y, r in trees]
     out += marks
     return out
@@ -546,7 +563,8 @@ def _harbour(data, places=None):
         out.append(f'<path class="map-breakwater" d="{"".join(_line(arm) for arm in harbour["breakwater"])}"/>')
     names = harbour_structures()
     for row in harbour.get("structures") or ():
-        out.append(f'<g transform="translate({_n2(row["x"])},{_n2(-row["y"])})"><title>{escape(names[row["k"]])}</title>'
+        turn = f' rotate({_n(-row["a"])})' if row.get("a") else ""
+        out.append(f'<g transform="translate({_n2(row["x"])},{_n2(-row["y"])}){turn}"><title>{escape(names[row["k"]])}</title>'
                    f'{STRUCTURES[row["k"]]}</g>')
     if not data.get("lots"):
         (x, y), size = harbour["middle"], 0.4 * SPACING
@@ -623,7 +641,8 @@ LANDMARK_INK = "#4a3b2c"
 
 
 def _landmark(landmark, index):
-    """A landmark's symbol, about 3 to 6 m across, clickable like its place."""
+    """A landmark's symbol, about 3 to 15 m across, clickable like its place;
+    its size as in engine/landmarks.py SYMBOLS, which keeps it inside."""
     x, y = landmark["x"], -landmark["y"]
     kind = landmark["symbol"]
     shapes = {
@@ -648,7 +667,7 @@ def _landmark(landmark, index):
         "beds": "".join(f'<rect x="-0.2" y="{dy}" width="0.4" height="0.06" fill="#8f7a4e"/>'
                         for dy in (-0.15, -0.03, 0.09)),
     }
-    return (f'<g class="map-landmark" data-s="{index}" transform="translate({_n2(x)},{_n2(y)}) scale(1.8)">'
+    return (f'<g class="map-landmark" data-s="{index}" transform="translate({_n2(x)},{_n2(y)}) scale({landmark["scale"]})">'
             f'<title>{escape(landmark["name"])}</title>{shapes.get(kind, shapes["post"])}</g>')
 
 
@@ -665,11 +684,11 @@ def open_places(settlement, data, districts):
     their family names; each place's district type, wealth and race."""
     from .previews import settlement_resources
 
-    rows = [(space["k"], space["p"], space["well"], space["d"]) for space in data.get("spaces") or ()]
+    rows = [(space["k"], space["p"], space["well"], space["d"], space["stalls"]) for space in data.get("spaces") or ()]
     market = data.get("market")
     if market and data.get("lots"):
         plaza = next((cell["d"] for cell in data["cells"] if cell["k"] == "plaza"), None)
-        rows.append(("main", market["p"], market["well"], plaza))
+        rows.append(("main", market["p"], market["well"], plaza, market["stalls"]))
     if not rows:
         return []
     people = Person.records.filter(settlement=settlement, presence=Presence.RESIDENT)
@@ -687,9 +706,9 @@ def open_places(settlement, data, districts):
             "resources": settlement_resources(settlement), "races": races, "deities": deities,
             "families": families}
     places = []
-    for kind, poly, well, number in rows:
+    for kind, poly, well, number, stalls in rows:
         district = districts.get(number)
-        places.append({"kind": kind, "poly": [tuple(p) for p in poly], "well": well,
+        places.append({"kind": kind, "poly": [tuple(p) for p in poly], "well": well, "stalls": stalls,
                        "district_type": district.district_type.slug if district else None,
                        "wealth": district.wealth if district else 50,
                        "race": district.race.slug if district and district.race_id else None,
