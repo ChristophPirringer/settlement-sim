@@ -51,6 +51,7 @@
                                     font-weight: bold; }
     .tabs > input:focus-visible + label { outline: 2px solid var(--accent); outline-offset: 2px; }
     .tab { display: none; border-top: 2px solid var(--accent); padding-top: 0.5rem; }
+    #app-windows:checked ~ .tab-windows, #app-mac:checked ~ .tab-mac, #app-linux:checked ~ .tab-linux,
     #os-windows:checked ~ .tab-windows, #os-mac:checked ~ .tab-mac, #os-linux:checked ~ .tab-linux { display: block; }
     table { border-collapse: collapse; margin: 1rem 0; }
     th, td { padding: 0.4rem 0.9rem; border-bottom: 1px solid var(--muted); text-align: left; vertical-align: top; }
@@ -66,9 +67,118 @@
   </header>
   <main>
     <h1>Installing the Settlement Simulator</h1>
-    <p>This guide sets the Settlement Simulator up on your own computer, to try it out or work on it.
-      It takes about fifteen minutes. You need an internet connection and permission to install
-      programs. Choose your operating system below; the steps are the same, only the commands differ.</p>
+    <p>There are two ways, and most people want the first:</p>
+    <ul>
+      <li><a href="#program">Use the program</a>: download it and double-click it. A few minutes.</li>
+      <li><a href="#code">Set it up from the code</a>: to change it or work on it. About fifteen minutes in a terminal.</li>
+    </ul>
+
+    <h2 id="program">Use the program</h2>
+    <p>It runs on your own computer and opens in your browser. Your settlements stay with you, and after the
+      download it needs no internet connection.</p>
+    <div class="tabs">
+      <input type="radio" name="app" id="app-windows" checked><label for="app-windows">Windows</label>
+      <input type="radio" name="app" id="app-mac"><label for="app-mac">macOS</label>
+      <input type="radio" name="app" id="app-linux"><label for="app-linux">Linux</label>
+      <section class="tab tab-windows">
+        <ol class="steps">
+          <li><strong>Download it</strong>
+            Take <code>settlement-simulator-windows.zip</code> from the newest version on the
+            <a href="https://github.com/ChristophPirringer/settlement-sim/releases">download page</a>.
+          </li>
+          <li><strong>Unpack it</strong>
+            Right-click the file, choose <em>Extract All</em> and pick a place, for example your Documents folder.
+            It does not start from inside the ZIP file.
+          </li>
+          <li><strong>Start it</strong>
+            Open the unpacked folder and double-click <em>Settlement Simulator</em>. The first time, Windows says
+            that it protected your PC, because the program is not signed: click <em>More info</em>, then
+            <em>Run anyway</em>. For a shortcut, right-click the program and choose
+            <em>Send to › Desktop</em>.
+          </li>
+        </ol>
+      </section>
+      <section class="tab tab-mac">
+        <ol class="steps">
+          <li><strong>Download it</strong>
+            Take <code>settlement-simulator-macos.zip</code> from the newest version on the
+            <a href="https://github.com/ChristophPirringer/settlement-sim/releases">download page</a>. It is for Macs
+            with an Apple processor (M1 or later).
+          </li>
+          <li><strong>Unpack it</strong>
+            Double-click the file and drag <em>Settlement Simulator</em> into your Applications folder.
+          </li>
+          <li><strong>Start it</strong>
+            Double-click it. The first time, macOS refuses because the program is not signed: open
+            <em>System Settings › Privacy &amp; Security</em>, scroll down and click <em>Open Anyway</em>.
+          </li>
+        </ol>
+      </section>
+      <section class="tab tab-linux">
+        <ol class="steps">
+          <li><strong>Download it</strong>
+            Take <code>settlement-simulator-linux.tar.gz</code> from the newest version on the
+            <a href="https://github.com/ChristophPirringer/settlement-sim/releases">download page</a>. It runs on
+            64-bit systems from about 2022 on (Ubuntu 22.04 or newer).
+          </li>
+          <li><strong>Unpack it</strong>
+            With your file manager, or <code>tar -xzf settlement-simulator-linux.tar.gz</code>.
+          </li>
+          <li><strong>Start it</strong>
+            Double-click <em>Settlement Simulator</em> in the unpacked folder, or run it from a terminal.
+          </li>
+        </ol>
+      </section>
+    </div>
+
+    <h3>The first start</h3>
+    <p>A small window opens and prepares everything, which takes less than a minute. Then your browser opens and asks
+      for a name and a password for your account. That is all; the <em>Tutorial</em> in the header shows you around.</p>
+    <p>Keep the small window open while you use the simulator. Its buttons open the page in the browser again, give
+      an account a <em>New password</em> if you have forgotten yours, and open the <em>Data folder</em>. Closing the
+      window ends the program; everything is saved as you go.</p>
+
+    <h3>Your data</h3>
+    <table>
+      <tbody>
+        <tr><th>Windows</th><td><code>%LOCALAPPDATA%\Settlement Simulator</code></td></tr>
+        <tr><th>macOS</th><td><code>~/Library/Application Support/Settlement Simulator</code></td></tr>
+        <tr><th>Linux</th><td><code>~/.local/share/settlement-simulator</code></td></tr>
+      </tbody>
+    </table>
+    <ul>
+      <li><strong>To keep a copy</strong>, close the program and copy that folder.</li>
+      <li><strong>To move to another computer</strong>, copy it to the same place there.</li>
+      <li><strong>To update</strong>, close the program, download the new version and put it in place of the old one.
+        Your settlements stay; the program copies them into <code>backups</code> before it changes anything. Rules you
+        have changed in the rules editor stay as you made them.</li>
+      <li><strong>To remove everything</strong>, delete the program and this folder.</li>
+      <li><strong>To bring settlements from a copy set up from the code</strong>: close both, and before the first start
+        of the program make the folder above and copy <code>db.sqlite3</code> from the project folder into it as
+        <code>settlements.sqlite3</code>.
+        Your accounts and passwords come along.</li>
+      <li><strong>The character sheet PDF</strong> is not included. If you have the official blank two-page D&amp;D 3.5
+        sheet, save it here as <code>character-sheet.pdf</code>, and the <em>Character sheet (PDF)</em> button fills it in.</li>
+    </ul>
+
+    <h3>If the program does not work</h3>
+    <table>
+      <thead><tr><th>You see</th><th>What to do</th></tr></thead>
+      <tbody>
+        <tr><td>Nothing happens, or a missing file is reported (Windows)</td>
+          <td>It was started from inside the ZIP file: extract it first.</td></tr>
+        <tr><td>The browser does not open, or shows a page that cannot be reached</td>
+          <td>Click <em>Open in the browser</em> in the small window.</td></tr>
+        <tr><td>“last opened with a newer version”</td>
+          <td>Download the newest version; nothing was changed.</td></tr>
+        <tr><td>Anything else</td>
+          <td>The file <code>log.txt</code> in the data folder says what went wrong.</td></tr>
+      </tbody>
+    </table>
+
+    <h2 id="code">Set it up from the code</h2>
+    <p>To try out changes or work on it. You need an internet connection and permission to install programs. Choose
+      your operating system; the steps are the same, only the commands differ.</p>
 
     <div class="tabs">
       <input type="radio" name="os" id="os-windows" checked><label for="os-windows">Windows</label>
@@ -231,7 +341,7 @@ python manage.py load_srd</code></pre>
       </section>
     </div>
 
-    <h2>First steps in the app</h2>
+    <h2>First steps with the code setup</h2>
     <ul>
       <li><strong>Log in</strong> with the administrator account you created. It is the superadmin: only it can
         change the shared rules data (Rules editor) and reset it to the standard data.</li>
@@ -251,7 +361,7 @@ python manage.py load_srd</code></pre>
 
     <h2>Running the tests</h2>
     <pre><code>python -m pytest</code></pre>
-    <p>With the virtual environment active. The tests run in 8 parallel workers; the full run takes about a minute. For a single file, add <code>-n 0</code> to run it in one process.</p>
+    <p>With the virtual environment active. The tests run in 8 parallel workers; the full run takes about three minutes. For a single file, add <code>-n 0</code> to run it in one process.</p>
 
     <h2>Updating</h2>
     <p>When there is a new version, in the project folder with the virtual environment active:</p>

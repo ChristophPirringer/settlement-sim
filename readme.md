@@ -44,9 +44,19 @@ again (closing the browser does not stop it). Notable people
 full. Everyone else gets their character sheet worked out the first time
 it is opened.
 
-## Getting started
-Follow **[setup-guide.html](setup-guide.html)**. It covers Windows, macOS
-and Linux step by step. Download the file or open it from your copy of the
+## Using it
+**[Download the program](https://github.com/ChristophPirringer/settlement-sim/releases)**
+for Windows, macOS or Linux, unpack it and double-click *Settlement Simulator*. It
+opens in your browser; everything stays on your own computer. Because the
+program is not signed, Windows and macOS warn you the first time:
+**[setup-guide.html](setup-guide.html)** shows what to click, where your data
+is and how to update.
+
+If there is no download there yet, or you want to change the program, set it up from the code:
+
+## Working on it
+Follow the second part of **[setup-guide.html](setup-guide.html)**. It covers
+Windows, macOS and Linux step by step. Download the file or open it from your copy of the
 project in a browser; GitHub only shows its source.
 
 In short, with Python 3.13 and Git installed:
@@ -82,8 +92,9 @@ process: `python -m pytest -n 0 tests/test_roles.py`.
 | `rules/` | Rules data (`rules/data/srd/*.json`), reference pages, the rules editor |
 | `world/` | Settlements, people, businesses, roles; generation and character sheets |
 | `accounts/`, `core/`, `config/` | Accounts, the landing page and the tutorial, Django configuration |
+| `desktop/` | The simulator as a program to double-click (`docs/desktop-app.md`) |
 | `templates/`, `static/` | Shared page layout, styles and scripts |
-| `docs/` | How generation works and why (`generator-design.md`), the setup log (`00-setup-log.md`) |
+| `docs/` | How generation works and why (`generator-design.md`), the app (`desktop-app.md`), the setup log (`00-setup-log.md`) |
 
 ## Credits and licence
 The program is free software under the GNU General Public License,

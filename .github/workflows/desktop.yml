@@ -1,0 +1,81 @@
+# Builds the app for Windows, macOS and Linux and tries each one
+# (docs/desktop-app.md). By hand under "Actions", for a pull request that
+# touches the app, or for a version tag (v0.26.0), which also makes a draft
+# release with the three downloads.
+name: Desktop app
+
+on:
+  workflow_dispatch:
+  pull_request:
+    paths: ["desktop/**", "requirements*.txt", ".github/workflows/desktop.yml", "config/**"]
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {os: windows-latest, name: windows}
+          - {os: macos-latest, name: macos}
+          - {os: ubuntu-22.04, name: linux}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          cache: pip
+          cache-dependency-path: requirements*.txt
+      - run: python -m pip install -r requirements-desktop.txt
+      - name: The tag is the version in the patch notes
+        if: github.ref_type == 'tag'
+        shell: bash
+        run: test "$GITHUB_REF_NAME" = "v$(python -c 'from desktop.paths import app_version; print(app_version())')"
+      - run: python -m PyInstaller desktop/app.spec --noconfirm
+
+      - name: Try and pack (Windows)
+        if: runner.os == 'Windows'
+        run: |
+          python desktop/smoke.py "dist/Settlement Simulator/Settlement Simulator.exe"
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          Compress-Archive "dist/Settlement Simulator" settlement-simulator-windows.zip
+      - name: Try and pack (macOS)
+        if: runner.os == 'macOS'
+        run: |
+          python desktop/smoke.py "dist/Settlement Simulator.app/Contents/MacOS/Settlement Simulator"
+          ditto -c -k --keepParent "dist/Settlement Simulator.app" settlement-simulator-macos.zip
+      - name: Try and pack (Linux)
+        if: runner.os == 'Linux'
+        run: |
+          python desktop/smoke.py "dist/Settlement Simulator/Settlement Simulator"
+          tar -czf settlement-simulator-linux.tar.gz -C dist "Settlement Simulator"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: settlement-simulator-${{ matrix.name }}
+          path: settlement-simulator-*
+          if-no-files-found: error
+
+  release:
+    if: github.ref_type == 'tag'
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          merge-multiple: true
+      - name: Draft release, to be looked at and published by hand
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: >
+          gh release create "$GITHUB_REF_NAME" settlement-simulator-* --draft --verify-tag
+          --repo "$GITHUB_REPOSITORY" --title "Settlement Simulator ${GITHUB_REF_NAME#v}"
+          --notes "See PATCHNOTES.md for what is new and setup-guide.html for how to start it."

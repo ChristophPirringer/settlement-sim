@@ -16,6 +16,9 @@ global rules data (and can reset it to the SRD).
 - `world/`: Settlement, Person, Business; `generation.py` (people),
   `character_build.py` (feats, spells, features), `sheet*.py` (hand edits and
   the rules warnings on them), `previews.py` (class and level quotas).
+- `desktop/`: the simulator as a program to double-click (`docs/desktop-app.md`):
+  settings, start, window, updates, PyInstaller recipe. The normal setup never
+  loads it. Nothing private may get into the program: see that file.
 - `accounts/`, `core/` (home page, the tutorial: `core/tutorial.py` and
   `core/templates/core/tutorial/`), `config/` (settings), `templates/` (base),
   `static/`.
@@ -29,6 +32,11 @@ global rules data (and can reset it to the SRD).
   file's tests on one worker, so its shared towns are built once. A single
   file or test is the exception: add `-n 0`. Keep the run under 5 minutes.
 - Server: `.venv/Scripts/python manage.py runserver`
+- The app: `.venv/Scripts/python desktop/smoke.py` tries it from outside (half a
+  minute); building it needs `requirements-desktop.txt`, then
+  `.venv/Scripts/python -m PyInstaller desktop/app.spec --noconfirm` and the
+  smoke test with the path of the built program. Run it after changing
+  `config/`, `desktop/`, the packages or where data files lie.
 - After changing `rules/data/srd/*.json`: `.venv/Scripts/python manage.py load_srd`
 - Tutorial screenshots (`static/tutorial/`, needs Node 22+ and Chrome):
   `.venv/Scripts/python manage.py tutorial_shots` (`--only NAME` for some).

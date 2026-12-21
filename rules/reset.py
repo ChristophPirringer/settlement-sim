@@ -14,6 +14,7 @@ import json
 
 from django.core.management import call_command
 from django.db import transaction
+from django.dispatch import Signal
 
 from .management.commands.load_srd import DATA_DIR, SOURCES
 from .models import (
@@ -38,6 +39,9 @@ from .models import (
     Spell,
 )
 from .usage import in_use
+
+# Sent once a reset is stored (desktop/prepare.py listens).
+rules_reset = Signal()
 
 # Each kind of entry and the file it comes from, in deletion order (those
 # that point to others first).
@@ -113,5 +117,6 @@ def reset_to_standard():
     call_command("load_srd", reset=True, verbosity=0, stdout=io.StringIO())  # no report
     # Sources added by hand, now without content.
     Source.objects.exclude(abbreviation__in=SOURCES).delete()
+    transaction.on_commit(lambda: rules_reset.send(reset_to_standard))
     return deleted
 

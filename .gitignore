@@ -10,3 +10,6 @@ staticfiles/
 rules/data/private/
 # Licensed material kept locally only (the D&D 3.5 character sheet PDF).
 private/
+# The packaged app (desktop/app.spec)
+build/
+dist/

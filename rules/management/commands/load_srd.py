@@ -108,6 +108,10 @@ def default_deity_weight(entry):
 class Command(BaseCommand):
     help = "Load rules content (races, classes, domains, deities, professions, businesses, roles, weight rules)."
 
+    # keep, only from code: {(table, slug)} of existing entries to leave as they
+    # are (desktop/prepare.py: those the superadmin has changed).
+    stealth_options = ("keep",)
+
     # atomic: if anything fails halfway, nothing is saved. The database is
     # never left with half-loaded data.
     def add_arguments(self, parser):
@@ -120,6 +124,7 @@ class Command(BaseCommand):
     @transaction.atomic
     def handle(self, *args, **options):
         self.reset = options.get("reset", False)
+        self.keep = options.get("keep") or set()
         sources = {}
         for abbreviation, (name, is_srd) in SOURCES.items():
             sources[abbreviation], _ = Source.objects.get_or_create(
@@ -177,6 +182,8 @@ class Command(BaseCommand):
             if model is Deity and "base_weight" not in fields:
                 fields["base_weight"] = default_deity_weight(entry)
 
+            if (model._meta.db_table, entry["slug"]) in self.keep:
+                continue
             # Entries without a "source" key (races, classes) default to SRD.
             source = sources[entry.get("source", "SRD")]
             if model is BusinessType:
@@ -248,8 +255,11 @@ class Command(BaseCommand):
                 raise CommandError(f"{race.name}: invalid trait {slug!r}: {error}")
             if self.reset:
                 fields = {**field_defaults(RacialTrait), **fields}
-            trait, _ = RacialTrait.objects.update_or_create(
-                slug=slug, defaults={**fields, "source": trait.source})
+            if (RacialTrait._meta.db_table, slug) in self.keep:
+                trait = RacialTrait.objects.get(slug=slug)
+            else:
+                trait, _ = RacialTrait.objects.update_or_create(
+                    slug=slug, defaults={**fields, "source": trait.source})
             traits.append(trait)
         race.traits.set(traits)  # replaces the links, so reruns stay correct
 

@@ -56,6 +56,11 @@ def _alive(job):
     return job.process == PROCESS and thread is not None and thread.is_alive()
 
 
+def running():
+    """Whether any city is being generated in this process."""
+    return any(thread.is_alive() for thread in list(_threads.values()))
+
+
 def current_job(settlement):
     """The settlement's latest job, with a running job whose process is gone
     marked as interrupted; None if it never had one."""

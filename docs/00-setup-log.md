@@ -1,5 +1,8 @@
 # Setup and Startup Guide
 
+For working on the project. To only use it, there is a program to double-click:
+`setup-guide.html`, and `docs/desktop-app.md` for how it is made.
+
 This guide covers installing the project on Windows, starting it for daily
 work, and fixing common problems. All commands are for **PowerShell**
 (the default terminal in VS Code).
@@ -153,3 +156,12 @@ status. Roles are defined in `accounts/roles.py`. To make a moderator, open
   ```
   `--only NAME` retakes only some of them (the names are in
   `core/tutorial.py`, SHOTS).
+
+## 10. The app
+
+`python -m desktop` starts the simulator as the packaged program does, with
+its own data folder; `python desktop/smoke.py` tries it automatically. Building
+and releasing it is described in `docs/desktop-app.md`. For building, install
+`requirements-desktop.txt`. After `pip freeze` (section 4), take PyInstaller and
+the packages it brought (altgraph, pefile, pywin32-ctypes, setuptools) out of
+`requirements.txt` again: the site does not need them.

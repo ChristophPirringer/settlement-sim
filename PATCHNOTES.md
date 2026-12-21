@@ -11,6 +11,20 @@ Versions up to 0.8.0 were put together afterwards from the commit history.
 
 ## Unreleased
 
+## 0.26.0 (2026-12-21)
+
+### Added
+- The Settlement Simulator as a program for Windows, macOS and Linux: download
+  it, unpack it, double-click it. It opens in your browser and keeps everything
+  on your own computer. No Python, no terminal and no settings file needed.
+- On the first start the program asks for a name and a password for your
+  account. A forgotten password can be replaced in the program's window.
+- When you update the program, your settlements are copied first, and rules you
+  have changed in the rules editor stay as you made them.
+
+### Fixed
+- The d20 icon now shows in the browser tab.
+
 ## 0.25.0 (2026-12-21)
 
 ### Added
